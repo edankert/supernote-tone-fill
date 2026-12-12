@@ -26,6 +26,7 @@ import {
   MAIN_ROWS,
   MAKE_SECONDS_PER_MARK,
   MAX_MARKS,
+  NOT_PICKED_NOTE,
   NOTHING_MESSAGE,
   NO_LAYERS_MESSAGE,
   OLD_TONE_CHOICES,
@@ -33,6 +34,8 @@ import {
   OPEN_PAGE_LABEL,
   PATTERN_CHOICES,
   PROGRESS_BLOCKS,
+  REPEAT_NO_LAYER_MESSAGE,
+  REPEAT_TITLE,
   ROW_DESCRIPTIONS,
   ROW_DESCRIPTION_MAX,
   ROW_NAMES,
@@ -40,6 +43,7 @@ import {
   SAMPLE_HEIGHT_PX,
   SAMPLE_NAME,
   SECONDS_PER_MARK,
+  SETTINGS_LABEL,
   STAGE_SHARES,
   SHADE_CHOICES,
   SIZE_CHOICES,
@@ -67,7 +71,9 @@ import {
   layerDescription,
   layersTopFirst,
   layersVerdict,
+  markPicked,
   nearRegion,
+  openingFor,
   oppositeDirection,
   padArrowOn,
   penWidthFor,
@@ -75,6 +81,7 @@ import {
   progressBar,
   recallSettings,
   rememberSettings,
+  repeatState,
   resolveLayerChoice,
   sampleBar,
   sampleGround,
@@ -87,10 +94,13 @@ import {
   toneElementsToRemove,
   toneRowApplies,
   toneSummary,
+  wasPicked,
   type FillReport,
+  type InsideRead,
   type RowKey,
   type ToneSettings,
 } from '../src/plan';
+import {BUTTON_REPEAT_TONE, BUTTON_TONE_FILL} from '../src/buttons';
 import {TONE_CELL, inRegion, toneMarks, type Angle, type Fade, type FadeDirection, type FadeShape, type Pattern, type Region} from '../src/tone';
 
 /**
@@ -352,6 +362,95 @@ describe('remembered choices', () => {
     const s = recallSettings();
     s.density = 90;
     expect(recallSettings().density).toBe(30);
+  });
+});
+
+describe('whether a tone was picked', () => {
+  it('is false when the plugin starts, and set by a change on the screen', () => {
+    jest.isolateModules(() => {
+      const fresh: typeof import('../src/plan') = require('../src/plan');
+      expect(fresh.wasPicked()).toBe(false);
+      fresh.recallSettings();
+      expect(fresh.wasPicked()).toBe(false);
+      fresh.rememberSettings({...fresh.DEFAULT_SETTINGS, density: 50});
+      expect(fresh.wasPicked()).toBe(true);
+    });
+  });
+  it('is set by a fill', () => {
+    jest.isolateModules(() => {
+      const fresh: typeof import('../src/plan') = require('../src/plan');
+      expect(fresh.wasPicked()).toBe(false);
+      fresh.markPicked();
+      expect(fresh.wasPicked()).toBe(true);
+    });
+  });
+  it('stays set', () => {
+    markPicked();
+    rememberSettings(DEFAULT_SETTINGS);
+    expect(wasPicked()).toBe(true);
+  });
+});
+
+describe('Repeat tone', () => {
+  it('has its own button id, next to Tone fill', () => {
+    expect(BUTTON_TONE_FILL).toBe(100);
+    expect(BUTTON_REPEAT_TONE).toBe(101);
+  });
+  it('Tone fill always opens the settings, with no note', () => {
+    expect(openingFor(BUTTON_TONE_FILL, false)).toEqual({mode: 'settings', note: null});
+    expect(openingFor(BUTTON_TONE_FILL, true)).toEqual({mode: 'settings', note: null});
+  });
+  it('Repeat tone opens its page once a tone was picked, and else the settings with a note', () => {
+    expect(openingFor(BUTTON_REPEAT_TONE, true)).toEqual({mode: 'repeat', note: null});
+    expect(openingFor(BUTTON_REPEAT_TONE, false)).toEqual({mode: 'settings', note: NOT_PICKED_NOTE});
+  });
+  it('ignores any other button', () => {
+    expect(openingFor(7, true)).toBeNull();
+  });
+  it('says its texts in plain words', () => {
+    expect(REPEAT_TITLE).toBe('Repeat tone');
+    expect(SETTINGS_LABEL).toBe('Settings');
+    expect(NOT_PICKED_NOTE).toBe('No tone was picked yet. Repeat tone will use what you choose here.');
+    expect(NOT_PICKED_NOTE.length).toBeLessThanOrEqual(ROW_DESCRIPTION_MAX);
+    expect(REPEAT_NO_LAYER_MESSAGE.length).toBeLessThanOrEqual(ROW_DESCRIPTION_MAX);
+  });
+
+  const found: InsideRead = {result: {ok: true, region: squareRegion()}};
+  const layers = [{name: 'Main Layer', layerId: 0}];
+  const ready = {
+    busy: false,
+    message: '',
+    inside: found,
+    layers,
+    marksError: null,
+    cost: costLine(45, 'lines'),
+    layerFound: true,
+  };
+  it('is ready to fill once the area, the layers, the marks and the layer are known', () => {
+    expect(repeatState(ready)).toEqual({kind: 'ready'});
+  });
+  it('waits while the outline, the layers or the marks are being read', () => {
+    expect(repeatState({...ready, inside: null})).toEqual({kind: 'reading'});
+    expect(repeatState({...ready, layers: null})).toEqual({kind: 'reading'});
+    expect(repeatState({...ready, cost: null})).toEqual({kind: 'reading'});
+  });
+  it('is filling while a fill runs, so it never starts a second one', () => {
+    expect(repeatState({...ready, busy: true})).toEqual({kind: 'filling'});
+    expect(repeatState({...ready, busy: true, message: 'x'})).toEqual({kind: 'filling'});
+  });
+  it('stops with the message the settings screen shows', () => {
+    expect(repeatState({...ready, inside: {result: {ok: false, reason: 'open'}}})).toEqual({kind: 'stopped', message: OPEN_MESSAGE});
+    expect(repeatState({...ready, inside: {result: {ok: false, reason: 'nothing'}}})).toEqual({kind: 'stopped', message: NOTHING_MESSAGE});
+    expect(repeatState({...ready, inside: {error: 'Could not look.'}})).toEqual({kind: 'stopped', message: 'Could not look.'});
+    expect(repeatState({...ready, layers: []})).toEqual({kind: 'stopped', message: NO_LAYERS_MESSAGE});
+    expect(repeatState({...ready, marksError: 'Could not work out the tone.'})).toEqual({kind: 'stopped', message: 'Could not work out the tone.'});
+    const tooMany = costLine(MAX_MARKS + 1, 'lines');
+    expect(repeatState({...ready, cost: tooMany})).toEqual({kind: 'stopped', message: tooMany.text});
+    expect(repeatState({...ready, layerFound: false})).toEqual({kind: 'stopped', message: REPEAT_NO_LAYER_MESSAGE});
+  });
+  it('stops with the message of a read or a fill that failed', () => {
+    expect(repeatState({...ready, message: 'The tone was not drawn. busy'})).toEqual({kind: 'stopped', message: 'The tone was not drawn. busy'});
+    expect(repeatState({...ready, inside: null, layers: null, message: 'Could not read the page.'})).toEqual({kind: 'stopped', message: 'Could not read the page.'});
   });
 });
 

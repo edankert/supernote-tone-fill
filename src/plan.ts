@@ -2,6 +2,7 @@
  * The screen's rules: the choices, the row texts, the sentences the screen shows, and which old tone is removed.
  * Pure: nothing here imports sn-plugin-lib, so all of it is unit-tested with `npm test`.
  */
+import {BUTTON_REPEAT_TONE, BUTTON_TONE_FILL} from './buttons';
 import type {Point} from './geometry';
 import {PEN_UNITS_PER_PX} from './outline';
 import {TONE_CELL} from './tone';
@@ -193,9 +194,27 @@ export function recallSettings(): ToneSettings {
   return {...rememberedSettings};
 }
 
-/** Keeps the choices for the next opening of the screen. */
+/** Keeps the choices for the next opening of the screen. A change on the screen also counts as picking a tone. */
 export function rememberSettings(settings: ToneSettings): void {
   rememberedSettings = {...settings};
+  markPicked();
+}
+
+/**
+ * Whether a tone was picked since the plugin started: false at the start, true after any change on the screen or any
+ * fill. "Repeat tone" fills only when it is true; before that it opens the settings. Like the choices, it is lost when
+ * the Supernote restarts the plugin.
+ */
+let toneWasPicked = false;
+
+/** Notes that a tone was picked: called by every change on the screen (through rememberSettings) and by every fill. */
+export function markPicked(): void {
+  toneWasPicked = true;
+}
+
+/** True once a tone was picked since the plugin started. */
+export function wasPicked(): boolean {
+  return toneWasPicked;
 }
 
 // ---- The row texts ----------------------------------------------------------------------------------------------------
@@ -602,6 +621,98 @@ export function fillMessage(report: FillReport, pattern: Pattern): string {
     parts.push('Could not reload the note; close and reopen it to see the tone.');
   }
   return parts.join(' ');
+}
+
+// ---- Repeat tone ------------------------------------------------------------------------------------------------------
+
+/** The title of the page "Repeat tone" shows while it fills. */
+export const REPEAT_TITLE = 'Repeat tone';
+/** The line under the "Found ..." line when "Repeat tone" opens the settings because nothing was picked yet. */
+export const NOT_PICKED_NOTE = 'No tone was picked yet. Repeat tone will use what you choose here.';
+/** The button on the Repeat tone page that opens the settings with the same outline, when the fill could not start or failed. */
+export const SETTINGS_LABEL = 'Settings';
+/** What the Repeat tone page says when the layer to fill on is not on the page. */
+export const REPEAT_NO_LAYER_MESSAGE = 'Could not find the layer to fill on. Choose one in Settings.';
+
+/** The settings screen, or the Repeat tone page, which fills by itself. */
+export type ScreenMode = 'settings' | 'repeat';
+/** What a button press opens: the screen, and a line for under the "Found ..." line, or null for none. */
+export type Opening = {mode: ScreenMode; note: string | null};
+
+/**
+ * What a press of a lasso button opens. "Tone fill" opens the settings. "Repeat tone" opens the Repeat tone page when a
+ * tone was picked since the plugin started, and else the settings with NOT_PICKED_NOTE. Any other id opens nothing (null).
+ */
+export function openingFor(buttonId: number, picked: boolean): Opening | null {
+  if (buttonId === BUTTON_TONE_FILL) {
+    return {mode: 'settings', note: null};
+  }
+  if (buttonId === BUTTON_REPEAT_TONE) {
+    return picked ? {mode: 'repeat', note: null} : {mode: 'settings', note: NOT_PICKED_NOTE};
+  }
+  return null;
+}
+
+/** What the screen found in the selection: the area, or why there is none, or why it could not look. */
+export type InsideRead = {result: InsideResult} | {error: string};
+
+/**
+ * Where the Repeat tone page stands. `reading`: the outline, the layers or the marks are not known yet. `ready`: the
+ * fill can start, and the page starts it. `filling`: a fill runs. `stopped`: the fill cannot start or has failed, and
+ * `message` says why, in the words the settings screen uses.
+ */
+export type RepeatState = {kind: 'reading'} | {kind: 'ready'} | {kind: 'filling'} | {kind: 'stopped'; message: string};
+
+/**
+ * The Repeat tone page's state from what the screen knows. `message` is the screen's message ('' for none): a read
+ * that failed, or a fill that failed. `marksError` is why the marks could not be made; `cost` is the cost line, null
+ * while there are no marks; `layerFound` is false when the chosen layer cannot be drawn on.
+ */
+export function repeatState(input: {
+  busy: boolean;
+  message: string;
+  inside: InsideRead | null;
+  layers: Layer[] | null;
+  marksError: string | null;
+  cost: {text: string; canFill: boolean} | null;
+  layerFound: boolean;
+}): RepeatState {
+  const stop = (message: string): RepeatState => ({kind: 'stopped', message});
+  if (input.busy) {
+    return {kind: 'filling'};
+  }
+  if (input.message !== '') {
+    return stop(input.message);
+  }
+  if (input.inside === null) {
+    return {kind: 'reading'};
+  }
+  if ('error' in input.inside) {
+    return stop(input.inside.error);
+  }
+  if (!input.inside.result.ok) {
+    return stop(foundSentence(input.inside.result));
+  }
+  if (input.layers === null) {
+    return {kind: 'reading'};
+  }
+  const verdict = layersVerdict(input.layers);
+  if (!verdict.canFill) {
+    return stop(verdict.message ?? NO_LAYERS_MESSAGE);
+  }
+  if (input.marksError !== null) {
+    return stop(input.marksError);
+  }
+  if (input.cost === null) {
+    return {kind: 'reading'};
+  }
+  if (!input.cost.canFill) {
+    return stop(input.cost.text);
+  }
+  if (!input.layerFound) {
+    return stop(REPEAT_NO_LAYER_MESSAGE);
+  }
+  return {kind: 'ready'};
 }
 
 // ---- What "Old tone: Replace" removes ---------------------------------------------------------------------------------

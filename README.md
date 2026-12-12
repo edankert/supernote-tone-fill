@@ -15,12 +15,19 @@ A Supernote page has no fill and only four pen shades: black, dark grey, light g
 ## Fill an outline
 
 1. Draw the outline of the area: freehand, or with straight lines. It must be closed.
-2. Select the outline with the lasso. The lasso menu has a "Tone fill" item (in the "⋯" list when the menu is full).
+2. Select the outline with the lasso. The lasso menu has a "Tone fill" item and a "Repeat tone" item (in the "⋯" list when the menu is full).
 3. Tap "Tone fill". The screen opens and says what it found, for example "Found 1 closed area, 312 × 280 px."
 4. Choose the settings (see below), then tap "Fill".
 5. The screen closes and the tone is on the page. If something failed, the screen stays open and says what.
 
 Lines inside the outline count too. A closed shape inside the outline, such as an eye in a face, can be filled or left empty ("Inner shapes"). A loose line inside, such as a fold in a sleeve, does not stop the tone.
+
+## Fill another outline with the same tone
+
+The second lasso menu item, "Repeat tone", fills the lassoed outline with the tone you picked last, without showing the settings. It uses everything the settings screen would open with: the tone, the fade, the layer, Old tone, Close gaps and Inner shapes. Instead, a page with only the tone and a bar of squares shows while it draws, and it closes by itself when the fill is done.
+
+- The plugin forgets the last tone when the Supernote restarts it. Until you change a setting or fill once, Repeat tone opens the settings screen instead, with a line that says so.
+- If the outline has a gap or the fill cannot be made, the page says why and stays open. "Settings" opens the settings screen with the same outline; ✕ leaves without drawing.
 
 ## The settings
 

@@ -14,7 +14,7 @@ command: ""
 last_verified: ""
 covers: ["[[FEAT-0001-Tone-Fill-First-Version]]"]
 issues: []
-tasks: ["[[TASK-0004-Run-The-First-Build-On-A-Supernote]]", "[[TASK-0005-More-Fades-On-A-Fade-Page]]", "[[TASK-0006-Tone-Page-And-Named-Values]]", "[[TASK-0007-Tidy-The-Main-Screen]]", "[[TASK-0008-Replace-Removes-Only-Tone-The-Plugin-Drew]]", "[[TASK-0009-Solid-Pattern-And-White-Shade]]"]
+tasks: ["[[TASK-0004-Run-The-First-Build-On-A-Supernote]]", "[[TASK-0005-More-Fades-On-A-Fade-Page]]", "[[TASK-0006-Tone-Page-And-Named-Values]]", "[[TASK-0007-Tidy-The-Main-Screen]]", "[[TASK-0008-Replace-Removes-Only-Tone-The-Plugin-Drew]]", "[[TASK-0009-Solid-Pattern-And-White-Shade]]", "[[TASK-0010-Repeat-Tone-Menu-Item]]"]
 artifacts: []
 adequacy: ""
 mutation_score: ""
@@ -57,9 +57,12 @@ The latest build is in `MyStyle` (`npm run install:device`) and installed under 
 22. Fill an outline with Solid, Black; then fill the same outline on a layer above it with Solid, White.
 23. Fill an outline with Lines, Dark grey; then on a layer above fill it with Dots, White.
 24. On the Tone page choose Solid and look at the rows and the sample; then choose White and look at the sample and the four shade squares. Go back and look at the Tone, Fade and Layer rows.
+25. Fill an outline from the "Tone fill" screen. Lasso another outline and tap "Repeat tone".
+26. Restart the Supernote. Lasso an outline and tap "Repeat tone".
+27. Lasso an open outline and tap "Repeat tone". Then tap "Settings".
 
 ## Expect
-1. The lasso menu has a "Tone fill" item with the plugin's icon.
+1. The lasso menu has two items, "Tone fill" and "Repeat tone", each with the plugin's icon.
 2. The screen says "Found 1 closed area" with a size close to the outline's.
 3. The inside is filled with 45° lines; no line leaves the outline; the screen closed by itself. The time is close to the screen's estimate. The bar of squares shows from the first step to the last and only moves forward.
 4. Only crossed lines are in the outline: the first fill is gone.
@@ -83,6 +86,9 @@ The latest build is in `MyStyle` (`npm run install:device`) and installed under 
 22. The area turns white, and the outline keeps its full width.
 23. White dots are cut into the grey.
 24. With Solid, Angle, Density and Size are greyed out and cannot be tapped; the Pattern row shows four buttons, Lines, Crossed, Dots and Solid, none cut off. The Shade row shows four squares, the white one with a border. With White the sample shows white marks on a grey ground. On the main screen the Tone row shows only Pattern and Shade; the Fade row is greyed out, does not open, and reads "A solid tone has no fade."; with White the Layer row says to keep the layer above the drawing it covers.
+25. No settings are shown. The "Repeat tone" page shows the same tone as named values, the "Found" line, the cost line and the bar of squares. The fill starts by itself, the same tone is drawn on the same layer, once, and the page closes by itself.
+26. The settings screen opens instead, with the line "No tone was picked yet. Repeat tone will use what you choose here." under the "Found" line.
+27. The page says the outline has a gap and shows a "Settings" button and ✕; nothing is drawn and the page stays open. "Settings" opens the settings screen with that outline.
 
 ## Not this check
 Tone in PDFs and documents is not in this version.

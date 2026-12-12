@@ -1,13 +1,13 @@
 /**
- * The Tone Fill screen, opened from the "Tone fill" item in the lasso menu.
- * It reads the lassoed outline, shows one row per setting, and fills the inside of the outline with tone on "Fill".
+ * The Tone Fill screen, opened from the "Tone fill" and "Repeat tone" items in the lasso menu.
+ * It reads the lassoed outline. "Tone fill" shows one row per setting and fills the inside of the outline on "Fill".
+ * "Repeat tone" shows a small page with the progress bar and fills by itself with the last picked tone.
  * @format
  */
 
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {PixelRatio, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type NativeScrollEvent, type NativeSyntheticEvent} from 'react-native';
 import {PluginManager} from 'sn-plugin-lib';
-import {BUTTON_TONE_FILL} from './src/buttons';
 import {
   ANGLE_CHOICES,
   CLOSE_GAPS_CHOICES,
@@ -26,9 +26,11 @@ import {
   PATTERN_CHOICES,
   ROW_DESCRIPTIONS,
   OPEN_PAGE_LABEL,
+  REPEAT_TITLE,
   ROW_NAMES,
   SAMPLE_DESCRIPTION,
   SAMPLE_NAME,
+  SETTINGS_LABEL,
   SHADE_CHOICES,
   SHAPES_ONLY_MESSAGE,
   SIZE_CHOICES,
@@ -49,9 +51,12 @@ import {
   layerDescription,
   layersTopFirst,
   layersVerdict,
+  markPicked,
+  openingFor,
   progressBar,
   recallSettings,
   rememberSettings,
+  repeatState,
   resolveLayerChoice,
   sampleBar,
   sampleGround,
@@ -62,17 +67,20 @@ import {
   subPageCost,
   toneRowApplies,
   toneSummary,
+  wasPicked,
   type Choice,
   type FadeRowKey,
   type FillStage,
+  type InsideRead,
   type Layer,
   type LayerChoice,
   type NamedValue,
+  type Opening,
   type RowKey,
   type ToneSettings,
 } from './src/plan';
 import {closeScreen, drawTone, readCurrentPage, readLassoOutline, readLayers, setProgressListener, type LassoOutline, type PageInfo} from './src/supernote';
-import {findInside, toneMarks, type InsideResult, type ToneMark} from './src/tone';
+import {findInside, toneMarks, type ToneMark} from './src/tone';
 
 /**
  * The width of the control column at the right of every row, so every description wraps at the same place.
@@ -138,17 +146,24 @@ function SummaryRow({
         {note !== undefined ? (
           <Text style={styles.summaryNote}>{note}</Text>
         ) : (
-          <View style={styles.namedValues}>
-            {values.map(v => (
-            <View key={v.name} style={styles.namedValue}>
-              <Text style={styles.namedValueName}>{v.name}</Text>
-                <Text style={styles.namedValueText}>{v.value}</Text>
-              </View>
-            ))}
-          </View>
+          <NamedValues values={values} />
         )}
       </View>
     </Pressable>
+  );
+}
+
+/** Settings side by side, each a small name with its value in bold under it; a long set goes on to a second line. */
+function NamedValues({values}: {values: NamedValue[]}): React.JSX.Element {
+  return (
+    <View style={styles.namedValues}>
+      {values.map(v => (
+        <View key={v.name} style={styles.namedValue}>
+          <Text style={styles.namedValueName}>{v.name}</Text>
+          <Text style={styles.namedValueText}>{v.value}</Text>
+        </View>
+      ))}
+    </View>
   );
 }
 
@@ -275,9 +290,6 @@ function Tick(): React.JSX.Element {
   );
 }
 
-/** What the screen found in the selection: the area, or why there is none, or why it could not look. */
-type Inside = {result: InsideResult} | {error: string};
-
 /** Runs one piece of tone maths and writes how long it took to the device log. */
 function timedSync<T>(label: string, run: () => T): T {
   const t = Date.now();
@@ -290,6 +302,12 @@ function timedSync<T>(label: string, run: () => T): T {
 
 function App(): React.JSX.Element {
   const [subPage, setSubPage] = useState<'main' | 'tone' | 'fade' | 'layer'>('main');
+  /** What the last button press opened: the settings, with a note or without, or the Repeat tone page. */
+  const [opening, setOpening] = useState<Opening>({mode: 'settings', note: null});
+  /** Set when Repeat tone starts its fill and cleared by every button press, so one press starts at most one fill. */
+  const autoStarted = useRef(false);
+  /** True while a fill runs. A ref, not state, so two starts in the same moment cannot both get through. */
+  const filling = useRef(false);
   const [page, setPage] = useState<PageInfo | null>(null);
   const [outline, setOutline] = useState<LassoOutline | null>(null);
   const [layers, setLayers] = useState<Layer[] | null>(null);
@@ -337,9 +355,12 @@ function App(): React.JSX.Element {
   useEffect(() => {
     const sub = PluginManager.registerButtonListener({
       onButtonPress: (event: {id: number}) => {
-        if (event.id !== BUTTON_TONE_FILL) {
+        const opened = openingFor(event.id, wasPicked());
+        if (!opened) {
           return;
         }
+        autoStarted.current = false;
+        setOpening(opened);
         const start = recallSettings();
         setSubPage('main');
         setMessage('');
@@ -379,7 +400,7 @@ function App(): React.JSX.Element {
   const underInk = settings.shade !== WHITE_SHADE;
   // The inside of the outline, found again whenever "Close gaps" or "Inner shapes" changes, or the shade changes to or
   // from White.
-  const inside: Inside | null = useMemo(() => {
+  const inside: InsideRead | null = useMemo(() => {
     if (!page || !outline) {
       return null;
     }
@@ -453,9 +474,11 @@ function App(): React.JSX.Element {
   };
 
   const fill = useCallback(async () => {
-    if (!page || !region || !markList || markList.length === 0) {
+    if (filling.current || !page || !region || !markList || markList.length === 0) {
       return;
     }
+    filling.current = true;
+    markPicked();
     setBusy(true);
     setMessage('');
     try {
@@ -473,10 +496,26 @@ function App(): React.JSX.Element {
     } catch (e) {
       setMessage('The tone was not drawn. ' + (e as Error).message);
     } finally {
+      filling.current = false;
       setBusy(false);
       setStep(null);
     }
   }, [page, region, markList, settings, layerChoice]);
+
+  // Repeat tone: where its page stands, and the fill it starts by itself, once per button press, when the area, the
+  // marks and the layer are known. It never starts while a fill runs: `ready` is never true then.
+  const repeat =
+    opening.mode === 'repeat'
+      ? repeatState({busy, message, inside, layers, marksError: marks && 'error' in marks ? marks.error : null, cost, layerFound: layerTarget !== null})
+      : null;
+  const repeatReady = repeat?.kind === 'ready';
+  useEffect(() => {
+    if (!repeatReady || autoStarted.current) {
+      return;
+    }
+    autoStarted.current = true;
+    fill();
+  }, [repeatReady, fill]);
 
   const choiceButton = (key: string, label: string, on: boolean, onPress: () => void) => (
     <Pressable key={key} accessibilityLabel={label} style={[styles.choice, on && styles.choiceOn]} onPress={onPress}>
@@ -614,15 +653,20 @@ function App(): React.JSX.Element {
   /** How far the whole fill is, for the one bar of squares: each step has its share of the bar. */
   const fillShare = step ? fillProgress(step.stage, step.stage === 'draw' ? drawShareAfter(drawMs, markList?.length ?? 0) : step.fraction) : 0;
 
+  /** The step in words and the one bar of squares, while a fill runs. */
+  const progressRow = (
+    <View style={styles.progressRow}>
+      <Text style={styles.progressLabel} numberOfLines={1}>
+        {step ? step.label : 'Filling…'}
+      </Text>
+      <Text style={styles.progressBar}>{progressBar(fillShare)}</Text>
+    </View>
+  );
+
   const footer = (
     <View style={styles.footer}>
       {busy ? (
-        <View style={styles.progressRow}>
-          <Text style={styles.progressLabel} numberOfLines={1}>
-            {step ? step.label : 'Filling…'}
-          </Text>
-          <Text style={styles.progressBar}>{progressBar(fillShare)}</Text>
-        </View>
+        progressRow
       ) : (
         <>
           {settingsShown && marks && 'error' in marks && <Text style={styles.footerMessage}>{marks.error}</Text>}
@@ -635,6 +679,42 @@ function App(): React.JSX.Element {
       </Pressable>
     </View>
   );
+
+  // The Repeat tone page: the tone it fills with, what was found, the cost and the progress bar. When the fill cannot
+  // start or fails, it says why, as the settings screen would, and offers the settings with the same outline.
+  if (repeat) {
+    const stopped = repeat.kind === 'stopped' ? repeat.message : null;
+    const found = firstLine !== stopped ? firstLine : '';
+    return (
+      <View style={styles.container}>
+        <TitleBar title={REPEAT_TITLE} />
+        {(found !== '' || outline?.shapesOnly) && (
+          <View style={styles.foundBand}>
+            {found !== '' && <Text style={styles.found}>{found}</Text>}
+            {outline?.shapesOnly && <Text style={styles.found}>{SHAPES_ONLY_MESSAGE}</Text>}
+          </View>
+        )}
+        <SettingRow name={ROW_NAMES.tone}>
+          <NamedValues values={toneSummary(settings)} />
+        </SettingRow>
+        <SettingRow name={ROW_NAMES.fade}>{fadeOn ? <NamedValues values={fadeSummary(settings)} /> : <Text style={styles.summaryNote}>{NO_FADE_NOTE}</Text>}</SettingRow>
+        <View style={styles.scroll} />
+        <View style={styles.footer}>
+          {cost && cost.text !== stopped && <Text style={styles.footerMessage}>{cost.text}</Text>}
+          {stopped !== null ? (
+            <>
+              <Text style={styles.footerMessage}>{stopped}</Text>
+              <Pressable style={styles.fillButton} onPress={() => setOpening({mode: 'settings', note: null})}>
+                <Text style={styles.fillButtonText}>{SETTINGS_LABEL}</Text>
+              </Pressable>
+            </>
+          ) : (
+            repeat.kind !== 'reading' && progressRow
+          )}
+        </View>
+      </View>
+    );
+  }
 
   if (subPage === 'tone') {
     return (
@@ -711,9 +791,10 @@ function App(): React.JSX.Element {
   return (
     <View style={styles.container}>
       <TitleBar title="Tone fill" />
-      {(firstLine !== '' || outline?.shapesOnly || noLayers) && (
+      {(firstLine !== '' || outline?.shapesOnly || noLayers || opening.note !== null) && (
         <View style={styles.foundBand}>
           {firstLine !== '' && <Text style={styles.found}>{firstLine}</Text>}
+          {opening.note !== null && <Text style={styles.found}>{opening.note}</Text>}
           {outline?.shapesOnly && <Text style={styles.found}>{SHAPES_ONLY_MESSAGE}</Text>}
           {noLayers && <Text style={styles.found}>{verdict.message}</Text>}
         </View>

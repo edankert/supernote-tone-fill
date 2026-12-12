@@ -2,7 +2,7 @@
 type: "[[task]]"
 id: TASK-0010
 title: "A second lasso menu item, \"Repeat tone\", that fills with the last picked tone"
-status: backlog
+status: doing
 phase:
 owner: user:edwin
 created: 2026-12-12
@@ -57,20 +57,20 @@ As soon as the area is found and the marks are made, the page starts the fill by
 The cases: no closed outline (a gap), more than the 3,000-mark limit, no free layer, or a device error. The page shows the same message the main screen shows in that case. Under it stand a "Settings" button, which opens the main screen with the same outline, and ✕ to leave. The page does not close by itself then.
 
 ## Definition of Done
-- [ ] The lasso menu has a second item, "Repeat tone" (`BUTTON_REPEAT_TONE = 101`), registered like "Tone fill".
+- [x] The lasso menu has a second item, "Repeat tone" (`BUTTON_REPEAT_TONE = 101`), registered like "Tone fill".
 - [ ] With a tone picked since the plugin started, Repeat tone shows the progress page, fills once by itself with the remembered settings and layer, and closes when done.
 - [ ] With nothing picked since the plugin started, it opens the main screen with the line "No tone was picked yet. Repeat tone will use what you choose here."
 - [ ] When the fill cannot start or fails, the page shows the main screen's message, a "Settings" button that opens the main screen with the same outline, and ✕.
-- [ ] Unit tests: the flag (false at start, set by a change, set by a fill); the texts; any pure decision, such as which page Repeat tone opens and which message it shows.
-- [ ] `npm test`, `npx tsc --noEmit` and `npx eslint src App.tsx index.js __tests__` are clean.
-- [ ] The README names the second menu item; [[FEAT-0001-Tone-Fill-First-Version]] and [[TST-0002-Tone-Fill-On-Device]] (the device steps below) match.
+- [x] Unit tests: the flag (false at start, set by a change, set by a fill); the texts; any pure decision, such as which page Repeat tone opens and which message it shows.
+- [x] `npm test`, `npx tsc --noEmit` and `npx eslint src App.tsx index.js __tests__` are clean.
+- [x] The README names the second menu item; [[FEAT-0001-Tone-Fill-First-Version]] and [[TST-0002-Tone-Fill-On-Device]] (the device steps below) match.
 - [ ] A change note states the new menu item and that it forgets the tone when the Supernote restarts the plugin.
 - [ ] A build made with `npm run build:plugin` and copied with `npm run install:device`; Edwin is told the version.
 
 ## Steps
-- [ ] `src/buttons.ts` and `index.js`: the second button.
-- [ ] `src/plan.ts`: the flag, the texts, and a pure function for which page to show.
-- [ ] `App.tsx`: handle both button ids; the progress page; the automatic start with its guard; the "Settings" button.
+- [x] `src/buttons.ts` and `index.js`: the second button.
+- [x] `src/plan.ts`: the flag, the texts, and a pure function for which page to show.
+- [x] `App.tsx`: handle both button ids; the progress page; the automatic start with its guard; the "Settings" button.
 - [ ] Tests, README, TST-0002 steps, change note.
 
 ## Device steps for TST-0002
@@ -87,3 +87,15 @@ The cases: no closed outline (a gap), more than the 3,000-mark limit, no free la
 - Depends on [[TASK-0008-Replace-Removes-Only-Tone-The-Plugin-Drew]]: a repeated fill with Replace on the outline's own layer must not remove the outline, and with no settings shown the user has no chance to switch to Keep first.
 - Risk scan, 2026-12-12: a second menu item, no new dependency, setting outside the screen, path or permission. The fill time stays as it is ([[RISK-0001-A-Fill-May-Take-Too-Long]]); the progress page shows it.
 - Impact analysis: the feature has no `REQ-*` notes. [[FEAT-0001-Tone-Fill-First-Version]] said "The lasso menu gets a 'Tone fill' item"; it now names both items.
+
+## Outcome
+2026-12-12. The code, the unit tests, the README and the device steps are done; the change note and the build are left for close-out.
+
+- The lasso menu registers "Repeat tone" (id 101) beside "Tone fill" in `index.js`.
+- `src/plan.ts` keeps the flag: `wasPicked()` is false when the plugin starts. `rememberSettings` sets it, so every change on the screen does, and every fill calls `markPicked()`.
+- `openingFor(buttonId, picked)` decides what a press opens: the settings, the settings with the line "No tone was picked yet. …", or the Repeat tone page.
+- `repeatState(...)` decides where the Repeat tone page stands: still reading, ready to fill, filling, or stopped with the settings screen's own message. The page starts the fill only when it is ready.
+- In `App.tsx`, one state holds what the press opened. A ref (`autoStarted`) is cleared by every press and set just before the page starts its fill, so one press starts at most one fill. A second ref (`filling`) stops any fill from starting while another runs, from the page or from the Fill button.
+- The page shows the title "Repeat tone" with ✕, the "Found ..." line, the Tone and Fade values, the cost line and the bar of squares. When it stops, it shows the message, a "Settings" button that opens the settings screen with the same outline, and ✕.
+- Checks: `npx tsc --noEmit` clean, `npx eslint src App.tsx index.js __tests__` no warnings, `npm test` 236 passed of 236.
+- Not yet seen on the device: the three new steps in [[TST-0002-Tone-Fill-On-Device]] (25 to 27), and step 1 for the two menu items. The boxes above for those behaviours stay open until that run.
