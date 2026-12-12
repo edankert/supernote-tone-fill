@@ -61,6 +61,6 @@ These files contain detailed rules. Read them when performing the related operat
 
 A Supernote plugin: a React Native 0.79.2 app built with Supernote's `sn-plugin-lib` and packaged into `build/outputs/ToneFill.snplg` by `npm run build:plugin`, which raises the plugin version and then runs `./buildPlugin.sh`. Always build with `npm run build:plugin`, never `./buildPlugin.sh` alone, so every build that reaches the device has a new version; tell Edwin the new version. `npm run install:device` copies the package to `MyStyle` on a Supernote connected by USB. The tone maths lives in `src/tone.ts` (unit-tested with `npm test`); the screen's choices and texts live in `src/plan.ts`; every device call lives in `src/supernote.ts`. Plugin API docs: https://docs.supernote.com/llms.txt.
 
-Never copy code from the Palette plugin (github.com/CharlesCheval/supernote-palette). Edwin, 2026-12-12: "do not use any of the Palette code!". Its licence (CC BY-NC-SA 4.0) would also bind this project. Code may be taken from Edwin's own Perspective Guides plugin (`../supernote-perspective-guides`), where the build scaffold and the layer handling come from.
+Other plugins are named only in the notes under `docs/`. Nothing else in the repo mentions them: not the README, the code, its comments or the screen texts (Edwin, 2026-12-12). The rules about whose code may be used are on `docs/features/tone-fill-first-version/FEAT-0001-Tone-Fill-First-Version.md`, "What exists already".
 
 The Supernote has no shape tool; its feature is called "Smart Straight Line". Never write "shape tool".

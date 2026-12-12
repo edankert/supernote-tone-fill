@@ -37,8 +37,7 @@ jobs:
         run: python -m pip install --upgrade pip && (python -m pip install -e ".[dev]" || python -m pip install -e .)
       # A Node repo's test commands (npm test) need Node and node_modules, or
       # they come back unrunnable and fail this job. Same construction as the
-      # Python step: only when the repo has a package-lock.json
-      # (supernote-perspective-guides TASK-0039, 2026-12-10).
+      # Python step: only when the repo has a package-lock.json.
       - name: Set up the Node project this repo is
         if: hashFiles('package-lock.json') != ''
         uses: actions/setup-node@v4

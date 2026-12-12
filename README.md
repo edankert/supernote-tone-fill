@@ -29,7 +29,7 @@ Lines inside the outline count too. A closed shape inside the outline, such as a
 - **Close gaps.** Off, Small or Large. Bridges small gaps in the outline (about 8 or 20 pixels), so the tone does not leak out.
 - **Inner shapes.** Fill tones everything inside the outline. Skip leaves closed shapes inside it empty.
 - **Old tone.** Replace first removes the tone that is already inside this outline on the layer, so you can try other settings. Keep adds the new tone to it.
-- **Layer.** The layer the tone goes on. It starts on a layer called "Tone", made if the page has none. Move that layer below your drawing in the Layers panel, as manga programs keep tone under the line art, and hide it to see the drawing alone.
+- **Layer.** The layer the tone goes on. It starts on a layer called "Tone", made if the page has none. Move that layer below your drawing in the Layers panel, and hide it to see the drawing alone.
 
 ## Limits
 
@@ -52,4 +52,4 @@ Needs Node 18 or newer. `npm ci` once, then:
 
 ## Licence
 
-MIT. Tone Fill is not affiliated with Supernote or Ratta. A separate plugin, Palette by CharlesCheval, also fills outlines with hatching; Tone Fill shares no code with it.
+MIT. Tone Fill is not affiliated with Supernote or Ratta.
