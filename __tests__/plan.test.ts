@@ -43,6 +43,7 @@ import {
   SIZE_CHOICES,
   TONE_LAYER_NAME,
   TONE_PAGE_ROWS,
+  TONE_TAG,
   aboutTime,
   directionWords,
   drawShareAfter,
@@ -57,6 +58,7 @@ import {
   foundSentence,
   freshLayerName,
   isNoteFile,
+  isToneElement,
   layerChoiceFor,
   layersTopFirst,
   layersVerdict,
@@ -112,7 +114,7 @@ describe('row texts', () => {
       shade: 'The pen shade of the tone. Black prints strongest; light grey is the softest.',
       closeGaps: 'Bridges small gaps in the outline, so the tone does not leak out through them.',
       inner: 'Fill: tone everything inside. Skip: leave closed shapes inside the outline empty.',
-      oldTone: 'Replace: tone already inside this outline is removed. Keep: the new tone is added.',
+      oldTone: 'Replace: tone the plugin drew in this outline is removed. Keep: new tone is added.',
       layer: 'The tone goes on this layer. Move it below your drawing in the Layers panel.',
     });
   });
@@ -395,11 +397,42 @@ describe('penWidthFor', () => {
 
 describe('toneElementsToRemove', () => {
   const region = squareRegion();
-  const line = (numInPage: number, points: {x: number; y: number}[], layerNum = 3, type = 'straightLine') => ({
+  // A mark the plugin drew: tagged unless the test passes another userData, or null for none at all.
+  const line = (numInPage: number, points: {x: number; y: number}[], layerNum = 3, type = 'straightLine', userData: string | null = TONE_TAG) => ({
     type: 700,
     layerNum,
     numInPage,
+    ...(userData === null ? {} : {userData}),
     geometry: {type, points},
+  });
+  it('tags tone with tone-fill', () => {
+    expect(TONE_TAG).toBe('tone-fill');
+  });
+  it('removes a tagged mark in the region on the layer', () => {
+    expect(toneElementsToRemove([line(7, [{x: 105, y: 105}, {x: 115, y: 115}])], 3, region)).toEqual([7]);
+  });
+  it("keeps an untagged straight line with both ends on the region's edge: the user's outline", () => {
+    // The region's cells run from x 104 to 116 and y 104 to 116; this is its top side, drawn with Smart Straight Line.
+    const side = {x: 104, y: 104};
+    const otherEnd = {x: 116, y: 104};
+    expect(toneElementsToRemove([line(1, [side, otherEnd], 3, 'straightLine', null)], 3, region)).toEqual([]);
+    expect(toneElementsToRemove([line(2, [side, otherEnd], 3, 'straightLine', '')], 3, region)).toEqual([]);
+    expect(toneElementsToRemove([line(3, [side, otherEnd], 3, 'straightLine', 'something else')], 3, region)).toEqual([]);
+    // The same line tagged as tone is removed, so only the tag decides.
+    expect(toneElementsToRemove([line(4, [side, otherEnd])], 3, region)).toEqual([4]);
+  });
+  it('keeps a tagged mark on another layer, and a tagged mark outside the region', () => {
+    const els = [line(1, [{x: 105, y: 105}, {x: 115, y: 115}], 0), line(2, [{x: 300, y: 300}, {x: 310, y: 310}])];
+    expect(toneElementsToRemove(els, 3, region)).toEqual([]);
+  });
+  it('removes only the tagged marks when tone and an outline share a layer', () => {
+    const els = [
+      line(1, [{x: 104, y: 104}, {x: 116, y: 104}], 3, 'straightLine', ''),
+      line(2, [{x: 116, y: 104}, {x: 116, y: 116}], 3, 'straightLine', ''),
+      line(3, [{x: 105, y: 108}, {x: 115, y: 108}]),
+      line(4, [{x: 105, y: 112}, {x: 115, y: 112}]),
+    ];
+    expect(toneElementsToRemove(els, 3, region)).toEqual([3, 4]);
   });
   it('removes the straight lines on the layer that lie inside the region', () => {
     const els = [line(4, [{x: 105, y: 105}, {x: 115, y: 115}]), line(5, [{x: 110, y: 110}, {x: 111, y: 110}])];
@@ -421,12 +454,13 @@ describe('toneElementsToRemove', () => {
     expect(toneElementsToRemove(els, 3, region)).toEqual([]);
   });
   it('never removes handwriting, or an element missing what is needed to judge it', () => {
+    const userData = TONE_TAG;
     const els = [
-      {type: 0, layerNum: 3, numInPage: 1, geometry: {type: 'straightLine', points: [{x: 110, y: 110}]}},
-      {layerNum: 3, numInPage: 2, geometry: null},
-      {layerNum: 3, geometry: {type: 'straightLine', points: [{x: 110, y: 110}]}},
-      {layerNum: 3, numInPage: 4, geometry: {type: 'straightLine', points: []}},
-      {layerNum: 3, numInPage: 5, geometry: {type: 'straightLine', points: null}},
+      {type: 0, layerNum: 3, numInPage: 1, userData, geometry: {type: 'straightLine', points: [{x: 110, y: 110}]}},
+      {layerNum: 3, numInPage: 2, userData, geometry: null},
+      {layerNum: 3, userData, geometry: {type: 'straightLine', points: [{x: 110, y: 110}]}},
+      {layerNum: 3, numInPage: 4, userData, geometry: {type: 'straightLine', points: []}},
+      {layerNum: 3, numInPage: 5, userData, geometry: {type: 'straightLine', points: null}},
     ];
     expect(toneElementsToRemove(els, 3, region)).toEqual([]);
   });
@@ -435,6 +469,24 @@ describe('toneElementsToRemove', () => {
     expect(nearRegion(region, {x: 103, y: 110}, 0)).toBe(false);
     expect(nearRegion(region, {x: 103, y: 110}, 1)).toBe(true);
     expect(nearRegion(region, {x: 50, y: 50})).toBe(false);
+  });
+});
+
+describe('isToneElement', () => {
+  it('reads a tagged lasso element as tone, so it is not read as outline', () => {
+    expect(isToneElement({type: 700, userData: TONE_TAG})).toBe(true);
+  });
+  it('reads an untagged lasso element as outline', () => {
+    expect(isToneElement({type: 700, userData: ''})).toBe(false);
+    expect(isToneElement({type: 700})).toBe(false);
+    expect(isToneElement({type: 0, userData: 'tone'})).toBe(false);
+    expect(isToneElement({userData: 7})).toBe(false);
+    expect(isToneElement(null)).toBe(false);
+    expect(isToneElement(undefined)).toBe(false);
+  });
+  it('keeps the outline and drops the tone from a mixed lasso', () => {
+    const lassoed = [{id: 'side', userData: ''}, {id: 'tone', userData: TONE_TAG}, {id: 'stroke'}];
+    expect(lassoed.filter(el => !isToneElement(el)).map(el => el.id)).toEqual(['side', 'stroke']);
   });
 });
 

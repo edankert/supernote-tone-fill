@@ -7,10 +7,10 @@ phase:
 owner: user:edwin
 created: 2026-12-12
 updated: 2026-12-12
-source: ["Edwin, 2026-12-12: \"I have another idea for a plugin, this would fill a selection with a colour or a gradient, similar to how manga used to be 'coloured'. Review and suggest.\"", "Edwin, 2026-12-12, cockpit card cd31f679e47e in supernote-perspective-guides: its own plugin in a new repo, \"Yes, probe first\", and on what to fill: \"Not sure, what do the original manga apps do, I assume they draw on a lower layer and then how do they enable this can you review this? Also I am not sure how to actually select a free hand outline ... will need to test? We should be able to use dots ... not sure how to handle gradients as you suggest, I like the lines and crossed lines as well but we probably need to be able to select the density? I think we need lots of options for this to be useful.\"", "Edwin, 2026-12-12: \"Create the Tone Fill project and the initial plugin. (do not use any of the Palette code!)\"", "Edwin, 2026-12-12: \"Make sure to create a project icon\""]
+source: ["Edwin, 2026-12-12: \"I have another idea for a plugin, this would fill a selection with a colour or a gradient, similar to how manga used to be 'coloured'. Review and suggest.\"", "Edwin, 2026-12-12, cockpit card cd31f679e47e in supernote-perspective-guides: its own plugin in a new repo, \"Yes, probe first\", and on what to fill: \"Not sure, what do the original manga apps do, I assume they draw on a lower layer and then how do they enable this can you review this? Also I am not sure how to actually select a free hand outline ... will need to test? We should be able to use dots ... not sure how to handle gradients as you suggest, I like the lines and crossed lines as well but we probably need to be able to select the density? I think we need lots of options for this to be useful.\"", "Edwin, 2026-12-12: \"Create the Tone Fill project and the initial plugin. (do not use any of the Palette code!)\"", "Edwin, 2026-12-12: \"Make sure to create a project icon\"", "Edwin, 2026-12-12, after a fill with build 0.1.4: \"I noticed when filling on the main layer that the selected lines are replaced with the tone\"", "Edwin, 2026-12-12: \"add a solid fill and a white shade (how does this manifest itself?) Also add a menu option which uses the last picked tone and does not bring up the dialog if this is possible? If that is what is meant by one tap? How useful would it be to enable this in pdfs? (I assume selecting the layer where the selected shape is will simply update the current layer?)\""]
 goal: "On a Supernote, the user lassos a closed outline they drew, taps \"Tone fill\", picks a pattern and a density, and the inside of the outline is filled with tone on a layer of its own."
 requirements: []
-tasks: ["[[TASK-0001-New-Repo-Build-Scaffold-And-Icons]]", "[[TASK-0002-Inside-Of-An-Outline-And-Tone-Marks]]", "[[TASK-0003-Tone-Fill-Button-Screen-And-Drawing]]", "[[TASK-0004-Run-The-First-Build-On-A-Supernote]]", "[[TASK-0005-More-Fades-On-A-Fade-Page]]", "[[TASK-0006-Tone-Page-And-Named-Values]]", "[[TASK-0007-Tidy-The-Main-Screen]]"]
+tasks: ["[[TASK-0001-New-Repo-Build-Scaffold-And-Icons]]", "[[TASK-0002-Inside-Of-An-Outline-And-Tone-Marks]]", "[[TASK-0003-Tone-Fill-Button-Screen-And-Drawing]]", "[[TASK-0004-Run-The-First-Build-On-A-Supernote]]", "[[TASK-0005-More-Fades-On-A-Fade-Page]]", "[[TASK-0006-Tone-Page-And-Named-Values]]", "[[TASK-0007-Tidy-The-Main-Screen]]", "[[TASK-0008-Replace-Removes-Only-Tone-The-Plugin-Drew]]", "[[TASK-0009-Solid-Pattern-And-White-Shade]]", "[[TASK-0010-Repeat-Tone-Menu-Item]]"]
 tests: ["[[TST-0001-Unit-Tests]]", "[[TST-0002-Tone-Fill-On-Device]]"]
 release: ""
 acceptance_exception: ""
@@ -26,7 +26,7 @@ related: ["[[RISK-0001-A-Fill-May-Take-Too-Long]]", "[[RISK-0002-Device-Calls-No
 # Tone Fill, first version: fill a lassoed outline with lines, crossed lines or dots
 
 ## Goal
-On a Supernote, the user lassos a closed outline they drew and taps "Tone fill". A screen offers a pattern (lines, crossed lines or dots), an angle, a density, a size, a shade and a fade. On "Fill", the inside of the outline is filled with that tone on a layer of its own, the way manga pages are shaded.
+On a Supernote, the user lassos a closed outline they drew and taps "Tone fill". A screen offers a pattern (lines, crossed lines, dots or solid), an angle, a density, a size, a shade and a fade. On "Fill", the inside of the outline is filled with that tone on a layer of its own, the way manga pages are shaded.
 
 Edwin's idea, 2026-12-12: "I have another idea for a plugin, this would fill a selection with a colour or a gradient, similar to how manga used to be 'coloured'." And on the options: "We should be able to use dots ... I like the lines and crossed lines as well but we probably need to be able to select the density? I think we need lots of options for this to be useful."
 
@@ -47,14 +47,17 @@ A second plugin, Canvas (github.com/j-raghavan/sn-canvas, MIT), has fills too: n
 - The "Tone fill" lasso button, its screen, and drawing the marks on a layer ([[TASK-0003-Tone-Fill-Button-Screen-And-Drawing]]).
 - A run on Edwin's Supernote that answers what cannot be known from the Mac ([[TASK-0004-Run-The-First-Build-On-A-Supernote]]).
 - More fades, asked for by Edwin after the first run: toward the four corners, mirrored and round, with a density the fade ends at, on a Fade page of their own ([[TASK-0005-More-Fades-On-A-Fade-Page]]).
+- "Old tone: Replace" removes only marks the plugin drew, which carry a tag; a fill on the outline's own layer removed the outline ([[TASK-0008-Replace-Removes-Only-Tone-The-Plugin-Drew]]).
+- A Solid pattern and a White shade, asked for by Edwin ([[TASK-0009-Solid-Pattern-And-White-Shade]]).
+- A second lasso menu item, "Repeat tone", that fills with the last picked tone without showing the settings ([[TASK-0010-Repeat-Tone-Menu-Item]]).
 
-Not in this version: tone in PDFs and documents (notes only), solid grey as one long line, a fade that follows the outline of the area, and patterns other than the three above.
+Not in this version: tone in PDFs and documents (notes only), solid tone as one long wide line (Solid is drawn as overlapping lines instead, [[TASK-0009-Solid-Pattern-And-White-Shade]]), a fade that follows the outline of the area, and patterns other than the four above.
 
 ## Agreed design (2026-12-12)
 "Agreed" covers Edwin's choices on the card: its own plugin, the inside of a lassoed outline, lines, crossed lines and dots, a density setting, and many options. The numbers and the exact rules below are my choices, listed under "Assumptions"; Edwin tunes them on the device.
 
 ### The screen
-The lasso menu gets a "Tone fill" item when the selection holds handwriting or straight lines. Tapping it opens the screen. Its layout is from [[TASK-0006-Tone-Page-And-Named-Values]] and [[TASK-0007-Tidy-The-Main-Screen]].
+The lasso menu gets two items when the selection holds handwriting or straight lines. "Tone fill" opens the screen. "Repeat tone" fills with the last picked tone without showing the settings ([[TASK-0010-Repeat-Tone-Menu-Item]], below). Its layout is from [[TASK-0006-Tone-Page-And-Named-Values]] and [[TASK-0007-Tidy-The-Main-Screen]].
 
 From top to bottom the main screen has:
 
@@ -83,11 +86,13 @@ While a fill runs, the screen names the step and shows one bar of 20 squares for
 
 | Row on the Tone page | Choices | Starts on |
 | --- | --- | --- |
-| Pattern | Lines, Crossed, Dots | Lines |
+| Pattern | Lines, Crossed, Dots, Solid | Lines |
 | Angle | 0°, 45°, 90°, 135° | 45° |
 | Density | 10 % to 100 % in steps of 10, with − and + | 30 % |
 | Size | Fine, Medium, Coarse | Medium |
-| Shade | Black, Dark grey, Light grey | Black |
+| Shade | Black, Dark grey, Light grey, White | Black |
+
+With Solid, the Angle, Density and Size rows are greyed out, because a solid tone has none of them. On the main screen the Fade row is then greyed out too, does not open, and reads "A solid tone has no fade."; the Tone row shows only Pattern and Shade. A solid tone that fades is Lines at 100 % with a fade ([[TASK-0009-Solid-Pattern-And-White-Shade]]).
 
 On the Fade page, a row that does nothing for the chosen shape is greyed out.
 
@@ -100,12 +105,17 @@ On the Fade page, a row that does nothing for the chosen shape is greyed out.
 
 The choices are remembered until the Supernote restarts the plugin, so a second fill starts where the first ended.
 
+### Repeat tone
+"Repeat tone" ([[TASK-0010-Repeat-Tone-Menu-Item]]) fills the lassoed outline with the settings the main screen would open with, including the layer, Old tone, Close gaps and Inner shapes. It shows no settings. Instead it shows one small page: the title "Repeat tone" with ✕, the tone as named values, the "Found ..." line, the cost line and the progress bar. The fill starts by itself and the page closes when it is done. The SDK has no small dialog, only no screen or a full screen, and a fill takes half a minute, so a page with the progress bar is shown.
+
+When no tone was picked since the plugin started, Repeat tone opens the main screen instead, with a line saying so. When the fill cannot start or fails, the page shows the main screen's message, a "Settings" button and ✕.
+
 ### How the inside is found
 The lassoed lines are drawn onto a grid of 2 px cells that covers them plus a margin. Every empty cell that can be reached from the margin without crossing a line is outside. Every other empty cell is inside. If no cell is inside, the screen says the outline has a gap and suggests "Close gaps".
 
 - **Close gaps** widens every line by 2 cells (Small) or 5 cells (Large) on each side before the search, so a gap of about 8 px or 20 px does not leak. The tone is then grown back to the lines.
 - **Inner shapes.** A closed shape inside the outline, such as an eye in a face, is one level deeper. "Fill" tones every level. "Skip" tones the odd levels only, so the eye stays empty and a pupil inside it is toned again.
-- The tone reaches one cell under the lines, so no white gap shows between tone and outline.
+- The tone reaches one cell under the lines, so no white gap shows between tone and outline. White tone does not: it stops at the edge of the ink, or it would make the outline thinner ([[TASK-0009-Solid-Pattern-And-White-Shade]]).
 - A thin line inside the area, such as a fold in a sleeve, does not cut the tone lines into pieces: the tone on both sides meets under it.
 
 ### How the marks are made
@@ -115,10 +125,13 @@ A mark is one straight line with a width. A dot is a line one pixel long, as wid
 - **Crossed.** Two sets of lines at right angles. Each set covers `1 − √(1 − density)` of the area, so both together cover the chosen density.
 - **Dots.** A square grid of dots, turned by the angle. The centres are 10, 16 or 24 px apart for Fine, Medium and Coarse. The dot diameter is the distance times `√(4 × density / π)`, at most 1.1 times the distance. So a higher density makes bigger dots, as in printed tone. A dot must fit inside the outline: near the edge it is drawn at three quarters or half its size, or left out.
 - **Fade.** The density changes evenly from the chosen value at the start of the fade to the "Fade to" value at its end. A straight fade ends at the side or corner the arrow points to. A mirrored fade runs both ways along the arrow's line, and ends at both sides or on the middle line. A round fade is an ellipse about the middle of the area, and ends at the furthest point of the area or in the middle. A fade is measured over the filled area itself, so it runs from start to end inside any shape. For dots, each dot gets the size that fits its place, and dots under 1.5 px are left out. For lines that run across a straight or mirrored fade, the distance between lines grows. For other lines, each line is cut off where the tone gets too light for it; lines are cut at different depths in a fixed order (1st, 5th, 3rd, 7th, ...), so the tone thins out evenly. The full rules are on [[TASK-0005-More-Fades-On-A-Fade-Page]].
+- **Solid.** Horizontal lines 4 px wide and 3 px apart, so neighbours overlap by 1 px and no paper shows. Angle, Density, Size and the fade do not apply. Where the area is narrower than about 5 px no line fits, so a sharp tip can stay unfilled ([[TASK-0009-Solid-Pattern-And-White-Shade]]).
 
 ### What is drawn
 - The marks go on the chosen layer in one batch, in the chosen shade, with the technical pen.
-- **Old tone: Replace** first removes the straight-line elements on that layer that lie wholly inside the area being filled. So a second fill with other settings replaces the first. **Keep** adds the new marks to what is there.
+- Every mark carries the tag `tone-fill` in the element's `userData` field, so the plugin can tell its own tone from the user's lines ([[TASK-0008-Replace-Removes-Only-Tone-The-Plugin-Drew]]).
+- **Old tone: Replace** first removes the tagged marks on that layer that lie inside the area being filled. So a second fill with other settings replaces the first. Nothing untagged is ever removed: the outline stays even when the tone goes on its layer, and tone drawn by builds up to 0.1.4, which has no tag, stays too. **Keep** adds the new marks to what is there.
+- **White** ink is opaque. It covers what was drawn before it on the same layer and everything on layers below, and shows nothing on empty paper. Solid white blanks out an area; white lines or dots over a darker tone cut a light pattern into it. For white to cover the drawing, its layer must be above it ([[TASK-0009-Solid-Pattern-And-White-Shade]]).
 - The screen closes when the fill is done. If something failed, it stays open and says what.
 - Each step's time is written to the device log with the prefix `TFTIME`, so a slow fill can be traced over USB. The screen no longer says how long the last fill took ([[TASK-0007-Tidy-The-Main-Screen]]).
 - A fill of more than 3000 marks is refused, with advice to raise Size or lower Density.
@@ -143,7 +156,9 @@ Mine, not Edwin's; each is a first guess to tune on the device.
 - [ ] A higher density gives visibly darker tone; a fade gets lighter toward the chosen side.
 - [ ] A fade toward a corner, a mirrored fade and a round fade each get lighter where the Fade page says, and "Fade to" 20 % leaves a light tone at the end of the fade.
 - [ ] An outline with a gap is reported, not filled; "Close gaps" then fills it.
-- [ ] A second fill of the same outline with Replace leaves only the new tone.
+- [ ] A second fill of the same outline with Replace leaves only the new tone, and an outline on the same layer as the tone stays.
+- [ ] Solid fills the area evenly with no paper showing; solid white over a black area blanks it and leaves the outline at full width.
+- [ ] "Repeat tone" fills a lassoed outline with the last picked tone without showing the settings, and opens the settings when nothing was picked since the plugin started.
 - [ ] The tone sits on its own layer, and hiding that layer hides the tone.
 - [ ] The plugin has its own icon in the lasso menu and in the plugin list.
 - [ ] The main screen shows its six rows and the Fill button without scrolling, and the sample shows the tone as the fill then draws it.
@@ -156,6 +171,8 @@ Mine, not Edwin's; each is a first guess to tune on the device.
 
 ## Impact analysis
 A new project: there are no requirements or earlier features to conflict with.
+
+2026-12-12, for [[TASK-0008-Replace-Removes-Only-Tone-The-Plugin-Drew]], [[TASK-0009-Solid-Pattern-And-White-Shade]] and [[TASK-0010-Repeat-Tone-Menu-Item]]: still no `REQ-*` or `ADR-*` notes, so nothing to conflict with. The three change this note's own design ("Old tone", the patterns and shades, the lasso menu), which is updated above. Solid replaces the item "solid grey as one long line" that was set aside; PDFs stay set aside.
 
 ## Risks
 - [[RISK-0001-A-Fill-May-Take-Too-Long]]

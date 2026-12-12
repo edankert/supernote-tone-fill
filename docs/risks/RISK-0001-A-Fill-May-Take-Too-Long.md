@@ -9,7 +9,7 @@ updated: 2026-12-12
 source: ["Edwin, 2026-12-12, cockpit card cd31f679e47e in supernote-perspective-guides: its own plugin in a new repo, \"Yes, probe first\", and on what to fill: \"Not sure, what do the original manga apps do, I assume they draw on a lower layer and then how do they enable this can you review this? Also I am not sure how to actually select a free hand outline ... will need to test? We should be able to use dots ... not sure how to handle gradients as you suggest, I like the lines and crossed lines as well but we probably need to be able to select the density? I think we need lots of options for this to be useful.\"", "Edwin, 2026-12-12: \"Create the Tone Fill project and the initial plugin. (do not use any of the Palette code!)\""]
 likelihood: high
 impact: medium
-mitigation: ["[[TASK-0003-Tone-Fill-Button-Screen-And-Drawing]]", "[[TASK-0004-Run-The-First-Build-On-A-Supernote]]"]
+mitigation: ["[[TASK-0003-Tone-Fill-Button-Screen-And-Drawing]]", "[[TASK-0004-Run-The-First-Build-On-A-Supernote]]", "[[TASK-0010-Repeat-Tone-Menu-Item]]"]
 related: ["[[FEAT-0001-Tone-Fill-First-Version]]"]
 ---
 
@@ -22,10 +22,11 @@ Every line and every dot of tone is one element on the page, and the Supernote t
 - The screen says before the fill how many marks it will draw and about how long that takes, and it refuses more than 3000 marks ([[TASK-0003-Tone-Fill-Button-Screen-And-Drawing]]).
 - The time of each step goes to the device log, so the real cost per mark can be read over USB after a fill ([[TASK-0004-Run-The-First-Build-On-A-Supernote]]).
 - A mirrored or round fade toward the middle cuts each line in two where it crosses the light part, so such a fill has more marks than a straight fade of the same area. The cost line shows the count before the fill ([[TASK-0005-More-Fades-On-A-Fade-Page]]).
+- "Repeat tone" fills without the settings, but still shows a page with the progress bar, because a fill without any screen would show nothing for half a minute ([[TASK-0010-Repeat-Tone-Menu-Item]]).
 - If dots are too slow, look for a cheaper dot: one element that draws several dots, or a picture of the tone inserted as an image. Neither is known to work; each would be its own task.
 
 ## Measured
-One fill is timed so far, read from the Supernote's log on 2026-12-12 (fill at 17:38): 800 marks with "Old tone: Replace".
+Two fills are timed so far. The first, read from the Supernote's log on 2026-12-12 (fill at 17:38): 800 marks with "Old tone: Replace".
 
 | Step | Time |
 | --- | --- |
@@ -36,7 +37,20 @@ One fill is timed so far, read from the Supernote's log on 2026-12-12 (fill at 1
 | Reloading the note | 0.6 s |
 | The whole fill | 55.8 s |
 
-The cost line on the screen now takes 3 s plus 0.066 s a mark ([[TASK-0007-Tidy-The-Main-Screen]]); the first builds guessed 0.15 s a mark, which said 120 s for this fill. One fill does not show whether the drawing time grows evenly with the number of marks, or with what is already on the page. A fill at the limit of 3,000 marks would take about 3 minutes by this figure.
+A second fill, device log 2026-12-12 18:49: 527 marks on "Main Layer".
+
+| Step | Time |
+| --- | --- |
+| Reading the page's elements (`getElements`) | 1,693 ms |
+| Removing 5 old marks (`deleteElements`) | 652 ms |
+| Making 527 marks (`makeElements`) | 2,203 ms |
+| Drawing 527 marks in one call (`insertElements`) | 33,980 ms (64 ms a mark) |
+| Reloading the note (`reloadFile`) | 634 ms |
+| The whole fill | 39,348 ms |
+
+Drawing took 64 ms a mark, against 62 ms in the first fill. The cost line's estimate, 3 s plus 0.066 s a mark, said 37.8 s for this fill, which is 1.5 s short. (The five "old marks" were the outline's own lines; that defect is fixed by [[TASK-0008-Replace-Removes-Only-Tone-The-Plugin-Drew]].)
+
+The cost line on the screen now takes 3 s plus 0.066 s a mark ([[TASK-0007-Tidy-The-Main-Screen]]); the first builds guessed 0.15 s a mark, which said 120 s for this fill. Two fills of 800 and 527 marks drew at 62 and 64 ms a mark, so so far the drawing time grows about evenly with the number of marks. Whether it also grows with what is already on the page is not known. A fill at the limit of 3,000 marks would take about 3 minutes by this figure.
 
 ## Triggers
 - The first device run shows more than about 0.2 s a mark, or a page with a few fills opens or turns slowly.

@@ -8,7 +8,9 @@ import {elementKind, freehandStroke, shapeStroke, type ShapeGeometry} from './ou
 import {
   NO_LAYERS_MESSAGE,
   RECOGNITION_NOTE_ERROR_CODE,
+  TONE_TAG,
   isNoteFile,
+  isToneElement,
   penWidthFor,
   resolveLayerChoice,
   stepLabel,
@@ -136,7 +138,8 @@ export async function readLayers(page: PageInfo): Promise<Layer[]> {
 /** The lassoed lines as outline lines. `shapesOnly` is true when the handwriting could not be read and only shapes were used. */
 export type LassoOutline = {strokes: OutlineStroke[]; shapesOnly: boolean};
 
-type LassoElement = Record<string, any>;
+/** One lassoed element as the device gives it. `userData` is TONE_TAG on a mark the plugin drew. */
+type LassoElement = {type?: any; geometry?: any; userData?: unknown; [field: string]: any};
 
 /** Reads one lassoed element as an outline line, or null when it gives no usable points. */
 async function elementStroke(el: LassoElement): Promise<OutlineStroke | null> {
@@ -174,22 +177,31 @@ async function recycleAll(elements: LassoElement[]): Promise<void> {
 /**
  * Reads the lassoed handwriting and shapes as outline lines.
  * It asks for the lassoed elements first. A freehand stroke gives its points; a shape gives its edge.
- * When that call fails, or gives no usable line, it reads the lassoed shapes alone and says so with `shapesOnly`.
- * The element count and the first element's fields go to the device log, so a device run shows what came back.
+ * Marks the plugin drew (tagged TONE_TAG) are skipped, so old tone caught by the lasso is never read as outline.
+ * When every lassoed element is such a mark, there is no outline and the result is empty.
+ * When the call fails, or gives no usable line, it reads the lassoed shapes alone and says so with `shapesOnly`.
+ * Shapes read that way carry no tag, so old tone on the outline's layer counts as outline in that case.
+ * The element count, how many were skipped as tone, and the first element's fields go to the device log.
  */
 export async function readLassoOutline(): Promise<LassoOutline> {
   await ensurePermission(FILE_READ);
   const strokes: OutlineStroke[] = [];
+  let onlyTone = false;
   try {
     const res = (await timed('lasso: getLassoElements', () => PluginCommAPI.getLassoElements())) as ApiResponse<LassoElement[]>;
     if (!res?.success || !Array.isArray(res.result)) {
       logLine('lasso: getLassoElements failed: ' + describeError(res));
     } else {
       const elements = res.result;
+      const outline = elements.filter(el => !isToneElement(el));
+      const skipped = elements.length - outline.length;
+      onlyTone = elements.length > 0 && outline.length === 0;
       const first = elements[0];
-      logLine(`lasso: ${elements.length} elements; first: type ${first?.type}, fields ${first ? Object.keys(first).join(',') : 'none'}`);
+      logLine(
+        `lasso: ${elements.length} elements, ${skipped} skipped as tone; first: type ${first?.type}, fields ${first ? Object.keys(first).join(',') : 'none'}`,
+      );
       try {
-        for (const el of elements) {
+        for (const el of outline) {
           try {
             const stroke = await elementStroke(el);
             if (stroke) {
@@ -209,6 +221,11 @@ export async function readLassoOutline(): Promise<LassoOutline> {
   }
   if (strokes.length > 0) {
     return {strokes, shapesOnly: false};
+  }
+  if (onlyTone) {
+    // The shapes call would give the same tone lines back with no tag, and they would be read as outline.
+    logLine('lasso: every lassoed element is tone the plugin drew; no outline');
+    return {strokes: [], shapesOnly: false};
   }
   const geo = (await timed('lasso: getLassoGeometries', () => PluginCommAPI.getLassoGeometries())) as ApiResponse<ShapeGeometry[]>;
   if (!geo?.success) {
@@ -267,6 +284,7 @@ async function makeElements(marks: ToneMark[], pageNum: number, layerId: number,
     el.pageNum = pageNum;
     el.layerNum = layerId;
     el.geometry = markGeometry(mark, penColor);
+    el.userData = TONE_TAG;
     elements.push(el);
     // The screen hears about every twentieth of the work, so it does not redraw for every mark.
     const share = (i + 1) / marks.length;
@@ -281,7 +299,8 @@ async function makeElements(marks: ToneMark[], pageNum: number, layerId: number,
 /**
  * Draws the marks on the chosen layer of the current page of a note, in one `insertElements` batch.
  * 1. Saves the note, reads the layers and resolves the layer choice.
- * 2. With "Old tone: Replace" on a layer that exists, removes the straight lines on it that lie inside the region.
+ * 2. With "Old tone: Replace" on a layer that exists, removes the marks the plugin drew on it inside the region.
+ *    The device log gets one line with the page's element count, how many carry the tag, and how many were removed.
  *    A failure here is reported and does not stop the fill.
  * 3. Makes the layer when it is new.
  * 4. Makes one element per mark, then inserts them all at once and reloads the note, so the page shows the new file.
@@ -330,6 +349,9 @@ export async function drawTone(
             removeFailed = 'deleteElements failed: ' + describeError(del);
           }
         }
+        // Shows on the device whether the tag survives in the note: 0 tagged after a tagged fill means it does not.
+        const tagged = listed.result.filter(isToneElement).length;
+        logLine(`replace: page has ${listed.result.length} elements, ${tagged} tagged ${TONE_TAG}, ${removed} removed`);
       }
     } catch (e) {
       removeFailed = (e as Error).message;

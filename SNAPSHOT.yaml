@@ -1,5 +1,5 @@
 version: 1
-updated: "2026-12-12T16:00Z"
+updated: "2026-12-12T19:00Z"
 
 template:
   replace_me: false
@@ -55,7 +55,7 @@ counters:
   REQ: 0
   RISK: 2
   REL: 0
-  TASK: 7
+  TASK: 10
   TST: 2
   WF: 0
 
@@ -63,7 +63,7 @@ counters:
 focus:
   phase: ""        # Active development phase (PHASE-### note link/ID preferred)
   feature: "FEAT-0001"
-  task: "TASK-0004"
+  task: "TASK-0008"
   issue: ""
   release: ""
 
@@ -75,7 +75,7 @@ items:
       title: "Tone Fill, first version: fill a lassoed outline with lines, crossed lines or dots"
       status: doing
       owner: "user:edwin"
-      tasks: ["TASK-0001", "TASK-0002", "TASK-0003", "TASK-0004", "TASK-0005", "TASK-0006", "TASK-0007"]
+      tasks: ["TASK-0001", "TASK-0002", "TASK-0003", "TASK-0004", "TASK-0005", "TASK-0006", "TASK-0007", "TASK-0008", "TASK-0009", "TASK-0010"]
       tests: ["TST-0001", "TST-0002"]
       risks: ["RISK-0001", "RISK-0002"]
   tasks:
@@ -106,6 +106,18 @@ items:
     TASK-0007:
       file: docs/features/tone-fill-first-version/plan/tasks/TASK-0007-Tidy-The-Main-Screen.md
       status: done
+      parent: FEAT-0001
+    TASK-0008:
+      file: docs/features/tone-fill-first-version/plan/tasks/TASK-0008-Replace-Removes-Only-Tone-The-Plugin-Drew.md
+      status: doing
+      parent: FEAT-0001
+    TASK-0009:
+      file: docs/features/tone-fill-first-version/plan/tasks/TASK-0009-Solid-Pattern-And-White-Shade.md
+      status: backlog
+      parent: FEAT-0001
+    TASK-0010:
+      file: docs/features/tone-fill-first-version/plan/tasks/TASK-0010-Repeat-Tone-Menu-Item.md
+      status: backlog
       parent: FEAT-0001
   issues: {}
   requirements: {}
@@ -140,7 +152,7 @@ metrics:
     features_done: 0
     phases_total: 1
     phases_done: 0
-    tasks_total: 7
+    tasks_total: 10
     tasks_done: 6
     tests_total: 1
     tests_passing: 0

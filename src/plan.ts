@@ -126,7 +126,7 @@ export const INNER_CHOICES: Choice<InnerShapes>[] = [
   {value: 'skip', label: 'Skip'},
 ];
 
-/** "Old tone": remove the tone already inside the outline before filling, or add the new tone to it. */
+/** "Old tone": remove the tone the plugin drew inside the outline before filling, or add the new tone to it. */
 export type OldTone = 'replace' | 'keep';
 export const OLD_TONE_CHOICES: Choice<OldTone>[] = [
   {value: 'replace', label: 'Replace'},
@@ -227,7 +227,7 @@ export const ROW_DESCRIPTIONS: Record<RowKey, string> = {
   shade: 'The pen shade of the tone. Black prints strongest; light grey is the softest.',
   closeGaps: 'Bridges small gaps in the outline, so the tone does not leak out through them.',
   inner: 'Fill: tone everything inside. Skip: leave closed shapes inside the outline empty.',
-  oldTone: 'Replace: tone already inside this outline is removed. Keep: the new tone is added.',
+  oldTone: 'Replace: tone the plugin drew in this outline is removed. Keep: new tone is added.',
   layer: 'The tone goes on this layer. Move it below your drawing in the Layers panel.',
 };
 
@@ -568,11 +568,23 @@ export function fillMessage(report: FillReport, pattern: Pattern): string {
 /** How far outside the region, in cells, an old mark may reach and still be removed. */
 export const REMOVE_SLACK_CELLS = 2;
 
+/**
+ * The tag the plugin writes into the `userData` field of every mark it draws.
+ * Tone and a line drawn with Smart Straight Line are both straight-line elements, so only this tag tells them apart.
+ */
+export const TONE_TAG = 'tone-fill';
+
+/** True when the element is a mark the plugin drew: its `userData` is TONE_TAG. Anything else, or nothing, is the user's. */
+export function isToneElement(el: unknown): boolean {
+  return typeof el === 'object' && el !== null && (el as {userData?: unknown}).userData === TONE_TAG;
+}
+
 /** The part of a page element this file reads. Extra fields are allowed; any of these may be missing. */
 export type PageElement = {
   type?: number;
   layerNum?: number;
   numInPage?: number;
+  userData?: string;
   geometry?: {type?: string; points?: Point[] | null} | null;
 };
 
@@ -595,15 +607,16 @@ export function nearRegion(region: Region, p: Point, slack: number = REMOVE_SLAC
 
 /**
  * The page numbers (`numInPage`) of the old tone to remove before a fill with "Old tone: Replace".
- * An element is removed when it is on the layer, is a straight line, and every one of its points lies in the region or
- * within REMOVE_SLACK_CELLS cells of it. Handwriting is never removed.
+ * An element is removed when it carries the plugin's tag (TONE_TAG), is on the layer, is a straight line, and every one of
+ * its points lies in the region or within REMOVE_SLACK_CELLS cells of it. Nothing untagged is ever removed: the user's own
+ * lines, an outline drawn with Smart Straight Line included, and handwriting all stay.
  * An element with no layer, no page number, no geometry or no points is left alone, so a surprise from the device never
  * deletes something it should not.
  */
 export function toneElementsToRemove(listed: PageElement[], layerId: number, region: Region): number[] {
   const found: number[] = [];
   for (const el of listed) {
-    if (!el || el.layerNum !== layerId || typeof el.numInPage !== 'number') {
+    if (!isToneElement(el) || el.layerNum !== layerId || typeof el.numInPage !== 'number') {
       continue;
     }
     if (el.type !== undefined && el.type !== 700) {

@@ -14,7 +14,7 @@ command: ""
 last_verified: ""
 covers: ["[[FEAT-0001-Tone-Fill-First-Version]]"]
 issues: []
-tasks: ["[[TASK-0004-Run-The-First-Build-On-A-Supernote]]", "[[TASK-0005-More-Fades-On-A-Fade-Page]]", "[[TASK-0006-Tone-Page-And-Named-Values]]", "[[TASK-0007-Tidy-The-Main-Screen]]"]
+tasks: ["[[TASK-0004-Run-The-First-Build-On-A-Supernote]]", "[[TASK-0005-More-Fades-On-A-Fade-Page]]", "[[TASK-0006-Tone-Page-And-Named-Values]]", "[[TASK-0007-Tidy-The-Main-Screen]]", "[[TASK-0008-Replace-Removes-Only-Tone-The-Plugin-Drew]]"]
 artifacts: []
 adequacy: ""
 mutation_score: ""
@@ -52,6 +52,7 @@ The latest build is in `MyStyle` (`npm run install:device`) and installed under 
 17. Fill a round outline with Dots, Round, Fades toward Edges; then Fades toward Middle; then Lines, Round, Edges.
 18. Fill with Dots, Density 60 %, Straight, ↓, Fade to 20 %.
 19. Open the screen and look at the main screen without scrolling. Look at the Sample row and compare the sample with a fill on the page. Open the Tone page and change Pattern, Angle, Density, Size and Shade one at a time, watching the sample. Do the same on the Fade page. Open the Layer page. Go back with ‹ each time.
+20. Draw an outline with Smart Straight Line on the Main Layer. Lasso it, open Tone fill, set Layer to "Main Layer" and Old tone to Replace, and Fill. Lasso the same outline again and Fill a second time with other settings.
 
 ## Expect
 1. The lasso menu has a "Tone fill" item with the plugin's icon.
@@ -73,6 +74,7 @@ The latest build is in `MyStyle` (`npm run install:device`) and installed under 
 17. With Edges the tone is darkest in the middle and white at the outline; with Middle it is the other way round. The lines are cut off in rings.
 18. The dots get smaller toward the bottom and are still there at the bottom edge.
 19. The main screen shows the "Found" line, the Sample row, all six rows and the Fill button without scrolling; there is no Cancel button. The sample is as wide as the buttons of the other rows and shows the lines or dots at the size and distance the fill draws them, in the chosen shade, with the fade, and it changes within a second of a tap. The Tone and Fade rows have a "Change ›" button with their settings as named values under it, on one line. The Tone, Fade and Layer pages have ‹ and no ✕, and no Fill or Cancel button; the Tone and Fade pages have the Sample row and, under their rows, a line that starts with "This fill:". ‹ goes back to the main screen with the changes kept.
+20. The outline stays after both fills. The second fill reports as removed the number of marks the first fill drew, and the log's `replace:` line shows them as tagged. If it shows 0 tagged, `userData` is not kept, and RISK-0002 records that.
 
 ## Not this check
 Tone in PDFs and documents is not in this version.

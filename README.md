@@ -46,7 +46,7 @@ On the main screen:
 
 - **Close gaps.** Off, Small or Large. Bridges small gaps in the outline (about 8 or 20 pixels), so the tone does not leak out.
 - **Inner shapes.** Fill tones everything inside the outline. Skip leaves closed shapes inside it empty.
-- **Old tone.** Replace first removes the tone that is already inside this outline on the layer, so you can try other settings. Keep adds the new tone to it.
+- **Old tone.** Replace first removes the tone the plugin drew inside this outline on the layer, so you can try other settings. Your own lines are never removed, even on the same layer; tone drawn by version 0.1.4 or earlier is not recognised and stays. Keep adds the new tone to it.
 - **Layer.** The layer the tone goes on, picked on a page of its own. It starts on a layer called "Tone", made if the page has none. Move that layer below your drawing in the Layers panel, and hide it to see the drawing alone.
 
 ![Fifteen example fades: straight fades toward a corner, mirrored fades toward the edges and toward the middle, and round fades, in lines, crossed lines and dots](docs/images/fades.png)
