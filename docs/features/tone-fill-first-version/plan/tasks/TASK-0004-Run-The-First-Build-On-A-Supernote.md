@@ -36,32 +36,37 @@ Edwin installs the first build and tries it on his own drawings. The run answers
 - [ ] Anything that fails, and anything Edwin wants changed, gets its own task.
 
 ## Next Actions (handoff)
-Written 2026-12-12 at the end of the session that created the project. Edwin continues in a new session in this repo.
+Written 2026-12-12 at the end of the session that added the Fade page ([[TASK-0005-More-Fades-On-A-Fade-Page]]). It replaces the handoff written when the project was created.
 
-**What exists.** Build 0.1.1 (versionCode 1) is in `MyStyle` on Edwin's Supernote as `ToneFill.snplg` (md5 22b232d27c642cb32df026afe7f83727, matched after the copy). It is not installed yet: Settings → Apps → Plugins → Select Plugin Package. [[TASK-0001-New-Repo-Build-Scaffold-And-Icons]], [[TASK-0002-Inside-Of-An-Outline-And-Tone-Marks]] and [[TASK-0003-Tone-Fill-Button-Screen-And-Drawing]] are done. 121 unit tests pass. `docs/images/patterns.png` shows nine fills made by the code on the Mac.
+**What was done.**
+- Edwin installed build 0.1.1 and tried it on his Supernote. His report, 2026-12-12: "It all works extremely well, The only thing I think we need is to allow for top left, top right, bottom left and bottom right (diagonal) as options for the fading." So the screen opens for a lassoed freehand outline and the fills work. No step of [[TST-0002-Tone-Fill-On-Device]] has an outcome written down yet, and no time per mark was read from the log.
+- What he wanted changed got its own task, [[TASK-0005-More-Fades-On-A-Fade-Page]], which is done: the Fade row opens a Fade page with corner, mirrored and round fades and a "Fade to" density. Commit `c14edf3`.
+- Build 0.1.2 (versionCode 2) was made with `npm run build:plugin` and copied with `npm run install:device`. It is in `MyStyle` as `ToneFill.snplg` (md5 6d93febef12d5a44662791fcf03567cb, matched after the copy). Edwin was told the version. It is not installed until he picks it under Settings → Apps → Plugins → Select Plugin Package.
+- 187 unit tests pass. `docs/images/fades.png` shows fifteen fades made by the code on the Mac.
 
-**What has never run.** Nothing in this plugin has run on a Supernote. The first thing to learn is whether the screen opens and says "Found 1 closed area" for a lassoed freehand outline, because that rests on a device call no project of Edwin's has used ([[RISK-0002-Device-Calls-Not-Yet-Run]]).
+**What has not run.** Nothing of build 0.1.2 has run on the Supernote. The Fade page has no automated test. It is not known whether the device font shows all eight arrows of the Direction pad (← ↑ → ↓ ↖ ↗ ↘ ↙).
 
 **Do next.**
-1. Edwin installs the package and tries steps 1 to 3 of [[TST-0002-Tone-Fill-On-Device]].
-2. With the Supernote on USB, read the log while he fills: `adb logcat -s ReactNativeJS | grep TFTIME`. It shows how many elements the lasso gave, the first element's fields, and the milliseconds for making and inserting the marks.
-3. If the screen says only straight lines and shapes were used, or finds nothing, the fix is the follow-up on [[RISK-0002-Device-Calls-Not-Yet-Run]]: read the page with `getElements` and keep the strokes inside `getLassoRect`. File it as a task first.
-4. Put the measured seconds per mark into `SECONDS_PER_MARK` in `src/plan.ts` (now a guess of 0.15) and onto [[RISK-0001-A-Fill-May-Take-Too-Long]].
-5. Go through the rest of [[TST-0002-Tone-Fill-On-Device]] and write each outcome into its Evidence.
+1. Edwin installs 0.1.2 and tries steps 14 to 18 of [[TST-0002-Tone-Fill-On-Device]]: the Fade page, the arrows, and a corner, a mirrored and a round fade.
+2. If an arrow shows as an empty box, give the pad words in place of the arrows (`FADE_PAD` in `src/plan.ts`). File it as a task first.
+3. With the Supernote on USB, read the log while he fills: `adb logcat -s ReactNativeJS | grep TFTIME`. It shows the milliseconds for making and inserting the marks.
+4. Put the measured seconds per mark into `SECONDS_PER_MARK` in `src/plan.ts` (still a guess of 0.15) and onto [[RISK-0001-A-Fill-May-Take-Too-Long]]. Write what the device calls did onto [[RISK-0002-Device-Calls-Not-Yet-Run]]; Edwin's report says reading a lassoed freehand outline works.
+5. Go through steps 1 to 13 of [[TST-0002-Tone-Fill-On-Device]] with Edwin and write each outcome into its Evidence. Then tick the boxes above.
+6. The README still says the plugin has not been tried on a Supernote. Correct it once the outcomes are written down.
 
 **Edwin's decisions, in his words.**
 - "Create the Tone Fill project and the initial plugin. (do not use any of the Palette code!)"
 - "Make sure to create a project icon"
 - "Do not reference the other plugins anywhere in the project apart from in the docs. (there is never a need to disclose did you didn't use something)"
-- "is the affiliation sentence necessary?" It was removed from the README.
-- On the options: "We should be able to use dots ... not sure how to handle gradients as you suggest, I like the lines and crossed lines as well but we probably need to be able to select the density? I think we need lots of options for this to be useful."
-- "After you finish there, I will open a claude terminal in the new project and continue from there."
+- On the fades, 2026-12-12: "build the corners with the arrow pad, Fade to and round fade (I assume round fade uses light on the sides and dark in the middle (should probably be able to specify the other way around as well, dark on the sides light in the middle?)"
+- "Can we also have mirrored fade ..."
+- "We probably need multiple pages for this or a different layout of the tone fill settings page?" The fade got a page of its own; the main screen kept its ten rows.
 
 **Set aside, and why.**
-- A probe-only build, which Edwin had approved before he asked for the initial plugin. The first build does the probe's job: it logs every step's time and what the lasso returned.
-- Solid grey as one long back-and-forth line. Lines at 100 % already give a solid area, at one element a line.
-- Tone in PDFs and documents. The first version shows in notes only.
-- A cheaper dot. Each dot is one element; whether that is too slow is the first thing the run measures ([[RISK-0001-A-Fill-May-Take-Too-Long]]).
+- A fade that follows the outline of any shape. "Round" was read as an ellipse about the middle of the area; the outline-following fade is on `ROADMAP.md` under Later.
+- Conical, spiral, diamond and repeating fades. Other drawing tools have them for colour work; they have no use in tone.
+- A free fade angle or a dragged fade line. A plugin is not told where the user taps on the page.
+- Solid grey as one long back-and-forth line, tone in PDFs and documents, and a cheaper dot: as before, none is filed.
 
 **Not done.** Nothing is pushed and there is no GitHub repo; both wait for Edwin's word. The feature has had no independent review; that is due when it reaches done.
 
