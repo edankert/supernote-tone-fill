@@ -4,7 +4,8 @@
  */
 import type {Point} from './geometry';
 import {PEN_UNITS_PER_PX} from './outline';
-import type {Angle, CloseGaps, Fade, FadeDirection, FadeShape, FadeToward, InnerShapes, InsideResult, Pattern, Region, ToneSize} from './tone';
+import {TONE_CELL} from './tone';
+import type {Angle, CloseGaps, Fade, FadeDirection, FadeShape, FadeToward, InnerShapes, InsideResult, Pattern, Region, ToneMark, ToneSize} from './tone';
 
 // ---- The choices ------------------------------------------------------------------------------------------------------
 
@@ -56,21 +57,21 @@ export const FADE_SHAPE_CHOICES: Choice<FadeShape>[] = [
   {value: 'round', label: 'Round'},
 ];
 
-/** One arrow of the Direction pad: the direction, the arrow the screen shows, and the direction in words. */
+/** One arrow of the Direction pad: the direction, the arrow the screen shows, and the side or corner it points to in words. */
 export type PadCell = {value: FadeDirection; arrow: string; label: string};
 
 /** The Direction pad, row by row as on the screen. The middle has no arrow. */
 export const FADE_PAD: (PadCell | null)[][] = [
   [
-    {value: 'upLeft', arrow: '↖', label: 'Up left'},
-    {value: 'up', arrow: '↑', label: 'Up'},
-    {value: 'upRight', arrow: '↗', label: 'Up right'},
+    {value: 'upLeft', arrow: '↖', label: 'Top left'},
+    {value: 'up', arrow: '↑', label: 'Top'},
+    {value: 'upRight', arrow: '↗', label: 'Top right'},
   ],
   [{value: 'left', arrow: '←', label: 'Left'}, null, {value: 'right', arrow: '→', label: 'Right'}],
   [
-    {value: 'downLeft', arrow: '↙', label: 'Down left'},
-    {value: 'down', arrow: '↓', label: 'Down'},
-    {value: 'downRight', arrow: '↘', label: 'Down right'},
+    {value: 'downLeft', arrow: '↙', label: 'Bottom left'},
+    {value: 'down', arrow: '↓', label: 'Bottom'},
+    {value: 'downRight', arrow: '↘', label: 'Bottom right'},
   ],
 ];
 
@@ -211,11 +212,15 @@ export function lastFillSentence(fill: LastFill | null): string | null {
 
 // ---- The row texts ----------------------------------------------------------------------------------------------------
 
-/** The rows of the screen, top to bottom, in the order of the table on FEAT-0001. */
-export type RowKey = 'pattern' | 'angle' | 'density' | 'size' | 'shade' | 'fade' | 'closeGaps' | 'inner' | 'oldTone' | 'layer';
-export const TONE_ROWS: RowKey[] = ['pattern', 'angle', 'density', 'size', 'shade', 'fade', 'closeGaps', 'inner', 'oldTone', 'layer'];
+/** Every row with a name: the rows of the main screen and the rows of the Tone page. */
+export type RowKey = 'tone' | 'fade' | 'closeGaps' | 'inner' | 'oldTone' | 'layer' | 'pattern' | 'angle' | 'density' | 'size' | 'shade';
+/** The rows of the main screen, top to bottom. The Tone, Fade and Layer rows each open a page of their own. */
+export const MAIN_ROWS: RowKey[] = ['tone', 'fade', 'closeGaps', 'inner', 'oldTone', 'layer'];
+/** The rows of the Tone page, top to bottom. */
+export const TONE_PAGE_ROWS: RowKey[] = ['pattern', 'angle', 'density', 'size', 'shade'];
 
 export const ROW_NAMES: Record<RowKey, string> = {
+  tone: 'Tone',
   pattern: 'Pattern',
   angle: 'Angle',
   density: 'Density',
@@ -231,14 +236,16 @@ export const ROW_NAMES: Record<RowKey, string> = {
 /** The longest row text, in characters, that still fits on one line on the device. */
 export const ROW_DESCRIPTION_MAX = 85;
 
+/** The rows with a line of explanation under their name. The Tone and Fade rows show their settings there instead. */
+export type DescribedRowKey = Exclude<RowKey, 'tone' | 'fade'>;
+
 /** The one line of explanation under each row's name. */
-export const ROW_DESCRIPTIONS: Record<RowKey, string> = {
+export const ROW_DESCRIPTIONS: Record<DescribedRowKey, string> = {
   pattern: 'Lines, crossed lines, or dots as in printed manga tone. Dots take the longest.',
   angle: 'The direction of the lines, or of the rows of dots.',
   density: 'How much of the area is covered with ink. A higher number gives a darker tone.',
   size: 'Fine: thin lines or small dots, close together. Coarse: bold ones, further apart.',
   shade: 'The pen shade of the tone. Black prints strongest; light grey is the softest.',
-  fade: 'An even tone, or one that gets lighter to a side, to two sides, or all round.',
   closeGaps: 'Bridges small gaps in the outline, so the tone does not leak out through them.',
   inner: 'Fill: tone everything inside. Skip: leave closed shapes inside the outline empty.',
   oldTone: 'Replace: tone already inside this outline is removed. Keep: the new tone is added.',
@@ -290,39 +297,108 @@ export function fadeOf(settings: FadeSettings): Fade {
   return {shape: settings.fade, direction: settings.fadeDirection, toward: settings.fadeToward, to: settings.fadeTo};
 }
 
-const ARROW: Record<FadeDirection, string> = {left: '←', right: '→', up: '↑', down: '↓', upLeft: '↖', upRight: '↗', downLeft: '↙', downRight: '↘'};
-/** The two arrows of a mirrored fade, the upper one first, or the left one for a level fade. */
-const ARROW_PAIR: Record<FadeDirection, string> = {
-  left: '←→',
-  right: '←→',
-  up: '↑↓',
-  down: '↑↓',
-  upLeft: '↖↘',
-  downRight: '↖↘',
-  upRight: '↗↙',
-  downLeft: '↗↙',
-};
+// ---- The Tone and Fade rows of the main screen -----------------------------------------------------------------------
+
+/** One setting as the Tone and Fade rows show it: its name, and its value under the name. */
+export type NamedValue = {name: string; value: string};
+
+const labelOf = <T>(choices: Choice<T>[], value: T): string => choices.find(c => c.value === value)?.label ?? String(value);
+
+/** The five settings of the Tone page, for the Tone row: Pattern "Lines", Angle "45°", Density "30 %", Size "Medium", Shade "Black". */
+export function toneSummary(settings: Pick<ToneSettings, 'pattern' | 'angle' | 'density' | 'size' | 'shade'>): NamedValue[] {
+  return [
+    {name: ROW_NAMES.pattern, value: labelOf(PATTERN_CHOICES, settings.pattern)},
+    {name: ROW_NAMES.angle, value: labelOf(ANGLE_CHOICES, settings.angle)},
+    {name: ROW_NAMES.density, value: `${settings.density} %`},
+    {name: ROW_NAMES.size, value: labelOf(SIZE_CHOICES, settings.size)},
+    {name: ROW_NAMES.shade, value: labelOf(SHADE_CHOICES, settings.shade)},
+  ];
+}
+
+const padCellOf = (direction: FadeDirection): PadCell => FADE_PAD.flat().find(cell => cell?.value === direction) as PadCell;
+
+/** Of two opposite directions, the one a mirrored fade names first: the upper one, or the left one for a level fade. */
+const NAMED_FIRST: FadeDirection[] = ['up', 'upLeft', 'upRight', 'left'];
 
 /**
- * The fade in a few words, for the Fade row of the main screen: "None", "Straight ↗", "Mirrored ↑↓, to the edges",
- * "Round, to the middle". A fade that does not end at nothing says where it ends: "Straight ↓, ends at 10 %".
+ * A direction as the Fade row says it. A straight fade: the arrow and the side or corner in words, "↗ Top right".
+ * A mirrored fade: both arrows, the upper or left one first, and "Both ways": "↗ ↙ Both ways".
  */
-export function fadeSummary(settings: FadeSettings): string {
-  if (settings.fade === 'none') {
-    return 'None';
+export function directionWords(shape: FadeShape, direction: FadeDirection): string {
+  if (shape !== 'mirrored') {
+    const cell = padCellOf(direction);
+    return `${cell.arrow} ${cell.label}`;
   }
-  const toward = settings.fadeToward === 'middle' ? 'to the middle' : 'to the edges';
-  const parts =
-    settings.fade === 'straight'
-      ? [`Straight ${ARROW[settings.fadeDirection]}`]
-      : settings.fade === 'mirrored'
-      ? [`Mirrored ${ARROW_PAIR[settings.fadeDirection]}`, toward]
-      : ['Round', toward];
-  if (settings.fadeTo > 0) {
-    parts.push(`ends at ${settings.fadeTo} %`);
-  }
-  return parts.join(', ');
+  const first = NAMED_FIRST.includes(direction) ? direction : OPPOSITE[direction];
+  return `${padCellOf(first).arrow} ${padCellOf(OPPOSITE[first]).arrow} Both ways`;
 }
+
+/**
+ * The fade for the Fade row: one named value for each row of the Fade page that applies to the shape.
+ * None shows the shape alone; Straight adds Direction and "Fade to"; Mirrored adds "Fades toward"; Round has no Direction.
+ */
+export function fadeSummary(settings: FadeSettings): NamedValue[] {
+  const valueOf = (row: FadeRowKey): string => {
+    switch (row) {
+      case 'fadeShape':
+        return labelOf(FADE_SHAPE_CHOICES, settings.fade);
+      case 'fadeDirection':
+        return directionWords(settings.fade, settings.fadeDirection);
+      case 'fadeToward':
+        return labelOf(FADE_TOWARD_CHOICES, settings.fadeToward);
+      case 'fadeTo':
+        return `${settings.fadeTo} %`;
+    }
+  };
+  return FADE_ROWS.filter(row => fadeRowApplies(settings.fade, row)).map(row => ({name: FADE_ROW_NAMES[row], value: valueOf(row)}));
+}
+
+// ---- The drawn sample --------------------------------------------------------------------------------------------------
+
+/** The size of the sample of the tone that the screen draws, in page pixels. */
+export const SAMPLE_WIDTH_PX = 480;
+export const SAMPLE_HEIGHT_PX = 160;
+
+/** The rectangle the sample fills, as a region: every cell is to fill. Its top left corner is the page point (0, 0). */
+export function sampleRegion(width: number = SAMPLE_WIDTH_PX, height: number = SAMPLE_HEIGHT_PX): Region {
+  const cols = Math.max(1, Math.round(width / TONE_CELL));
+  const rows = Math.max(1, Math.round(height / TONE_CELL));
+  return {
+    cols,
+    rows,
+    cell: TONE_CELL,
+    origin: {x: 0, y: 0},
+    cells: new Uint8Array(cols * rows).fill(1),
+    bounds: {left: 0, top: 0, right: cols * TONE_CELL, bottom: rows * TONE_CELL},
+    areaPx: cols * rows * TONE_CELL * TONE_CELL,
+    areas: 1,
+  };
+}
+
+/**
+ * The box the screen draws for one mark of the sample, in page pixels from the sample's top left corner.
+ * The box lies level around the middle of the mark and is then turned by `turn` degrees about its own middle.
+ * It is as thick as the pen draws the mark, and longer than the mark by that thickness, because the pen's round end adds
+ * half of it at each end. The screen rounds the ends, so a dot comes out round.
+ */
+export type SampleBar = {left: number; top: number; width: number; height: number; turn: number};
+
+export function sampleBar(mark: ToneMark): SampleBar {
+  const dx = mark.b.x - mark.a.x;
+  const dy = mark.b.y - mark.a.y;
+  const thick = penWidthFor(mark.widthPx) / PEN_UNITS_PER_PX;
+  const length = Math.hypot(dx, dy) + thick;
+  return {
+    left: (mark.a.x + mark.b.x) / 2 - length / 2,
+    top: (mark.a.y + mark.b.y) / 2 - thick / 2,
+    width: length,
+    height: thick,
+    turn: (Math.atan2(dy, dx) * 180) / Math.PI,
+  };
+}
+
+/** The words beside the sample. */
+export const SAMPLE_CAPTION = 'Sample at real size';
 
 // ---- The sentences the screen shows -----------------------------------------------------------------------------------
 

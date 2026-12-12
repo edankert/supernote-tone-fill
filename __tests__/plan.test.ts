@@ -18,6 +18,7 @@ import {
   FADE_TO_MIN,
   FADE_TO_STEP,
   INNER_CHOICES,
+  MAIN_ROWS,
   MAX_MARKS,
   NOTHING_MESSAGE,
   NO_LAYERS_MESSAGE,
@@ -28,12 +29,16 @@ import {
   ROW_DESCRIPTIONS,
   ROW_DESCRIPTION_MAX,
   ROW_NAMES,
+  SAMPLE_CAPTION,
+  SAMPLE_HEIGHT_PX,
+  SAMPLE_WIDTH_PX,
   SECONDS_PER_MARK,
   SHADE_CHOICES,
   SIZE_CHOICES,
   TONE_LAYER_NAME,
-  TONE_ROWS,
+  TONE_PAGE_ROWS,
   aboutTime,
+  directionWords,
   closesAfterFill,
   costLine,
   fadeOf,
@@ -58,16 +63,20 @@ import {
   rememberLastFill,
   rememberSettings,
   resolveLayerChoice,
+  sampleBar,
+  sampleRegion,
   showsMoreBelow,
   stepDensity,
   stepFadeTo,
   stepLabel,
   toneElementsToRemove,
+  toneSummary,
+  type DescribedRowKey,
   type FillReport,
   type RowKey,
   type ToneSettings,
 } from '../src/plan';
-import type {FadeShape, Region} from '../src/tone';
+import {TONE_CELL, inRegion, toneMarks, type Angle, type Fade, type FadeDirection, type FadeShape, type Pattern, type Region} from '../src/tone';
 
 /**
  * A hand-made region: a 10 × 10 grid of 2 px cells starting at (100, 100), with the 6 × 6 cells from column 2 to 7 and
@@ -93,7 +102,6 @@ describe('row texts', () => {
       density: 'How much of the area is covered with ink. A higher number gives a darker tone.',
       size: 'Fine: thin lines or small dots, close together. Coarse: bold ones, further apart.',
       shade: 'The pen shade of the tone. Black prints strongest; light grey is the softest.',
-      fade: 'An even tone, or one that gets lighter to a side, to two sides, or all round.',
       closeGaps: 'Bridges small gaps in the outline, so the tone does not leak out through them.',
       inner: 'Fill: tone everything inside. Skip: leave closed shapes inside the outline empty.',
       oldTone: 'Replace: tone already inside this outline is removed. Keep: the new tone is added.',
@@ -102,15 +110,19 @@ describe('row texts', () => {
   });
   it('keeps every text to one line on the device, at most 85 characters', () => {
     expect(ROW_DESCRIPTION_MAX).toBe(85);
-    for (const key of TONE_ROWS) {
+    for (const key of Object.keys(ROW_DESCRIPTIONS) as DescribedRowKey[]) {
       expect(ROW_DESCRIPTIONS[key].length).toBeLessThanOrEqual(ROW_DESCRIPTION_MAX);
       expect(ROW_DESCRIPTIONS[key]).not.toMatch(/shape tool/i);
     }
   });
-  it('lists the rows in the order of the table, each with a name and a text', () => {
-    expect(TONE_ROWS).toEqual(['pattern', 'angle', 'density', 'size', 'shade', 'fade', 'closeGaps', 'inner', 'oldTone', 'layer']);
-    expect(TONE_ROWS.map(k => ROW_NAMES[k])).toEqual(['Pattern', 'Angle', 'Density', 'Size', 'Shade', 'Fade', 'Close gaps', 'Inner shapes', 'Old tone', 'Layer']);
-    expect(Object.keys(ROW_DESCRIPTIONS).sort()).toEqual([...TONE_ROWS].sort() as RowKey[]);
+  it('lists the six rows of the main screen and the five rows of the Tone page, each with a name and a text', () => {
+    expect(MAIN_ROWS).toEqual(['tone', 'fade', 'closeGaps', 'inner', 'oldTone', 'layer']);
+    expect(MAIN_ROWS.map(k => ROW_NAMES[k])).toEqual(['Tone', 'Fade', 'Close gaps', 'Inner shapes', 'Old tone', 'Layer']);
+    expect(TONE_PAGE_ROWS).toEqual(['pattern', 'angle', 'density', 'size', 'shade']);
+    expect(TONE_PAGE_ROWS.map(k => ROW_NAMES[k])).toEqual(['Pattern', 'Angle', 'Density', 'Size', 'Shade']);
+    // The Tone and Fade rows show their settings under their name, so they have no text.
+    expect(Object.keys(ROW_DESCRIPTIONS).sort()).toEqual([...MAIN_ROWS, ...TONE_PAGE_ROWS].filter(k => k !== 'tone' && k !== 'fade').sort());
+    expect(Object.keys(ROW_NAMES).sort()).toEqual([...MAIN_ROWS, ...TONE_PAGE_ROWS].sort() as RowKey[]);
   });
 });
 
@@ -194,7 +206,7 @@ describe('the Fade page', () => {
       ['left', null, 'right'],
       ['downLeft', 'down', 'downRight'],
     ]);
-    expect(FADE_PAD.flat().map(cell => (cell ? cell.label : null))).toEqual(['Up left', 'Up', 'Up right', 'Left', null, 'Right', 'Down left', 'Down', 'Down right']);
+    expect(FADE_PAD.flat().map(cell => (cell ? cell.label : null))).toEqual(['Top left', 'Top', 'Top right', 'Left', null, 'Right', 'Bottom left', 'Bottom', 'Bottom right']);
   });
 
   it('shows the chosen arrow black, and with a mirrored fade the opposite arrow too', () => {
@@ -238,22 +250,48 @@ describe('the Fade page', () => {
     });
   });
 
-  it('says the fade in a few words on the Fade row', () => {
-    expect(fadeSummary(DEFAULT_SETTINGS)).toBe('None');
+  it('says a direction as its arrow and the side or corner in words', () => {
+    const all: FadeDirection[] = ['upLeft', 'up', 'upRight', 'left', 'right', 'downLeft', 'down', 'downRight'];
+    expect(all.map(d => directionWords('straight', d))).toEqual(['↖ Top left', '↑ Top', '↗ Top right', '← Left', '→ Right', '↙ Bottom left', '↓ Bottom', '↘ Bottom right']);
+    // A mirrored fade names both arrows, the upper or left one first, whichever of the two is chosen.
+    expect(all.map(d => directionWords('mirrored', d))).toEqual([
+      '↖ ↘ Both ways',
+      '↑ ↓ Both ways',
+      '↗ ↙ Both ways',
+      '← → Both ways',
+      '← → Both ways',
+      '↗ ↙ Both ways',
+      '↑ ↓ Both ways',
+      '↖ ↘ Both ways',
+    ]);
+  });
+
+  it('shows the fade on the Fade row as named values, only those that apply to the shape', () => {
+    expect(fadeSummary(DEFAULT_SETTINGS)).toEqual([{name: 'Shape', value: 'None'}]);
     // The other three choices do not show while the shape is None.
-    expect(fadeSummary(settings({fade: 'none', fadeDirection: 'left', fadeToward: 'middle', fadeTo: 30}))).toBe('None');
-    expect(fadeSummary(settings({fade: 'straight', fadeDirection: 'upRight'}))).toBe('Straight ↗');
-    expect(fadeSummary(settings({fade: 'straight', fadeDirection: 'down', fadeTo: 10}))).toBe('Straight ↓, ends at 10 %');
+    expect(fadeSummary(settings({fade: 'none', fadeDirection: 'left', fadeToward: 'middle', fadeTo: 30}))).toEqual([{name: 'Shape', value: 'None'}]);
     // "Fades toward" is not part of a straight fade.
-    expect(fadeSummary(settings({fade: 'straight', fadeDirection: 'left', fadeToward: 'middle'}))).toBe('Straight ←');
-    expect(fadeSummary(settings({fade: 'mirrored', fadeDirection: 'up'}))).toBe('Mirrored ↑↓, to the edges');
-    expect(fadeSummary(settings({fade: 'mirrored', fadeDirection: 'down', fadeToward: 'middle'}))).toBe('Mirrored ↑↓, to the middle');
-    expect(fadeSummary(settings({fade: 'mirrored', fadeDirection: 'right'}))).toBe('Mirrored ←→, to the edges');
-    expect(fadeSummary(settings({fade: 'mirrored', fadeDirection: 'downRight'}))).toBe('Mirrored ↖↘, to the edges');
-    expect(fadeSummary(settings({fade: 'mirrored', fadeDirection: 'downLeft', fadeTo: 20}))).toBe('Mirrored ↗↙, to the edges, ends at 20 %');
+    expect(fadeSummary(settings({fade: 'straight', fadeDirection: 'upRight', fadeToward: 'middle'}))).toEqual([
+      {name: 'Shape', value: 'Straight'},
+      {name: 'Direction', value: '↗ Top right'},
+      {name: 'Fade to', value: '0 %'},
+    ]);
+    expect(fadeSummary(settings({fade: 'mirrored', fadeDirection: 'downLeft', fadeTo: 10}))).toEqual([
+      {name: 'Shape', value: 'Mirrored'},
+      {name: 'Direction', value: '↗ ↙ Both ways'},
+      {name: 'Fades toward', value: 'Edges'},
+      {name: 'Fade to', value: '10 %'},
+    ]);
     // The direction is not part of a round fade.
-    expect(fadeSummary(settings({fade: 'round', fadeDirection: 'left'}))).toBe('Round, to the edges');
-    expect(fadeSummary(settings({fade: 'round', fadeToward: 'middle', fadeTo: 10}))).toBe('Round, to the middle, ends at 10 %');
+    expect(fadeSummary(settings({fade: 'round', fadeDirection: 'left', fadeToward: 'middle'}))).toEqual([
+      {name: 'Shape', value: 'Round'},
+      {name: 'Fades toward', value: 'Middle'},
+      {name: 'Fade to', value: '0 %'},
+    ]);
+    // Every shape shows exactly the rows the Fade page lets the user change.
+    for (const shape of ['none', 'straight', 'mirrored', 'round'] as FadeShape[]) {
+      expect(fadeSummary(settings({fade: shape})).map(v => v.name)).toEqual(FADE_ROWS.filter(row => fadeRowApplies(shape, row)).map(row => FADE_ROW_NAMES[row]));
+    }
   });
 
   it('remembers the four choices with the others', () => {
@@ -507,5 +545,100 @@ describe('showsMoreBelow', () => {
     expect(showsMoreBelow(1000, 600, 398)).toBe(false);
     expect(showsMoreBelow(500, 600, 0)).toBe(false);
     expect(showsMoreBelow(0, 0, 0)).toBe(false);
+  });
+});
+
+describe('the Tone row', () => {
+  it('shows the five settings of the Tone page as named values', () => {
+    expect(toneSummary(DEFAULT_SETTINGS)).toEqual([
+      {name: 'Pattern', value: 'Lines'},
+      {name: 'Angle', value: '45°'},
+      {name: 'Density', value: '30 %'},
+      {name: 'Size', value: 'Medium'},
+      {name: 'Shade', value: 'Black'},
+    ]);
+    expect(toneSummary({pattern: 'crossed', angle: 135, density: 100, size: 'coarse', shade: 201}).map(v => v.value)).toEqual(['Crossed', '135°', '100 %', 'Coarse', 'Light grey']);
+    expect(toneSummary({pattern: 'dots', angle: 0, density: 10, size: 'fine', shade: 157}).map(v => v.value)).toEqual(['Dots', '0°', '10 %', 'Fine', 'Dark grey']);
+    expect(toneSummary(DEFAULT_SETTINGS).map(v => v.name)).toEqual(TONE_PAGE_ROWS.map(k => ROW_NAMES[k]));
+  });
+});
+
+describe('the drawn sample', () => {
+  const fadeNone: Fade = {shape: 'none', direction: 'down', toward: 'edges', to: 0};
+
+  it('fills a rectangle of 480 × 160 page pixels, every cell of it', () => {
+    expect([SAMPLE_WIDTH_PX, SAMPLE_HEIGHT_PX]).toEqual([480, 160]);
+    expect(SAMPLE_CAPTION).toBe('Sample at real size');
+    const region = sampleRegion();
+    expect(region.cell).toBe(TONE_CELL);
+    expect(region.cols * region.cell).toBe(480);
+    expect(region.rows * region.cell).toBe(160);
+    expect(region.origin).toEqual({x: 0, y: 0});
+    expect(region.bounds).toEqual({left: 0, top: 0, right: 480, bottom: 160});
+    expect(region.areaPx).toBe(480 * 160);
+    expect(region.areas).toBe(1);
+    expect(region.cells.length).toBe(region.cols * region.rows);
+    expect(region.cells.every(c => c === 1)).toBe(true);
+    expect(inRegion(region, {x: 1, y: 1})).toBe(true);
+    expect(inRegion(region, {x: 479, y: 159})).toBe(true);
+    expect(inRegion(region, {x: 481, y: 80})).toBe(false);
+    expect(sampleRegion(10, 6)).toMatchObject({cols: 5, rows: 3, areaPx: 60});
+  });
+
+  it('takes the tone maths: the sample holds marks of every pattern, all inside the rectangle', () => {
+    const region = sampleRegion();
+    for (const pattern of ['lines', 'crossed', 'dots'] as Pattern[]) {
+      const marks = toneMarks(region, {pattern, angle: 45, density: 30, size: 'medium', fade: fadeNone});
+      expect(marks.length).toBeGreaterThan(10);
+      for (const m of marks) {
+        for (const end of [m.a, m.b]) {
+          expect(end.x).toBeGreaterThanOrEqual(0);
+          expect(end.x).toBeLessThanOrEqual(480);
+          expect(end.y).toBeGreaterThanOrEqual(0);
+          expect(end.y).toBeLessThanOrEqual(160);
+        }
+      }
+    }
+  });
+
+  it('stays light enough to draw: at most 2000 marks with the settings that give the most', () => {
+    // The most marks come from fine crossed lines at 100 %, cut in two by a mirrored fade toward the middle: 1455 of them.
+    const region = sampleRegion();
+    let most = 0;
+    for (const angle of [0, 45] as Angle[]) {
+      for (const direction of ['down', 'right', 'downRight', 'upRight'] as FadeDirection[]) {
+        most = Math.max(most, toneMarks(region, {pattern: 'crossed', angle, density: 100, size: 'fine', fade: {shape: 'mirrored', direction, toward: 'middle', to: 0}}).length);
+      }
+      most = Math.max(most, toneMarks(region, {pattern: 'crossed', angle, density: 100, size: 'fine', fade: {shape: 'round', direction: 'down', toward: 'middle', to: 0}}).length);
+      most = Math.max(most, toneMarks(region, {pattern: 'dots', angle, density: 30, size: 'fine', fade: fadeNone}).length);
+    }
+    expect(most).toBeGreaterThan(700);
+    expect(most).toBeLessThanOrEqual(2000);
+  });
+
+  it('draws a line as a level box around its middle, as thick as the pen, turned to the line', () => {
+    // A level line of 100 px, 2 px wide: the box is 102 × 2, because the round end adds 1 px at each end.
+    expect(sampleBar({a: {x: 10, y: 50}, b: {x: 110, y: 50}, widthPx: 2})).toEqual({left: 9, top: 49, width: 102, height: 2, turn: 0});
+    // An upright line: the same box around the middle (60, 100), turned by 90°.
+    const upright = sampleBar({a: {x: 60, y: 50}, b: {x: 60, y: 150}, widthPx: 4});
+    expect(upright).toMatchObject({left: 8, top: 98, width: 104, height: 4});
+    expect(upright.turn).toBeCloseTo(90, 9);
+    // A line down to the right at 45°.
+    const slanted = sampleBar({a: {x: 0, y: 0}, b: {x: 30, y: 30}, widthPx: 2});
+    expect(slanted.turn).toBeCloseTo(45, 9);
+    expect(slanted.width).toBeCloseTo(Math.hypot(30, 30) + 2, 9);
+    expect(slanted.left + slanted.width / 2).toBeCloseTo(15, 9);
+    expect(slanted.top + slanted.height / 2).toBeCloseTo(15, 9);
+  });
+
+  it('draws a dot, a line 1 px long, as a box almost as long as it is thick', () => {
+    const dot = sampleBar({a: {x: 20, y: 20}, b: {x: 21, y: 20}, widthPx: 8});
+    expect(dot).toEqual({left: 16, top: 16, width: 9, height: 8, turn: 0});
+  });
+
+  it('draws a 1 px line as thick as the thinnest pen, which is a little over 1 px', () => {
+    // The pen takes no width under 100 units, and a pixel is 96 units.
+    expect(sampleBar({a: {x: 0, y: 0}, b: {x: 10, y: 0}, widthPx: 1}).height).toBeCloseTo(penWidthFor(1) / 96, 9);
+    expect(penWidthFor(1)).toBe(100);
   });
 });

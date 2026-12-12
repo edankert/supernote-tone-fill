@@ -10,7 +10,7 @@ updated: 2026-12-12
 source: ["Edwin, 2026-12-12: \"I have another idea for a plugin, this would fill a selection with a colour or a gradient, similar to how manga used to be 'coloured'. Review and suggest.\"", "Edwin, 2026-12-12, cockpit card cd31f679e47e in supernote-perspective-guides: its own plugin in a new repo, \"Yes, probe first\", and on what to fill: \"Not sure, what do the original manga apps do, I assume they draw on a lower layer and then how do they enable this can you review this? Also I am not sure how to actually select a free hand outline ... will need to test? We should be able to use dots ... not sure how to handle gradients as you suggest, I like the lines and crossed lines as well but we probably need to be able to select the density? I think we need lots of options for this to be useful.\"", "Edwin, 2026-12-12: \"Create the Tone Fill project and the initial plugin. (do not use any of the Palette code!)\"", "Edwin, 2026-12-12: \"Make sure to create a project icon\""]
 goal: "On a Supernote, the user lassos a closed outline they drew, taps \"Tone fill\", picks a pattern and a density, and the inside of the outline is filled with tone on a layer of its own."
 requirements: []
-tasks: ["[[TASK-0001-New-Repo-Build-Scaffold-And-Icons]]", "[[TASK-0002-Inside-Of-An-Outline-And-Tone-Marks]]", "[[TASK-0003-Tone-Fill-Button-Screen-And-Drawing]]", "[[TASK-0004-Run-The-First-Build-On-A-Supernote]]", "[[TASK-0005-More-Fades-On-A-Fade-Page]]"]
+tasks: ["[[TASK-0001-New-Repo-Build-Scaffold-And-Icons]]", "[[TASK-0002-Inside-Of-An-Outline-And-Tone-Marks]]", "[[TASK-0003-Tone-Fill-Button-Screen-And-Drawing]]", "[[TASK-0004-Run-The-First-Build-On-A-Supernote]]", "[[TASK-0005-More-Fades-On-A-Fade-Page]]", "[[TASK-0006-Tone-Page-And-Named-Values]]"]
 tests: ["[[TST-0001-Unit-Tests]]", "[[TST-0002-Tone-Fill-On-Device]]"]
 release: ""
 acceptance_exception: ""
@@ -52,22 +52,34 @@ Not in this version: tone in PDFs and documents (notes only), solid grey as one 
 "Agreed" covers Edwin's choices on the card: its own plugin, the inside of a lassoed outline, lines, crossed lines and dots, a density setting, and many options. The numbers and the exact rules below are my choices, listed under "Assumptions"; Edwin tunes them on the device.
 
 ### The screen
-The lasso menu gets a "Tone fill" item when the selection holds handwriting or straight lines. Tapping it opens the screen. The first line says what was found, for example "Found 1 closed area, 312 × 280 px." The line above the Fill button says what this fill costs, for example "45 lines, about 7 seconds", and it changes with the settings. Each row has a name and one line of explanation, as in Perspective Guides.
+The lasso menu gets a "Tone fill" item when the selection holds handwriting or straight lines. Tapping it opens the screen. The first line says what was found, for example "Found 1 closed area, 312 × 280 px." The line above the Fill button says what this fill costs, for example "45 lines, about 7 seconds", and it changes with the settings.
 
-| Row | Choices | Starts on |
+Under the title bar the screen draws a sample of the tone: a rectangle of 480 × 160 page pixels at real size, filled by the same code as a fill, in the chosen shade. It changes with every setting ([[TASK-0006-Tone-Page-And-Named-Values]]).
+
+The main screen has six rows. The first build had ten, which did not fit the Supernote's screen: 2,560 px at 300 dpi is 1,365 layout units, and ten rows needed about 1,500.
+
+| Row | What it shows | Starts on |
+| --- | --- | --- |
+| Tone | Pattern, Angle, Density, Size and Shade as named values; a tap opens the Tone page | Lines, 45°, 30 %, Medium, Black |
+| Fade | the fade as named values; a tap opens the Fade page | Shape None |
+| Close gaps | Off, Small, Large | Off |
+| Inner shapes | Fill, Skip | Fill |
+| Old tone | Replace, Keep | Replace |
+| Layer | a layer called "Tone" (made if the page has none), or another layer, or a new name; a tap opens the Layer page | Tone |
+
+A named value is a small name with its value in bold under it, for example "Density" over "30 %". The Fade row shows only the values that apply to the shape: Shape alone for None; Shape, Direction and Fade to for Straight; all four for Mirrored; and Shape, Fades toward and Fade to for Round. A direction is an arrow and the side in words, "↗ Top right"; a mirrored fade says "↗ ↙ Both ways".
+
+The Tone, Fade and Layer pages have a back arrow in the title bar and no ✕. Only the ✕ of the main screen closes the plugin. These pages have no Fill, Cancel or Apply button: a change takes effect at once, as on the Supernote's own Settings pages. The Tone and Fade pages show the sample with the cost line beside it. A row with choices has a name and one line of explanation, as in Perspective Guides.
+
+| Row on the Tone page | Choices | Starts on |
 | --- | --- | --- |
 | Pattern | Lines, Crossed, Dots | Lines |
 | Angle | 0°, 45°, 90°, 135° | 45° |
 | Density | 10 % to 100 % in steps of 10, with − and + | 30 % |
 | Size | Fine, Medium, Coarse | Medium |
 | Shade | Black, Dark grey, Light grey | Black |
-| Fade | opens the Fade page (below) | None |
-| Close gaps | Off, Small, Large | Off |
-| Inner shapes | Fill, Skip | Fill |
-| Old tone | Replace, Keep | Replace |
-| Layer | a layer called "Tone" (made if the page has none), or another layer, or a new name | Tone |
 
-The Fade row works like the Layer row: it shows the fade in a few words, for example "Straight ↗" or "Round, to the middle, ends at 10 %", and a tap opens the Fade page. That page has four rows, and the same cost line and Fill button as the main screen. A row that does nothing for the chosen shape is greyed out.
+On the Fade page, a row that does nothing for the chosen shape is greyed out.
 
 | Row on the Fade page | Choices | Starts on |
 | --- | --- | --- |
@@ -124,6 +136,7 @@ Mine, not Edwin's; each is a first guess to tune on the device.
 - [ ] A second fill of the same outline with Replace leaves only the new tone.
 - [ ] The tone sits on its own layer, and hiding that layer hides the tone.
 - [ ] The plugin has its own icon in the lasso menu and in the plugin list.
+- [ ] The main screen shows its six rows and the Fill button without scrolling, and the sample shows the tone as the fill then draws it.
 
 ## Verification
 - `docs/images/patterns.png`: nine fills made by the code on the Mac, looked at on 2026-12-12.

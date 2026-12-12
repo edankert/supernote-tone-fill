@@ -36,20 +36,21 @@ Edwin installs the first build and tries it on his own drawings. The run answers
 - [ ] Anything that fails, and anything Edwin wants changed, gets its own task.
 
 ## Next Actions (handoff)
-Written 2026-12-12 at the end of the session that added the Fade page ([[TASK-0005-More-Fades-On-A-Fade-Page]]). It replaces the handoff written when the project was created.
+Written 2026-12-12 at the end of the session that added the Tone page and the drawn sample ([[TASK-0006-Tone-Page-And-Named-Values]]). It replaces the handoff written after the Fade page.
 
 **What was done.**
 - Edwin installed build 0.1.1 and tried it on his Supernote. His report, 2026-12-12: "It all works extremely well, The only thing I think we need is to allow for top left, top right, bottom left and bottom right (diagonal) as options for the fading." So the screen opens for a lassoed freehand outline and the fills work. No step of [[TST-0002-Tone-Fill-On-Device]] has an outcome written down yet, and no time per mark was read from the log.
 - What he wanted changed got its own task, [[TASK-0005-More-Fades-On-A-Fade-Page]], which is done: the Fade row opens a Fade page with corner, mirrored and round fades and a "Fade to" density. Commit `c14edf3`.
-- Build 0.1.2 (versionCode 2) was made with `npm run build:plugin` and copied with `npm run install:device`. It is in `MyStyle` as `ToneFill.snplg` (md5 6d93febef12d5a44662791fcf03567cb, matched after the copy). Edwin was told the version. It is not installed until he picks it under Settings → Apps → Plugins → Select Plugin Package.
-- 187 unit tests pass. `docs/images/fades.png` shows fifteen fades made by the code on the Mac.
+- He tried build 0.1.2 and said the main screen was still too big, the ✕ on the Fade page cancelled the whole fill, the Fade page had Cancel and Fill buttons, and the fade text read badly. [[TASK-0006-Tone-Page-And-Named-Values]] is done: a Tone page, a drawn sample, back arrows only on the sub-pages, and named values on the Tone and Fade rows.
+- Build 0.1.3 (versionCode 3) was made with `npm run build:plugin` and copied with `npm run install:device`. It is in `MyStyle` as `ToneFill.snplg` (md5 2c768c2eabcfe655f4d31ab9120b3f2f, matched after the copy). Edwin was told the version. It is not installed until he picks it under Settings → Apps → Plugins → Select Plugin Package.
+- 195 unit tests pass. The sample's boxes were rendered on the Mac for eight settings and looked right; that picture is a scratch file, not in the repo.
 
-**What has not run.** Nothing of build 0.1.2 has run on the Supernote. The Fade page has no automated test. It is not known whether the device font shows all eight arrows of the Direction pad (← ↑ → ↓ ↖ ↗ ↘ ↙).
+**What has not run.** Nothing of build 0.1.3 has run on the Supernote. The screen has no automated test. Unknown until Edwin tries it: whether the six rows fit without scrolling, whether the sample's thin slanted boxes draw cleanly on the e-ink screen, whether the screen stays quick with up to 1,455 boxes, and whether the device font shows all eight arrows of the Direction pad (← ↑ → ↓ ↖ ↗ ↘ ↙).
 
 **Do next.**
-1. Edwin installs 0.1.2 and tries steps 14 to 18 of [[TST-0002-Tone-Fill-On-Device]]: the Fade page, the arrows, and a corner, a mirrored and a round fade.
-2. If an arrow shows as an empty box, give the pad words in place of the arrows (`FADE_PAD` in `src/plan.ts`). File it as a task first.
-3. With the Supernote on USB, read the log while he fills: `adb logcat -s ReactNativeJS | grep TFTIME`. It shows the milliseconds for making and inserting the marks.
+1. Edwin installs 0.1.3 and tries step 19 of [[TST-0002-Tone-Fill-On-Device]] first: the six rows without scrolling, the sample, the Tone page and the back arrows. Then steps 14 to 18: the Fade page, the arrows, and a corner, a mirrored and a round fade.
+2. If the sample is slow or draws badly, make it smaller (`SAMPLE_WIDTH_PX`, `SAMPLE_HEIGHT_PX` in `src/plan.ts`) or drop it for the named values. If an arrow shows as an empty box, give the pad words in place of the arrows (`FADE_PAD` in `src/plan.ts`). File each as a task first.
+3. With the Supernote on USB, read the log while he fills: `adb logcat -s ReactNativeJS | grep TFTIME`. It shows the milliseconds for making and inserting the marks, and for making the sample (`TFTIME screen: sample`).
 4. Put the measured seconds per mark into `SECONDS_PER_MARK` in `src/plan.ts` (still a guess of 0.15) and onto [[RISK-0001-A-Fill-May-Take-Too-Long]]. Write what the device calls did onto [[RISK-0002-Device-Calls-Not-Yet-Run]]; Edwin's report says reading a lassoed freehand outline works.
 5. Go through steps 1 to 13 of [[TST-0002-Tone-Fill-On-Device]] with Edwin and write each outcome into its Evidence. Then tick the boxes above.
 6. The README still says the plugin has not been tried on a Supernote. Correct it once the outcomes are written down.
@@ -60,13 +61,16 @@ Written 2026-12-12 at the end of the session that added the Fade page ([[TASK-00
 - "Do not reference the other plugins anywhere in the project apart from in the docs. (there is never a need to disclose did you didn't use something)"
 - On the fades, 2026-12-12: "build the corners with the arrow pad, Fade to and round fade (I assume round fade uses light on the sides and dark in the middle (should probably be able to specify the other way around as well, dark on the sides light in the middle?)"
 - "Can we also have mirrored fade ..."
-- "We probably need multiple pages for this or a different layout of the tone fill settings page?" The fade got a page of its own; the main screen kept its ten rows.
+- "We probably need multiple pages for this or a different layout of the tone fill settings page?" The fade got a page of its own; the main screen kept its ten rows until build 0.1.3 moved five of them to a Tone page.
+- On the Tone page, 2026-12-12: "Suggest first"
+- 2026-12-12: "I like the idea of a drawn sample, this sounds more user friendly can you implement this first for me to evaluate? Also, we probably need an apply/cancel button or something like this on the fade and tone pages but would be good to understand what is customary, maybe this is not needed?"
 
 **Set aside, and why.**
 - A fade that follows the outline of any shape. "Round" was read as an ellipse about the middle of the area; the outline-following fade is on `ROADMAP.md` under Later.
 - Conical, spiral, diamond and repeating fades. Other drawing tools have them for colour work; they have no use in tone.
 - A free fade angle or a dragged fade line. A plugin is not told where the user taps on the page.
 - Solid grey as one long back-and-forth line, tone in PDFs and documents, and a cheaper dot: as before, none is filed.
+- Apply and Cancel buttons on the Tone and Fade pages. Settings pages on the Supernote apply each change at once; to be added if Edwin misses a way to undo a page's changes.
 
 **Not done.** Nothing is pushed and there is no GitHub repo; both wait for Edwin's word. The feature has had no independent review; that is due when it reaches done.
 

@@ -14,7 +14,7 @@ command: ""
 last_verified: ""
 covers: ["[[FEAT-0001-Tone-Fill-First-Version]]"]
 issues: []
-tasks: ["[[TASK-0004-Run-The-First-Build-On-A-Supernote]]", "[[TASK-0005-More-Fades-On-A-Fade-Page]]"]
+tasks: ["[[TASK-0004-Run-The-First-Build-On-A-Supernote]]", "[[TASK-0005-More-Fades-On-A-Fade-Page]]", "[[TASK-0006-Tone-Page-And-Named-Values]]"]
 artifacts: []
 adequacy: ""
 mutation_score: ""
@@ -36,10 +36,10 @@ The latest build is in `MyStyle` (`npm run install:device`) and installed under 
 1. Draw a closed freehand outline about a third of the page wide. Select it with the lasso and open the lasso menu.
 2. Tap "Tone fill". Read the first line of the screen.
 3. Leave every setting as it is and tap Fill. Time it.
-4. Lasso the same outline again, set Pattern to Crossed, and Fill.
-5. Again with Pattern Dots, Size Coarse. Look closely at the dots.
+4. Lasso the same outline again. Tap the Tone row, set Pattern to Crossed, go back with ‹, and Fill.
+5. Again with Pattern Dots, Size Coarse, both on the Tone page. Look closely at the dots.
 6. Again with Lines, Density 60 %, then 100 %.
-7. Again with Lines at 0°: tap the Fade row, set Shape to Straight and Direction to ↓, and Fill from the Fade page. Then 45° with →; then Dots with ↑.
+7. Again with Lines at 0°: tap the Fade row, set Shape to Straight and Direction to ↓, go back with ‹, and Fill. Then 45° with →; then Dots with ↑.
 8. Draw an outline with a gap of a few millimetres. Lasso it and tap "Tone fill". Then set Close gaps to Small, and to Large.
 9. Draw a face with two closed eyes inside. Fill with Inner shapes on Fill, then on Skip.
 10. Draw an outline from straight lines (Smart Straight Line) and fill it.
@@ -51,6 +51,7 @@ The latest build is in `MyStyle` (`npm run install:device`) and installed under 
 16. Fill a long outline with Dots, Mirrored, ← or →, Fades toward Edges; then Fades toward Middle.
 17. Fill a round outline with Dots, Round, Fades toward Edges; then Fades toward Middle; then Lines, Round, Edges.
 18. Fill with Dots, Density 60 %, Straight, ↓, Fade to 20 %.
+19. Open the screen and look at the main screen without scrolling. Look at the sample under the title bar and compare it with a fill on the page. Open the Tone page and change Pattern, Angle, Density, Size and Shade one at a time, watching the sample. Do the same on the Fade page. Open the Layer page. Go back with ‹ each time.
 
 ## Expect
 1. The lasso menu has a "Tone fill" item with the plugin's icon.
@@ -66,11 +67,12 @@ The latest build is in `MyStyle` (`npm run install:device`) and installed under 
 11. Both fills are on the page together.
 12. The tone is on the "Tone" layer only; hiding it hides all tone.
 13. The icon shows a hatched shape and is readable at the menu's size.
-14. All eight arrows show as arrows. With None only Shape can be tapped; Straight adds Direction and Fade to; Mirrored adds "Fades toward"; Round greys out Direction. With Mirrored two opposite arrows are black. The Fade row on the main screen says the fade in words, for example "Mirrored ←→, to the edges".
+14. All eight arrows show as arrows. With None only Shape can be tapped; Straight adds Direction and Fade to; Mirrored adds "Fades toward"; Round greys out Direction. With Mirrored two opposite arrows are black. The Fade row on the main screen shows the fade as named values, for example Shape "Mirrored", Direction "← → Both ways", Fades toward "Edges", Fade to "0 %".
 15. The lines move apart toward the bottom right corner; the dots get smaller toward the top right corner. Both end in white at that corner.
 16. With Edges the tone is darkest along the middle and white at both long sides; with Middle it is the other way round.
 17. With Edges the tone is darkest in the middle and white at the outline; with Middle it is the other way round. The lines are cut off in rings.
 18. The dots get smaller toward the bottom and are still there at the bottom edge.
+19. The main screen shows the sample, all six rows and the Fill button without scrolling. The sample shows the lines or dots at the size and distance the fill draws them, in the chosen shade, with the fade, and it changes within a second of a tap. The Tone and Fade rows show their settings as named values. The Tone, Fade and Layer pages have ‹ and no ✕, and no Fill or Cancel button; ‹ goes back to the main screen with the changes kept.
 
 ## Not this check
 Tone in PDFs and documents is not in this version.

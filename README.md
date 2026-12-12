@@ -24,16 +24,28 @@ Lines inside the outline count too. A closed shape inside the outline, such as a
 
 ## The settings
 
+Under its title the screen draws a small sample of the tone, at the size it will have on the page. The sample changes with every setting.
+
+The main screen has six rows: Tone, Fade, Close gaps, Inner shapes, Old tone and Layer. The Tone and Fade rows show their settings, and a tap on either opens a page of its own. On such a page every change takes effect at once, and the arrow at the top left goes back. "Fill" and "Cancel" are on the main screen.
+
+On the Tone page:
+
 - **Pattern.** Lines, Crossed (two sets of lines at right angles) or Dots. Dots take the longest, because every dot is one mark.
 - **Angle.** The direction of the lines, or of the rows of dots: 0°, 45°, 90° or 135°.
 - **Density.** How much of the area is covered with ink, from 10 % to 100 %. A higher number gives a darker tone; 100 % with lines is solid.
 - **Size.** Fine, Medium or Coarse. For lines it sets the line width (about 1, 2 or 4 pixels); the lines sit closer together when they are thinner, so the tone is as dark. For dots it sets how far apart they are (about 10, 16 or 24 pixels); the density then sets how big each dot is. A dot next to the outline is drawn smaller, or left out, so that it stays inside.
 - **Shade.** Black, dark grey or light grey.
-- **Fade.** Opens a page of its own, where the tone can be made to get lighter toward one end. *Straight* fades toward a side or a corner, picked on a pad of eight arrows. *Mirrored* fades toward two opposite sides, or from both sides toward the middle line. *Round* fades from the middle of the area outward, or from its edge inward. "Fade to" sets the density where the fade ends: 0 % fades to nothing, 10 % leaves a light tone.
+
+On the Fade page:
+
+- **Fade.** The tone can be made to get lighter toward one end. *Straight* fades toward a side or a corner, picked on a pad of eight arrows. *Mirrored* fades toward two opposite sides, or from both sides toward the middle line. *Round* fades from the middle of the area outward, or from its edge inward. "Fade to" sets the density where the fade ends: 0 % fades to nothing, 10 % leaves a light tone.
+
+On the main screen:
+
 - **Close gaps.** Off, Small or Large. Bridges small gaps in the outline (about 8 or 20 pixels), so the tone does not leak out.
 - **Inner shapes.** Fill tones everything inside the outline. Skip leaves closed shapes inside it empty.
 - **Old tone.** Replace first removes the tone that is already inside this outline on the layer, so you can try other settings. Keep adds the new tone to it.
-- **Layer.** The layer the tone goes on. It starts on a layer called "Tone", made if the page has none. Move that layer below your drawing in the Layers panel, and hide it to see the drawing alone.
+- **Layer.** The layer the tone goes on, picked on a page of its own. It starts on a layer called "Tone", made if the page has none. Move that layer below your drawing in the Layers panel, and hide it to see the drawing alone.
 
 ![Fifteen example fades: straight fades toward a corner, mirrored fades toward the edges and toward the middle, and round fades, in lines, crossed lines and dots](docs/images/fades.png)
 
