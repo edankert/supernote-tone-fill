@@ -2,7 +2,7 @@
 type: "[[task]]"
 id: TASK-0008
 title: "Old tone: Replace removes only tone the plugin drew"
-status: doing
+status: done
 phase:
 owner: user:edwin
 created: 2026-12-12
@@ -51,8 +51,8 @@ The Old tone row's text changes so it no longer promises to remove all tone insi
 - [x] Unit tests in `__tests__/plan.test.ts`: a tagged mark in the region on the layer is removed; an untagged straight line with both ends on the region's edge is kept; a tagged mark on another layer is kept; a tagged mark outside the region is kept; a tagged lasso element is not read as outline, and an untagged one is.
 - [x] `npm test`, `npx tsc --noEmit` and `npx eslint src App.tsx index.js __tests__` are clean.
 - [x] [[TST-0002-Tone-Fill-On-Device]] gains the device step below.
-- [ ] A change note `docs/changes/CHG-20261212-Replace-Removes-Only-Tagged-Tone.md` (or the date of the work) states the fix and both known consequences: untagged tone from 0.1.4 and earlier stays, and the shapes-only fallback cannot tell tone from outline.
-- [ ] A build made with `npm run build:plugin` and copied with `npm run install:device`; Edwin is told the version.
+- [x] A change note `docs/changes/CHG-20261212-Replace-Removes-Only-Tagged-Tone.md` (written 2026-12-12) states the fix and both known consequences: untagged tone from 0.1.4 and earlier stays, and the shapes-only fallback cannot tell tone from outline.
+- [x] A build made with `npm run build:plugin` and copied with `npm run install:device`; Edwin is told the version. (0.1.5, versionCode 5, built and copied to MyStyle, md5 bcd5ec7b02046300a9eeacfd6f183691 on both sides; Edwin is told in the report)
 
 ## Steps
 - [x] Add `TONE_TAG` and `isToneElement` to `src/plan.ts`; add `userData` to `PageElement` and to the lasso element type.
@@ -82,3 +82,5 @@ Implemented 2026-12-12; the change note and the build are left for close-out.
 - A sibling search for earlier issues of this kind: `docs/issues/` is empty, so there is no sibling. The defect is in code this feature wrote, so it is fixed in this feature and not filed as an `ISS-*` (`QUALITY.md`, "The filing bar").
 - Risk scan, 2026-12-12: a new contract with the device (that `userData` is kept in the note). It is recorded on [[RISK-0002-Device-Calls-Not-Yet-Run]]. No new dependency, setting, path or permission.
 - Impact analysis: the feature has no `REQ-*` notes. The feature's own text on "Old tone" changes to match, in [[FEAT-0001-Tone-Fill-First-Version]], "What is drawn".
+
+Closed as done on 2026-12-12 with the device run left to [[TASK-0004-Run-The-First-Build-On-A-Supernote]], as for TASK-0005 to TASK-0007: the code and the unit tests are finished, the change note [[CHG-20261212-Replace-Removes-Only-Tagged-Tone]] is written, and build 0.1.5 (versionCode 5) is on the Supernote (md5 bcd5ec7b02046300a9eeacfd6f183691 on both sides). Nothing of 0.1.5 has run on the device yet.

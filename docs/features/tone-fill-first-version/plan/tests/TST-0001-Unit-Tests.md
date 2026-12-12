@@ -14,7 +14,7 @@ command: "npm test"
 last_verified: ""
 covers: ["[[FEAT-0001-Tone-Fill-First-Version]]"]
 issues: []
-tasks: ["[[TASK-0001-New-Repo-Build-Scaffold-And-Icons]]", "[[TASK-0002-Inside-Of-An-Outline-And-Tone-Marks]]", "[[TASK-0003-Tone-Fill-Button-Screen-And-Drawing]]", "[[TASK-0005-More-Fades-On-A-Fade-Page]]", "[[TASK-0006-Tone-Page-And-Named-Values]]", "[[TASK-0007-Tidy-The-Main-Screen]]"]
+tasks: ["[[TASK-0001-New-Repo-Build-Scaffold-And-Icons]]", "[[TASK-0002-Inside-Of-An-Outline-And-Tone-Marks]]", "[[TASK-0003-Tone-Fill-Button-Screen-And-Drawing]]", "[[TASK-0005-More-Fades-On-A-Fade-Page]]", "[[TASK-0006-Tone-Page-And-Named-Values]]", "[[TASK-0007-Tidy-The-Main-Screen]]", "[[TASK-0008-Replace-Removes-Only-Tone-The-Plugin-Drew]]", "[[TASK-0009-Solid-Pattern-And-White-Shade]]", "[[TASK-0010-Repeat-Tone-Menu-Item]]"]
 artifacts: []
 adequacy: ""
 mutation_score: ""
@@ -46,3 +46,4 @@ Nothing here runs on a Supernote. What the device does is [[TST-0002-Tone-Fill-O
 - 2026-12-12, on the Mac, after TASK-0005: `npm test` ran 4 suites and 187 tests, 0 failed (tone 124, plan 45, outline 13, version script 5). `npx tsc --noEmit` and `npx eslint src App.tsx index.js __tests__` exit 0. The old tone maths (commit 37d3219) and the new code gave identical marks on 2,880 cases (4 outlines × 3 patterns × 4 angles × 4 densities × 3 sizes × no fade and the four side fades). The comparison script was a scratch file and is not in the repo.
 - 2026-12-12, on the Mac, after TASK-0006: `npm test` ran 4 suites and 195 tests, 0 failed (tone 124, plan 53, outline 13, version script 5). `npx tsc --noEmit` and `npx eslint src App.tsx index.js __tests__` exit 0.
 - 2026-12-12, on the Mac, after TASK-0007: `npm test` ran 4 suites and 200 tests, 0 failed (tone 124, plan 58, outline 13, version script 5). `npx tsc --noEmit` and `npx eslint src App.tsx index.js __tests__` exit 0.
+- 2026-12-12, on the Mac, after TASK-0008 to TASK-0010: `npm test` ran 4 suites and 236 tests, 0 failed (208 after TASK-0008, 223 after TASK-0009, 236 after TASK-0010). `npx tsc --noEmit` exit 0; `npx eslint src App.tsx index.js __tests__` no output.

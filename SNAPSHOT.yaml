@@ -63,7 +63,7 @@ counters:
 focus:
   phase: ""        # Active development phase (PHASE-### note link/ID preferred)
   feature: "FEAT-0001"
-  task: "TASK-0008"
+  task: "TASK-0004"
   issue: ""
   release: ""
 
@@ -109,15 +109,15 @@ items:
       parent: FEAT-0001
     TASK-0008:
       file: docs/features/tone-fill-first-version/plan/tasks/TASK-0008-Replace-Removes-Only-Tone-The-Plugin-Drew.md
-      status: doing
+      status: done
       parent: FEAT-0001
     TASK-0009:
       file: docs/features/tone-fill-first-version/plan/tasks/TASK-0009-Solid-Pattern-And-White-Shade.md
-      status: doing
+      status: done
       parent: FEAT-0001
     TASK-0010:
       file: docs/features/tone-fill-first-version/plan/tasks/TASK-0010-Repeat-Tone-Menu-Item.md
-      status: doing
+      status: done
       parent: FEAT-0001
   issues: {}
   requirements: {}
@@ -153,7 +153,7 @@ metrics:
     phases_total: 1
     phases_done: 0
     tasks_total: 10
-    tasks_done: 6
+    tasks_done: 9
     tests_total: 1
     tests_passing: 0
     tests_failing: 0

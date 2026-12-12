@@ -92,7 +92,7 @@ While a fill runs, the screen names the step and shows one bar of 20 squares for
 | Size | Fine, Medium, Coarse | Medium |
 | Shade | Black, Dark grey, Light grey, White | Black |
 
-With Solid, the Angle, Density and Size rows are greyed out, because a solid tone has none of them. On the main screen the Fade row is then greyed out too, does not open, and reads "A solid tone has no fade."; the Tone row shows only Pattern and Shade. A solid tone that fades is Lines at 100 % with a fade ([[TASK-0009-Solid-Pattern-And-White-Shade]]).
+With Solid, the Angle, Density and Size rows are greyed out, because a solid tone has none of them (`toneRowApplies`). On the main screen the Fade row is then greyed out too (`fadeApplies` decides it), does not open, and reads "A solid tone has no fade."; the Tone row shows only Pattern and Shade. A solid tone that fades is Lines at 100 % with a fade ([[TASK-0009-Solid-Pattern-And-White-Shade]]).
 
 On the Fade page, a row that does nothing for the chosen shape is greyed out.
 
@@ -108,7 +108,7 @@ The choices are remembered until the Supernote restarts the plugin, so a second 
 ### Repeat tone
 "Repeat tone" ([[TASK-0010-Repeat-Tone-Menu-Item]]) fills the lassoed outline with the settings the main screen would open with, including the layer, Old tone, Close gaps and Inner shapes. It shows no settings. Instead it shows one small page: the title "Repeat tone" with ✕, the tone as named values, the "Found ..." line, the cost line and the progress bar. The fill starts by itself and the page closes when it is done. The SDK has no small dialog, only no screen or a full screen, and a fill takes half a minute, so a page with the progress bar is shown.
 
-When no tone was picked since the plugin started, Repeat tone opens the main screen instead, with a line saying so. When the fill cannot start or fails, the page shows the main screen's message, a "Settings" button and ✕.
+When no tone was picked since the plugin started, Repeat tone opens the main screen instead, with a line saying so. When the fill cannot start or fails, the page shows the main screen's message, a "Settings" button and ✕. One message is only for this page: "Could not find the layer to fill on. Choose one in Settings."
 
 ### How the inside is found
 The lassoed lines are drawn onto a grid of 2 px cells that covers them plus a margin. Every empty cell that can be reached from the margin without crossing a line is outside. Every other empty cell is inside. If no cell is inside, the screen says the outline has a gap and suggests "Close gaps".
@@ -116,6 +116,7 @@ The lassoed lines are drawn onto a grid of 2 px cells that covers them plus a ma
 - **Close gaps** widens every line by 2 cells (Small) or 5 cells (Large) on each side before the search, so a gap of about 8 px or 20 px does not leak. The tone is then grown back to the lines.
 - **Inner shapes.** A closed shape inside the outline, such as an eye in a face, is one level deeper. "Fill" tones every level. "Skip" tones the odd levels only, so the eye stays empty and a pupil inside it is toned again.
 - The tone reaches one cell under the lines, so no white gap shows between tone and outline. White tone does not: it stops at the edge of the ink, or it would make the outline thinner ([[TASK-0009-Solid-Pattern-And-White-Shade]]).
+- When the lasso holds only tone the plugin drew and no outline, the screen asks for an outline. It does not fall back to reading shapes, because that would read the tone lines as walls ([[TASK-0008-Replace-Removes-Only-Tone-The-Plugin-Drew]]).
 - A thin line inside the area, such as a fold in a sleeve, does not cut the tone lines into pieces: the tone on both sides meets under it.
 
 ### How the marks are made
@@ -125,7 +126,7 @@ A mark is one straight line with a width. A dot is a line one pixel long, as wid
 - **Crossed.** Two sets of lines at right angles. Each set covers `1 − √(1 − density)` of the area, so both together cover the chosen density.
 - **Dots.** A square grid of dots, turned by the angle. The centres are 10, 16 or 24 px apart for Fine, Medium and Coarse. The dot diameter is the distance times `√(4 × density / π)`, at most 1.1 times the distance. So a higher density makes bigger dots, as in printed tone. A dot must fit inside the outline: near the edge it is drawn at three quarters or half its size, or left out.
 - **Fade.** The density changes evenly from the chosen value at the start of the fade to the "Fade to" value at its end. A straight fade ends at the side or corner the arrow points to. A mirrored fade runs both ways along the arrow's line, and ends at both sides or on the middle line. A round fade is an ellipse about the middle of the area, and ends at the furthest point of the area or in the middle. A fade is measured over the filled area itself, so it runs from start to end inside any shape. For dots, each dot gets the size that fits its place, and dots under 1.5 px are left out. For lines that run across a straight or mirrored fade, the distance between lines grows. For other lines, each line is cut off where the tone gets too light for it; lines are cut at different depths in a fixed order (1st, 5th, 3rd, 7th, ...), so the tone thins out evenly. The full rules are on [[TASK-0005-More-Fades-On-A-Fade-Page]].
-- **Solid.** Horizontal lines 4 px wide and 3 px apart, so neighbours overlap by 1 px and no paper shows. Angle, Density, Size and the fade do not apply. Where the area is narrower than about 5 px no line fits, so a sharp tip can stay unfilled ([[TASK-0009-Solid-Pattern-And-White-Shade]]).
+- **Solid.** Horizontal lines 4 px wide and 3 px apart, so neighbours overlap by 1 px and no paper shows. When the steps leave a strip at the bottom, one more line is put with its ink ending at the bottom edge, so the last gap can be under 3 px. Angle, Density, Size and the fade do not apply. Where the area is narrower than about 5 px no line fits, so a sharp tip can stay unfilled ([[TASK-0009-Solid-Pattern-And-White-Shade]]).
 
 ### What is drawn
 - The marks go on the chosen layer in one batch, in the chosen shade, with the technical pen.

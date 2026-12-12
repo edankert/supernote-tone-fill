@@ -2,7 +2,7 @@
 type: "[[task]]"
 id: TASK-0009
 title: "A Solid pattern and a White shade"
-status: doing
+status: done
 phase:
 owner: user:edwin
 created: 2026-12-12
@@ -82,14 +82,14 @@ The found area depends on the shade now, so the screen works it out again when t
 - [x] Unit tests: the solid marks (3 px apart, 4 px wide, about 1 line per 3 px of height for a rectangle, the same marks whatever the angle, density, size or fade); `toneRowApplies`; `toneSummary` for Solid; White in `SHADE_CHOICES`; `findInside` with `underInk: false` puts no ink cell in the region, and with the default still does.
 - [x] `npm test`, `npx tsc --noEmit` and `npx eslint src App.tsx index.js __tests__` are clean.
 - [x] The README, [[FEAT-0001-Tone-Fill-First-Version]] where it describes the patterns and shades, and [[TST-0002-Tone-Fill-On-Device]] (the device steps below) say what the screen now offers.
-- [ ] A change note states Solid, White, what white does, and the unfilled sharp tip.
-- [ ] A build made with `npm run build:plugin` and copied with `npm run install:device`; Edwin is told the version.
+- [x] A change note states Solid, White, what white does, and the unfilled sharp tip.
+- [x] A build made with `npm run build:plugin` and copied with `npm run install:device`; Edwin is told the version. (0.1.5, versionCode 5, built and copied to MyStyle, md5 bcd5ec7b02046300a9eeacfd6f183691 on both sides; Edwin is told in the report)
 
 ## Steps
 - [x] `src/tone.ts`: the solid pattern in `toneMarks`; `underInk` in `findInside`.
 - [x] `src/plan.ts`: Solid in `PATTERN_CHOICES`, White in `SHADE_CHOICES`, `toneRowApplies`, `toneSummary`, the texts.
 - [x] `App.tsx`: greyed rows, the Fade row with Solid, wrapping button groups, the sample's ground, `underInk` passed to `findInside`.
-- [ ] Tests, README, TST-0002 steps, change note.
+- [x] Tests, README, TST-0002 steps, change note.
 
 ## Device steps for TST-0002
 1. Fill an outline with Solid, Black. Expect an even black area with no paper showing between lines, and no gap at the outline.
@@ -116,3 +116,5 @@ Built on 2026-12-12; not yet run on a Supernote, so no build was made (the build
 - Old tone with White: white marks carry the tag from [[TASK-0008-Replace-Removes-Only-Tone-The-Plugin-Drew]] like any other mark, so Replace removes them too.
 - Risk scan, 2026-12-12: one unproven device fact (pen colour 254 draws opaque white), recorded on [[RISK-0002-Device-Calls-Not-Yet-Run]]. Solid fills are many lines, so they add time; the cost line shows it before the fill ([[RISK-0001-A-Fill-May-Take-Too-Long]]). No new dependency, setting, path or permission.
 - Impact analysis: the feature has no `REQ-*` notes. [[FEAT-0001-Tone-Fill-First-Version]] set "solid grey as one long line" aside; Solid as overlapping lines is a different way, and the feature note now points here.
+
+Closed as done on 2026-12-12 with the device run left to [[TASK-0004-Run-The-First-Build-On-A-Supernote]], as for TASK-0005 to TASK-0007: the code and the unit tests are finished, the change note [[CHG-20261212-Solid-Pattern-And-White-Shade]] is written, and build 0.1.5 (versionCode 5) is on the Supernote (md5 bcd5ec7b02046300a9eeacfd6f183691 on both sides). Nothing of 0.1.5 has run on the device yet.

@@ -2,7 +2,7 @@
 type: "[[task]]"
 id: TASK-0010
 title: "A second lasso menu item, \"Repeat tone\", that fills with the last picked tone"
-status: doing
+status: done
 phase:
 owner: user:edwin
 created: 2026-12-12
@@ -64,14 +64,14 @@ The cases: no closed outline (a gap), more than the 3,000-mark limit, no free la
 - [x] Unit tests: the flag (false at start, set by a change, set by a fill); the texts; any pure decision, such as which page Repeat tone opens and which message it shows.
 - [x] `npm test`, `npx tsc --noEmit` and `npx eslint src App.tsx index.js __tests__` are clean.
 - [x] The README names the second menu item; [[FEAT-0001-Tone-Fill-First-Version]] and [[TST-0002-Tone-Fill-On-Device]] (the device steps below) match.
-- [ ] A change note states the new menu item and that it forgets the tone when the Supernote restarts the plugin.
-- [ ] A build made with `npm run build:plugin` and copied with `npm run install:device`; Edwin is told the version.
+- [x] A change note states the new menu item and that it forgets the tone when the Supernote restarts the plugin.
+- [x] A build made with `npm run build:plugin` and copied with `npm run install:device`; Edwin is told the version. (0.1.5, versionCode 5, built and copied to MyStyle, md5 bcd5ec7b02046300a9eeacfd6f183691 on both sides; Edwin is told in the report)
 
 ## Steps
 - [x] `src/buttons.ts` and `index.js`: the second button.
 - [x] `src/plan.ts`: the flag, the texts, and a pure function for which page to show.
 - [x] `App.tsx`: handle both button ids; the progress page; the automatic start with its guard; the "Settings" button.
-- [ ] Tests, README, TST-0002 steps, change note.
+- [x] Tests, README, TST-0002 steps, change note.
 
 ## Device steps for TST-0002
 1. Fill an outline from the "Tone fill" screen. Lasso another outline and tap "Repeat tone". Expect: no settings shown; the progress page shows the same tone; the same tone is drawn; the page closes by itself.
@@ -99,3 +99,5 @@ The cases: no closed outline (a gap), more than the 3,000-mark limit, no free la
 - The page shows the title "Repeat tone" with ✕, the "Found ..." line, the Tone and Fade values, the cost line and the bar of squares. When it stops, it shows the message, a "Settings" button that opens the settings screen with the same outline, and ✕.
 - Checks: `npx tsc --noEmit` clean, `npx eslint src App.tsx index.js __tests__` no warnings, `npm test` 236 passed of 236.
 - Not yet seen on the device: the three new steps in [[TST-0002-Tone-Fill-On-Device]] (25 to 27), and step 1 for the two menu items. The boxes above for those behaviours stay open until that run.
+
+Closed as done on 2026-12-12 with the device run left to [[TASK-0004-Run-The-First-Build-On-A-Supernote]], as for TASK-0005 to TASK-0007: the code and the unit tests are finished, the change note [[CHG-20261212-Repeat-Tone-Menu-Item]] is written, and build 0.1.5 (versionCode 5) is on the Supernote (md5 bcd5ec7b02046300a9eeacfd6f183691 on both sides). Nothing of 0.1.5 has run on the device yet. The three boxes about what the page does on the device stay open until TST-0002 steps 25 to 27 have run.

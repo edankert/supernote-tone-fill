@@ -36,25 +36,25 @@ Edwin installs the first build and tries it on his own drawings. The run answers
 - [ ] Anything that fails, and anything Edwin wants changed, gets its own task.
 
 ## Next Actions (handoff)
-Written 2026-12-12 at the end of the session that tidied the main screen ([[TASK-0007-Tidy-The-Main-Screen]]). It replaces the handoff written after the Tone page.
+Written 2026-12-12 at the end of the session that closed [[TASK-0008-Replace-Removes-Only-Tone-The-Plugin-Drew]], [[TASK-0009-Solid-Pattern-And-White-Shade]] and [[TASK-0010-Repeat-Tone-Menu-Item]]. It replaces the handoff written after the tidied main screen.
 
 **What was done.**
-- Edwin installed build 0.1.1 and tried it on his Supernote. His report, 2026-12-12: "It all works extremely well, The only thing I think we need is to allow for top left, top right, bottom left and bottom right (diagonal) as options for the fading." So the screen opens for a lassoed freehand outline and the fills work. No step of [[TST-0002-Tone-Fill-On-Device]] has an outcome written down yet.
-- What he wanted changed got its own task, [[TASK-0005-More-Fades-On-A-Fade-Page]], which is done: the Fade row opens a Fade page with corner, mirrored and round fades and a "Fade to" density. Commit `c14edf3`.
-- He tried build 0.1.2 and said the main screen was still too big, the ✕ on the Fade page cancelled the whole fill, the Fade page had Cancel and Fill buttons, and the fade text read badly. [[TASK-0006-Tone-Page-And-Named-Values]] is done: a Tone page, a drawn sample, back arrows only on the sub-pages, and named values on the Tone and Fade rows.
-- He tried build 0.1.3 and asked for the screen to be laid out again. [[TASK-0007-Tidy-The-Main-Screen]] is done: the "Found ..." line under the title bar, a Sample row, Change buttons, no Cancel, one progress bar of 20 squares, and a cost line from the measured time.
-- Build 0.1.4 (versionCode 4) was made with `npm run build:plugin` and copied with `npm run install:device`. It is in `MyStyle` as `ToneFill.snplg` (md5 1892e53e42da450f22869b5bf14f3798 on both sides). Edwin was told the version. It is not installed until he picks it under Settings → Apps → Plugins → Select Plugin Package.
-- 200 unit tests pass.
-- One fill was timed on the Supernote, read from its log over USB on 2026-12-12: 800 marks, 55.8 s in all (making 3.2 s, drawing 49.7 s). It is written up on [[RISK-0001-A-Fill-May-Take-Too-Long]] under "Measured". `SECONDS_PER_MARK` in `src/plan.ts` is no longer a guess, but it rests on one fill.
+- Edwin tried builds 0.1.1 to 0.1.4 on his Supernote. His reports are in the decisions below; they led to [[TASK-0005-More-Fades-On-A-Fade-Page]], [[TASK-0006-Tone-Page-And-Named-Values]] and [[TASK-0007-Tidy-The-Main-Screen]], all done. No step of [[TST-0002-Tone-Fill-On-Device]] has an outcome written down yet.
+- After a fill with 0.1.4 on the Main Layer, the device log (2026-12-12 18:49) said "5 old marks removed": Replace had deleted his outline. [[TASK-0008-Replace-Removes-Only-Tone-The-Plugin-Drew]] fixed it: every mark carries the tag `tone-fill` in `userData` and Replace removes only tagged marks.
+- Edwin asked for a solid fill, a white shade and a menu item that repeats the last tone. [[TASK-0009-Solid-Pattern-And-White-Shade]] added Solid and White; [[TASK-0010-Repeat-Tone-Menu-Item]] added "Repeat tone" (button id 101). All three are done in code and unit tests, with the device behaviour left to this task.
+- Build 0.1.5 (versionCode 5) was made with `npm run build:plugin` and copied with `npm run install:device`. It is in `MyStyle` as `ToneFill.snplg` (md5 bcd5ec7b02046300a9eeacfd6f183691 on both sides). It is not installed until Edwin picks it under Settings → Apps → Plugins → Select Plugin Package.
+- 236 unit tests pass. The change notes are [[CHG-20261212-Replace-Removes-Only-Tagged-Tone]], [[CHG-20261212-Solid-Pattern-And-White-Shade]] and [[CHG-20261212-Repeat-Tone-Menu-Item]].
+- One fill was timed on the Supernote on 2026-12-12: 800 marks, 55.8 s in all. `SECONDS_PER_MARK` in `src/plan.ts` rests on that one fill ([[RISK-0001-A-Fill-May-Take-Too-Long]], "Measured").
 
-**What has not run.** Nothing of build 0.1.4 has run on the Supernote. The screen has no automated test. Unknown until Edwin tries it: whether the named values fit on one line under the button, whether the screen stays quick with the wider sample (97 boxes at the start, about 1,035 with fine dots, 2,294 at the most), whether the clock that moves the progress bar runs while the device draws (if not, the bar stands at 20 % during drawing), and whether the device font shows all eight arrows of the Direction pad (← ↑ → ↓ ↖ ↗ ↘ ↙).
+**What has not run.** Nothing of build 0.1.5 has run on the Supernote. Unknown until Edwin tries it: whether `userData` survives in the note (if not, Replace removes nothing); whether pen colour 254 draws opaque white; whether four Pattern buttons and four Shade squares fit; whether Repeat tone starts its fill exactly once and closes by itself; and, from 0.1.4, whether the named values fit under their buttons, whether the sample is quick, whether the clock moves the bar during drawing, and whether the device font shows all eight fade arrows.
 
-**Do next.**
-1. Edwin installs 0.1.4 and tries step 19 and step 3 of [[TST-0002-Tone-Fill-On-Device]] first: the layout, the Change buttons, the progress bar during a fill, and whether the estimate matches the real time. Then steps 14 to 18: the Fade page, the arrows, and a corner, a mirrored and a round fade.
-2. If the sample is slow or draws badly, make it smaller (`SAMPLE_HEIGHT_PX` in `src/plan.ts`) or drop it for the named values. If an arrow shows as an empty box, give the pad words in place of the arrows (`FADE_PAD` in `src/plan.ts`). File each as a task first.
-3. More timed fills are wanted, because `SECONDS_PER_MARK` rests on one. With the Supernote on USB, `adb logcat -d -s ReactNativeJS | grep TFTIME` reads them after the fact. Add each to [[RISK-0001-A-Fill-May-Take-Too-Long]]. Write what the device calls did onto [[RISK-0002-Device-Calls-Not-Yet-Run]]; Edwin's report says reading a lassoed freehand outline works.
-4. Go through steps 1 to 13 of [[TST-0002-Tone-Fill-On-Device]] with Edwin and write each outcome into its Evidence. Then tick the boxes above.
-5. The README still says the plugin has not been tried on a Supernote. Correct it once the outcomes are written down.
+**Do next, in this order.**
+1. Edwin installs 0.1.5 and runs step 20 of [[TST-0002-Tone-Fill-On-Device]] first. Draw an outline with Smart Straight Line on the Main Layer, lasso it, set Layer to "Main Layer" and Old tone to Replace, and Fill; then lasso it again and Fill with other settings. The outline must stay. Read the device log over USB (`adb logcat -d -s ReactNativeJS | grep replace:`) for the line "replace: page has N elements, M tagged tone-fill, K removed". M above 0 and K equal to the first fill's marks mean the tag survives. M of 0 means `userData` is not kept: record it on [[RISK-0002-Device-Calls-Not-Yet-Run]] and file a task for another way to tell tone from outline.
+2. Solid and White, steps 21 to 24: Solid Black and Light grey; solid white over a black area on a layer above (the outline keeps its full width); white dots over dark grey; the Tone page with Solid and with White. Note whether white is opaque.
+3. Repeat tone, steps 25 to 27: after a fill, tap "Repeat tone" on another outline; after restarting the Supernote, tap it again (expect the settings screen with "No tone was picked yet. ..."); then try it on an open outline (expect the gap message and the "Settings" button).
+4. Then the older steps: 19 and 3 (layout, progress bar, estimate), 14 to 18 (the Fade page and its arrows), and steps 1 to 13. Write each outcome into the Evidence of TST-0002 and tick the boxes above.
+5. More timed fills are wanted for `SECONDS_PER_MARK`, and a solid fill is a good one (about 93 marks per 312 x 280 px). `adb logcat -d -s ReactNativeJS | grep TFTIME` reads them. Add each to [[RISK-0001-A-Fill-May-Take-Too-Long]].
+6. The README still says the plugin has not been tried on a Supernote. Correct it once the outcomes are written down.
 
 **Edwin's decisions, in his words.**
 - "Create the Tone Fill project and the initial plugin. (do not use any of the Palette code!)"
@@ -68,12 +68,14 @@ Written 2026-12-12 at the end of the session that tidied the main screen ([[TASK
 - 2026-12-12, after build 0.1.3: "Can you move the "found ..." to the top of the screen, remove the last fill info, Can we have a button name for the Tone and Fade button, it is now just an arrow, can we have a line above the tone option, can we have a description underneath the Tone and Fade (above the summary) ... I think the summary should move to the right under the Tone and Fade buttons, if we ensure its size to fit the current max button width. Can we remove the Cancel option (x is enough) and can we make sure we use the square dots to show the full progress of all the status messages. Can we have the sample at real size at the top right (same size as the button section for the other rows), Text and title (Sample) to the left?"
 - 2026-12-12: "The estimate for the rendering is totally wrong for the sample :)"
 - 2026-12-12: "Do the same for the Sample on the Tone and Shade dialogs."
+- 2026-12-12, after a fill with build 0.1.4: "I noticed when filling on the main layer that the selected lines are replaced with the tone"
+- 2026-12-12: "add a solid fill and a white shade (how does this manifest itself?) Also add a menu option which uses the last picked tone and does not bring up the dialog if this is possible? If that is what is meant by one tap? How useful would it be to enable this in pdfs? (I assume selecting the layer where the selected shape is will simply update the current layer?)"
 
 **Set aside, and why.**
 - A fade that follows the outline of any shape. "Round" was read as an ellipse about the middle of the area; the outline-following fade is on `ROADMAP.md` under Later.
 - Conical, spiral, diamond and repeating fades. Other drawing tools have them for colour work; they have no use in tone.
 - A free fade angle or a dragged fade line. A plugin is not told where the user taps on the page.
-- Solid grey as one long back-and-forth line, tone in PDFs and documents, and a cheaper dot: as before, none is filed.
+- Solid grey as one long back-and-forth line (Solid is now drawn as overlapping lines), tone in PDFs and documents, and a cheaper dot: as before, none is filed.
 - Apply and Cancel buttons on the Tone and Fade pages. Settings pages on the Supernote apply each change at once; to be added if Edwin misses a way to undo a page's changes.
 - Drawing the marks in several smaller calls so that the progress bar is true during drawing. It changes how the device is called and may be slower; for now a clock moves the bar.
 
