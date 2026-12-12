@@ -1,6 +1,6 @@
 # <img src="assets/icon.svg" alt="" width="40" height="40"> Tone Fill for Supernote
 
-Tone Fill is a plugin for Supernote tablets that fills an area of your drawing with tone, the way manga pages are shaded. You draw a closed outline, select it with the lasso, and tap "Tone fill". The plugin then fills the inside with lines, crossed lines, dots or a solid tone, in the shade and density you choose, on a layer of its own.
+Tone Fill is a plugin for Supernote tablets that fills an area of your drawing with tone, the way manga pages are shaded. You draw a closed outline, select it with the lasso, and tap "Tone fill". The plugin then fills the inside with lines, crossed lines, dots, a solid tone, or lines that run along the walls of the area, in the shade and density you choose, on a layer of its own.
 
 ![Nine example fills: lines, crossed lines and dots at several densities and sizes, three of them fading to one side, and one with two inner shapes left empty](docs/images/patterns.png)
 
@@ -39,8 +39,9 @@ While a fill runs, a bar of squares shows how far it is.
 
 On the Tone page:
 
-- **Pattern.** Lines, Crossed (two sets of lines at right angles), Dots or Solid. Dots take the longest, because every dot is one mark. Solid covers the area evenly. It is drawn as level lines 4 pixels wide that overlap, because a Supernote page has no fill. With Solid, Angle, Density and Size do nothing and are greyed out, and so is the Fade row on the main screen. For a solid tone that fades, choose Lines at 100 % with a fade.
-- **Angle.** The direction of the lines, or of the rows of dots: 0°, 45°, 90° or 135°.
+- **Pattern.** Lines, Crossed (two sets of lines at right angles), Dots, Solid or Along. Dots take the longest, because every dot is one mark. Solid covers the area evenly. It is drawn as level lines 4 pixels wide that overlap, because a Supernote page has no fill. With Solid, Angle, Density and Size do nothing and are greyed out, and so is the Fade row on the main screen. For a solid tone that fades, choose Lines at 100 % with a fade.
+- **Along.** Lines that run parallel to the walls of the area, so on a bent pipe they run the way the pipe goes and turn with every bend. The first line is one gap from the wall, and the next ones follow one gap further in each, until the middle; the outline itself is the line at the wall. Density and Size set the gap and the line width as they do for Lines; Angle does nothing and is greyed out. Every fade works with it: with *Lit* the lines run only along the walls away from the light, and thin out toward it; with *Outline* toward Middle they run near the walls and leave the middle empty. In the sample a rectangle is filled with rectangles one inside the other. Each line is drawn as one item on the page, so a fill of a pipe is a handful of items and should take only seconds.
+- **Angle.** The direction of the lines, or of the rows of dots: 0°, 45°, 90° or 135°. Along has no angle.
 - **Density.** How much of the area is covered with ink, from 10 % to 100 %. A higher number gives a darker tone; 100 % with lines is solid.
 - **Size.** Fine, Medium or Coarse. For lines it sets the line width (about 1, 2 or 4 pixels); the lines sit closer together when they are thinner, so the tone is as dark. For dots it sets how far apart they are (about 10, 16 or 24 pixels); the density then sets how big each dot is. A dot next to the outline is drawn smaller, or left out, so that it stays inside.
 - **Shade.** Black, dark grey, light grey or white. White ink covers what is under it: what was drawn before it on the same layer, and everything on the layers below. On empty paper it shows nothing. So Solid in white blanks out an area, for example to clear a patch of tone, and white lines or dots over a dark tone cut a light pattern into it, the way manga artists scratch highlights into tone. White tone stops at the edge of the outline's ink, so the outline keeps its full width. The other shades reach just under the outline, so no paper shows between tone and outline. The sample shows white tone on a grey ground.
@@ -54,7 +55,7 @@ On the main screen:
 
 - **Close gaps.** Off, Small or Large. Bridges small gaps in the outline (about 8 or 20 pixels), so the tone does not leak out.
 - **Inner shapes.** Fill tones everything inside the outline. Skip leaves closed shapes inside it empty.
-- **Old tone.** Replace first removes the tone inside this outline on the tone's layer, so you can try other settings. When the outline is on another layer than the tone, every straight line on the tone's layer inside the outline is removed. When the tone goes on the outline's own layer, only tone the plugin drew is removed, so your outline stays; tone drawn there by version 0.1.4 or earlier is not recognised and stays. Keep adds the new tone to it.
+- **Old tone.** Replace first removes the tone inside this outline on the tone's layer, so you can try other settings. When the outline is on another layer than the tone, every straight line and every polygon on the tone's layer inside the outline is removed. When the tone goes on the outline's own layer, only tone the plugin drew is removed, so your outline stays; tone drawn there by version 0.1.4 or earlier is not recognised and stays. Keep adds the new tone to it.
 - **Layer.** The layer the tone goes on, picked on a page of its own. It starts on a layer called "Tone", made if the page has none. Move that layer below your drawing in the Layers panel, and hide it to see the drawing alone. White tone is the exception: keep its layer above the drawing it is meant to cover.
 
 ![Fifteen example fades: straight fades toward a corner, mirrored fades toward the edges and toward the middle, and round fades, in lines, crossed lines and dots](docs/images/fades.png)
@@ -65,13 +66,19 @@ On the main screen:
 
 *Outline (top) and Lit with the light from the top left (bottom), drawn by the plugin's own code on a computer.*
 
+![The Along pattern on a bent pipe, a pipe that joins a wider part, a ball and a ring: lines that follow the walls, without a fade and with Lit](docs/images/along-lines.png)
+
+*The Along pattern without a fade (top) and with Lit, the light from the top left (bottom), drawn by the plugin's own code on a computer.*
+
 ## Limits
 
 - Notes only. Tone in PDFs and documents is not in this version.
 - A fill of more than 3000 marks is refused; choose a coarser Size or a lower Density.
 - Outline and Lit treat every edge of the area as a wall, the closed end of a pipe too, so the shading turns round that end. Lit is also darker behind a hole or a bend, as a cast shadow with a straight edge, because it measures straight away from the light.
 - Solid leaves a sharp tip of the outline unfilled where the area is narrower than about 5 pixels, because no line fits there.
-- When the outline is on another layer, Replace removes every straight-line item on the tone layer that lies inside the outline. Keep your own ruler lines off that layer.
+- When the outline is on another layer, Replace removes every straight-line item and every polygon on the tone layer that lies inside the outline. Keep your own ruler lines and shapes off that layer.
+- Where the area is narrower than two gaps, such as a sharp tip, Along draws nothing. Where a pipe is a little wider than an even number of gaps, the innermost line runs up and back close to itself along the middle. Its lines may show small kinks of about a pixel, because the distance to the wall is measured on a grid of 2-pixel cells.
+- Along draws each line as one polygon. Whether the Supernote draws such a polygon cleanly has not been seen yet; if it refuses one, the plugin draws the same lines as short straight pieces instead.
 
 ## Install
 

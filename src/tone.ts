@@ -283,8 +283,11 @@ export function inRegion(region: Region, p: Point): boolean {
   return inCells(region, p.x, p.y);
 }
 
-/** 'solid' covers the area evenly: angle, density, size and fade do not apply to it. */
-export type Pattern = 'lines' | 'crossed' | 'dots' | 'solid';
+/**
+ * 'solid' covers the area evenly: angle, density, size and fade do not apply to it. 'along' draws lines that run
+ * parallel to the walls of the area, at every distance from the wall a gap apart, so they turn with a bent area.
+ */
+export type Pattern = 'lines' | 'crossed' | 'dots' | 'solid' | 'along';
 /** Degrees anticlockwise from level, as seen on the page: 45 is "/", 135 is "\\". */
 export type Angle = 0 | 45 | 90 | 135;
 export type ToneSize = 'fine' | 'medium' | 'coarse';
@@ -326,10 +329,59 @@ export const SOLID_PITCH_PX = 3;
 export type ToneMark = {a: Point; b: Point; widthPx: number};
 
 /**
- * The marks that fill the region with the chosen tone. The rules are in the feature note, "How the marks are made".
- * A solid tone ignores the angle, density, size and fade.
+ * A bent line of the Along pattern: its points in order, with this width. `closed` is true when the line closes on
+ * itself: the last point then joins the first, which is not repeated at the end.
+ */
+export type BentLine = {points: Point[]; closed: boolean; widthPx: number};
+
+/** One thing the tone maths asks to draw: a straight mark, or a bent line. */
+export type ToneLine = ToneMark | BentLine;
+
+/** True for a bent line, false for a straight mark. */
+export function isBentLine(line: ToneLine): line is BentLine {
+  return Array.isArray((line as BentLine).points);
+}
+
+/** A bent line as straight marks, one from each point to the next, and from the last back to the first when it is closed. */
+export function piecesOf(line: BentLine): ToneMark[] {
+  const {points, widthPx} = line;
+  const pieces: ToneMark[] = [];
+  for (let i = 1; i < points.length; i++) {
+    pieces.push({a: points[i - 1], b: points[i], widthPx});
+  }
+  if (line.closed && points.length > 2) {
+    pieces.push({a: points[points.length - 1], b: points[0], widthPx});
+  }
+  return pieces;
+}
+
+/**
+ * What fills the region with the chosen tone: straight marks, and for the Along pattern bent lines. The rules are in
+ * the feature note, "How the marks are made". The device layer decides how a bent line is drawn.
+ */
+export function toneLines(region: Region, options: ToneOptions): ToneLine[] {
+  if (options.pattern !== 'along') {
+    return straightMarks(region, options);
+  }
+  const density = Number.isFinite(options.density) ? options.density : 0;
+  const coverage = Math.min(1, Math.max(0.1, density / 100));
+  const field = fadeField(region, options.fade);
+  const to = field ? Math.min(1, Math.max(0, Number.isFinite(options.fade.to) ? options.fade.to / 100 : 0)) : coverage;
+  const out: BentLine[] = [];
+  addAlongLines(region, coverage, to, LINE_WIDTH_PX[options.size], field, out);
+  return out;
+}
+
+/**
+ * The marks that fill the region with the chosen tone, every one straight: a bent line of the Along pattern comes as
+ * its straight pieces. A solid tone ignores the angle, density, size and fade.
  */
 export function toneMarks(region: Region, options: ToneOptions): ToneMark[] {
+  return toneLines(region, options).flatMap(line => (isBentLine(line) ? piecesOf(line) : [line]));
+}
+
+/** The straight marks of every pattern but Along. */
+function straightMarks(region: Region, options: ToneOptions): ToneMark[] {
   if (options.pattern === 'solid') {
     const solid: ToneMark[] = [];
     addSolid(region, solid);
@@ -1066,4 +1118,357 @@ function fitDot(region: Region, x: number, y: number, size: number): number {
     }
   }
   return 0;
+}
+
+/** A bent line is thinned so that no point it had lies further than this many pixels from the line that is drawn. */
+export const THIN_TOLERANCE_PX = 0.5;
+
+/**
+ * The Along pattern: lines where the distance to the wall has one value. The first lies one gap from the wall, the
+ * next one gap further in, and so on until the middle is reached: at 1, 2, 3 ... gaps. The drawn outline is the line at
+ * 0, so the first line does not lie on it. The gap is the line width over the darkest density,
+ * as for Lines. With a fade, each line is cut off where the tone gets too light for it, by the rule Lines use, so a
+ * line can break into pieces with two ends.
+ * The lines are traced on the grid of cell centres (marching squares on the distance to the wall, read between the
+ * centres in a straight line, as the fades read it), then thinned.
+ */
+function addAlongLines(region: Region, coverage: number, to: number, width: number, field: FadeField | null, out: BentLine[]): void {
+  const {cols, rows, cell, cells, origin} = region;
+  const {toWall} = wallMeasuresOf(region);
+  const half = cell / 2;
+  // The distance to the edge of the area at each cell centre: negative outside it. The grid gets one more cell all
+  // round, outside the area, so a line close to the wall is found also where the area fills its grid to the border.
+  const wide = cols + 2;
+  const grid = {cols: wide, rows: rows + 2, cell, origin: {x: origin.x - cell, y: origin.y - cell}};
+  const value = new Float64Array(wide * (rows + 2)).fill(-half);
+  let deepest = 0;
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const i = r * cols + c;
+      if (cells[i] === 1) {
+        const v = toWall[i] - half;
+        value[(r + 1) * wide + c + 1] = v;
+        deepest = Math.max(deepest, v);
+      }
+    }
+  }
+  const darkest = Math.max(coverage, to);
+  if (!(darkest > 0)) {
+    return;
+  }
+  const gap = width / darkest;
+  const inkAt = (f: number) => to + (coverage - to) * f;
+  const work = tracingWork(grid, value);
+  for (let k = 0; gap * (k + 1) < deepest; k++) {
+    const level = gap * (k + 1);
+    const threshold = field ? ((FADE_ORDER[k % 8] + 0.5) / 8) * darkest : 0;
+    const keep = field ? (p: Point) => inkAt(field.share(p.x, p.y)) >= threshold : null;
+    for (const path of levelPaths(grid, value, level, work)) {
+      for (const run of keptRuns(path, keep)) {
+        // A piece shorter than the gap would show as a stray dash, so it is left out.
+        if (pathLength(run.points, run.closed) < Math.max(MIN_RUN_PX, gap)) {
+          continue;
+        }
+        const points = thinPath(run.points, run.closed, THIN_TOLERANCE_PX);
+        if (points.length >= 2) {
+          out.push({points, closed: run.closed && points.length > 2, widthPx: width});
+        }
+      }
+    }
+  }
+}
+
+/** The length of a path, with the side from the last point back to the first when it is closed. */
+function pathLength(points: Point[], closed: boolean): number {
+  let length = 0;
+  for (let i = 1; i < points.length; i++) {
+    length += Math.hypot(points[i].x - points[i - 1].x, points[i].y - points[i - 1].y);
+  }
+  if (closed && points.length > 2) {
+    length += Math.hypot(points[0].x - points[points.length - 1].x, points[0].y - points[points.length - 1].y);
+  }
+  return length;
+}
+
+/**
+ * The stretches of a path whose points `keep` accepts; the whole path when `keep` is null. A closed path that is
+ * kept all round stays closed; a stretch that runs over the path's first point is joined into one.
+ */
+function keptRuns(path: {points: Point[]; closed: boolean}, keep: ((p: Point) => boolean) | null): {points: Point[]; closed: boolean}[] {
+  if (!keep) {
+    return [path];
+  }
+  const {points} = path;
+  const kept = points.map(keep);
+  if (kept.every(Boolean)) {
+    return [path];
+  }
+  const runs: Point[][] = [];
+  let run: Point[] = [];
+  for (let i = 0; i < points.length; i++) {
+    if (kept[i]) {
+      run.push(points[i]);
+    } else if (run.length > 0) {
+      runs.push(run);
+      run = [];
+    }
+  }
+  if (run.length > 0) {
+    if (path.closed && kept[0] && runs.length > 0 && runs[0][0] === points[0]) {
+      runs[0] = [...run, ...runs[0]];
+    } else {
+      runs.push(run);
+    }
+  }
+  return runs.map(p => ({points: p, closed: false}));
+}
+
+/**
+ * The paths where `value` (one number per cell centre) equals `level`, by marching squares: each square of four
+ * neighbouring centres holds at most two pieces, which join from square to square into paths. A path that comes back to
+ * its start is closed. A square whose corners lie two above and two below, crosswise, is split by its middle value.
+ */
+function levelPaths(
+  grid: {cols: number; rows: number; cell: number; origin: Point},
+  value: Float64Array,
+  level: number,
+  work: TracingWork,
+): {points: Point[]; closed: boolean}[] {
+  const {cols, rows, cell, origin} = grid;
+  const {first, second, used, lowest, highest} = work;
+  // Each edge between two neighbouring centres has an id: 2 * (row * cols + col), + 1 for the edge going down.
+  const touched: number[] = [];
+  const link = (from: number, toEdge: number) => {
+    if (first[from] < 0) {
+      first[from] = toEdge;
+      touched.push(from);
+    } else {
+      second[from] = toEdge;
+    }
+  };
+  const join = (a: number, b: number) => {
+    link(a, b);
+    link(b, a);
+  };
+  const above = (i: number) => value[i] >= level;
+  for (let r = 0; r < rows - 1; r++) {
+    for (let c = 0; c < cols - 1; c++) {
+      const i = r * cols + c;
+      if (highest[i] < level || lowest[i] >= level) {
+        continue; // The level does not cross this square.
+      }
+      const tl = above(i);
+      const tr = above(i + 1);
+      const br = above(i + cols + 1);
+      const bl = above(i + cols);
+      const kind = (tl ? 8 : 0) + (tr ? 4 : 0) + (br ? 2 : 0) + (bl ? 1 : 0);
+      if (kind === 0 || kind === 15) {
+        continue;
+      }
+      const top = 2 * i;
+      const bottom = 2 * (i + cols);
+      const left = 2 * i + 1;
+      const right = 2 * (i + 1) + 1;
+      const middleAbove = (value[i] + value[i + 1] + value[i + cols] + value[i + cols + 1]) / 4 >= level;
+      switch (kind) {
+        case 1:
+        case 14:
+          join(left, bottom);
+          break;
+        case 2:
+        case 13:
+          join(bottom, right);
+          break;
+        case 3:
+        case 12:
+          join(left, right);
+          break;
+        case 4:
+        case 11:
+          join(top, right);
+          break;
+        case 6:
+        case 9:
+          join(top, bottom);
+          break;
+        case 7:
+        case 8:
+          join(top, left);
+          break;
+        case 5:
+          // Top right and bottom left above.
+          if (middleAbove) {
+            join(top, left);
+            join(bottom, right);
+          } else {
+            join(top, right);
+            join(left, bottom);
+          }
+          break;
+        case 10:
+          // Top left and bottom right above.
+          if (middleAbove) {
+            join(top, right);
+            join(left, bottom);
+          } else {
+            join(top, left);
+            join(bottom, right);
+          }
+          break;
+      }
+    }
+  }
+  // Where the level crosses an edge, read in a straight line between its two centres.
+  const pointOf = (edge: number): Point => {
+    const i = Math.floor(edge / 2);
+    const goesDown = edge % 2 === 1;
+    const c = i % cols;
+    const r = (i - c) / cols;
+    const j = goesDown ? i + cols : i + 1;
+    const t = (level - value[i]) / (value[j] - value[i]);
+    const x = origin.x + (c + 0.5 + (goesDown ? 0 : t)) * cell;
+    const y = origin.y + (r + 0.5 + (goesDown ? t : 0)) * cell;
+    return {x, y};
+  };
+  const paths: {points: Point[]; closed: boolean}[] = [];
+  const walk = (start: number) => {
+    const points: Point[] = [];
+    let at = start;
+    let closed = false;
+    for (;;) {
+      used[at] = 1;
+      points.push(pointOf(at));
+      const a = first[at];
+      const b = second[at];
+      const next = a >= 0 && !used[a] ? a : b >= 0 && !used[b] ? b : -1;
+      if (next < 0) {
+        closed = points.length > 2 && (a === start || b === start);
+        break;
+      }
+      at = next;
+    }
+    paths.push({points, closed});
+  };
+  // Paths with two ends first, from one end, so they are not cut in the middle; then the closed ones.
+  for (const e of touched) {
+    if (!used[e] && second[e] < 0) {
+      walk(e);
+    }
+  }
+  for (const e of touched) {
+    if (!used[e]) {
+      walk(e);
+    }
+  }
+  // The workspace is clean again for the next level.
+  for (const e of touched) {
+    first[e] = -1;
+    second[e] = -1;
+    used[e] = 0;
+  }
+  return paths;
+}
+
+/**
+ * What tracing reuses from level to level: for each edge the one or two edges it joins (-1 for none) and whether a
+ * path took it already; for each square the lowest and highest value of its four corners.
+ */
+type TracingWork = {first: Int32Array; second: Int32Array; used: Uint8Array; lowest: Float64Array; highest: Float64Array};
+
+function tracingWork(grid: {cols: number; rows: number}, value: Float64Array): TracingWork {
+  const {cols, rows} = grid;
+  const edges = 2 * cols * rows;
+  const lowest = new Float64Array(cols * rows).fill(Infinity);
+  const highest = new Float64Array(cols * rows).fill(-Infinity);
+  for (let r = 0; r < rows - 1; r++) {
+    for (let c = 0; c < cols - 1; c++) {
+      const i = r * cols + c;
+      const a = value[i];
+      const b = value[i + 1];
+      const d = value[i + cols];
+      const e = value[i + cols + 1];
+      lowest[i] = Math.min(a, b, d, e);
+      highest[i] = Math.max(a, b, d, e);
+    }
+  }
+  return {first: new Int32Array(edges).fill(-1), second: new Int32Array(edges).fill(-1), used: new Uint8Array(edges), lowest, highest};
+}
+
+/** The distance from p to the straight piece from a to b. */
+function distanceToPiece(p: Point, a: Point, b: Point): number {
+  const vx = b.x - a.x;
+  const vy = b.y - a.y;
+  const lengthSq = vx * vx + vy * vy;
+  const t = lengthSq > 0 ? Math.min(1, Math.max(0, ((p.x - a.x) * vx + (p.y - a.y) * vy) / lengthSq)) : 0;
+  return Math.hypot(p.x - a.x - t * vx, p.y - a.y - t * vy);
+}
+
+/**
+ * A path with fewer points: every point left out lies within `tolerance` pixels of the straight piece that replaces
+ * it (Douglas and Peucker). A straight run keeps its two ends. A closed path is split at the two points furthest apart,
+ * which are kept, and each half is thinned on its own; it comes back closed, its first point not repeated.
+ */
+export function thinPath(points: Point[], closed: boolean, tolerance: number = THIN_TOLERANCE_PX): Point[] {
+  const n = points.length;
+  if (n <= 2) {
+    return points.slice();
+  }
+  if (!closed) {
+    return thinOpen(points, tolerance);
+  }
+  const furthestFrom = (from: Point) => {
+    let best = 0;
+    let at = 0;
+    for (let i = 0; i < n; i++) {
+      const d = Math.hypot(points[i].x - from.x, points[i].y - from.y);
+      if (d > best) {
+        best = d;
+        at = i;
+      }
+    }
+    return at;
+  };
+  const a = furthestFrom(points[0]);
+  const b = furthestFrom(points[a]);
+  if (a === b) {
+    return [points[0]];
+  }
+  const ring = (from: number, to: number) => {
+    const part: Point[] = [];
+    for (let i = from; ; i = (i + 1) % n) {
+      part.push(points[i]);
+      if (i === to) {
+        return part;
+      }
+    }
+  };
+  const one = thinOpen(ring(a, b), tolerance);
+  const other = thinOpen(ring(b, a), tolerance);
+  return [...one, ...other.slice(1, -1)];
+}
+
+/** Douglas and Peucker on an open path: the two ends are kept. */
+function thinOpen(points: Point[], tolerance: number): Point[] {
+  const n = points.length;
+  const keepPoint = new Uint8Array(n);
+  keepPoint[0] = 1;
+  keepPoint[n - 1] = 1;
+  const stack: [number, number][] = [[0, n - 1]];
+  while (stack.length > 0) {
+    const [from, to] = stack.pop() as [number, number];
+    let worst = -1;
+    let at = -1;
+    for (let i = from + 1; i < to; i++) {
+      const d = distanceToPiece(points[i], points[from], points[to]);
+      if (d > worst) {
+        worst = d;
+        at = i;
+      }
+    }
+    if (at >= 0 && worst > tolerance) {
+      keepPoint[at] = 1;
+      stack.push([from, at], [at, to]);
+    }
+  }
+  return points.filter((_, i) => keepPoint[i] === 1);
 }

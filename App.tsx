@@ -38,6 +38,7 @@ import {
   closesAfterFill,
   costLine,
   drawShareAfter,
+  drawnElements,
   fadeApplies,
   fadeOf,
   fadeRowApplies,
@@ -80,7 +81,7 @@ import {
   type ToneSettings,
 } from './src/plan';
 import {closeScreen, drawTone, readCurrentPage, readLassoOutline, readLayers, setProgressListener, type LassoOutline, type PageInfo} from './src/supernote';
-import {findInside, toneMarks, type ToneMark} from './src/tone';
+import {findInside, toneLines, toneMarks, type ToneLine, type ToneMark} from './src/tone';
 
 /**
  * The width of the control column at the right of every row, so every description wraps at the same place.
@@ -425,15 +426,15 @@ function App(): React.JSX.Element {
   }, [page, outline, settings.closeGaps, settings.inner, underInk]);
   const region = inside && 'result' in inside && inside.result.ok ? inside.result.region : null;
 
-  // The marks, made again whenever a setting that shapes them changes, so the cost line is right.
+  // The marks, made again whenever a setting that shapes them changes, so the cost line is right. Along gives bent lines.
   const {pattern, angle, density, size, fade, fadeDirection, fadeToward, fadeTo} = settings;
-  const marks: {marks: ToneMark[]} | {error: string} | null = useMemo(() => {
+  const marks: {marks: ToneLine[]} | {error: string} | null = useMemo(() => {
     if (!region) {
       return null;
     }
     try {
       return {
-        marks: timedSync('screen: toneMarks', () => toneMarks(region, {pattern, angle, density, size, fade: fadeOf({fade, fadeDirection, fadeToward, fadeTo})})),
+        marks: timedSync('screen: toneLines', () => toneLines(region, {pattern, angle, density, size, fade: fadeOf({fade, fadeDirection, fadeToward, fadeTo})})),
       };
     } catch (e) {
       return {
@@ -442,8 +443,11 @@ function App(): React.JSX.Element {
     }
   }, [region, pattern, angle, density, size, fade, fadeDirection, fadeToward, fadeTo]);
   const markList = marks && 'marks' in marks ? marks.marks : null;
+  // The elements the fill will really draw: a bent line counts as one polygon or as its straight pieces (BENT_LINE_AS).
+  const elementCount = useMemo(() => (markList ? drawnElements(markList).length : 0), [markList]);
 
   // The marks of the sample: the same tone on a small rectangle, made again with every change on the Tone or Fade page.
+  // A bent line of Along comes as its straight pieces, so the sample draws it as a row of short boxes.
   const sampleMarks: ToneMark[] = useMemo(() => {
     try {
       return timedSync('screen: sample', () => toneMarks(SAMPLE_REGION, {pattern, angle, density, size, fade: fadeOf({fade, fadeDirection, fadeToward, fadeTo})}));
@@ -458,7 +462,7 @@ function App(): React.JSX.Element {
   const layerTarget = layers ? resolveLayerChoice(layers, layerChoice) : null;
   const verdict = layersVerdict(layers);
   const noLayers = layers !== null && !verdict.canFill;
-  const cost = markList ? costLine(markList.length, pattern) : null;
+  const cost = markList ? costLine(elementCount, pattern) : null;
   const canFill = !!page && !busy && !!region && !!markList && !!cost?.canFill && verdict.canFill && layerTarget !== null;
 
   /** Picks a layer in the layer row, and keeps its name for the next opening. */
@@ -674,7 +678,7 @@ function App(): React.JSX.Element {
   );
 
   /** How far the whole fill is, for the one bar of squares: each step has its share of the bar. */
-  const fillShare = step ? fillProgress(step.stage, step.stage === 'draw' ? drawShareAfter(drawMs, markList?.length ?? 0) : step.fraction) : 0;
+  const fillShare = step ? fillProgress(step.stage, step.stage === 'draw' ? drawShareAfter(drawMs, elementCount) : step.fraction) : 0;
 
   /** The step in words and the one bar of squares, while a fill runs. */
   const progressRow = (

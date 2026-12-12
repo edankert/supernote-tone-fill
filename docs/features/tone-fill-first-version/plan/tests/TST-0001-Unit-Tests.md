@@ -14,7 +14,7 @@ command: "npm test"
 last_verified: ""
 covers: ["[[FEAT-0001-Tone-Fill-First-Version]]"]
 issues: []
-tasks: ["[[TASK-0001-New-Repo-Build-Scaffold-And-Icons]]", "[[TASK-0002-Inside-Of-An-Outline-And-Tone-Marks]]", "[[TASK-0003-Tone-Fill-Button-Screen-And-Drawing]]", "[[TASK-0005-More-Fades-On-A-Fade-Page]]", "[[TASK-0006-Tone-Page-And-Named-Values]]", "[[TASK-0007-Tidy-The-Main-Screen]]", "[[TASK-0008-Replace-Removes-Only-Tone-The-Plugin-Drew]]", "[[TASK-0009-Solid-Pattern-And-White-Shade]]", "[[TASK-0010-Repeat-Tone-Menu-Item]]", "[[TASK-0011-Replace-Uses-The-Old-Rule-On-A-Separate-Tone-Layer]]", "[[TASK-0012-Fades-That-Follow-The-Outline]]"]
+tasks: ["[[TASK-0001-New-Repo-Build-Scaffold-And-Icons]]", "[[TASK-0002-Inside-Of-An-Outline-And-Tone-Marks]]", "[[TASK-0003-Tone-Fill-Button-Screen-And-Drawing]]", "[[TASK-0005-More-Fades-On-A-Fade-Page]]", "[[TASK-0006-Tone-Page-And-Named-Values]]", "[[TASK-0007-Tidy-The-Main-Screen]]", "[[TASK-0008-Replace-Removes-Only-Tone-The-Plugin-Drew]]", "[[TASK-0009-Solid-Pattern-And-White-Shade]]", "[[TASK-0010-Repeat-Tone-Menu-Item]]", "[[TASK-0011-Replace-Uses-The-Old-Rule-On-A-Separate-Tone-Layer]]", "[[TASK-0012-Fades-That-Follow-The-Outline]]", "[[TASK-0013-Lines-That-Run-Along-The-Walls]]"]
 artifacts: []
 adequacy: ""
 mutation_score: ""
@@ -49,3 +49,4 @@ Nothing here runs on a Supernote. What the device does is [[TST-0002-Tone-Fill-O
 - 2026-12-12, on the Mac, after TASK-0008 to TASK-0010: `npm test` ran 4 suites and 236 tests, 0 failed (208 after TASK-0008, 223 after TASK-0009, 236 after TASK-0010). `npx tsc --noEmit` exit 0; `npx eslint src App.tsx index.js __tests__` no output.
 - 2026-12-12, on the Mac, after TASK-0011: `npm test` ran 4 suites and 240 tests, 0 failed. `npx tsc --noEmit` exit 0; `npx eslint src App.tsx index.js __tests__` no output.
 - 2026-12-12, on the Mac, after TASK-0012: `npm test` ran 4 suites and 255 tests, 0 failed. `npx tsc --noEmit` exit 0; `npx eslint src App.tsx index.js __tests__` exit 0, no output.
+- 2026-12-12, on the Mac, after TASK-0013: `npm test` ran 4 suites and 277 tests, 0 failed. `npx tsc --noEmit` exit 0; `npx eslint src App.tsx index.js __tests__` exit 0, no output.

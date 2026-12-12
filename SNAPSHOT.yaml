@@ -63,7 +63,7 @@ counters:
 focus:
   phase: ""        # Active development phase (PHASE-### note link/ID preferred)
   feature: "FEAT-0001"
-  task: "TASK-0013"
+  task: "TASK-0004"
   issue: ""
   release: ""
 
@@ -81,7 +81,7 @@ items:
   tasks:
     TASK-0013:
       file: docs/features/tone-fill-first-version/plan/tasks/TASK-0013-Lines-That-Run-Along-The-Walls.md
-      status: doing
+      status: done
       parent: FEAT-0001
     TASK-0001:
       file: docs/features/tone-fill-first-version/plan/tasks/TASK-0001-New-Repo-Build-Scaffold-And-Icons.md
@@ -165,7 +165,7 @@ metrics:
     phases_total: 1
     phases_done: 0
     tasks_total: 13
-    tasks_done: 11
+    tasks_done: 12
     tests_total: 1
     tests_passing: 0
     tests_failing: 0

@@ -5,8 +5,8 @@
 import {BUTTON_REPEAT_TONE, BUTTON_TONE_FILL} from './buttons';
 import type {Point} from './geometry';
 import {PEN_UNITS_PER_PX} from './outline';
-import {TONE_CELL} from './tone';
-import type {Angle, CloseGaps, Fade, FadeDirection, FadeShape, FadeToward, InnerShapes, InsideResult, Pattern, Region, ToneMark, ToneSize} from './tone';
+import {TONE_CELL, isBentLine, piecesOf} from './tone';
+import type {Angle, BentLine, CloseGaps, Fade, FadeDirection, FadeShape, FadeToward, InnerShapes, InsideResult, Pattern, Region, ToneLine, ToneMark, ToneSize} from './tone';
 
 // ---- The choices ------------------------------------------------------------------------------------------------------
 
@@ -17,6 +17,7 @@ export const PATTERN_CHOICES: Choice<Pattern>[] = [
   {value: 'crossed', label: 'Crossed'},
   {value: 'dots', label: 'Dots'},
   {value: 'solid', label: 'Solid'},
+  {value: 'along', label: 'Along'},
 ];
 
 export const ANGLE_CHOICES: Choice<Angle>[] = [
@@ -249,8 +250,8 @@ export const ROW_DESCRIPTION_MAX = 85;
 export const ROW_DESCRIPTIONS: Record<RowKey, string> = {
   tone: 'The pattern of the tone, with its angle, density, size and shade.',
   fade: 'An even tone, or one that fades to a side, two sides, all round or along the walls.',
-  pattern: 'Lines, crossed lines, dots as in manga tone, or Solid. Dots take the longest.',
-  angle: 'The direction of the lines, or of the rows of dots.',
+  pattern: 'Lines, crossed lines, dots as in manga tone, Solid, or Along: lines along the walls.',
+  angle: 'The direction of the lines, or of the rows of dots. Along follows the walls instead.',
   density: 'How much of the area is covered with ink. A higher number gives a darker tone.',
   size: 'Fine: thin lines or small dots, close together. Coarse: bold ones, further apart.',
   shade: 'White covers what is under it and shows only over darker ink. Black prints strongest.',
@@ -270,9 +271,12 @@ export function layerDescription(shade: number): string {
 
 /**
  * Whether a row of the Tone page does anything for this pattern. A row that does not is greyed out.
- * A solid tone has no angle, density or size.
+ * A solid tone has no angle, density or size. Along has no angle: its lines follow the walls.
  */
 export function toneRowApplies(pattern: Pattern, row: RowKey): boolean {
+  if (pattern === 'along') {
+    return row !== 'angle';
+  }
   return !(pattern === 'solid' && (row === 'angle' || row === 'density' || row === 'size'));
 }
 
@@ -477,7 +481,10 @@ export const SECONDS_PER_MARK = MAKE_SECONDS_PER_MARK + DRAW_SECONDS_PER_MARK;
 /** The part of a fill that does not grow with the marks: saving the note, removing the old tone, reloading. */
 export const FILL_FIXED_SECONDS = 3;
 
-/** The seconds a fill of this many marks is expected to take. */
+/**
+ * The seconds a fill of this many marks is expected to take. A polygon of the Along pattern counts as one mark at the
+ * straight-line rate: its own time is not yet measured on the device.
+ */
 export function fillSeconds(count: number): number {
   return FILL_FIXED_SECONDS + count * SECONDS_PER_MARK;
 }
@@ -526,6 +533,80 @@ export function subPageCost(cost: {text: string; canFill: boolean}): string {
 export const PEN_WIDTH_MIN = 100;
 export function penWidthFor(widthPx: number): number {
   return Math.max(PEN_WIDTH_MIN, Math.round(widthPx * PEN_UNITS_PER_PX));
+}
+
+// ---- How a bent line is drawn ----------------------------------------------------------------------------------------
+
+/**
+ * The two ways a bent line of the Along pattern can be drawn. 'polygon': one polygon element per line. A line that
+ * closes on itself is one polygon; a line with two ends is a polygon that goes along the line and back the same way.
+ * 'pieces': one straight-line element from each point to the next.
+ */
+export type BentLineAs = 'polygon' | 'pieces';
+
+/**
+ * How bent lines are drawn in this build. Only the Supernote can say which looks right and is faster; if a polygon
+ * looks wrong there (doubled, thicker, closed where it should be open, smoothed), this becomes 'pieces'. When the
+ * device refuses the polygons, `drawTone` draws the same fill again as pieces.
+ */
+export const BENT_LINE_AS: BentLineAs = 'polygon';
+
+/** One element a fill draws: a straight line from a to b, or a polygon through its points. */
+export type DrawnElement = ({kind: 'line'} & ToneMark) | {kind: 'polygon'; points: Point[]; widthPx: number};
+
+/**
+ * A bent line's polygon points. A closed line gives its points with the first repeated at the end, as the SDK's
+ * example polygon does. A line with two ends gives its points there and back: p0, p1, ... pn, ... p1, p0.
+ */
+export function polygonPoints(line: BentLine): Point[] {
+  const {points} = line;
+  if (points.length === 0) {
+    return [];
+  }
+  if (line.closed) {
+    return [...points, points[0]];
+  }
+  return [...points, ...points.slice(0, -1).reverse()];
+}
+
+/** The elements a fill draws for these lines, with bent lines drawn the way `as` says. Their count is the count the screen shows. */
+export function drawnElements(lines: ToneLine[], as: BentLineAs = BENT_LINE_AS): DrawnElement[] {
+  const out: DrawnElement[] = [];
+  for (const line of lines) {
+    if (!isBentLine(line)) {
+      out.push({kind: 'line', ...line});
+    } else if (as === 'polygon') {
+      out.push({kind: 'polygon', points: polygonPoints(line), widthPx: line.widthPx});
+    } else {
+      for (const piece of piecesOf(line)) {
+        out.push({kind: 'line', ...piece});
+      }
+    }
+  }
+  return out;
+}
+
+/** The elements in words for the device log, by kind: "5 polygons (412 points)", "350 straight lines", or both. */
+export function elementKinds(elements: DrawnElement[]): string {
+  let lines = 0;
+  let polygons = 0;
+  let points = 0;
+  for (const el of elements) {
+    if (el.kind === 'polygon') {
+      polygons++;
+      points += el.points.length;
+    } else {
+      lines++;
+    }
+  }
+  const parts: string[] = [];
+  if (polygons > 0) {
+    parts.push(`${plural(polygons, 'polygon', 'polygons')} (${plural(points, 'point', 'points')})`);
+  }
+  if (lines > 0 || polygons === 0) {
+    parts.push(plural(lines, 'straight line', 'straight lines'));
+  }
+  return parts.join(' and ');
 }
 
 // ---- The steps of a fill ----------------------------------------------------------------------------------------------
@@ -762,7 +843,7 @@ export function nearRegion(region: Region, p: Point, slack: number = REMOVE_SLAC
 
 /**
  * Which old marks "Old tone: Replace" may remove. 'tagged': only marks that carry TONE_TAG. 'all': every straight line
- * on the tone layer inside the area, tagged or not, as builds up to 0.1.4 did.
+ * and polygon on the tone layer inside the area, tagged or not, as builds up to 0.1.4 did for straight lines.
  */
 export type ReplaceRule = 'tagged' | 'all';
 
@@ -796,10 +877,13 @@ export function outlineLayersOf(elements: {layerNum?: unknown; [field: string]: 
   return layers;
 }
 
+/** The shapes old tone is made of: straight lines, and the polygons of the Along pattern. */
+const TONE_GEOMETRIES = ['straightLine', 'GEO_polygon'];
+
 /**
  * The page numbers (`numInPage`) of the old tone to remove before a fill with "Old tone: Replace".
- * An element is removed when it is on the layer, is a straight line, and every one of its points lies in the region or
- * within REMOVE_SLACK_CELLS cells of it. With the rule 'tagged' it must also carry the plugin's tag (TONE_TAG), so the
+ * An element is removed when it is on the layer, is a straight line or a polygon, and every one of its points lies in
+ * the region or within REMOVE_SLACK_CELLS cells of it. With the rule 'tagged' it must also carry the plugin's tag (TONE_TAG), so the
  * user's own lines stay, an outline drawn with Smart Straight Line included. The rule 'all' is for a tone layer that
  * holds none of the outline (see replaceRule). Handwriting is never removed.
  * An element with no layer, no page number, no geometry or no points is left alone, so a surprise from the device never
@@ -816,7 +900,7 @@ export function toneElementsToRemove(listed: PageElement[], layerId: number, reg
     }
     const g = el.geometry;
     const pts = g?.points;
-    if (!g || g.type !== 'straightLine' || !Array.isArray(pts) || pts.length === 0) {
+    if (!g || !TONE_GEOMETRIES.includes(g.type ?? '') || !Array.isArray(pts) || pts.length === 0) {
       continue;
     }
     if (pts.every(p => typeof p?.x === 'number' && typeof p?.y === 'number' && nearRegion(region, p))) {

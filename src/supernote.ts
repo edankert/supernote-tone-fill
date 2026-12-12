@@ -6,6 +6,7 @@ import {PluginCommAPI, PluginFileAPI, PluginManager, PluginNoteAPI} from 'sn-plu
 import type {Size} from './geometry';
 import {elementKind, freehandStroke, shapeStroke, type ShapeGeometry} from './outline';
 import {
+  BENT_LINE_AS,
   NO_LAYERS_MESSAGE,
   RECOGNITION_NOTE_ERROR_CODE,
   TONE_TAG,
@@ -13,10 +14,14 @@ import {
   isToneElement,
   outlineLayersOf,
   replaceRule,
+  drawnElements,
+  elementKinds,
   penWidthFor,
   resolveLayerChoice,
   stepLabel,
   toneElementsToRemove,
+  type BentLineAs,
+  type DrawnElement,
   type FillReport,
   type FillStage,
   type Layer,
@@ -24,7 +29,7 @@ import {
   type OldTone,
   type PageElement,
 } from './plan';
-import type {OutlineStroke, Region, ToneMark} from './tone';
+import {isBentLine, type OutlineStroke, type Region, type ToneLine} from './tone';
 
 /** 10 is the technical pen (fineliner). */
 export const PEN_TYPE_TECHNICAL = 10;
@@ -259,18 +264,24 @@ function say(stage: FillStage, count: number, fraction?: number): void {
   progressListener?.(stage, stepLabel(stage, count), fraction);
 }
 
-/** The straight-line shape the SDK takes for one mark, drawn with the technical pen. */
-function markGeometry(mark: ToneMark, penColor: number) {
+/**
+ * The shape the SDK takes for one element, drawn with the technical pen: a straight line from a to b, or a polygon
+ * through its points (`GEO_polygon`).
+ */
+function markGeometry(mark: DrawnElement, penColor: number) {
   return {
     showLassoAfterInsert: false,
     penColor,
     penType: PEN_TYPE_TECHNICAL,
     penWidth: penWidthFor(mark.widthPx),
-    type: 'straightLine',
-    points: [
-      {x: mark.a.x, y: mark.a.y},
-      {x: mark.b.x, y: mark.b.y},
-    ],
+    type: mark.kind === 'polygon' ? 'GEO_polygon' : 'straightLine',
+    points:
+      mark.kind === 'polygon'
+        ? mark.points.map(p => ({x: p.x, y: p.y}))
+        : [
+            {x: mark.a.x, y: mark.a.y},
+            {x: mark.b.x, y: mark.b.y},
+          ],
     ellipseCenterPoint: null,
     ellipseMajorAxisRadius: 0,
     ellipseMinorAxisRadius: 0,
@@ -278,8 +289,11 @@ function markGeometry(mark: ToneMark, penColor: number) {
   };
 }
 
-/** Builds one element per mark. `createElement` answers {success, result: Element}; the element is the result. */
-async function makeElements(marks: ToneMark[], pageNum: number, layerId: number, penColor: number): Promise<Record<string, unknown>[]> {
+/**
+ * Builds one element per mark, a straight line or a polygon, each a shape element (700) with the tag.
+ * `createElement` answers {success, result: Element}; the element is the result.
+ */
+async function makeElements(marks: DrawnElement[], pageNum: number, layerId: number, penColor: number): Promise<Record<string, unknown>[]> {
   const elements: Record<string, unknown>[] = [];
   let shown = -1;
   for (const [i, mark] of marks.entries()) {
@@ -312,10 +326,12 @@ async function makeElements(marks: ToneMark[], pageNum: number, layerId: number,
  *    A failure here is reported and does not stop the fill.
  * 3. Makes the layer when it is new.
  * 4. Makes one element per mark, then inserts them all at once and reloads the note, so the page shows the new file.
+ *    A bent line is one polygon or a run of straight pieces, as BENT_LINE_AS says. When the device refuses the
+ *    polygons, the same marks are made again as straight pieces and inserted; the device log says so.
  * Throws when nothing could be drawn before any mark went in; a failed insert is reported in `error`.
  */
 export async function drawTone(
-  marks: ToneMark[],
+  lines: ToneLine[],
   page: {filePath: string; page: number},
   opts: {penColor: number; layer: LayerChoice; oldTone: OldTone; region: Region; outlineLayers: number[] | null},
 ): Promise<FillReport> {
@@ -324,8 +340,10 @@ export async function drawTone(
   }
   await ensurePermission(FILE_WRITE);
   const started = Date.now();
+  // The count the steps show: the elements drawn the way this build draws bent lines.
+  const expected = drawnElements(lines, BENT_LINE_AS).length;
 
-  say('save', marks.length);
+  say('save', expected);
   await timed('fill: save note', () => saveNote());
   const layersRes = (await timed('fill: getLayers', () => PluginFileAPI.getLayers(page.filePath, page.page))) as ApiResponse<Layer[]>;
   if (isRecognitionNote(layersRes)) {
@@ -342,7 +360,7 @@ export async function drawTone(
   let removed = 0;
   let removeFailed: string | null = null;
   if (opts.oldTone === 'replace' && target.exists) {
-    say('remove', marks.length);
+    say('remove', expected);
     try {
       const listed = (await timed('fill: getElements', () => PluginFileAPI.getElements(page.page, page.filePath))) as ApiResponse<PageElement[]>;
       if (!listed?.success || !Array.isArray(listed.result)) {
@@ -377,23 +395,45 @@ export async function drawTone(
     }
   }
 
-  say('make', marks.length, 0);
-  const t0 = Date.now();
-  const elements = await timed('fill: makeElements ' + marks.length, () => makeElements(marks, page.page, target.layerId, opts.penColor));
-  const makeMs = Date.now() - t0;
-
-  say('draw', marks.length);
-  const t1 = Date.now();
-  let error: string | null = null;
-  try {
-    const res = (await timed('fill: insertElements ' + elements.length, () => PluginFileAPI.insertElements(page.filePath, page.page, elements))) as ApiResponse<boolean>;
-    if (!res?.success || res.result === false) {
-      error = 'insertElements failed: ' + describeError(res);
+  // Makes the elements and inserts them, logging the time per element for the kinds drawn.
+  const makeAndInsert = async (drawn: DrawnElement[]) => {
+    const kinds = elementKinds(drawn);
+    say('make', drawn.length, 0);
+    const t0 = Date.now();
+    const elements = await timed('fill: makeElements ' + drawn.length, () => makeElements(drawn, page.page, target.layerId, opts.penColor));
+    const made = Date.now() - t0;
+    logLine(`fill: made ${kinds} in ${made} ms, ${perElement(made, drawn.length)} ms per element`);
+    say('draw', drawn.length);
+    const t1 = Date.now();
+    let failed: string | null = null;
+    try {
+      const res = (await timed('fill: insertElements ' + elements.length, () => PluginFileAPI.insertElements(page.filePath, page.page, elements))) as ApiResponse<boolean>;
+      if (!res?.success || res.result === false) {
+        failed = 'insertElements failed: ' + describeError(res);
+      }
+    } catch (e) {
+      failed = 'insertElements failed: ' + (e as Error).message;
     }
-  } catch (e) {
-    error = 'insertElements failed: ' + (e as Error).message;
+    const inserted = Date.now() - t1;
+    logLine(`fill: inserted ${kinds} in ${inserted} ms, ${perElement(inserted, drawn.length)} ms per element${failed ? ', ' + failed : ''}`);
+    return {count: elements.length, made, inserted, failed};
+  };
+
+  let bentAs: BentLineAs = BENT_LINE_AS;
+  let marks = drawnElements(lines, bentAs);
+  let pass = await makeAndInsert(marks);
+  let makeMs = pass.made;
+  let insertMs = pass.inserted;
+  if (pass.failed !== null && marks.some(m => m.kind === 'polygon')) {
+    // The device refused the polygons: the same fill again, the bent lines as straight pieces.
+    bentAs = 'pieces';
+    logLine('fill: the device refused the polygons (' + pass.failed + '); drawing the bent lines as straight pieces');
+    marks = drawnElements(lines, bentAs);
+    pass = await makeAndInsert(marks);
+    makeMs += pass.made;
+    insertMs += pass.inserted;
   }
-  const insertMs = Date.now() - t1;
+  const error = pass.failed;
 
   // The file changed under the open note; reload so the page matches it. A failed reload is reported, not fatal.
   let reloaded = false;
@@ -406,7 +446,7 @@ export async function drawTone(
 
   const report: FillReport = {
     requested: marks.length,
-    drawn: error === null ? elements.length : 0,
+    drawn: error === null ? pass.count : 0,
     removed,
     removeFailed,
     reloaded,
@@ -418,11 +458,17 @@ export async function drawTone(
     error,
   };
   logLine(
-    `fill: ${report.drawn} of ${report.requested} marks on "${report.layerName}"${report.layerCreated ? ' (new layer)' : ''}, ` +
+    `fill: ${report.drawn} of ${report.requested} marks on "${report.layerName}"${report.layerCreated ? ' (new layer)' : ''}` +
+      `${lines.some(isBentLine) ? ', bent lines as ' + bentAs : ''}, ` +
       `${removed} old marks removed${removeFailed ? ' (remove failed: ' + removeFailed + ')' : ''}, ` +
       `make ${makeMs} ms, insert ${insertMs} ms, total ${report.totalMs} ms${reloaded ? '' : ', reload failed'}${error ? ', ' + error : ''}`,
   );
   return report;
+}
+
+/** Milliseconds per element, to one decimal. */
+function perElement(ms: number, count: number): string {
+  return count > 0 ? (ms / count).toFixed(1) : '0';
 }
 
 /** One plain description of a failed device call, with its error code. */

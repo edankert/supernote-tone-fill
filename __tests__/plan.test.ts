@@ -1,6 +1,7 @@
 import {
   ANGLE_CHOICES,
   BACKGROUND_LAYER_ID,
+  BENT_LINE_AS,
   CLOSE_GAPS_CHOICES,
   DEFAULT_SETTINGS,
   DENSITY_DEFAULT,
@@ -54,6 +55,9 @@ import {
   aboutTime,
   directionWords,
   drawShareAfter,
+  drawnElements,
+  elementKinds,
+  polygonPoints,
   closesAfterFill,
   costLine,
   fadeApplies,
@@ -103,7 +107,7 @@ import {
   type ToneSettings,
 } from '../src/plan';
 import {BUTTON_REPEAT_TONE, BUTTON_TONE_FILL} from '../src/buttons';
-import {TONE_CELL, inRegion, toneMarks, type Angle, type Fade, type FadeDirection, type FadeShape, type Pattern, type Region} from '../src/tone';
+import {TONE_CELL, inRegion, isBentLine, toneLines, toneMarks, type Angle, type BentLine, type Fade, type FadeDirection, type FadeShape, type Pattern, type Region} from '../src/tone';
 
 /**
  * A hand-made region: a 10 × 10 grid of 2 px cells starting at (100, 100), with the 6 × 6 cells from column 2 to 7 and
@@ -126,8 +130,8 @@ describe('row texts', () => {
     expect(ROW_DESCRIPTIONS).toEqual({
       tone: 'The pattern of the tone, with its angle, density, size and shade.',
       fade: 'An even tone, or one that fades to a side, two sides, all round or along the walls.',
-      pattern: 'Lines, crossed lines, dots as in manga tone, or Solid. Dots take the longest.',
-      angle: 'The direction of the lines, or of the rows of dots.',
+      pattern: 'Lines, crossed lines, dots as in manga tone, Solid, or Along: lines along the walls.',
+      angle: 'The direction of the lines, or of the rows of dots. Along follows the walls instead.',
       density: 'How much of the area is covered with ink. A higher number gives a darker tone.',
       size: 'Fine: thin lines or small dots, close together. Coarse: bold ones, further apart.',
       shade: 'White covers what is under it and shows only over darker ink. Black prints strongest.',
@@ -170,6 +174,7 @@ describe('the choices', () => {
       ['crossed', 'Crossed'],
       ['dots', 'Dots'],
       ['solid', 'Solid'],
+      ['along', 'Along'],
     ]);
     expect(ANGLE_CHOICES).toEqual([
       {value: 0, label: '0°'},
@@ -589,11 +594,12 @@ describe('toneElementsToRemove', () => {
     expect(toneElementsToRemove([line(3, [{x: 110, y: 110}, {x: 119.9, y: 110}])], 3, region)).toEqual([3]);
     expect(toneElementsToRemove([line(4, [{x: 110, y: 110}, {x: 120.1, y: 110}])], 3, region)).toEqual([]);
   });
-  it('keeps lines on other layers, lines partly outside, and shapes that are not straight lines', () => {
+  it('keeps lines on other layers, lines partly outside, and shapes that are not straight lines or polygons', () => {
     const els = [
       line(1, [{x: 105, y: 105}, {x: 115, y: 115}], 0),
       line(2, [{x: 105, y: 105}, {x: 300, y: 115}]),
-      line(3, [{x: 105, y: 105}, {x: 115, y: 115}, {x: 110, y: 105}], 3, 'GEO_polygon'),
+      line(3, [{x: 105, y: 105}, {x: 115, y: 115}, {x: 110, y: 105}], 3, 'GEO_circle'),
+      line(4, [{x: 105, y: 105}, {x: 115, y: 115}, {x: 110, y: 105}], 3, 'GEO_ellipse'),
     ];
     expect(toneElementsToRemove(els, 3, region)).toEqual([]);
   });
@@ -622,11 +628,47 @@ describe('toneElementsToRemove', () => {
     const els = [
       line(1, [{x: 105, y: 105}, {x: 115, y: 115}], 0, 'straightLine', null),
       line(2, [{x: 105, y: 105}, {x: 300, y: 115}], 3, 'straightLine', null),
-      line(3, [{x: 105, y: 105}, {x: 115, y: 115}, {x: 110, y: 105}], 3, 'GEO_polygon', null),
+      line(3, [{x: 105, y: 105}, {x: 115, y: 115}, {x: 110, y: 105}], 3, 'GEO_circle', null),
+      line(5, [{x: 105, y: 105}, {x: 300, y: 115}, {x: 105, y: 105}], 3, 'GEO_polygon', null),
       {type: 0, layerNum: 3, numInPage: 4, geometry: {type: 'straightLine', points: [{x: 110, y: 110}]}},
       {layerNum: 3, geometry: {type: 'straightLine', points: [{x: 110, y: 110}]}},
     ];
     expect(toneElementsToRemove(els, 3, region, 'all')).toEqual([]);
+  });
+  it("removes the Along pattern's tagged polygons when all their points are in or near the area", () => {
+    const ring = [
+      {x: 106, y: 106},
+      {x: 114, y: 106},
+      {x: 114, y: 114},
+      {x: 106, y: 114},
+      {x: 106, y: 106},
+    ];
+    const els = [
+      line(1, ring, 3, 'GEO_polygon'),
+      // There and back: an open bent line drawn as a polygon.
+      line(2, [{x: 105, y: 108}, {x: 110, y: 112}, {x: 115, y: 108}, {x: 110, y: 112}, {x: 105, y: 108}], 3, 'GEO_polygon'),
+      // One point too far out, on another layer, or not tagged: kept.
+      line(3, [...ring.slice(0, 2), {x: 97, y: 110}, ...ring.slice(2)], 3, 'GEO_polygon'),
+      line(4, ring, 0, 'GEO_polygon'),
+      line(5, ring, 3, 'GEO_polygon', null),
+    ];
+    expect(toneElementsToRemove(els, 3, region)).toEqual([1, 2]);
+    expect(toneElementsToRemove(els, 3, region, 'tagged')).toEqual([1, 2]);
+  });
+  it("with the rule 'all' also removes untagged polygons on the tone layer inside the area", () => {
+    const ring = [
+      {x: 106, y: 106},
+      {x: 114, y: 106},
+      {x: 114, y: 114},
+      {x: 106, y: 106},
+    ];
+    const els = [line(1, ring, 3, 'GEO_polygon', null), line(2, ring, 3, 'GEO_polygon', 'something else'), line(3, ring, 0, 'GEO_polygon', null)];
+    expect(toneElementsToRemove(els, 3, region, 'all')).toEqual([1, 2]);
+    expect(toneElementsToRemove(els, 3, region, 'tagged')).toEqual([]);
+  });
+  it('knows a tagged polygon as tone, so the outline read skips it', () => {
+    expect(isToneElement(line(1, [{x: 106, y: 106}], 3, 'GEO_polygon'))).toBe(true);
+    expect(isToneElement(line(1, [{x: 106, y: 106}], 3, 'GEO_polygon', null))).toBe(false);
   });
   it('picks the rule from the layers of the outline', () => {
     // The outline on another layer than the tone: everything in the area goes, as before the tag.
@@ -856,6 +898,20 @@ describe('the Tone row', () => {
   });
 });
 
+describe('rows that do not apply to Along', () => {
+  it('greys out Angle only: its lines follow the walls; Density, Size, Shade and every fade apply', () => {
+    for (const row of TONE_PAGE_ROWS) {
+      expect(toneRowApplies('along', row)).toBe(row !== 'angle');
+    }
+    for (const row of MAIN_ROWS) {
+      expect(toneRowApplies('along', row)).toBe(true);
+    }
+    expect(fadeApplies('along')).toBe(true);
+    expect(toneSummary({pattern: 'along', angle: 135, density: 40, size: 'fine', shade: 157}).map(v => v.name)).toEqual(['Pattern', 'Density', 'Size', 'Shade']);
+    expect(toneSummary({pattern: 'along', angle: 135, density: 40, size: 'fine', shade: 157})[0]).toEqual({name: 'Pattern', value: 'Along'});
+  });
+});
+
 describe('rows that do not apply to a solid tone', () => {
   it('greys out Angle, Density and Size on the Tone page with Solid, and nothing with the other patterns', () => {
     for (const row of TONE_PAGE_ROWS) {
@@ -975,5 +1031,84 @@ describe('the drawn sample', () => {
     // The pen takes no width under 100 units, and a pixel is 96 units.
     expect(sampleBar({a: {x: 0, y: 0}, b: {x: 10, y: 0}, widthPx: 1}).height).toBeCloseTo(penWidthFor(1) / 96, 9);
     expect(penWidthFor(1)).toBe(100);
+  });
+});
+
+describe('how a bent line is drawn', () => {
+  const fadeNone: Fade = {shape: 'none', direction: 'down', toward: 'edges', to: 0};
+  const open: BentLine = {
+    points: [
+      {x: 0, y: 0},
+      {x: 10, y: 0},
+      {x: 10, y: 10},
+    ],
+    closed: false,
+    widthPx: 2,
+  };
+  const closed: BentLine = {...open, closed: true};
+  const straight = {a: {x: 0, y: 20}, b: {x: 10, y: 20}, widthPx: 2};
+
+  it('draws bent lines as polygons in this build', () => {
+    expect(BENT_LINE_AS).toBe('polygon');
+  });
+
+  it('gives a closed line its points with the first repeated at the end, and an open line its points there and back', () => {
+    expect(polygonPoints(closed)).toEqual([...closed.points, closed.points[0]]);
+    expect(polygonPoints(open)).toEqual([
+      {x: 0, y: 0},
+      {x: 10, y: 0},
+      {x: 10, y: 10},
+      {x: 10, y: 0},
+      {x: 0, y: 0},
+    ]);
+  });
+
+  it('makes one polygon per bent line, or one straight line per piece, and keeps straight marks as they are', () => {
+    const asPolygons = drawnElements([open, closed, straight], 'polygon');
+    expect(asPolygons.map(e => e.kind)).toEqual(['polygon', 'polygon', 'line']);
+    expect(asPolygons[2]).toEqual({kind: 'line', ...straight});
+    const asPieces = drawnElements([open, closed, straight], 'pieces');
+    // 2 pieces for the open line, 3 for the closed one, and the straight mark.
+    expect(asPieces).toHaveLength(6);
+    expect(asPieces.every(e => e.kind === 'line')).toBe(true);
+    expect(drawnElements([open, closed])).toHaveLength(2);
+  });
+
+  it('counts the elements really drawn for the cost line: one per polygon', () => {
+    const region = sampleRegion(200, 60);
+    const lines = toneLines(region, {pattern: 'along', angle: 45, density: 30, size: 'medium', fade: fadeNone});
+    expect(lines.every(isBentLine)).toBe(true);
+    const polygons = drawnElements(lines, 'polygon').length;
+    const pieces = drawnElements(lines, 'pieces').length;
+    expect(polygons).toBe(lines.length);
+    expect(pieces).toBeGreaterThanOrEqual(4 * polygons);
+    // A polygon is estimated at the straight-line rate until the device says otherwise.
+    expect(costLine(polygons, 'along').text).toBe(`${polygons} lines, ${aboutTime(fillSeconds(polygons))}`);
+  });
+
+  it('names the elements by kind for the device log', () => {
+    expect(elementKinds(drawnElements([open, closed], 'polygon'))).toBe('2 polygons (9 points)');
+    expect(elementKinds(drawnElements([open, closed], 'pieces'))).toBe('5 straight lines');
+    expect(elementKinds(drawnElements([open, straight], 'polygon'))).toBe('1 polygon (5 points) and 1 straight line');
+    expect(elementKinds([])).toBe('0 straight lines');
+  });
+
+  it('draws the Along sample as rectangles one inside the other, all inside the sample', () => {
+    const region = sampleRegion(780);
+    const lines = toneLines(region, {pattern: 'along', angle: 45, density: 30, size: 'medium', fade: fadeNone}) as BentLine[];
+    // 140 px high, a gap of 6.67 px: lines at 6.7, 13.3, ... 66.7 px from the wall, 10 in all.
+    expect(lines).toHaveLength(10);
+    for (const line of lines) {
+      expect(line.closed).toBe(true);
+      expect(line.points.length).toBeGreaterThanOrEqual(4);
+    }
+    for (const m of toneMarks(region, {pattern: 'along', angle: 45, density: 30, size: 'medium', fade: fadeNone})) {
+      for (const end of [m.a, m.b]) {
+        expect(end.x).toBeGreaterThan(0);
+        expect(end.x).toBeLessThan(780);
+        expect(end.y).toBeGreaterThan(0);
+        expect(end.y).toBeLessThan(140);
+      }
+    }
   });
 });

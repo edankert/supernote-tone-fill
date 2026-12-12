@@ -9,12 +9,18 @@ import {
   NO_FADE,
   SOLID_LINE_PX,
   SOLID_PITCH_PX,
+  THIN_TOLERANCE_PX,
   TONE_CELL,
   fadeShare,
   findInside,
   inRegion,
+  isBentLine,
+  piecesOf,
+  thinPath,
+  toneLines,
   toneMarks,
   type Angle,
+  type BentLine,
   type Fade,
   type FadeDirection,
   type FadeToward,
@@ -1316,5 +1322,221 @@ describe('toneMarks: order and speed', () => {
       expect(marks.length).toBeGreaterThan(800);
     }
     expect(Date.now() - started).toBeLessThan(500);
+  });
+});
+
+describe('toneLines: Along, lines that run along the walls', () => {
+  /** A rectangle with every cell to fill, its top left corner at (x, y). */
+  function filledRect(x: number, y: number, width: number, height: number): Region {
+    const cols = width / TONE_CELL;
+    const rows = height / TONE_CELL;
+    return {
+      cols,
+      rows,
+      cell: TONE_CELL,
+      origin: {x, y},
+      cells: new Uint8Array(cols * rows).fill(1),
+      bounds: {left: x, top: y, right: x + width, bottom: y + height},
+      areaPx: width * height,
+      areas: 1,
+    };
+  }
+  const along = (over: Partial<ToneOptions> = {}) => opts({pattern: 'along', ...over});
+  const bent = (region: Region, o: ToneOptions): BentLine[] => {
+    const lines = toneLines(region, o);
+    expect(lines.every(isBentLine)).toBe(true);
+    return lines as BentLine[];
+  };
+  /** The distance from p to the nearest side of the rectangle. */
+  const toRectSide = (p: Point, left: number, top: number, right: number, bottom: number) => {
+    const inside = Math.min(Math.abs(p.x - left), Math.abs(p.x - right), Math.abs(p.y - top), Math.abs(p.y - bottom));
+    return p.x >= left - 1e-9 && p.x <= right + 1e-9 && p.y >= top - 1e-9 && p.y <= bottom + 1e-9 ? inside : Infinity;
+  };
+
+  it('fills a rectangle with rectangles one inside the other, one gap apart, the first one gap from the wall', () => {
+    // 2 px lines at 30 %: the gap is 2 / 0.3 = 6.67 px. The rectangle is 200 x 60, so the middle is 30 px in.
+    const region = filledRect(100, 100, 200, 60);
+    const lines = bent(region, along());
+    const gap = LINE_WIDTH_PX.medium / 0.3;
+    expect(lines.length).toBe(4);
+    lines.forEach((line, k) => {
+      const inset = gap * (k + 1);
+      expect(line.closed).toBe(true);
+      expect(line.widthPx).toBe(LINE_WIDTH_PX.medium);
+      const xs = line.points.map(p => p.x);
+      const ys = line.points.map(p => p.y);
+      expect(Math.min(...xs)).toBeCloseTo(100 + inset, 6);
+      expect(Math.max(...xs)).toBeCloseTo(300 - inset, 6);
+      expect(Math.min(...ys)).toBeCloseTo(100 + inset, 6);
+      expect(Math.max(...ys)).toBeCloseTo(160 - inset, 6);
+      // Every point lies on that rectangle; the corners may be cut by under a pixel.
+      for (const p of line.points) {
+        expect(toRectSide(p, 100 + inset, 100 + inset, 300 - inset, 160 - inset)).toBeLessThan(1);
+      }
+      // Thinned: a rectangle needs its corners and little more.
+      expect(line.points.length).toBeLessThanOrEqual(8);
+    });
+  });
+
+  it('puts the lines closer together at a higher density and with thicker lines further apart', () => {
+    const region = filledRect(0, 0, 120, 120);
+    const firstInset = (o: ToneOptions) => Math.min(...bent(region, o)[0].points.map(p => p.x));
+    expect(firstInset(along({density: 100, size: 'medium'}))).toBeCloseTo(2, 6);
+    expect(firstInset(along({density: 50, size: 'coarse'}))).toBeCloseTo(8, 6);
+    expect(bent(region, along({density: 60})).length).toBeGreaterThan(bent(region, along({density: 30})).length);
+  });
+
+  it('runs round a ring on both sides: circles about the centre, one gap apart', () => {
+    // A ring between circles of radius 120 and 50: the outline and the inner circle, with the inside of the small one left empty.
+    const region = regionOf([circleLoop(400, 400, 120), circleLoop(400, 400, 50)], 'off', 'skip');
+    const lines = bent(region, along());
+    const gap = LINE_WIDTH_PX.medium / 0.3;
+    expect(lines.length).toBeGreaterThanOrEqual(8);
+    const radii: number[] = [];
+    for (const line of lines) {
+      expect(line.closed).toBe(true);
+      const r = line.points.map(p => Math.hypot(p.x - 400, p.y - 400));
+      // Each line is a circle about the centre, to within the 2 px grid.
+      expect(Math.max(...r) - Math.min(...r)).toBeLessThan(2.5);
+      radii.push(mean(r));
+    }
+    radii.sort((a, b) => a - b);
+    // Half the lines follow the inner wall, half the outer one; on each side the lines are one gap apart.
+    const inner = radii.slice(0, radii.length / 2);
+    const outer = radii.slice(radii.length / 2).reverse();
+    expect(inner.length).toBe(outer.length);
+    for (const side of [inner.map(r => r - inner[0]), outer.map(r => outer[0] - r)]) {
+      side.forEach((step, k) => expect(Math.abs(step - k * gap)).toBeLessThan(1));
+    }
+    expect(inner[0]).toBeGreaterThan(50);
+    expect(outer[0]).toBeLessThan(120);
+  });
+
+  it('with Lit draws no line at the wall that faces the light, and lines along the wall away from it', () => {
+    const region = filledRect(100, 100, 200, 120);
+    const gap = LINE_WIDTH_PX.medium / 0.3;
+    const lit = bent(region, along({fade: {shape: 'lit', direction: 'up', toward: 'edges', to: 0}}));
+    const points = lit.flatMap(l => l.points);
+    expect(points.length).toBeGreaterThan(0);
+    // Nothing within one gap of the top wall, which faces the light.
+    expect(Math.min(...points.map(p => p.y))).toBeGreaterThan(100 + gap);
+    // The first line runs along the bottom wall, one gap from it, and is cut where the tone gets too light.
+    expect(points.some(p => Math.abs(p.y - (220 - gap)) < 1e-6)).toBe(true);
+    expect(lit.some(l => !l.closed)).toBe(true);
+    // Without a fade the first line runs along the top wall too.
+    const even = bent(region, along()).flatMap(l => l.points);
+    expect(Math.min(...even.map(p => p.y))).toBeCloseTo(100 + gap, 6);
+  });
+
+  it('with an Outline fade toward the middle draws the lines near the walls and none in the middle', () => {
+    const region = filledRect(0, 0, 240, 240);
+    const lines = bent(region, along({fade: {shape: 'outline', direction: 'down', toward: 'middle', to: 0}}));
+    const inset = (p: Point) => Math.min(p.x, p.y, 240 - p.x, 240 - p.y);
+    const insets = lines.flatMap(l => l.points.map(inset));
+    expect(Math.min(...insets)).toBeCloseTo(LINE_WIDTH_PX.medium / 0.3, 6);
+    expect(Math.max(...insets)).toBeLessThan(110);
+    // Toward the edges: the other way round, nothing at the walls. The first line, one gap (6.7 px) in, is drawn only
+    // where 6.7 px over the local half-width is at least 1/16. In the middle of each wall the half-width is 120 px, so
+    // the line is not drawn there; toward a corner the square's diagonals bring the half-width down and it comes back,
+    // from about 107 px from the corner, which is 13 px from the middle of the wall.
+    const middle = bent(region, along({fade: {shape: 'outline', direction: 'down', toward: 'edges', to: 0}}));
+    const nearWall = middle.flatMap(l => l.points).filter(p => inset(p) < 1.5 * LINE_WIDTH_PX.medium / 0.3);
+    const fromWallMiddle = (p: Point) => Math.min(Math.abs(p.x - 120), Math.abs(p.y - 120));
+    expect(middle.length).toBeGreaterThan(0);
+    expect(nearWall.every(p => fromWallMiddle(p) > 8)).toBe(true);
+  });
+
+  it('fills a 600 x 600 px outline with Along at 100 % fine, a lit fade on it, in well under a second', () => {
+    const started = Date.now();
+    const region = regionOf(squareStrokes(200, 200, 800, 800));
+    const lines = bent(region, along({density: 100, size: 'fine', fade: {shape: 'lit', direction: 'upLeft', toward: 'edges', to: 0}}));
+    expect(lines.length).toBeGreaterThan(200);
+    expect(Date.now() - started).toBeLessThan(1000);
+  });
+
+  it('gives the straight pieces of its lines to toneMarks, and the other patterns the same marks as before', () => {
+    const region = filledRect(0, 0, 120, 80);
+    const lines = bent(region, along());
+    expect(toneMarks(region, along())).toEqual(lines.flatMap(piecesOf));
+    for (const pattern of ['lines', 'crossed', 'dots', 'solid'] as const) {
+      expect(toneLines(SQUARE, opts({pattern}))).toEqual(toneMarks(SQUARE, opts({pattern})));
+    }
+  });
+
+  it('turns a bent line into pieces from point to point, and back to the first point when it is closed', () => {
+    const points = [
+      {x: 0, y: 0},
+      {x: 10, y: 0},
+      {x: 10, y: 10},
+    ];
+    expect(piecesOf({points, closed: false, widthPx: 2})).toEqual([
+      {a: points[0], b: points[1], widthPx: 2},
+      {a: points[1], b: points[2], widthPx: 2},
+    ]);
+    expect(piecesOf({points, closed: true, widthPx: 2})).toHaveLength(3);
+    expect(piecesOf({points, closed: true, widthPx: 2})[2]).toEqual({a: points[2], b: points[0], widthPx: 2});
+  });
+});
+
+describe('thinPath', () => {
+  /** The distance from p to the nearest piece of the path. */
+  function toPath(p: Point, path: Point[], closed: boolean): number {
+    let best = Infinity;
+    const n = path.length;
+    for (let i = 0; i < (closed ? n : n - 1); i++) {
+      const a = path[i];
+      const b = path[(i + 1) % n];
+      const vx = b.x - a.x;
+      const vy = b.y - a.y;
+      const t = Math.min(1, Math.max(0, ((p.x - a.x) * vx + (p.y - a.y) * vy) / (vx * vx + vy * vy || 1)));
+      best = Math.min(best, Math.hypot(p.x - a.x - t * vx, p.y - a.y - t * vy));
+    }
+    return best;
+  }
+
+  it('keeps every point within 0.5 px', () => {
+    expect(THIN_TOLERANCE_PX).toBe(0.5);
+  });
+
+  it('keeps only the two ends of a straight run', () => {
+    const run = Array.from({length: 50}, (_, i) => ({x: 10 + i * 2, y: 20 + i}));
+    expect(thinPath(run, false)).toEqual([run[0], run[49]]);
+  });
+
+  it('keeps the four corners of a square traced point by point', () => {
+    const square: Point[] = [];
+    // Round the square, one side after the other, a point every pixel.
+    for (let i = 0; i < 20; i++) {
+      square.push({x: i, y: 0});
+    }
+    for (let i = 0; i < 20; i++) {
+      square.push({x: 20, y: i});
+    }
+    for (let i = 0; i < 20; i++) {
+      square.push({x: 20 - i, y: 20});
+    }
+    for (let i = 0; i < 20; i++) {
+      square.push({x: 0, y: 20 - i});
+    }
+    const thinned = thinPath(square, true);
+    expect(thinned).toHaveLength(4);
+    for (const corner of [{x: 0, y: 0}, {x: 20, y: 0}, {x: 20, y: 20}, {x: 0, y: 20}]) {
+      expect(thinned).toContainEqual(corner);
+    }
+  });
+
+  it('leaves no point of a wavy line or a circle further than 0.5 px from the thinned line', () => {
+    const wave = Array.from({length: 400}, (_, i) => ({x: i * 0.7, y: 6 * Math.sin(i / 15) + 0.3 * Math.sin(i * 1.3)}));
+    const circle = Array.from({length: 300}, (_, i) => ({x: 50 * Math.cos((2 * Math.PI * i) / 300), y: 50 * Math.sin((2 * Math.PI * i) / 300)}));
+    for (const [path, closed] of [
+      [wave, false],
+      [circle, true],
+    ] as [Point[], boolean][]) {
+      const thinned = thinPath(path, closed);
+      expect(thinned.length).toBeLessThan(path.length / 4);
+      for (const p of path) {
+        expect(toPath(p, thinned, closed)).toBeLessThanOrEqual(0.5 + 1e-9);
+      }
+    }
   });
 });

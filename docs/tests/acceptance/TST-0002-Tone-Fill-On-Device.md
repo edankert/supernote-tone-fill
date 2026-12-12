@@ -14,7 +14,7 @@ command: ""
 last_verified: ""
 covers: ["[[FEAT-0001-Tone-Fill-First-Version]]"]
 issues: []
-tasks: ["[[TASK-0004-Run-The-First-Build-On-A-Supernote]]", "[[TASK-0005-More-Fades-On-A-Fade-Page]]", "[[TASK-0006-Tone-Page-And-Named-Values]]", "[[TASK-0007-Tidy-The-Main-Screen]]", "[[TASK-0008-Replace-Removes-Only-Tone-The-Plugin-Drew]]", "[[TASK-0009-Solid-Pattern-And-White-Shade]]", "[[TASK-0010-Repeat-Tone-Menu-Item]]", "[[TASK-0011-Replace-Uses-The-Old-Rule-On-A-Separate-Tone-Layer]]", "[[TASK-0012-Fades-That-Follow-The-Outline]]"]
+tasks: ["[[TASK-0004-Run-The-First-Build-On-A-Supernote]]", "[[TASK-0005-More-Fades-On-A-Fade-Page]]", "[[TASK-0006-Tone-Page-And-Named-Values]]", "[[TASK-0007-Tidy-The-Main-Screen]]", "[[TASK-0008-Replace-Removes-Only-Tone-The-Plugin-Drew]]", "[[TASK-0009-Solid-Pattern-And-White-Shade]]", "[[TASK-0010-Repeat-Tone-Menu-Item]]", "[[TASK-0011-Replace-Uses-The-Old-Rule-On-A-Separate-Tone-Layer]]", "[[TASK-0012-Fades-That-Follow-The-Outline]]", "[[TASK-0013-Lines-That-Run-Along-The-Walls]]"]
 artifacts: []
 adequacy: ""
 mutation_score: ""
@@ -64,6 +64,9 @@ The latest build is in `MyStyle` (`npm run install:device`) and installed under 
 29. Draw a bent pipe. Fill it with Dots, Fade shape Outline, Fades toward Middle, Fade to 0 %.
 30. Fill the same pipe with Fade shape Lit and the arrow to the top left.
 31. Do steps 29 and 30 on a ball, and on a pipe that joins a wider part. Open the Fade page and change the shape a few times.
+32. Draw a bent pipe and fill it with Pattern Along and no fade. Time the fill.
+33. Fill it again with Fade shape Lit and the arrow to the top left.
+34. Use "Old tone: Replace" on the filled pipe with another pattern.
 
 ## Expect
 1. The lasso menu has two items, "Tone fill" and "Repeat tone", each with the plugin's icon.
@@ -89,7 +92,7 @@ The latest build is in `MyStyle` (`npm run install:device`) and installed under 
 21. Solid Black is an even black area with no paper showing between lines, and no gap at the outline. Solid Light grey is an even light grey.
 22. The area turns white, and the outline keeps its full width.
 23. White dots are cut into the grey.
-24. With Solid, Angle, Density and Size are greyed out and cannot be tapped; the Pattern row shows four buttons, Lines, Crossed, Dots and Solid, none cut off. The Shade row shows four squares, the white one with a border. With White the sample shows white marks on a grey ground. On the main screen the Tone row shows only Pattern and Shade; the Fade row is greyed out, does not open, and reads "A solid tone has no fade."; with White the Layer row says to keep the layer above the drawing it covers.
+24. With Solid, Angle, Density and Size are greyed out and cannot be tapped; the Pattern row shows five buttons in two rows of three, Lines, Crossed, Dots, Solid and Along, none cut off. With Along only Angle is greyed out, and the sample shows rectangles one inside the other. The Shade row shows four squares, the white one with a border. With White the sample shows white marks on a grey ground. On the main screen the Tone row shows only Pattern and Shade; the Fade row is greyed out, does not open, and reads "A solid tone has no fade."; with White the Layer row says to keep the layer above the drawing it covers.
 25. No settings are shown. The "Repeat tone" page shows the same tone as named values, the "Found" line, the cost line and the bar of squares. The fill starts by itself, the same tone is drawn on the same layer, once, and the page closes by itself.
 26. The settings screen opens instead, with the line "No tone was picked yet. Repeat tone will use what you choose here." under the "Found" line.
 27. The page says the outline has a gap and shows a "Settings" button and ✕; nothing is drawn and the page stays open. "Settings" opens the settings screen with that outline.
@@ -97,6 +100,9 @@ The latest build is in `MyStyle` (`npm run install:device`) and installed under 
 29. The dots are large at both walls and small or absent on the middle line, round every bend.
 30. The dots are large at the walls away from the top left and absent at the walls facing it.
 31. The ball looks round; the thin and the wide part each fade over their own width. The Shape row shows six buttons in two rows of three, none cut off; with Outline the Direction row is greyed out, with Lit the "Fades toward" row. The screen stays quick when a setting changes.
+32. Lines run along both walls round every bend, evenly spaced, each drawn once and not thicker than a straight tone line of the same width. The fill takes seconds, not half a minute. The log's `fill: made` and `fill: inserted` lines give the time per polygon; tell back the times.
+33. Lines run only at the walls away from the top left; their ends are clean.
+34. The bent lines are gone and the outline is kept. If a polygon looks wrong (doubled, thicker, closed where it should be open, smoothed), or the log says "the device refused the polygons", `BENT_LINE_AS` in `src/plan.ts` goes to `'pieces'` in the next build.
 
 ## Not this check
 Tone in PDFs and documents is not in this version.
