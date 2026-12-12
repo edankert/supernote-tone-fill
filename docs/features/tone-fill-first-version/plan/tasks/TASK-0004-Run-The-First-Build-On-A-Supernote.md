@@ -6,7 +6,7 @@ status: backlog
 phase:
 owner: user:edwin
 created: 2026-12-12
-updated: 2026-12-12
+updated: "2026-12-12"
 source: ["Edwin, 2026-12-12: \"I have another idea for a plugin, this would fill a selection with a colour or a gradient, similar to how manga used to be 'coloured'. Review and suggest.\"", "Edwin, 2026-12-12, cockpit card cd31f679e47e in supernote-perspective-guides: its own plugin in a new repo, \"Yes, probe first\", and on what to fill: \"Not sure, what do the original manga apps do, I assume they draw on a lower layer and then how do they enable this can you review this? Also I am not sure how to actually select a free hand outline ... will need to test? We should be able to use dots ... not sure how to handle gradients as you suggest, I like the lines and crossed lines as well but we probably need to be able to select the density? I think we need lots of options for this to be useful.\"", "Edwin, 2026-12-12: \"Create the Tone Fill project and the initial plugin. (do not use any of the Palette code!)\"", "Edwin, 2026-12-12: \"Make sure to create a project icon\""]
 parent: "[[FEAT-0001-Tone-Fill-First-Version]]"
 effort: "M"
@@ -64,3 +64,9 @@ Written 2026-12-12 at the end of the session that created the project. Edwin con
 - A cheaper dot. Each dot is one element; whether that is too slow is the first thing the run measures ([[RISK-0001-A-Fill-May-Take-Too-Long]]).
 
 **Not done.** Nothing is pushed and there is no GitHub repo; both wait for Edwin's word. The feature has had no independent review; that is due when it reaches done.
+
+## Decision record
+
+> [!note] Answered in the bar, asked by agent:claude — 2026-12-12 (user:edwin)
+> FEAT-0001, Fade row ("None, Left, Right, Up, Down"): what shall I build for the fade?
+> → Accept — option 3: Corners, "Fade to" and round fade: All three now. The round fade (lighter toward the middle or toward the edge) is tried on the Mac first, because lines cut off along a circle may look ragged.

@@ -280,9 +280,21 @@ export type Pattern = 'lines' | 'crossed' | 'dots';
 /** Degrees anticlockwise from level, as seen on the page: 45 is "/", 135 is "\\". */
 export type Angle = 0 | 45 | 90 | 135;
 export type ToneSize = 'fine' | 'medium' | 'coarse';
-/** The side toward which the tone fades to nothing. */
-export type Fade = 'none' | 'left' | 'right' | 'up' | 'down';
-/** `density` is the share of the area covered with ink, in percent, 10 to 100. */
+/** The shape of a fade: toward one side or corner ('straight'), toward two opposite sides ('mirrored'), or all round. */
+export type FadeShape = 'none' | 'straight' | 'mirrored' | 'round';
+/** The side or corner a straight fade runs toward. A mirrored fade runs along the same line, both ways. */
+export type FadeDirection = 'left' | 'right' | 'up' | 'down' | 'upLeft' | 'upRight' | 'downLeft' | 'downRight';
+/** Where a mirrored or round fade ends: at the edges of the area, or in its middle. */
+export type FadeToward = 'edges' | 'middle';
+/**
+ * A fade: the tone has the chosen density at one end and the density `to` (in percent, 0 to 100) at the other.
+ * 'straight' ends at the side `direction` names. 'mirrored' and 'round' end where `toward` says.
+ * `direction` is not used by 'round'; `toward` is not used by 'straight'.
+ */
+export type Fade = {shape: FadeShape; direction: FadeDirection; toward: FadeToward; to: number};
+/** An even tone. */
+export const NO_FADE: Fade = {shape: 'none', direction: 'down', toward: 'edges', to: 0};
+/** `density` is the share of the area covered with ink, in percent, 10 to 100. With a fade it is the density at the fade's start. */
 export type ToneOptions = {pattern: Pattern; angle: Angle; density: number; size: ToneSize; fade: Fade};
 
 /** Line width in page pixels for each size. */
@@ -297,20 +309,23 @@ export type ToneMark = {a: Point; b: Point; widthPx: number};
 export function toneMarks(region: Region, options: ToneOptions): ToneMark[] {
   const density = Number.isFinite(options.density) ? options.density : 0;
   const coverage = Math.min(1, Math.max(0.1, density / 100));
+  const field = fadeField(region, options.fade);
+  // The density at the end of the fade. Without a fade both ends have the chosen density.
+  const to = field ? Math.min(1, Math.max(0, Number.isFinite(options.fade.to) ? options.fade.to / 100 : 0)) : coverage;
   const marks: ToneMark[] = [];
   if (options.pattern === 'dots') {
-    addDots(region, options.angle, coverage, DOT_PITCH_PX[options.size], options.fade, marks);
+    addDots(region, options.angle, coverage, to, DOT_PITCH_PX[options.size], field, marks);
     return marks;
   }
   const width = LINE_WIDTH_PX[options.size];
   if (options.pattern === 'crossed') {
     // Two sets that each cover this share cover the chosen share together, counting the crossings once.
-    const each = 1 - Math.sqrt(1 - coverage);
-    addLineSet(region, options.angle, each, width, options.fade, marks);
-    addLineSet(region, ((options.angle + 90) % 180) as Angle, each, width, options.fade, marks);
+    const each = (share: number) => 1 - Math.sqrt(1 - share);
+    addLineSet(region, options.angle, each(coverage), each(to), width, field, marks);
+    addLineSet(region, ((options.angle + 90) % 180) as Angle, each(coverage), each(to), width, field, marks);
     return marks;
   }
-  addLineSet(region, options.angle, coverage, width, options.fade, marks);
+  addLineSet(region, options.angle, coverage, to, width, field, marks);
   return marks;
 }
 
@@ -329,7 +344,7 @@ const OUTSIDE = 0;
 const MIN_RUN_PX = 3;
 /** A run with less than this many pixels left after its ends are pulled in is not drawn. */
 const MIN_LEFT_PX = 1;
-/** Lines that run across the fade stop where the tone falls under this share of ink. */
+/** Lines that run across a fade stop where the tone falls under this share of ink. */
 const FADE_STOP = 0.04;
 /** The order in which lines drop out along a fade: the 1st, 5th, 3rd, 7th, 2nd, 6th, 4th and 8th of each group of 8. */
 const FADE_ORDER = [0, 4, 2, 6, 1, 5, 3, 7];
@@ -460,31 +475,106 @@ function growSquare(src: Uint8Array, cols: number, rows: number, n: number): Uin
   return out;
 }
 
+/** The direction a straight fade runs toward, as seen on the page with y pointing down. A corner is at exactly 45 degrees. */
+const FADE_AXIS: Record<FadeDirection, Point> = {
+  right: {x: 1, y: 0},
+  left: {x: -1, y: 0},
+  down: {x: 0, y: 1},
+  up: {x: 0, y: -1},
+  downRight: {x: HALF_ROOT_2, y: HALF_ROOT_2},
+  downLeft: {x: -HALF_ROOT_2, y: HALF_ROOT_2},
+  upRight: {x: HALF_ROOT_2, y: -HALF_ROOT_2},
+  upLeft: {x: -HALF_ROOT_2, y: -HALF_ROOT_2},
+};
+
 /**
- * The fade share at a page point: 1 where the tone is full, falling evenly across the region's bounds to 0 at the side
- * the tone fades toward. Always 1 without a fade.
+ * A fade over one region. `share` is how far a page point is from the end of the fade (0, where the tone has the
+ * "fade to" density) to its start (1, where it has the chosen density).
+ * A straight or mirrored fade changes along `axis` only. `pieces` are the stretches along that axis, as values of
+ * (point · axis), on which the share only rises or only falls: one for a straight fade, two for a mirrored one.
+ * A round fade has no axis and no pieces.
  */
-function fadeShare(bounds: Rect, fade: Fade, x: number, y: number): number {
-  const width = Math.max(1e-9, bounds.right - bounds.left);
-  const height = Math.max(1e-9, bounds.bottom - bounds.top);
-  let f: number;
-  switch (fade) {
-    case 'right':
-      f = (bounds.right - x) / width;
-      break;
-    case 'left':
-      f = (x - bounds.left) / width;
-      break;
-    case 'down':
-      f = (bounds.bottom - y) / height;
-      break;
-    case 'up':
-      f = (y - bounds.top) / height;
-      break;
-    default:
-      return 1;
+type FadeField = {share: (x: number, y: number) => number; axis: Point | null; pieces: [number, number][]};
+
+/** The outermost filled cells of each row, as page x values, with the row's top and bottom: enough to measure the filled area. */
+function forEachRowSpan(region: Region, visit: (left: number, right: number, top: number, bottom: number) => void): void {
+  const {cols, rows, cell, origin, cells} = region;
+  for (let r = 0; r < rows; r++) {
+    const base = r * cols;
+    let first = 0;
+    while (first < cols && cells[base + first] !== 1) {
+      first++;
+    }
+    if (first === cols) {
+      continue;
+    }
+    let last = cols - 1;
+    while (cells[base + last] !== 1) {
+      last--;
+    }
+    visit(origin.x + first * cell, origin.x + (last + 1) * cell, origin.y + r * cell, origin.y + (r + 1) * cell);
   }
-  return Math.min(1, Math.max(0, f));
+}
+
+/**
+ * The fade over this region, or null for an even tone. A fade is measured over the filled cells, not over the
+ * rectangle around them, so it runs from its start to its end inside the area whatever the area's shape.
+ * For left, right, up and down the two measures are the same.
+ */
+function fadeField(region: Region, fade: Fade | undefined): FadeField | null {
+  if (!fade || fade.shape === 'none') {
+    return null;
+  }
+  if (fade.shape === 'round') {
+    // An ellipse about the centre of the bounds, with the bounds' proportions. `far` is the furthest filled point.
+    const {bounds} = region;
+    const cx = (bounds.left + bounds.right) / 2;
+    const cy = (bounds.top + bounds.bottom) / 2;
+    const halfWidth = Math.max(1e-9, (bounds.right - bounds.left) / 2);
+    const halfHeight = Math.max(1e-9, (bounds.bottom - bounds.top) / 2);
+    const distance = (x: number, y: number) => Math.hypot((x - cx) / halfWidth, (y - cy) / halfHeight);
+    let far = 0;
+    forEachRowSpan(region, (left, right, top, bottom) => {
+      far = Math.max(far, distance(left, top), distance(left, bottom), distance(right, top), distance(right, bottom));
+    });
+    if (!(far > 0)) {
+      return null;
+    }
+    const outward = (x: number, y: number) => Math.min(1, distance(x, y) / far);
+    return {share: fade.toward === 'middle' ? outward : (x, y) => 1 - outward(x, y), axis: null, pieces: []};
+  }
+  const axis = FADE_AXIS[fade.direction] ?? FADE_AXIS.down;
+  let min = Infinity;
+  let max = -Infinity;
+  forEachRowSpan(region, (left, right, top, bottom) => {
+    for (const x of [left, right]) {
+      for (const y of [top, bottom]) {
+        const v = x * axis.x + y * axis.y;
+        min = Math.min(min, v);
+        max = Math.max(max, v);
+      }
+    }
+  });
+  if (!(max > min)) {
+    return null;
+  }
+  const length = max - min;
+  // 1 at the side the fade starts from, 0 at the side the direction names.
+  const straight = (x: number, y: number) => Math.min(1, Math.max(0, (max - (x * axis.x + y * axis.y)) / length));
+  if (fade.shape === 'straight') {
+    return {share: straight, axis, pieces: [[min, max]]};
+  }
+  // Mirrored: 0 at both sides and 1 on the middle line, or the other way round.
+  const fromMiddle = (x: number, y: number) => Math.abs(2 * straight(x, y) - 1);
+  const middle = (min + max) / 2;
+  return {
+    share: fade.toward === 'middle' ? fromMiddle : (x, y) => 1 - fromMiddle(x, y),
+    axis,
+    pieces: [
+      [min, middle],
+      [middle, max],
+    ],
+  };
 }
 
 /** The smallest and largest value of (corner · axis) over the four corners of the rectangle, measured from (ox, oy). */
@@ -503,41 +593,67 @@ function spanAlong(bounds: Rect, axis: Point, ox: number, oy: number): {min: num
 
 /**
  * One set of parallel tone lines. Each line is placed by its offset along the normal, then walked a pixel at a time;
- * every unbroken run of points inside the region (and above the line's fade threshold) becomes one mark.
+ * every unbroken run of points inside the region (and dark enough for this line) becomes one mark.
+ * `coverage` is the ink share at the start of the fade and `to` the share at its end; `field` is null for an even tone.
  */
-function addLineSet(region: Region, angle: Angle, coverage: number, width: number, fade: Fade, out: ToneMark[]): void {
+function addLineSet(region: Region, angle: Angle, coverage: number, to: number, width: number, field: FadeField | null, out: ToneMark[]): void {
   const d = DIRECTION[angle];
   const n = {x: -d.y, y: d.x};
   const {bounds} = region;
   const across = spanAlong(bounds, n, 0, 0);
   const along = spanAlong(bounds, d, 0, 0);
-  const base = width / coverage;
+  /** The ink share where the fade share is f. */
+  const inkAt = (f: number) => to + (coverage - to) * f;
+  const darkest = Math.max(coverage, to);
 
-  // Each line: its offset along the normal, and the fade share under which it is not drawn (0: drawn everywhere).
+  // Each line: its offset along the normal, and the share of the darkest ink under which it is not drawn (0: drawn everywhere).
   const offsets: number[] = [];
   const thresholds: number[] = [];
-  const runsAcrossFade = (angle === 0 && (fade === 'up' || fade === 'down')) || (angle === 90 && (fade === 'left' || fade === 'right'));
-  if (fade !== 'none' && runsAcrossFade) {
-    // The fade share changes only from line to line here, so the lines move apart as the tone gets lighter.
-    const shareAt = (s: number) => fadeShare(bounds, fade, s * n.x, s * n.y);
-    const step = shareAt(across.min) >= shareAt(across.max) ? 1 : -1;
-    let s = (step > 0 ? across.min : across.max) + (step * base) / 2;
-    while (s >= across.min && s <= across.max) {
-      const f = shareAt(s);
-      if (coverage * f < FADE_STOP) {
-        break;
+  // 1 or -1 when the lines run across the fade: the normal of the lines is the fade's axis, or its opposite.
+  const turn = field?.axis ? n.x * field.axis.x + n.y * field.axis.y : 0;
+  if (field && Math.abs(Math.abs(turn) - 1) < 1e-9) {
+    // The ink share changes only from line to line here, so the lines move apart as the tone gets lighter.
+    // Each piece of the fade is laid out from its dark end. A line at offset s lies at s * turn along the fade's axis.
+    const sign = turn > 0 ? 1 : -1;
+    const inkOfLine = (s: number) => inkAt(field.share(s * n.x, s * n.y));
+    for (const [p0, p1] of field.pieces) {
+      const s0 = Math.min(p0 * sign, p1 * sign);
+      const s1 = Math.max(p0 * sign, p1 * sign);
+      const step = inkOfLine(s0) >= inkOfLine(s1) ? 1 : -1;
+      const start = step > 0 ? s0 : s1;
+      const first = inkOfLine(start);
+      if (first < FADE_STOP) {
+        continue;
       }
-      offsets.push(s);
-      thresholds.push(0);
-      s += (step * width) / (coverage * f);
+      // Lines of an earlier piece: where two pieces meet at their light ends, a line too close to one of them is left out.
+      const earlier = offsets.length;
+      let s = start + (step * (width / first)) / 2;
+      while (s >= s0 && s <= s1) {
+        const ink = inkOfLine(s);
+        if (ink < FADE_STOP) {
+          break;
+        }
+        let crowded = false;
+        for (let k = 0; k < earlier; k++) {
+          if (Math.abs(offsets[k] - s) < (0.5 * width) / ink) {
+            crowded = true;
+            break;
+          }
+        }
+        if (!crowded) {
+          offsets.push(s);
+          thresholds.push(0);
+        }
+        s += (step * width) / ink;
+      }
     }
-    if (step < 0) {
-      offsets.reverse();
-    }
+    offsets.sort((a, b) => a - b);
   } else {
+    // The lines sit at the distance of the darker end. Each is cut off where the tone gets too light for it.
+    const base = width / darkest;
     for (let k = 0; across.min + base * (k + 0.5) <= across.max; k++) {
       offsets.push(across.min + base * (k + 0.5));
-      thresholds.push(fade === 'none' ? 0 : (FADE_ORDER[k % 8] + 0.5) / 8);
+      thresholds.push(field ? (FADE_ORDER[k % 8] + 0.5) / 8 : 0);
     }
   }
 
@@ -564,7 +680,7 @@ function addLineSet(region: Region, angle: Angle, coverage: number, width: numbe
       const t = along.min + j;
       const x = sx + t * d.x;
       const y = sy + t * d.y;
-      if (inCells(region, x, y) && (threshold === 0 || fadeShare(bounds, fade, x, y) >= threshold)) {
+      if (inCells(region, x, y) && (threshold === 0 || field === null || inkAt(field.share(x, y)) >= threshold * darkest)) {
         if (first < 0) {
           first = j;
         }
@@ -579,10 +695,11 @@ function addLineSet(region: Region, angle: Angle, coverage: number, width: numbe
 
 /**
  * A square grid of dots, its rows along the angle's line direction, with one dot at the centre of the region's bounds.
- * A dot's size follows the ink share it must give at its place. Near the outline a dot is made smaller until it fits
- * in the region, so it does not stick out past the line. A dot that does not fit, or is under MIN_DOT_PX, is left out.
+ * A dot's size follows the ink share it must give at its place: `coverage` at the start of the fade, `to` at its end.
+ * Near the outline a dot is made smaller until it fits in the region, so it does not stick out past the line. A dot
+ * that does not fit, or is under MIN_DOT_PX, is left out.
  */
-function addDots(region: Region, angle: Angle, coverage: number, pitch: number, fade: Fade, out: ToneMark[]): void {
+function addDots(region: Region, angle: Angle, coverage: number, to: number, pitch: number, field: FadeField | null, out: ToneMark[]): void {
   const d = DIRECTION[angle];
   const n = {x: -d.y, y: d.x};
   const {bounds} = region;
@@ -598,8 +715,8 @@ function addDots(region: Region, angle: Angle, coverage: number, pitch: number, 
       if (!inCells(region, x, y)) {
         continue;
       }
-      const f = fadeShare(bounds, fade, x, y);
-      const size = Math.min(largest, pitch * Math.sqrt((4 * coverage * f) / Math.PI));
+      const ink = field ? to + (coverage - to) * field.share(x, y) : coverage;
+      const size = Math.min(largest, pitch * Math.sqrt((4 * ink) / Math.PI));
       if (size < MIN_DOT_PX) {
         continue;
       }

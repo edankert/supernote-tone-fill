@@ -14,7 +14,7 @@ command: ""
 last_verified: ""
 covers: ["[[FEAT-0001-Tone-Fill-First-Version]]"]
 issues: []
-tasks: ["[[TASK-0004-Run-The-First-Build-On-A-Supernote]]"]
+tasks: ["[[TASK-0004-Run-The-First-Build-On-A-Supernote]]", "[[TASK-0005-More-Fades-On-A-Fade-Page]]"]
 artifacts: []
 adequacy: ""
 mutation_score: ""
@@ -39,13 +39,18 @@ The latest build is in `MyStyle` (`npm run install:device`) and installed under 
 4. Lasso the same outline again, set Pattern to Crossed, and Fill.
 5. Again with Pattern Dots, Size Coarse. Look closely at the dots.
 6. Again with Lines, Density 60 %, then 100 %.
-7. Again with Lines at 0° and Fade Down; then 45° and Fade Right; then Dots with Fade Up.
+7. Again with Lines at 0°: tap the Fade row, set Shape to Straight and Direction to ↓, and Fill from the Fade page. Then 45° with →; then Dots with ↑.
 8. Draw an outline with a gap of a few millimetres. Lasso it and tap "Tone fill". Then set Close gaps to Small, and to Large.
 9. Draw a face with two closed eyes inside. Fill with Inner shapes on Fill, then on Skip.
 10. Draw an outline from straight lines (Smart Straight Line) and fill it.
 11. Fill one outline twice with Old tone on Keep.
 12. Open the Layers panel: find the "Tone" layer, hide it, show it, and try to move it below the drawing.
 13. Open the plugin list and the lasso menu and look at the icon.
+14. Open the Fade page and look at it: the four rows, the eight arrows of the Direction pad, and the rows that are greyed out for each Shape. Go back and read the Fade row.
+15. Fill with Lines at 45°, Straight, ↘. Then Dots, Straight, ↗.
+16. Fill a long outline with Dots, Mirrored, ← or →, Fades toward Edges; then Fades toward Middle.
+17. Fill a round outline with Dots, Round, Fades toward Edges; then Fades toward Middle; then Lines, Round, Edges.
+18. Fill with Dots, Density 60 %, Straight, ↓, Fade to 20 %.
 
 ## Expect
 1. The lasso menu has a "Tone fill" item with the plugin's icon.
@@ -54,13 +59,18 @@ The latest build is in `MyStyle` (`npm run install:device`) and installed under 
 4. Only crossed lines are in the outline: the first fill is gone.
 5. The dots are round, evenly spaced and of one size.
 6. 60 % is clearly darker than 30 %; 100 % is solid.
-7. Each fade gets lighter toward the side named and ends in white.
+7. The Fade row opens the Fade page. Each fade gets lighter toward the side the arrow points to and ends in white.
 8. With a gap, the screen says the outline has a gap and Fill is off. With Close gaps the area is found and the tone does not leak.
 9. Fill tones the eyes too; Skip leaves them white.
 10. The straight-line outline is filled like the freehand one.
 11. Both fills are on the page together.
 12. The tone is on the "Tone" layer only; hiding it hides all tone.
 13. The icon shows a hatched shape and is readable at the menu's size.
+14. All eight arrows show as arrows. With None only Shape can be tapped; Straight adds Direction and Fade to; Mirrored adds "Fades toward"; Round greys out Direction. With Mirrored two opposite arrows are black. The Fade row on the main screen says the fade in words, for example "Mirrored ←→, to the edges".
+15. The lines move apart toward the bottom right corner; the dots get smaller toward the top right corner. Both end in white at that corner.
+16. With Edges the tone is darkest along the middle and white at both long sides; with Middle it is the other way round.
+17. With Edges the tone is darkest in the middle and white at the outline; with Middle it is the other way round. The lines are cut off in rings.
+18. The dots get smaller toward the bottom and are still there at the bottom edge.
 
 ## Not this check
 Tone in PDFs and documents is not in this version.

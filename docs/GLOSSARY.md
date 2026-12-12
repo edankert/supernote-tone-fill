@@ -14,7 +14,7 @@ tags: [glossary]
 - **outline**: the lines the user selects with the lasso; the tone fills what they enclose.
 - **mark**: one line or one dot of tone. Each mark is one element on the page.
 - **density**: the share of the filled area that is covered with ink, in percent.
-- **fade**: tone that gets lighter toward one side, as a gradient does.
+- **fade**: tone that gets lighter toward one end, as a gradient does: toward a side or corner (straight), toward two opposite sides (mirrored), or outward from the middle of the area (round).
 - **element**: one stored item on a Supernote page: a stroke, a straight line, a picture. The plugin adds tone as straight-line elements.
 - **PluginHost**: the Supernote system app that runs plugins inside NOTE and DOC.
 - **EMR coordinates**: the pen digitiser's own units, used by `sn-plugin-lib` 0.1.65 and earlier instead of page pixels.

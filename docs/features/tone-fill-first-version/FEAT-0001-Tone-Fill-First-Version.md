@@ -10,7 +10,7 @@ updated: 2026-12-12
 source: ["Edwin, 2026-12-12: \"I have another idea for a plugin, this would fill a selection with a colour or a gradient, similar to how manga used to be 'coloured'. Review and suggest.\"", "Edwin, 2026-12-12, cockpit card cd31f679e47e in supernote-perspective-guides: its own plugin in a new repo, \"Yes, probe first\", and on what to fill: \"Not sure, what do the original manga apps do, I assume they draw on a lower layer and then how do they enable this can you review this? Also I am not sure how to actually select a free hand outline ... will need to test? We should be able to use dots ... not sure how to handle gradients as you suggest, I like the lines and crossed lines as well but we probably need to be able to select the density? I think we need lots of options for this to be useful.\"", "Edwin, 2026-12-12: \"Create the Tone Fill project and the initial plugin. (do not use any of the Palette code!)\"", "Edwin, 2026-12-12: \"Make sure to create a project icon\""]
 goal: "On a Supernote, the user lassos a closed outline they drew, taps \"Tone fill\", picks a pattern and a density, and the inside of the outline is filled with tone on a layer of its own."
 requirements: []
-tasks: ["[[TASK-0001-New-Repo-Build-Scaffold-And-Icons]]", "[[TASK-0002-Inside-Of-An-Outline-And-Tone-Marks]]", "[[TASK-0003-Tone-Fill-Button-Screen-And-Drawing]]", "[[TASK-0004-Run-The-First-Build-On-A-Supernote]]"]
+tasks: ["[[TASK-0001-New-Repo-Build-Scaffold-And-Icons]]", "[[TASK-0002-Inside-Of-An-Outline-And-Tone-Marks]]", "[[TASK-0003-Tone-Fill-Button-Screen-And-Drawing]]", "[[TASK-0004-Run-The-First-Build-On-A-Supernote]]", "[[TASK-0005-More-Fades-On-A-Fade-Page]]"]
 tests: ["[[TST-0001-Unit-Tests]]", "[[TST-0002-Tone-Fill-On-Device]]"]
 release: ""
 acceptance_exception: ""
@@ -44,8 +44,9 @@ A plugin called Palette (github.com/CharlesCheval/supernote-palette) already fil
 - The tone maths: the inside of an outline, and the marks for each pattern ([[TASK-0002-Inside-Of-An-Outline-And-Tone-Marks]]).
 - The "Tone fill" lasso button, its screen, and drawing the marks on a layer ([[TASK-0003-Tone-Fill-Button-Screen-And-Drawing]]).
 - A run on Edwin's Supernote that answers what cannot be known from the Mac ([[TASK-0004-Run-The-First-Build-On-A-Supernote]]).
+- More fades, asked for by Edwin after the first run: toward the four corners, mirrored and round, with a density the fade ends at, on a Fade page of their own ([[TASK-0005-More-Fades-On-A-Fade-Page]]).
 
-Not in this version: tone in PDFs and documents (notes only), solid grey as one long line, a round fade, and patterns other than the three above.
+Not in this version: tone in PDFs and documents (notes only), solid grey as one long line, a fade that follows the outline of the area, and patterns other than the three above.
 
 ## Agreed design (2026-12-12)
 "Agreed" covers Edwin's choices on the card: its own plugin, the inside of a lassoed outline, lines, crossed lines and dots, a density setting, and many options. The numbers and the exact rules below are my choices, listed under "Assumptions"; Edwin tunes them on the device.
@@ -60,11 +61,20 @@ The lasso menu gets a "Tone fill" item when the selection holds handwriting or s
 | Density | 10 % to 100 % in steps of 10, with − and + | 30 % |
 | Size | Fine, Medium, Coarse | Medium |
 | Shade | Black, Dark grey, Light grey | Black |
-| Fade | None, Left, Right, Up, Down | None |
+| Fade | opens the Fade page (below) | None |
 | Close gaps | Off, Small, Large | Off |
 | Inner shapes | Fill, Skip | Fill |
 | Old tone | Replace, Keep | Replace |
 | Layer | a layer called "Tone" (made if the page has none), or another layer, or a new name | Tone |
+
+The Fade row works like the Layer row: it shows the fade in a few words, for example "Straight ↗" or "Round, to the middle, ends at 10 %", and a tap opens the Fade page. That page has four rows, and the same cost line and Fill button as the main screen. A row that does nothing for the chosen shape is greyed out.
+
+| Row on the Fade page | Choices | Starts on |
+| --- | --- | --- |
+| Shape | None, Straight, Mirrored, Round | None |
+| Direction | eight arrows on a 3 × 3 pad, toward each side and corner | ↓ |
+| Fades toward | Edges, Middle (for Mirrored and Round) | Edges |
+| Fade to | 0 % to 100 % in steps of 10, with − and + | 0 % |
 
 The choices are remembered until the Supernote restarts the plugin, so a second fill starts where the first ended.
 
@@ -82,7 +92,7 @@ A mark is one straight line with a width. A dot is a line one pixel long, as wid
 - **Lines.** Parallel lines at the chosen angle. Each line stops half its width short of where the area ends, because the pen's round end adds that much. The line width is 1, 2 or 4 px for Fine, Medium and Coarse. The distance between lines is the width divided by the density, so 2 px lines at 30 % sit 6.7 px apart, and at 100 % they touch and the area is solid.
 - **Crossed.** Two sets of lines at right angles. Each set covers `1 − √(1 − density)` of the area, so both together cover the chosen density.
 - **Dots.** A square grid of dots, turned by the angle. The centres are 10, 16 or 24 px apart for Fine, Medium and Coarse. The dot diameter is the distance times `√(4 × density / π)`, at most 1.1 times the distance. So a higher density makes bigger dots, as in printed tone. A dot must fit inside the outline: near the edge it is drawn at three quarters or half its size, or left out.
-- **Fade.** The density falls evenly from the chosen value at one side of the area to nothing at the side named. For dots, each dot gets the size that fits its place, and dots under 1.5 px are left out. For lines that run across the fade, the distance between lines grows. For other lines, each line is cut off where the tone gets too light for it; lines are cut at different depths in a fixed order (1st, 5th, 3rd, 7th, ...), so the tone thins out evenly.
+- **Fade.** The density changes evenly from the chosen value at the start of the fade to the "Fade to" value at its end. A straight fade ends at the side or corner the arrow points to. A mirrored fade runs both ways along the arrow's line, and ends at both sides or on the middle line. A round fade is an ellipse about the middle of the area, and ends at the furthest point of the area or in the middle. A fade is measured over the filled area itself, so it runs from start to end inside any shape. For dots, each dot gets the size that fits its place, and dots under 1.5 px are left out. For lines that run across a straight or mirrored fade, the distance between lines grows. For other lines, each line is cut off where the tone gets too light for it; lines are cut at different depths in a fixed order (1st, 5th, 3rd, 7th, ...), so the tone thins out evenly. The full rules are on [[TASK-0005-More-Fades-On-A-Fade-Page]].
 
 ### What is drawn
 - The marks go on the chosen layer in one batch, in the chosen shade, with the technical pen.
@@ -109,6 +119,7 @@ Mine, not Edwin's; each is a first guess to tune on the device.
 - [ ] Lassoing a closed freehand outline and tapping "Tone fill" opens the screen, and it says an area was found.
 - [ ] "Fill" with Lines, with Crossed and with Dots each fills the inside and stays inside the outline.
 - [ ] A higher density gives visibly darker tone; a fade gets lighter toward the chosen side.
+- [ ] A fade toward a corner, a mirrored fade and a round fade each get lighter where the Fade page says, and "Fade to" 20 % leaves a light tone at the end of the fade.
 - [ ] An outline with a gap is reported, not filled; "Close gaps" then fills it.
 - [ ] A second fill of the same outline with Replace leaves only the new tone.
 - [ ] The tone sits on its own layer, and hiding that layer hides the tone.
@@ -116,6 +127,7 @@ Mine, not Edwin's; each is a first guess to tune on the device.
 
 ## Verification
 - `docs/images/patterns.png`: nine fills made by the code on the Mac, looked at on 2026-12-12.
+- `docs/images/fades.png`: fifteen fades made by the code on the Mac (corner, mirrored and round, and two with "Fade to"), looked at on 2026-12-12.
 - [[TST-0001-Unit-Tests]]: the tone maths and the screen's rules, run with `npm test`.
 - [[TST-0002-Tone-Fill-On-Device]]: the checks above on Edwin's Supernote.
 

@@ -13,7 +13,13 @@ import {
   CLOSE_GAPS_CHOICES,
   DENSITY_MAX,
   DENSITY_MIN,
-  FADE_CHOICES,
+  FADE_PAD,
+  FADE_ROW_DESCRIPTIONS,
+  FADE_ROW_NAMES,
+  FADE_SHAPE_CHOICES,
+  FADE_TOWARD_CHOICES,
+  FADE_TO_MAX,
+  FADE_TO_MIN,
   INNER_CHOICES,
   OLD_TONE_CHOICES,
   PATTERN_CHOICES,
@@ -24,10 +30,14 @@ import {
   SIZE_CHOICES,
   closesAfterFill,
   costLine,
+  fadeOf,
+  fadeRowApplies,
+  fadeSummary,
   fillMessage,
   foundSentence,
   freshLayerName,
   lastFillSentence,
+  padArrowOn,
   layerChoiceFor,
   layersTopFirst,
   layersVerdict,
@@ -39,7 +49,9 @@ import {
   resolveLayerChoice,
   showsMoreBelow,
   stepDensity,
+  stepFadeTo,
   type Choice,
+  type FadeRowKey,
   type FillStage,
   type LastFill,
   type Layer,
@@ -71,9 +83,23 @@ function TitleBar({title, onBack}: {title: string; onBack?: () => void}): React.
 
 /**
  * One full-width row, as on the Supernote's Settings pages: the name at the left with its description under it, and the
- * control at the right, centred on the row.
+ * control at the right, centred on the row. A `dim` row is greyed out and takes no taps.
  */
-function SettingRow({name, description, bold, onPress, children}: {name: string; description?: string; bold?: boolean; onPress?: () => void; children?: React.ReactNode}): React.JSX.Element {
+function SettingRow({
+  name,
+  description,
+  bold,
+  dim,
+  onPress,
+  children,
+}: {
+  name: string;
+  description?: string;
+  bold?: boolean;
+  dim?: boolean;
+  onPress?: () => void;
+  children?: React.ReactNode;
+}): React.JSX.Element {
   const inner = (
     <>
       <View style={styles.settingText}>
@@ -88,7 +114,9 @@ function SettingRow({name, description, bold, onPress, children}: {name: string;
       {inner}
     </Pressable>
   ) : (
-    <View style={styles.setting}>{inner}</View>
+    <View style={[styles.setting, dim && styles.disabled]} pointerEvents={dim ? 'none' : 'auto'}>
+      {inner}
+    </View>
   );
 }
 
@@ -151,7 +179,7 @@ function timedSync<T>(label: string, run: () => T): T {
 }
 
 function App(): React.JSX.Element {
-  const [subPage, setSubPage] = useState<'main' | 'layer'>('main');
+  const [subPage, setSubPage] = useState<'main' | 'layer' | 'fade'>('main');
   const [page, setPage] = useState<PageInfo | null>(null);
   const [outline, setOutline] = useState<LassoOutline | null>(null);
   const [layers, setLayers] = useState<Layer[] | null>(null);
@@ -248,21 +276,21 @@ function App(): React.JSX.Element {
   const region = inside && 'result' in inside && inside.result.ok ? inside.result.region : null;
 
   // The marks, made again whenever a setting that shapes them changes, so the cost line is right.
-  const {pattern, angle, density, size, fade} = settings;
+  const {pattern, angle, density, size, fade, fadeDirection, fadeToward, fadeTo} = settings;
   const marks: {marks: ToneMark[]} | {error: string} | null = useMemo(() => {
     if (!region) {
       return null;
     }
     try {
       return {
-        marks: timedSync('screen: toneMarks', () => toneMarks(region, {pattern, angle, density, size, fade})),
+        marks: timedSync('screen: toneMarks', () => toneMarks(region, {pattern, angle, density, size, fade: fadeOf({fade, fadeDirection, fadeToward, fadeTo})})),
       };
     } catch (e) {
       return {
         error: 'Could not work out the tone. ' + (e as Error).message,
       };
     }
-  }, [region, pattern, angle, density, size, fade]);
+  }, [region, pattern, angle, density, size, fade, fadeDirection, fadeToward, fadeTo]);
   const markList = marks && 'marks' in marks ? marks.marks : null;
 
   /** The layer the tone goes on, as chosen in the layer row. */
@@ -327,33 +355,73 @@ function App(): React.JSX.Element {
     </Pressable>
   );
 
-  /** A row of choice buttons, one per choice, the chosen one in black. */
+  /** A group of choice buttons, one per choice, the chosen one in black. */
+  const choiceGroup = <T extends string | number>(choices: Choice<T>[], value: T, onPick: (v: T) => void) => (
+    <View style={styles.choiceGroup}>{choices.map(c => choiceButton(String(c.value), c.label, c.value === value, () => onPick(c.value)))}</View>
+  );
+
+  /** A row of the main screen with a group of choice buttons. */
   const choiceRow = <T extends string | number>(key: RowKey, choices: Choice<T>[], value: T, onPick: (v: T) => void) => (
     <SettingRow key={key} name={ROW_NAMES[key]} description={ROW_DESCRIPTIONS[key]}>
-      <View style={styles.choiceGroup}>{choices.map(c => choiceButton(String(c.value), c.label, c.value === value, () => onPick(c.value)))}</View>
+      {choiceGroup(choices, value, onPick)}
     </SettingRow>
+  );
+
+  /** A percentage with "−" and "+" beside it; each button is off at its end of the range. */
+  const stepper = (what: string, value: number, min: number, max: number, onStep: (direction: 1 | -1) => void) => (
+    <View style={styles.spread}>
+      <Pressable accessibilityLabel={'Lower ' + what} style={[styles.stepButton, value <= min && styles.disabled]} disabled={value <= min} onPress={() => onStep(-1)}>
+        <Text style={styles.stepText}>−</Text>
+      </Pressable>
+      <Text style={styles.countText}>{value} %</Text>
+      <Pressable accessibilityLabel={'Higher ' + what} style={[styles.stepButton, value >= max && styles.disabled]} disabled={value >= max} onPress={() => onStep(1)}>
+        <Text style={styles.stepText}>+</Text>
+      </Pressable>
+    </View>
   );
 
   const densityRow = (
     <SettingRow key="density" name={ROW_NAMES.density} description={ROW_DESCRIPTIONS.density}>
-      <View style={styles.spread}>
-        <Pressable
-          accessibilityLabel="Lower density"
-          style={[styles.stepButton, density <= DENSITY_MIN && styles.disabled]}
-          disabled={density <= DENSITY_MIN}
-          onPress={() => change({density: stepDensity(density, -1)})}>
-          <Text style={styles.stepText}>−</Text>
-        </Pressable>
-        <Text style={styles.countText}>{density} %</Text>
-        <Pressable
-          accessibilityLabel="Higher density"
-          style={[styles.stepButton, density >= DENSITY_MAX && styles.disabled]}
-          disabled={density >= DENSITY_MAX}
-          onPress={() => change({density: stepDensity(density, 1)})}>
-          <Text style={styles.stepText}>+</Text>
-        </Pressable>
+      {stepper('density', density, DENSITY_MIN, DENSITY_MAX, direction => change({density: stepDensity(density, direction)}))}
+    </SettingRow>
+  );
+
+  /** The Fade row of the main screen: the fade in a few words, and a tap opens the Fade page. */
+  const fadeRow = (
+    <SettingRow key="fade" name={ROW_NAMES.fade} description={ROW_DESCRIPTIONS.fade} onPress={() => setSubPage('fade')}>
+      <View style={styles.controls}>
+        <Text style={styles.value}>{fadeSummary(settings)}</Text>
+        <Text style={styles.chevron}>›</Text>
       </View>
     </SettingRow>
+  );
+
+  /** A row of the Fade page, greyed out when it does nothing for the chosen shape. */
+  const fadePageRow = (key: FadeRowKey, control: React.ReactNode) => (
+    <SettingRow key={key} name={FADE_ROW_NAMES[key]} description={FADE_ROW_DESCRIPTIONS[key]} dim={!fadeRowApplies(fade, key)}>
+      {control}
+    </SettingRow>
+  );
+
+  /** The Direction pad: eight arrows around an empty middle. With a mirrored fade the opposite arrow is black too. */
+  const directionPad = (
+    <View style={styles.pad}>
+      {FADE_PAD.map((row, r) => (
+        <View key={r} style={styles.padRow}>
+          {row.map(cell => {
+            if (!cell) {
+              return <View key="middle" style={styles.padGap} />;
+            }
+            const on = padArrowOn(fade, fadeDirection, cell.value);
+            return (
+              <Pressable key={cell.value} accessibilityLabel={cell.label} style={[styles.padCell, on && styles.choiceOn]} onPress={() => change({fadeDirection: cell.value})}>
+                <Text style={[styles.padText, on && styles.choiceOnText]}>{cell.arrow}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      ))}
+    </View>
   );
 
   const shadeRow = (
@@ -416,6 +484,30 @@ function App(): React.JSX.Element {
     </View>
   );
 
+  if (subPage === 'fade') {
+    return (
+      <View style={styles.container}>
+        <TitleBar title="Fade" onBack={() => setSubPage('main')} />
+        <ListWindow>
+          {fadePageRow(
+            'fadeShape',
+            choiceGroup(FADE_SHAPE_CHOICES, fade, v => change({fade: v})),
+          )}
+          {fadePageRow('fadeDirection', directionPad)}
+          {fadePageRow(
+            'fadeToward',
+            choiceGroup(FADE_TOWARD_CHOICES, fadeToward, v => change({fadeToward: v})),
+          )}
+          {fadePageRow(
+            'fadeTo',
+            stepper('fade to', fadeTo, FADE_TO_MIN, FADE_TO_MAX, direction => change({fadeTo: stepFadeTo(fadeTo, direction)})),
+          )}
+        </ListWindow>
+        {footer}
+      </View>
+    );
+  }
+
   if (subPage === 'layer') {
     return (
       <View style={styles.container}>
@@ -462,7 +554,7 @@ function App(): React.JSX.Element {
             {densityRow}
             {choiceRow('size', SIZE_CHOICES, settings.size, v => change({size: v}))}
             {shadeRow}
-            {choiceRow('fade', FADE_CHOICES, settings.fade, v => change({fade: v}))}
+            {fadeRow}
             {choiceRow('closeGaps', CLOSE_GAPS_CHOICES, settings.closeGaps, v => change({closeGaps: v}))}
             {choiceRow('inner', INNER_CHOICES, settings.inner, v => change({inner: v}))}
             {choiceRow('oldTone', OLD_TONE_CHOICES, settings.oldTone, v => change({oldTone: v}))}
@@ -477,7 +569,7 @@ function App(): React.JSX.Element {
 
 /**
  * The width of the control column at the right of every row, so every description wraps at the same place.
- * Fade has five choices, so the column is wide enough for five short buttons.
+ * The Fade page's Shape row has four words, so the column is wide enough for four buttons of eight letters.
  */
 const CONTROL_WIDTH = 420;
 
@@ -559,7 +651,19 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     gap: 10,
   },
-  value: {fontSize: 22, color: '#000000'},
+  value: {fontSize: 22, color: '#000000', flexShrink: 1, textAlign: 'right'},
+  pad: {alignSelf: 'flex-end', gap: 8},
+  padRow: {flexDirection: 'row', gap: 8},
+  padCell: {
+    width: 72,
+    height: 56,
+    borderWidth: 2,
+    borderColor: '#000000',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  padGap: {width: 72, height: 56},
+  padText: {fontSize: 30, color: '#000000'},
   chevron: {fontSize: 40, color: '#000000', marginTop: -6},
   stepButton: {
     width: 60,

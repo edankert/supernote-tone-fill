@@ -29,11 +29,15 @@ Lines inside the outline count too. A closed shape inside the outline, such as a
 - **Density.** How much of the area is covered with ink, from 10 % to 100 %. A higher number gives a darker tone; 100 % with lines is solid.
 - **Size.** Fine, Medium or Coarse. For lines it sets the line width (about 1, 2 or 4 pixels); the lines sit closer together when they are thinner, so the tone is as dark. For dots it sets how far apart they are (about 10, 16 or 24 pixels); the density then sets how big each dot is. A dot next to the outline is drawn smaller, or left out, so that it stays inside.
 - **Shade.** Black, dark grey or light grey.
-- **Fade.** None, or Left, Right, Up or Down: the tone gets lighter toward that side and fades to nothing.
+- **Fade.** Opens a page of its own, where the tone can be made to get lighter toward one end. *Straight* fades toward a side or a corner, picked on a pad of eight arrows. *Mirrored* fades toward two opposite sides, or from both sides toward the middle line. *Round* fades from the middle of the area outward, or from its edge inward. "Fade to" sets the density where the fade ends: 0 % fades to nothing, 10 % leaves a light tone.
 - **Close gaps.** Off, Small or Large. Bridges small gaps in the outline (about 8 or 20 pixels), so the tone does not leak out.
 - **Inner shapes.** Fill tones everything inside the outline. Skip leaves closed shapes inside it empty.
 - **Old tone.** Replace first removes the tone that is already inside this outline on the layer, so you can try other settings. Keep adds the new tone to it.
 - **Layer.** The layer the tone goes on. It starts on a layer called "Tone", made if the page has none. Move that layer below your drawing in the Layers panel, and hide it to see the drawing alone.
+
+![Fifteen example fades: straight fades toward a corner, mirrored fades toward the edges and toward the middle, and round fades, in lines, crossed lines and dots](docs/images/fades.png)
+
+*Example fades, drawn by the plugin's own code on a computer.*
 
 ## Limits
 

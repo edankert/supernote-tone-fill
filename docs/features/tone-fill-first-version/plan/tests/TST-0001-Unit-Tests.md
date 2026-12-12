@@ -14,7 +14,7 @@ command: "npm test"
 last_verified: ""
 covers: ["[[FEAT-0001-Tone-Fill-First-Version]]"]
 issues: []
-tasks: ["[[TASK-0001-New-Repo-Build-Scaffold-And-Icons]]", "[[TASK-0002-Inside-Of-An-Outline-And-Tone-Marks]]", "[[TASK-0003-Tone-Fill-Button-Screen-And-Drawing]]"]
+tasks: ["[[TASK-0001-New-Repo-Build-Scaffold-And-Icons]]", "[[TASK-0002-Inside-Of-An-Outline-And-Tone-Marks]]", "[[TASK-0003-Tone-Fill-Button-Screen-And-Drawing]]", "[[TASK-0005-More-Fades-On-A-Fade-Page]]"]
 artifacts: []
 adequacy: ""
 mutation_score: ""
@@ -43,3 +43,4 @@ Nothing here runs on a Supernote. What the device does is [[TST-0002-Tone-Fill-O
 
 ## Evidence (fill after running)
 - 2026-12-12, on the Mac: `npm test` ran 4 suites and 121 tests, 0 failed (tone 67, plan 35, outline 14, version script 5).
+- 2026-12-12, on the Mac, after TASK-0005: `npm test` ran 4 suites and 187 tests, 0 failed (tone 124, plan 45, outline 13, version script 5). `npx tsc --noEmit` and `npx eslint src App.tsx index.js __tests__` exit 0. The old tone maths (commit 37d3219) and the new code gave identical marks on 2,880 cases (4 outlines × 3 patterns × 4 angles × 4 densities × 3 sizes × no fade and the four side fades). The comparison script was a scratch file and is not in the repo.

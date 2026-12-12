@@ -6,12 +6,15 @@ import {
   CLOSE_GAP_CELLS,
   DOT_PITCH_PX,
   LINE_WIDTH_PX,
+  NO_FADE,
   TONE_CELL,
   findInside,
   inRegion,
   toneMarks,
   type Angle,
   type Fade,
+  type FadeDirection,
+  type FadeToward,
   type InnerShapes,
   type CloseGaps,
   type OutlineStroke,
@@ -63,7 +66,7 @@ function regionOf(strokes: OutlineStroke[], closeGaps: CloseGaps = 'off', inner:
 const SQUARE = regionOf(squareStrokes(100, 100, 400, 400));
 
 function opts(over: Partial<ToneOptions>): ToneOptions {
-  return {pattern: 'lines', angle: 45, density: 30, size: 'medium', fade: 'none', ...over};
+  return {pattern: 'lines', angle: 45, density: 30, size: 'medium', fade: NO_FADE, ...over};
 }
 
 function length(m: ToneMark): number {
@@ -110,31 +113,165 @@ function lineCount(marks: ToneMark[], angle: number): number {
   return new Set(marks.map(m => Math.round((m.a.x * n.x + m.a.y * n.y) * 100))).size;
 }
 
-/** The fade share the task note defines, at a page point. */
-function fadeShareAt(region: Region, fade: Fade, p: Point): number {
-  const b = region.bounds;
-  const w = b.right - b.left;
-  const h = b.bottom - b.top;
-  const f = fade === 'right' ? (b.right - p.x) / w : fade === 'left' ? (p.x - b.left) / w : fade === 'down' ? (b.bottom - p.y) / h : fade === 'up' ? (p.y - b.top) / h : 1;
-  return Math.min(1, Math.max(0, f));
+/** A fade toward one side or corner, ending at `to` percent. */
+function straight(direction: FadeDirection, to = 0): Fade {
+  return {shape: 'straight', direction, toward: 'edges', to};
 }
 
+function mirrored(direction: FadeDirection, toward: FadeToward, to = 0): Fade {
+  return {shape: 'mirrored', direction, toward, to};
+}
+
+function round(toward: FadeToward, to = 0): Fade {
+  return {shape: 'round', direction: 'down', toward, to};
+}
+
+/** The unit vector toward each side and corner, with y pointing down as on the page. */
+const TOWARD: Record<FadeDirection, Point> = {
+  left: {x: -1, y: 0},
+  right: {x: 1, y: 0},
+  up: {x: 0, y: -1},
+  down: {x: 0, y: 1},
+  upLeft: {x: -Math.SQRT1_2, y: -Math.SQRT1_2},
+  upRight: {x: Math.SQRT1_2, y: -Math.SQRT1_2},
+  downLeft: {x: -Math.SQRT1_2, y: Math.SQRT1_2},
+  downRight: {x: Math.SQRT1_2, y: Math.SQRT1_2},
+};
+
+/** The centres of the region's filled cells. Kept per region, because the fade tests ask for them at every sample. */
+const centresOf = new WeakMap<Region, Point[]>();
+function cellCentres(region: Region): Point[] {
+  const kept = centresOf.get(region);
+  if (kept) {
+    return kept;
+  }
+  const out: Point[] = [];
+  centresOf.set(region, out);
+  for (let r = 0; r < region.rows; r++) {
+    for (let c = 0; c < region.cols; c++) {
+      if (region.cells[r * region.cols + c] === 1) {
+        out.push({x: region.origin.x + (c + 0.5) * region.cell, y: region.origin.y + (r + 0.5) * region.cell});
+      }
+    }
+  }
+  return out;
+}
+
+/** How far the filled cells reach along a direction: the smallest and largest value of (corner · direction). */
+function reachAlong(region: Region, direction: Point): {min: number; max: number} {
+  let min = Infinity;
+  let max = -Infinity;
+  const half = region.cell / 2;
+  for (const p of cellCentres(region)) {
+    for (const dx of [-half, half]) {
+      for (const dy of [-half, half]) {
+        const v = (p.x + dx) * direction.x + (p.y + dy) * direction.y;
+        min = Math.min(min, v);
+        max = Math.max(max, v);
+      }
+    }
+  }
+  return {min, max};
+}
+
+/**
+ * The fade share of a straight fade, as the task notes define it: 1 at the side the fade starts from, 0 at the side
+ * it runs toward, measured over the filled cells. For left, right, up and down this is the share across the bounds.
+ */
+function straightShare(region: Region, direction: FadeDirection): (p: Point) => number {
+  const axis = TOWARD[direction];
+  const {min, max} = reachAlong(region, axis);
+  return p => Math.min(1, Math.max(0, (max - (p.x * axis.x + p.y * axis.y)) / (max - min)));
+}
+
+/** The fade share of any fade, from the rules of TASK-0005. */
+function shareOf(region: Region, fade: Fade): (p: Point) => number {
+  if (fade.shape === 'none') {
+    return () => 1;
+  }
+  if (fade.shape === 'round') {
+    const b = region.bounds;
+    const cx = (b.left + b.right) / 2;
+    const cy = (b.top + b.bottom) / 2;
+    const distance = (p: Point) => Math.hypot((p.x - cx) / ((b.right - b.left) / 2), (p.y - cy) / ((b.bottom - b.top) / 2));
+    const half = region.cell / 2;
+    let far = 0;
+    for (const p of cellCentres(region)) {
+      for (const dx of [-half, half]) {
+        for (const dy of [-half, half]) {
+          far = Math.max(far, distance({x: p.x + dx, y: p.y + dy}));
+        }
+      }
+    }
+    const outward = (p: Point) => Math.min(1, distance(p) / far);
+    return fade.toward === 'middle' ? outward : p => 1 - outward(p);
+  }
+  const along = straightShare(region, fade.direction);
+  if (fade.shape === 'straight') {
+    return along;
+  }
+  const fromMiddle = (p: Point) => Math.abs(2 * along(p) - 1);
+  return fade.toward === 'middle' ? fromMiddle : p => 1 - fromMiddle(p);
+}
+
+/** The share function of each straight fade asked for so far, per region: working one out reads every cell. */
+const straightShares = new WeakMap<Region, Map<FadeDirection, (p: Point) => number>>();
+function fadeShareAt(region: Region, direction: FadeDirection, p: Point): number {
+  let known = straightShares.get(region);
+  if (!known) {
+    known = new Map();
+    straightShares.set(region, known);
+  }
+  let share = known.get(direction);
+  if (!share) {
+    share = straightShare(region, direction);
+    known.set(direction, share);
+  }
+  return share(p);
+}
+
+const bandOf = (share: number) => Math.min(9, Math.floor((1 - share) * 10));
+
 /** Ink split by fade share into ten bands: band 0 is the dark tenth (share 0.9 to 1), band 9 the light tenth. */
-function inkByBand(region: Region, fade: Fade, marks: ToneMark[], dots: boolean): number[] {
+function inkByBand(shareAt: (p: Point) => number, marks: ToneMark[], dots: boolean): number[] {
   const bands = new Array(10).fill(0);
-  const bandOf = (p: Point) => Math.min(9, Math.floor((1 - fadeShareAt(region, fade, p)) * 10));
   for (const m of marks) {
     if (dots) {
-      bands[bandOf({x: (m.a.x + m.b.x) / 2, y: m.a.y})] += (Math.PI * m.widthPx * m.widthPx) / 4;
+      bands[bandOf(shareAt({x: (m.a.x + m.b.x) / 2, y: m.a.y}))] += (Math.PI * m.widthPx * m.widthPx) / 4;
       continue;
     }
     const pts = pointsAlong(m);
     const each = (length(m) * m.widthPx) / pts.length;
     for (const p of pts) {
-      bands[bandOf(p)] += each;
+      bands[bandOf(shareAt(p))] += each;
     }
   }
   return bands;
+}
+
+/**
+ * The share of each band's area that is ink: band 0 is the tenth of the fade nearest its start, band 9 the tenth at
+ * its end. The bands of a corner, mirrored or round fade differ in area, so their ink is compared per unit of area.
+ */
+function inkShareByBand(region: Region, fade: Fade, marks: ToneMark[], dots: boolean): number[] {
+  const shareAt = shareOf(region, fade);
+  const area = new Array(10).fill(0);
+  for (const p of cellCentres(region)) {
+    area[bandOf(shareAt(p))] += region.cell * region.cell;
+  }
+  return inkByBand(shareAt, marks, dots).map((ink, k) => (area[k] > 0 ? ink / area[k] : 0));
+}
+
+const mean = (values: number[]) => values.reduce((a, b) => a + b, 0) / values.length;
+
+/** A round outline as one closed stroke of 72 points. */
+function circleLoop(cx: number, cy: number, radius: number, widthPx = 2): OutlineStroke {
+  const points: Point[] = [];
+  for (let k = 0; k <= 72; k++) {
+    const a = (k * 2 * Math.PI) / 72;
+    points.push({x: cx + radius * Math.cos(a), y: cy + radius * Math.sin(a)});
+  }
+  return {points, widthPx};
 }
 
 describe('findInside', () => {
@@ -427,10 +564,10 @@ describe('toneMarks: dots', () => {
     const formula = 24 * Math.sqrt((4 * 0.5) / Math.PI);
     const centreOf = (m: ToneMark) => ({x: (m.a.x + m.b.x) / 2, y: m.a.y});
     for (const angle of [0, 45] as Angle[]) {
-      for (const fade of ['none', 'right'] as Fade[]) {
+      for (const fade of [NO_FADE, straight('right')]) {
         const marks = toneMarks(region, opts({pattern: 'dots', angle, density: 50, size: 'coarse', fade}));
 
-        it(`fit in the region (angle ${angle}, fade ${fade})`, () => {
+        it(`fit in the region (angle ${angle}, fade ${fade.shape})`, () => {
           expect(marks.length).toBeGreaterThan(20);
           const sticking = marks.filter(m => {
             const c = centreOf(m);
@@ -483,46 +620,68 @@ describe('toneMarks: dots', () => {
 });
 
 describe('toneMarks: fade', () => {
-  const fades: Exclude<Fade, 'none'>[] = ['left', 'right', 'up', 'down'];
-  const vertical = (f: Fade) => f === 'up' || f === 'down';
-  type Kind = {name: string; options: (f: Fade) => ToneOptions};
+  const sides: FadeDirection[] = ['left', 'right', 'up', 'down'];
+  const corners: FadeDirection[] = ['upLeft', 'upRight', 'downLeft', 'downRight'];
+  /** The angle of the lines that run across a fade in this direction, and of the lines that run along it. */
+  const ACROSS: Record<FadeDirection, Angle> = {up: 0, down: 0, left: 90, right: 90, upLeft: 45, downRight: 45, upRight: 135, downLeft: 135};
+  const ALONG: Record<FadeDirection, Angle> = {up: 90, down: 90, left: 0, right: 0, upLeft: 135, downRight: 135, upRight: 45, downLeft: 45};
+  const isCorner = (d: FadeDirection) => corners.includes(d);
+  type Kind = {name: string; options: (d: FadeDirection) => ToneOptions};
   const kinds: Kind[] = [
-    {name: 'lines across the fade', options: f => opts({angle: vertical(f) ? 0 : 90, fade: f})},
-    {name: 'lines along the fade', options: f => opts({angle: vertical(f) ? 90 : 0, fade: f})},
-    {name: 'diagonal lines', options: f => opts({angle: 135, fade: f})},
-    {name: 'crossed lines', options: f => opts({pattern: 'crossed', angle: 45, fade: f})},
-    {name: 'dots', options: f => opts({pattern: 'dots', angle: 45, fade: f})},
+    {name: 'lines across the fade', options: d => opts({angle: ACROSS[d], fade: straight(d)})},
+    {name: 'lines along the fade', options: d => opts({angle: ALONG[d], fade: straight(d)})},
+    {name: 'lines at 45° to the fade', options: d => opts({angle: isCorner(d) ? 0 : 135, fade: straight(d)})},
+    {name: 'crossed lines', options: d => opts({pattern: 'crossed', angle: 45, fade: straight(d)})},
+    {name: 'dots', options: d => opts({pattern: 'dots', angle: 45, fade: straight(d)})},
   ];
 
+  /** Nothing lies past the cut-off each rule sets. */
+  function expectNothingPastTheCutOff(kind: Kind, direction: FadeDirection, o: ToneOptions, marks: ToneMark[]): void {
+    for (const m of marks) {
+      const pts = o.pattern === 'dots' ? [{x: (m.a.x + m.b.x) / 2, y: m.a.y}] : [m.a, m.b];
+      for (const p of pts) {
+        const f = fadeShareAt(SQUARE, direction, p);
+        if (o.pattern === 'dots') {
+          expect(m.widthPx).toBeGreaterThanOrEqual(1.5);
+        } else if (kind.name === 'lines across the fade') {
+          expect(f).toBeGreaterThanOrEqual(0.1); // at 30 %, the lines stop where 0.3 x share falls under 0.04
+        } else {
+          expect(f).toBeGreaterThanOrEqual(1 / 16 - 1e-9); // the lowest line threshold is (0 + 0.5) / 8
+        }
+      }
+    }
+  }
+
   for (const kind of kinds) {
-    it.each(fades)(`${kind.name}, fading %s: the dark half holds clearly more ink, the light tenth almost none`, fade => {
-      const o = kind.options(fade);
+    it.each(sides)(`${kind.name}, fading %s: the dark half holds clearly more ink, the light tenth almost none`, direction => {
+      const o = kind.options(direction);
       const marks = toneMarks(SQUARE, o);
-      const bands = inkByBand(SQUARE, fade, marks, o.pattern === 'dots');
+      const bands = inkByBand(p => fadeShareAt(SQUARE, direction, p), marks, o.pattern === 'dots');
       const dark = bands.slice(0, 5).reduce((a, b) => a + b, 0);
       const light = bands.slice(5).reduce((a, b) => a + b, 0);
       expect(dark).toBeGreaterThan(2 * light);
       // The light tenth gets under a tenth of the ink of the dark tenth.
       expect(bands[9]).toBeLessThan(0.1 * bands[0]);
-      // Nothing lies past the cut-off each rule sets.
-      for (const m of marks) {
-        const pts = o.pattern === 'dots' ? [{x: (m.a.x + m.b.x) / 2, y: m.a.y}] : [m.a, m.b];
-        for (const p of pts) {
-          const f = fadeShareAt(SQUARE, fade, p);
-          if (o.pattern === 'dots') {
-            expect(m.widthPx).toBeGreaterThanOrEqual(1.5);
-          } else if (kind.name === 'lines across the fade') {
-            expect(f).toBeGreaterThanOrEqual(0.1); // at 30 %, the lines stop where 0.3 x share falls under 0.04
-          } else {
-            expect(f).toBeGreaterThanOrEqual(1 / 16 - 1e-9); // the lowest line threshold is (0 + 0.5) / 8
-          }
-        }
-      }
+      expectNothingPastTheCutOff(kind, direction, o, marks);
+    });
+
+    it.each(corners)(`${kind.name}, fading to the corner %s: the dark end is clearly darker, the light end almost empty`, direction => {
+      const o = kind.options(direction);
+      const marks = toneMarks(SQUARE, o);
+      expect(marks.length).toBeGreaterThan(10);
+      const bands = inkShareByBand(SQUARE, o.fade, marks, o.pattern === 'dots');
+      // The three dark tenths average 85 % of the chosen density, the three light tenths 15 %.
+      expect(mean(bands.slice(0, 3))).toBeGreaterThan(3 * mean(bands.slice(7)));
+      expect(bands[9]).toBeLessThan(0.2 * mean(bands.slice(0, 3)));
+      // The dark end has close to the chosen 30 % of ink.
+      expect(mean(bands.slice(0, 3))).toBeGreaterThan(0.18);
+      expect(mean(bands.slice(0, 3))).toBeLessThan(0.3);
+      expectNothingPastTheCutOff(kind, direction, o, marks);
     });
   }
 
   it('moves lines across the fade further apart toward the light side', () => {
-    const marks = toneMarks(SQUARE, opts({angle: 0, fade: 'down', density: 50}));
+    const marks = toneMarks(SQUARE, opts({angle: 0, fade: straight('down'), density: 50}));
     const ys = [...new Set(marks.map(m => m.a.y))].sort((a, b) => a - b);
     expect(ys.length).toBeGreaterThan(5);
     for (let k = 2; k < ys.length; k++) {
@@ -530,19 +689,272 @@ describe('toneMarks: fade', () => {
     }
   });
 
+  it('moves 45° lines further apart toward the corner they fade to', () => {
+    // 45° lines ("/") run across a fade toward the bottom right; their place along that direction is (x + y) / √2.
+    const marks = toneMarks(SQUARE, opts({angle: 45, fade: straight('downRight'), density: 50}));
+    const places = [...new Set(marks.map(m => Math.round(((m.a.x + m.a.y) / Math.SQRT2) * 1e6) / 1e6))].sort((a, b) => a - b);
+    expect(places.length).toBeGreaterThan(8);
+    for (let k = 2; k < places.length; k++) {
+      expect(places[k] - places[k - 1]).toBeGreaterThan(places[k - 1] - places[k - 2] - 1e-6);
+    }
+  });
+
   it('makes dots smaller toward the light side', () => {
-    const marks = toneMarks(SQUARE, opts({pattern: 'dots', angle: 0, fade: 'right', density: 60}));
+    const marks = toneMarks(SQUARE, opts({pattern: 'dots', angle: 0, fade: straight('right'), density: 60}));
     for (const m of marks) {
       const f = fadeShareAt(SQUARE, 'right', {x: (m.a.x + m.b.x) / 2, y: m.a.y});
       expect(m.widthPx).toBeCloseTo(Math.min(1.1 * 16, 16 * Math.sqrt((4 * 0.6 * f) / Math.PI)), 9);
     }
+  });
+
+  it('measures a corner fade over the area itself, so a round area starts at the full density', () => {
+    // A circle 300 px across. Its box is 300 px square, and the circle does not reach the box's corners.
+    const circle = regionOf([circleLoop(400, 400, 150)]);
+    const marks = toneMarks(circle, opts({angle: 45, fade: straight('downRight'), density: 50}));
+    const places = [...new Set(marks.map(m => Math.round(((m.a.x + m.a.y) / Math.SQRT2) * 1e6) / 1e6))].sort((a, b) => a - b);
+    const pitch = LINE_WIDTH_PX.medium / 0.5;
+    // The first line sits half a pitch inside the circle's own top-left edge, and the next a full-density pitch on.
+    const start = reachAlong(circle, TOWARD.downRight).min;
+    expect(places[0] - start).toBeCloseTo(pitch / 2, 6);
+    expect(places[1] - places[0]).toBeLessThan(1.05 * pitch);
+    // Measured over the box, the tone at that edge would be 85 % of the density and the lines 1.17 pitches apart.
+    expect(start).toBeGreaterThan(reachAlong(SQUARE, TOWARD.downRight).min);
+  });
+});
+
+describe('toneMarks: mirrored fade', () => {
+  /** Ink in the left, middle and right third of the square, for a fade along the level line. */
+  function thirds(marks: ToneMark[], dots: boolean): number[] {
+    const out = [0, 0, 0];
+    const third = (p: Point) => Math.min(2, Math.max(0, Math.floor((p.x - SQUARE.bounds.left) / ((SQUARE.bounds.right - SQUARE.bounds.left) / 3))));
+    for (const m of marks) {
+      if (dots) {
+        out[third({x: (m.a.x + m.b.x) / 2, y: m.a.y})] += (Math.PI * m.widthPx * m.widthPx) / 4;
+        continue;
+      }
+      const pts = pointsAlong(m);
+      for (const p of pts) {
+        out[third(p)] += (length(m) * m.widthPx) / pts.length;
+      }
+    }
+    return out;
+  }
+  const kinds: {name: string; over: Partial<ToneOptions>}[] = [
+    {name: 'lines across the fade', over: {angle: 90}},
+    {name: 'lines along the fade', over: {angle: 0}},
+    {name: 'crossed lines', over: {pattern: 'crossed', angle: 45}},
+    {name: 'dots', over: {pattern: 'dots', angle: 0}},
+  ];
+
+  it.each(kinds)('$name, toward the edges: dark in the middle, light at both sides, and the same on both sides', ({over}) => {
+    const o = opts({...over, density: 40, fade: mirrored('right', 'edges')});
+    const marks = toneMarks(SQUARE, o);
+    const [left, middle, right] = thirds(marks, o.pattern === 'dots');
+    // The middle third averages 83 % of the density, each outer third 33 %.
+    expect(middle).toBeGreaterThan(1.8 * left);
+    expect(middle).toBeGreaterThan(1.8 * right);
+    expect(Math.abs(left - right)).toBeLessThan(0.15 * Math.max(left, right));
+    const bands = inkShareByBand(SQUARE, o.fade, marks, o.pattern === 'dots');
+    expect(mean(bands.slice(0, 3))).toBeGreaterThan(3 * mean(bands.slice(7)));
+  });
+
+  it.each(kinds)('$name, toward the middle: light in the middle, dark at both sides', ({over}) => {
+    const o = opts({...over, density: 40, fade: mirrored('right', 'middle')});
+    const marks = toneMarks(SQUARE, o);
+    const [left, middle, right] = thirds(marks, o.pattern === 'dots');
+    // Each outer third averages 67 % of the density, the middle third 17 %.
+    expect(left).toBeGreaterThan(2.5 * middle);
+    expect(right).toBeGreaterThan(2.5 * middle);
+    expect(Math.abs(left - right)).toBeLessThan(0.15 * Math.max(left, right));
+    const bands = inkShareByBand(SQUARE, o.fade, marks, o.pattern === 'dots');
+    expect(mean(bands.slice(0, 3))).toBeGreaterThan(3 * mean(bands.slice(7)));
+  });
+
+  it.each(['edges', 'middle'] as FadeToward[])('places lines across the fade evenly about the middle line (toward the %s)', toward => {
+    const marks = toneMarks(SQUARE, opts({angle: 90, density: 50, fade: mirrored('right', toward)}));
+    const xs = [...new Set(marks.map(m => Math.round(m.a.x * 1e6) / 1e6))].sort((a, b) => a - b);
+    expect(xs.length).toBeGreaterThan(10);
+    const middle = (SQUARE.bounds.left + SQUARE.bounds.right) / 2;
+    for (let k = 0; k < xs.length; k++) {
+      expect(xs[k] - middle).toBeCloseTo(middle - xs[xs.length - 1 - k], 5);
+    }
+    // The lines are closest together where the tone is darkest.
+    const gaps = xs.slice(1).map((x, k) => x - xs[k]);
+    const smallest = gaps.indexOf(Math.min(...gaps));
+    if (toward === 'edges') {
+      expect(Math.abs(xs[smallest] - middle)).toBeLessThan(10);
+    } else {
+      expect(Math.min(xs[smallest] - SQUARE.bounds.left, SQUARE.bounds.right - xs[smallest + 1])).toBeLessThan(10);
+    }
+  });
+
+  it('gives the same marks for a direction and the direction opposite it', () => {
+    for (const [one, other] of [
+      ['left', 'right'],
+      ['up', 'down'],
+      ['upLeft', 'downRight'],
+      ['upRight', 'downLeft'],
+    ] as [FadeDirection, FadeDirection][]) {
+      for (const pattern of ['lines', 'crossed', 'dots'] as const) {
+        const a = toneMarks(SQUARE, opts({pattern, angle: 45, fade: mirrored(one, 'edges')}));
+        const b = toneMarks(SQUARE, opts({pattern, angle: 45, fade: mirrored(other, 'edges')}));
+        expect(a.length).toBe(b.length);
+        expect(lineInk(a)).toBeCloseTo(lineInk(b), 6);
+      }
+    }
+  });
+
+  it('runs along a corner direction too', () => {
+    const o = opts({pattern: 'dots', angle: 0, density: 40, fade: mirrored('upRight', 'edges')});
+    const bands = inkShareByBand(SQUARE, o.fade, toneMarks(SQUARE, o), true);
+    expect(mean(bands.slice(0, 3))).toBeGreaterThan(3 * mean(bands.slice(7)));
+  });
+});
+
+describe('toneMarks: round fade', () => {
+  const CIRCLE = regionOf([circleLoop(400, 400, 150)]);
+  const kinds: {name: string; over: Partial<ToneOptions>}[] = [
+    {name: 'lines', over: {angle: 45}},
+    {name: 'crossed lines', over: {pattern: 'crossed', angle: 0}},
+    {name: 'dots', over: {pattern: 'dots', angle: 45}},
+  ];
+  /** The share of the area that is ink within `inner` of the centre, and beyond `outer`, as shares of the radius. */
+  function centreAndRim(region: Region, marks: ToneMark[], dots: boolean, radius: number, inner: number, outer: number): {centre: number; rim: number} {
+    const b = region.bounds;
+    const from = (p: Point) => Math.hypot(p.x - (b.left + b.right) / 2, p.y - (b.top + b.bottom) / 2) / radius;
+    const zone = (p: Point) => (from(p) < inner ? 0 : from(p) > outer ? 1 : 2);
+    const ink = [0, 0, 0];
+    const area = [0, 0, 0];
+    for (const p of cellCentres(region)) {
+      area[zone(p)] += region.cell * region.cell;
+    }
+    for (const m of marks) {
+      if (dots) {
+        ink[zone({x: (m.a.x + m.b.x) / 2, y: m.a.y})] += (Math.PI * m.widthPx * m.widthPx) / 4;
+        continue;
+      }
+      const pts = pointsAlong(m);
+      for (const p of pts) {
+        ink[zone(p)] += (length(m) * m.widthPx) / pts.length;
+      }
+    }
+    return {centre: ink[0] / area[0], rim: ink[1] / area[1]};
+  }
+
+  it.each(kinds)('$name, toward the edges: dark in the middle of a circle, light all round its edge', ({over}) => {
+    const o = opts({...over, density: 40, fade: round('edges')});
+    const marks = toneMarks(CIRCLE, o);
+    const {centre, rim} = centreAndRim(CIRCLE, marks, o.pattern === 'dots', 150, 0.4, 0.8);
+    // Within 0.4 of the radius the tone averages 73 % of the density; beyond 0.8 it averages 10 %.
+    expect(centre).toBeGreaterThan(4 * rim);
+    expect(centre).toBeGreaterThan(0.2);
+    const bands = inkShareByBand(CIRCLE, o.fade, marks, o.pattern === 'dots');
+    expect(mean(bands.slice(0, 3))).toBeGreaterThan(3 * mean(bands.slice(7)));
+  });
+
+  it.each(kinds)('$name, toward the middle: light in the middle of a circle, dark all round its edge', ({over}) => {
+    const o = opts({...over, density: 40, fade: round('middle')});
+    const marks = toneMarks(CIRCLE, o);
+    const {centre, rim} = centreAndRim(CIRCLE, marks, o.pattern === 'dots', 150, 0.4, 0.8);
+    // Within 0.4 of the radius the tone averages 27 % of the density; beyond 0.8 it averages 90 %.
+    expect(rim).toBeGreaterThan(2.5 * centre);
+    const bands = inkShareByBand(CIRCLE, o.fade, marks, o.pattern === 'dots');
+    expect(mean(bands.slice(0, 3))).toBeGreaterThan(3 * mean(bands.slice(7)));
+  });
+
+  it('is an ellipse with the proportions of the area: a wide area fades evenly toward all four sides', () => {
+    // 400 x 200 px. Dots 60 px from the centre toward the top are as small as dots 120 px toward the side.
+    const wide = regionOf([squareLoop(100, 100, 500, 300)]);
+    const marks = toneMarks(wide, opts({pattern: 'dots', angle: 0, density: 50, size: 'fine', fade: round('edges')}));
+    const sizeNear = (x: number, y: number) => {
+      const near = marks.filter(m => Math.hypot((m.a.x + m.b.x) / 2 - x, m.a.y - y) < 8);
+      expect(near.length).toBeGreaterThan(0);
+      return mean(near.map(m => m.widthPx));
+    };
+    expect(sizeNear(300, 140)).toBeCloseTo(sizeNear(420, 200), 0);
+    expect(sizeNear(300, 200)).toBeGreaterThan(1.3 * sizeNear(300, 140));
+  });
+
+  it('does not use the direction', () => {
+    const a = toneMarks(CIRCLE, opts({fade: {shape: 'round', direction: 'left', toward: 'edges', to: 0}}));
+    const b = toneMarks(CIRCLE, opts({fade: {shape: 'round', direction: 'downRight', toward: 'edges', to: 0}}));
+    expect(a).toEqual(b);
+  });
+});
+
+describe('toneMarks: fade to', () => {
+  const cases: {name: string; over: Partial<ToneOptions>}[] = [
+    {name: 'lines across the fade', over: {angle: 0}},
+    {name: 'lines along the fade', over: {angle: 90}},
+    {name: 'crossed lines', over: {pattern: 'crossed', angle: 45}},
+    {name: 'dots', over: {pattern: 'dots', angle: 0}},
+  ];
+
+  it.each(cases)('$name: a fade to the chosen density is an even tone', ({over}) => {
+    const even = toneMarks(SQUARE, opts({...over, density: 40}));
+    for (const fade of [straight('down', 40), mirrored('down', 'edges', 40), round('edges', 40)]) {
+      const faded = toneMarks(SQUARE, opts({...over, density: 40, fade}));
+      expect(faded.length).toBe(even.length);
+      expect(lineInk(faded)).toBeCloseTo(lineInk(even), 6);
+    }
+  });
+
+  it('sizes each dot for the density between the two ends', () => {
+    const marks = toneMarks(SQUARE, opts({pattern: 'dots', angle: 0, density: 60, fade: straight('right', 30)}));
+    const xs = marks.map(m => (m.a.x + m.b.x) / 2);
+    // The dots reach the far side: none is left out for being too small.
+    expect(Math.max(...xs)).toBeGreaterThan(SQUARE.bounds.right - 2 * DOT_PITCH_PX.medium);
+    for (const m of marks) {
+      const f = fadeShareAt(SQUARE, 'right', {x: (m.a.x + m.b.x) / 2, y: m.a.y});
+      const ink = 0.3 + 0.3 * f;
+      // A dot next to the outline may be drawn at three quarters or half its size to fit.
+      const full = Math.min(1.1 * 16, 16 * Math.sqrt((4 * ink) / Math.PI));
+      expect([1, 0.75, 0.5].some(s => Math.abs(m.widthPx - s * full) < 1e-9)).toBe(true);
+    }
+  });
+
+  it('keeps lines across the fade going to the far side, twice as far apart where the density is half', () => {
+    const marks = toneMarks(SQUARE, opts({angle: 0, density: 60, fade: straight('down', 30)}));
+    const ys = [...new Set(marks.map(m => m.a.y))].sort((a, b) => a - b);
+    const gaps = ys.slice(1).map((y, k) => y - ys[k]);
+    const width = LINE_WIDTH_PX.medium;
+    expect(gaps[0]).toBeCloseTo(width / 0.6, 0);
+    expect(gaps[gaps.length - 1]).toBeCloseTo(width / 0.3, 0);
+    expect(SQUARE.bounds.bottom - ys[ys.length - 1]).toBeLessThan(width / 0.3 + 1);
+  });
+
+  it.each(cases)('$name: a lighter end holds its share of ink', ({over}) => {
+    // From 60 % to 30 %: the light tenth averages 31.5 %, the dark tenth 58.5 %.
+    const o = opts({...over, density: 60, fade: straight('down', 30)});
+    const bands = inkShareByBand(SQUARE, o.fade, toneMarks(SQUARE, o), o.pattern === 'dots');
+    const ratio = mean(bands.slice(7)) / mean(bands.slice(0, 3));
+    // The three light tenths average 34.5 %, the three dark tenths 55.5 %: a ratio of 0.62.
+    expect(ratio).toBeGreaterThan(0.45);
+    expect(ratio).toBeLessThan(0.8);
+  });
+
+  it.each(cases)('$name: a fade to a higher density gets darker toward the side named', ({over}) => {
+    const o = opts({...over, density: 20, fade: straight('right', 80)});
+    const marks = toneMarks(SQUARE, o);
+    const bands = inkShareByBand(SQUARE, o.fade, marks, o.pattern === 'dots');
+    // Band 0 is the start of the fade, at the chosen 20 %; band 9 is its end, at 80 %.
+    // The three tenths at the start average 29 %, the three at the end 71 %.
+    expect(mean(bands.slice(7))).toBeGreaterThan(2 * mean(bands.slice(0, 3)));
+    expect(mean(bands.slice(7))).toBeGreaterThan(0.5);
+  });
+
+  it('treats a "fade to" outside 0 to 100, or one that is not a number, as the nearest end', () => {
+    const o = (to: number) => toneMarks(SQUARE, opts({pattern: 'dots', angle: 0, fade: straight('down', to)}));
+    expect(o(-20)).toEqual(o(0));
+    expect(o(NaN)).toEqual(o(0));
+    expect(o(250)).toEqual(o(100));
   });
 });
 
 describe('toneMarks: order and speed', () => {
   it('gives the same marks for the same input twice', () => {
     for (const pattern of ['lines', 'crossed', 'dots'] as const) {
-      const o = opts({pattern, angle: 135, density: 40, fade: 'left'});
+      const o = opts({pattern, angle: 135, density: 40, fade: straight('left')});
       const r1 = regionOf(squareStrokes(100, 100, 400, 400));
       const r2 = regionOf(squareStrokes(100, 100, 400, 400));
       expect(toneMarks(r1, o)).toEqual(toneMarks(r2, o));

@@ -21,6 +21,7 @@ Every line and every dot of tone is one element on the page, and the Supernote t
 ## Mitigation
 - The screen says before the fill how many marks it will draw and about how long that takes, and it refuses more than 3000 marks ([[TASK-0003-Tone-Fill-Button-Screen-And-Drawing]]).
 - The time of each step goes to the device log, and the screen shows the last fill's time, so the real cost per mark is known after the first run ([[TASK-0004-Run-The-First-Build-On-A-Supernote]]).
+- A mirrored or round fade toward the middle cuts each line in two where it crosses the light part, so such a fill has more marks than a straight fade of the same area. The cost line shows the count before the fill ([[TASK-0005-More-Fades-On-A-Fade-Page]]).
 - If dots are too slow, look for a cheaper dot: one element that draws several dots, or a picture of the tone inserted as an image. Neither is known to work; each would be its own task.
 
 ## Triggers

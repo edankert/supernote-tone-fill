@@ -4,7 +4,7 @@
  */
 import type {Point} from './geometry';
 import {PEN_UNITS_PER_PX} from './outline';
-import type {Angle, CloseGaps, Fade, InnerShapes, InsideResult, Pattern, Region, ToneSize} from './tone';
+import type {Angle, CloseGaps, Fade, FadeDirection, FadeShape, FadeToward, InnerShapes, InsideResult, Pattern, Region, ToneSize} from './tone';
 
 // ---- The choices ------------------------------------------------------------------------------------------------------
 
@@ -47,13 +47,72 @@ export const SHADE_CHOICES: (Choice<number> & {swatch: string})[] = [
   {value: 201, label: 'Light grey', swatch: '#c9c9c9'},
 ];
 
-export const FADE_CHOICES: Choice<Fade>[] = [
+// The fade has a page of its own, opened from the Fade row. Its four rows follow.
+
+export const FADE_SHAPE_CHOICES: Choice<FadeShape>[] = [
   {value: 'none', label: 'None'},
-  {value: 'left', label: 'Left'},
-  {value: 'right', label: 'Right'},
-  {value: 'up', label: 'Up'},
-  {value: 'down', label: 'Down'},
+  {value: 'straight', label: 'Straight'},
+  {value: 'mirrored', label: 'Mirrored'},
+  {value: 'round', label: 'Round'},
 ];
+
+/** One arrow of the Direction pad: the direction, the arrow the screen shows, and the direction in words. */
+export type PadCell = {value: FadeDirection; arrow: string; label: string};
+
+/** The Direction pad, row by row as on the screen. The middle has no arrow. */
+export const FADE_PAD: (PadCell | null)[][] = [
+  [
+    {value: 'upLeft', arrow: '↖', label: 'Up left'},
+    {value: 'up', arrow: '↑', label: 'Up'},
+    {value: 'upRight', arrow: '↗', label: 'Up right'},
+  ],
+  [{value: 'left', arrow: '←', label: 'Left'}, null, {value: 'right', arrow: '→', label: 'Right'}],
+  [
+    {value: 'downLeft', arrow: '↙', label: 'Down left'},
+    {value: 'down', arrow: '↓', label: 'Down'},
+    {value: 'downRight', arrow: '↘', label: 'Down right'},
+  ],
+];
+
+const OPPOSITE: Record<FadeDirection, FadeDirection> = {
+  left: 'right',
+  right: 'left',
+  up: 'down',
+  down: 'up',
+  upLeft: 'downRight',
+  downRight: 'upLeft',
+  upRight: 'downLeft',
+  downLeft: 'upRight',
+};
+
+/** The direction straight across from this one. */
+export function oppositeDirection(direction: FadeDirection): FadeDirection {
+  return OPPOSITE[direction];
+}
+
+/**
+ * True when this arrow of the pad shows black: the chosen direction, and with a mirrored fade the one opposite it too,
+ * because that fade runs both ways.
+ */
+export function padArrowOn(shape: FadeShape, chosen: FadeDirection, arrow: FadeDirection): boolean {
+  return arrow === chosen || (shape === 'mirrored' && arrow === OPPOSITE[chosen]);
+}
+
+export const FADE_TOWARD_CHOICES: Choice<FadeToward>[] = [
+  {value: 'edges', label: 'Edges'},
+  {value: 'middle', label: 'Middle'},
+];
+
+/** The "Fade to" stepper: the density at the end of the fade, in percent. */
+export const FADE_TO_MIN = 0;
+export const FADE_TO_MAX = 100;
+export const FADE_TO_STEP = 10;
+export const FADE_TO_DEFAULT = 0;
+
+/** "Fade to" after pressing "−" (-1) or "+" (1); it stops at the ends. */
+export function stepFadeTo(fadeTo: number, direction: 1 | -1): number {
+  return Math.max(FADE_TO_MIN, Math.min(FADE_TO_MAX, fadeTo + direction * FADE_TO_STEP));
+}
 
 export const CLOSE_GAPS_CHOICES: Choice<CloseGaps>[] = [
   {value: 'off', label: 'Off'},
@@ -84,7 +143,11 @@ export type ToneSettings = {
   size: ToneSize;
   /** The SDK pen colour: 0, 157 or 201. */
   shade: number;
-  fade: Fade;
+  /** The four choices of the Fade page. */
+  fade: FadeShape;
+  fadeDirection: FadeDirection;
+  fadeToward: FadeToward;
+  fadeTo: number;
   closeGaps: CloseGaps;
   inner: InnerShapes;
   oldTone: OldTone;
@@ -99,6 +162,9 @@ export const DEFAULT_SETTINGS: ToneSettings = {
   size: 'medium',
   shade: 0,
   fade: 'none',
+  fadeDirection: 'down',
+  fadeToward: 'edges',
+  fadeTo: FADE_TO_DEFAULT,
   closeGaps: 'off',
   inner: 'fill',
   oldTone: 'replace',
@@ -172,12 +238,91 @@ export const ROW_DESCRIPTIONS: Record<RowKey, string> = {
   density: 'How much of the area is covered with ink. A higher number gives a darker tone.',
   size: 'Fine: thin lines or small dots, close together. Coarse: bold ones, further apart.',
   shade: 'The pen shade of the tone. Black prints strongest; light grey is the softest.',
-  fade: 'The tone gets lighter toward this side and fades to nothing. None keeps it even.',
+  fade: 'An even tone, or one that gets lighter to a side, to two sides, or all round.',
   closeGaps: 'Bridges small gaps in the outline, so the tone does not leak out through them.',
   inner: 'Fill: tone everything inside. Skip: leave closed shapes inside the outline empty.',
   oldTone: 'Replace: tone already inside this outline is removed. Keep: the new tone is added.',
   layer: 'The tone goes on this layer. Move it below your drawing in the Layers panel.',
 };
+
+// ---- The Fade page ---------------------------------------------------------------------------------------------------
+
+/** The rows of the Fade page, top to bottom. */
+export type FadeRowKey = 'fadeShape' | 'fadeDirection' | 'fadeToward' | 'fadeTo';
+export const FADE_ROWS: FadeRowKey[] = ['fadeShape', 'fadeDirection', 'fadeToward', 'fadeTo'];
+
+export const FADE_ROW_NAMES: Record<FadeRowKey, string> = {
+  fadeShape: 'Shape',
+  fadeDirection: 'Direction',
+  fadeToward: 'Fades toward',
+  fadeTo: 'Fade to',
+};
+
+/** The one line of explanation under each row's name on the Fade page. */
+export const FADE_ROW_DESCRIPTIONS: Record<FadeRowKey, string> = {
+  fadeShape: 'Straight fades toward one side, Mirrored toward two opposite sides, Round all round.',
+  fadeDirection: 'The side or corner the tone fades toward. Mirrored fades both ways along this line.',
+  fadeToward: 'Mirrored and Round: the tone gets lighter toward the edges, or toward the middle.',
+  fadeTo: 'The density where the fade ends. 0 % fades to nothing.',
+};
+
+/**
+ * Whether a row of the Fade page does anything for this shape. A row that does not is greyed out.
+ * Direction is for Straight and Mirrored, "Fades toward" for Mirrored and Round, "Fade to" for every fade.
+ */
+export function fadeRowApplies(shape: FadeShape, row: FadeRowKey): boolean {
+  switch (row) {
+    case 'fadeShape':
+      return true;
+    case 'fadeDirection':
+      return shape === 'straight' || shape === 'mirrored';
+    case 'fadeToward':
+      return shape === 'mirrored' || shape === 'round';
+    case 'fadeTo':
+      return shape !== 'none';
+  }
+}
+
+type FadeSettings = Pick<ToneSettings, 'fade' | 'fadeDirection' | 'fadeToward' | 'fadeTo'>;
+
+/** The fade the tone maths takes, from the four choices of the Fade page. */
+export function fadeOf(settings: FadeSettings): Fade {
+  return {shape: settings.fade, direction: settings.fadeDirection, toward: settings.fadeToward, to: settings.fadeTo};
+}
+
+const ARROW: Record<FadeDirection, string> = {left: '←', right: '→', up: '↑', down: '↓', upLeft: '↖', upRight: '↗', downLeft: '↙', downRight: '↘'};
+/** The two arrows of a mirrored fade, the upper one first, or the left one for a level fade. */
+const ARROW_PAIR: Record<FadeDirection, string> = {
+  left: '←→',
+  right: '←→',
+  up: '↑↓',
+  down: '↑↓',
+  upLeft: '↖↘',
+  downRight: '↖↘',
+  upRight: '↗↙',
+  downLeft: '↗↙',
+};
+
+/**
+ * The fade in a few words, for the Fade row of the main screen: "None", "Straight ↗", "Mirrored ↑↓, to the edges",
+ * "Round, to the middle". A fade that does not end at nothing says where it ends: "Straight ↓, ends at 10 %".
+ */
+export function fadeSummary(settings: FadeSettings): string {
+  if (settings.fade === 'none') {
+    return 'None';
+  }
+  const toward = settings.fadeToward === 'middle' ? 'to the middle' : 'to the edges';
+  const parts =
+    settings.fade === 'straight'
+      ? [`Straight ${ARROW[settings.fadeDirection]}`]
+      : settings.fade === 'mirrored'
+      ? [`Mirrored ${ARROW_PAIR[settings.fadeDirection]}`, toward]
+      : ['Round', toward];
+  if (settings.fadeTo > 0) {
+    parts.push(`ends at ${settings.fadeTo} %`);
+  }
+  return parts.join(', ');
+}
 
 // ---- The sentences the screen shows -----------------------------------------------------------------------------------
 

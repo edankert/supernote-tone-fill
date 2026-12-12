@@ -19,4 +19,5 @@ None of these is filed yet.
 - A cheaper way to draw dots, if the device run shows one. Today each dot is its own element, so a dotted area is slow.
 - Solid grey as one long back-and-forth line, to cut the number of elements.
 - Tone inside a PDF or a document. The first version works in notes only.
-- More patterns: noise, wavy lines, a round fade from a centre.
+- More patterns: noise, wavy lines.
+- A fade that follows the outline of any shape: light all along the edge and dark along the middle, or the other way round. The round fade is an ellipse about the middle of the area.

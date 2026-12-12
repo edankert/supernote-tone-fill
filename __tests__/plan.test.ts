@@ -7,7 +7,16 @@ import {
   DENSITY_MAX,
   DENSITY_MIN,
   DENSITY_STEP,
-  FADE_CHOICES,
+  FADE_PAD,
+  FADE_ROWS,
+  FADE_ROW_DESCRIPTIONS,
+  FADE_ROW_NAMES,
+  FADE_SHAPE_CHOICES,
+  FADE_TOWARD_CHOICES,
+  FADE_TO_DEFAULT,
+  FADE_TO_MAX,
+  FADE_TO_MIN,
+  FADE_TO_STEP,
   INNER_CHOICES,
   MAX_MARKS,
   NOTHING_MESSAGE,
@@ -27,6 +36,9 @@ import {
   aboutTime,
   closesAfterFill,
   costLine,
+  fadeOf,
+  fadeRowApplies,
+  fadeSummary,
   fillMessage,
   foundSentence,
   freshLayerName,
@@ -36,6 +48,8 @@ import {
   layersTopFirst,
   layersVerdict,
   nearRegion,
+  oppositeDirection,
+  padArrowOn,
   penWidthFor,
   pickableLayers,
   progressBar,
@@ -46,12 +60,14 @@ import {
   resolveLayerChoice,
   showsMoreBelow,
   stepDensity,
+  stepFadeTo,
   stepLabel,
   toneElementsToRemove,
   type FillReport,
   type RowKey,
+  type ToneSettings,
 } from '../src/plan';
-import type {Region} from '../src/tone';
+import type {FadeShape, Region} from '../src/tone';
 
 /**
  * A hand-made region: a 10 × 10 grid of 2 px cells starting at (100, 100), with the 6 × 6 cells from column 2 to 7 and
@@ -77,7 +93,7 @@ describe('row texts', () => {
       density: 'How much of the area is covered with ink. A higher number gives a darker tone.',
       size: 'Fine: thin lines or small dots, close together. Coarse: bold ones, further apart.',
       shade: 'The pen shade of the tone. Black prints strongest; light grey is the softest.',
-      fade: 'The tone gets lighter toward this side and fades to nothing. None keeps it even.',
+      fade: 'An even tone, or one that gets lighter to a side, to two sides, or all round.',
       closeGaps: 'Bridges small gaps in the outline, so the tone does not leak out through them.',
       inner: 'Fill: tone everything inside. Skip: leave closed shapes inside the outline empty.',
       oldTone: 'Replace: tone already inside this outline is removed. Keep: the new tone is added.',
@@ -113,7 +129,6 @@ describe('the choices', () => {
       ['Dark grey', 157],
       ['Light grey', 201],
     ]);
-    expect(FADE_CHOICES.map(c => c.label)).toEqual(['None', 'Left', 'Right', 'Up', 'Down']);
     expect(CLOSE_GAPS_CHOICES.map(c => c.value)).toEqual(['off', 'small', 'large']);
     expect(INNER_CHOICES.map(c => c.label)).toEqual(['Fill', 'Skip']);
     expect(OLD_TONE_CHOICES.map(c => c.label)).toEqual(['Replace', 'Keep']);
@@ -126,12 +141,126 @@ describe('the choices', () => {
       size: 'medium',
       shade: 0,
       fade: 'none',
+      fadeDirection: 'down',
+      fadeToward: 'edges',
+      fadeTo: 0,
       closeGaps: 'off',
       inner: 'fill',
       oldTone: 'replace',
       layerName: 'Tone',
     });
     expect(TONE_LAYER_NAME).toBe('Tone');
+  });
+});
+
+describe('the Fade page', () => {
+  const settings = (over: Partial<ToneSettings>): ToneSettings => ({...DEFAULT_SETTINGS, ...over});
+
+  it('has four rows, each with a name and a text of at most 85 characters', () => {
+    expect(FADE_ROWS).toEqual(['fadeShape', 'fadeDirection', 'fadeToward', 'fadeTo']);
+    expect(FADE_ROWS.map(k => FADE_ROW_NAMES[k])).toEqual(['Shape', 'Direction', 'Fades toward', 'Fade to']);
+    expect(FADE_ROW_DESCRIPTIONS).toEqual({
+      fadeShape: 'Straight fades toward one side, Mirrored toward two opposite sides, Round all round.',
+      fadeDirection: 'The side or corner the tone fades toward. Mirrored fades both ways along this line.',
+      fadeToward: 'Mirrored and Round: the tone gets lighter toward the edges, or toward the middle.',
+      fadeTo: 'The density where the fade ends. 0 % fades to nothing.',
+    });
+    for (const key of FADE_ROWS) {
+      expect(FADE_ROW_DESCRIPTIONS[key].length).toBeLessThanOrEqual(ROW_DESCRIPTION_MAX);
+    }
+  });
+
+  it('offers four shapes and two ends', () => {
+    expect(FADE_SHAPE_CHOICES.map(c => [c.value, c.label])).toEqual([
+      ['none', 'None'],
+      ['straight', 'Straight'],
+      ['mirrored', 'Mirrored'],
+      ['round', 'Round'],
+    ]);
+    expect(FADE_TOWARD_CHOICES.map(c => [c.value, c.label])).toEqual([
+      ['edges', 'Edges'],
+      ['middle', 'Middle'],
+    ]);
+  });
+
+  it('lays the eight arrows out as they point, around an empty middle', () => {
+    expect(FADE_PAD.map(row => row.map(cell => (cell ? cell.arrow : '')))).toEqual([
+      ['↖', '↑', '↗'],
+      ['←', '', '→'],
+      ['↙', '↓', '↘'],
+    ]);
+    expect(FADE_PAD.map(row => row.map(cell => (cell ? cell.value : null)))).toEqual([
+      ['upLeft', 'up', 'upRight'],
+      ['left', null, 'right'],
+      ['downLeft', 'down', 'downRight'],
+    ]);
+    expect(FADE_PAD.flat().map(cell => (cell ? cell.label : null))).toEqual(['Up left', 'Up', 'Up right', 'Left', null, 'Right', 'Down left', 'Down', 'Down right']);
+  });
+
+  it('shows the chosen arrow black, and with a mirrored fade the opposite arrow too', () => {
+    expect(oppositeDirection('upLeft')).toBe('downRight');
+    expect(oppositeDirection('right')).toBe('left');
+    for (const row of FADE_PAD) {
+      for (const cell of row) {
+        if (cell) {
+          expect(oppositeDirection(oppositeDirection(cell.value))).toBe(cell.value);
+          expect(padArrowOn('straight', 'upRight', cell.value)).toBe(cell.value === 'upRight');
+          expect(padArrowOn('mirrored', 'upRight', cell.value)).toBe(cell.value === 'upRight' || cell.value === 'downLeft');
+        }
+      }
+    }
+  });
+
+  it('greys out the rows that do nothing for the chosen shape', () => {
+    const applies = (shape: FadeShape) => FADE_ROWS.filter(row => fadeRowApplies(shape, row));
+    expect(applies('none')).toEqual(['fadeShape']);
+    expect(applies('straight')).toEqual(['fadeShape', 'fadeDirection', 'fadeTo']);
+    expect(applies('mirrored')).toEqual(['fadeShape', 'fadeDirection', 'fadeToward', 'fadeTo']);
+    expect(applies('round')).toEqual(['fadeShape', 'fadeToward', 'fadeTo']);
+  });
+
+  it('steps "Fade to" by 10 between 0 and 100 and stops at the ends', () => {
+    expect([FADE_TO_MIN, FADE_TO_MAX, FADE_TO_STEP, FADE_TO_DEFAULT]).toEqual([0, 100, 10, 0]);
+    expect(stepFadeTo(0, 1)).toBe(10);
+    expect(stepFadeTo(0, -1)).toBe(0);
+    expect(stepFadeTo(90, 1)).toBe(100);
+    expect(stepFadeTo(100, 1)).toBe(100);
+    expect(stepFadeTo(40, -1)).toBe(30);
+  });
+
+  it('hands the four choices to the tone maths as one fade', () => {
+    expect(fadeOf(DEFAULT_SETTINGS)).toEqual({shape: 'none', direction: 'down', toward: 'edges', to: 0});
+    expect(fadeOf(settings({fade: 'mirrored', fadeDirection: 'upLeft', fadeToward: 'middle', fadeTo: 20}))).toEqual({
+      shape: 'mirrored',
+      direction: 'upLeft',
+      toward: 'middle',
+      to: 20,
+    });
+  });
+
+  it('says the fade in a few words on the Fade row', () => {
+    expect(fadeSummary(DEFAULT_SETTINGS)).toBe('None');
+    // The other three choices do not show while the shape is None.
+    expect(fadeSummary(settings({fade: 'none', fadeDirection: 'left', fadeToward: 'middle', fadeTo: 30}))).toBe('None');
+    expect(fadeSummary(settings({fade: 'straight', fadeDirection: 'upRight'}))).toBe('Straight ↗');
+    expect(fadeSummary(settings({fade: 'straight', fadeDirection: 'down', fadeTo: 10}))).toBe('Straight ↓, ends at 10 %');
+    // "Fades toward" is not part of a straight fade.
+    expect(fadeSummary(settings({fade: 'straight', fadeDirection: 'left', fadeToward: 'middle'}))).toBe('Straight ←');
+    expect(fadeSummary(settings({fade: 'mirrored', fadeDirection: 'up'}))).toBe('Mirrored ↑↓, to the edges');
+    expect(fadeSummary(settings({fade: 'mirrored', fadeDirection: 'down', fadeToward: 'middle'}))).toBe('Mirrored ↑↓, to the middle');
+    expect(fadeSummary(settings({fade: 'mirrored', fadeDirection: 'right'}))).toBe('Mirrored ←→, to the edges');
+    expect(fadeSummary(settings({fade: 'mirrored', fadeDirection: 'downRight'}))).toBe('Mirrored ↖↘, to the edges');
+    expect(fadeSummary(settings({fade: 'mirrored', fadeDirection: 'downLeft', fadeTo: 20}))).toBe('Mirrored ↗↙, to the edges, ends at 20 %');
+    // The direction is not part of a round fade.
+    expect(fadeSummary(settings({fade: 'round', fadeDirection: 'left'}))).toBe('Round, to the edges');
+    expect(fadeSummary(settings({fade: 'round', fadeToward: 'middle', fadeTo: 10}))).toBe('Round, to the middle, ends at 10 %');
+  });
+
+  it('remembers the four choices with the others', () => {
+    const before = recallSettings();
+    rememberSettings(settings({fade: 'round', fadeDirection: 'upLeft', fadeToward: 'middle', fadeTo: 20}));
+    expect(recallSettings()).toMatchObject({fade: 'round', fadeDirection: 'upLeft', fadeToward: 'middle', fadeTo: 20});
+    rememberSettings(before);
   });
 });
 
