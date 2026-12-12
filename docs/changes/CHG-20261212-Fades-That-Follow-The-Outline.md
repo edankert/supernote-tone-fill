@@ -7,7 +7,7 @@ owner: user:edwin
 created: 2026-12-12
 updated: 2026-12-12
 source: ["Edwin, 2026-12-12: \"When I would draw some pipes, I would like to shade the pipes into the direction the pipe goes, how can we do this, is this a common option for other tools?\"", "Edwin, 2026-12-12, cockpit card 2ffc2c1c0eed: \"Both, the fade first: Build the fade that follows the outline now, and probe long bent lines on the Supernote for the lines along the pipe afterwards.\""]
-commit: ""
+commit: "0b9c6d7cc4d3ecc82c5beb46192378893285378d"
 pr: ""
 impacts: []
 platforms: []
