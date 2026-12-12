@@ -2,7 +2,7 @@
 type: "[[task]]"
 id: TASK-0003
 title: "The \"Tone fill\" lasso button, its screen, and drawing the tone on a layer"
-status: backlog
+status: done
 phase:
 owner: user:edwin
 created: 2026-12-12
@@ -70,6 +70,24 @@ One lasso toolbar button, for notes only: `PluginManager.registerButton(2, ['NOT
 - A note without layers (a real-time recognition note, error 804) gets the same message as in Perspective Guides, reworded for tone.
 
 ## Definition of Done
-- [ ] The files above exist; `npx tsc --noEmit` and `npx eslint src App.tsx index.js __tests__` are clean.
-- [ ] Tests cover `src/plan.ts` (texts and their length, the first line, the cost line, the density stepper, the pen width, what Replace removes, the layer rules) and `src/outline.ts` (each shape type), and pass with `npm test`.
-- [ ] No code path calls a device API outside `src/supernote.ts`, apart from the button registration in `index.js` and what Perspective Guides' `App.tsx` already does there.
+- [x] The files above exist; `npx tsc --noEmit` and `npx eslint src App.tsx index.js __tests__` are clean. 2026-12-12: both exit 0.
+- [x] Tests cover `src/plan.ts` (texts and their length, the first line, the cost line, the density stepper, the pen width, what Replace removes, the layer rules) and `src/outline.ts` (each shape type), and pass with `npm test`. 2026-12-12: 35 tests for the plan and 14 for outlines, 121 in all, 0 failed.
+- [x] No code path calls a device API outside `src/supernote.ts`, apart from the button registration in `index.js` and what Perspective Guides' `App.tsx` already does there. `App.tsx` only listens for the button and closes the screen.
+
+## Outcome
+Done on 2026-12-12 and built as 0.1.1. The screen has no automated test; it is checked by the type checker and lint only. No device call has run on a Supernote yet.
+
+Choices this note left open:
+- The outline read falls back to shapes when `getLassoElements` fails, throws, or gives no usable line. A selection of shapes only is read through `getLassoElements` too.
+- An ellipse's angle is read as degrees, clockwise on the page, with the major radius along it.
+- Replace never removes an element whose type is set and is not a shape (700).
+- With no marks the cost line says "No marks fit in this area. Choose a finer Size or a higher Density." and Fill is off. Exactly 3000 marks is allowed.
+- The screen closes only after a clean fill. It stays open with a message when the insert failed, the old tone could not be removed, or the note could not be reloaded.
+- A failure before drawing stops the fill with "The tone was not drawn. …". A layer made just before such a failure stays on the page, empty.
+- The layer is remembered by name, because layer ids differ between pages.
+- The page is read first and the outline after it, not both at once, so the device does not show its permission dialog twice.
+- All ten rows show even when the outline is open, so "Close gaps" can be reached.
+- The column of controls is 420 px wide so Fade's five buttons fit; Shade is three colour squares; Fill and Cancel sit side by side. Whether this fits the Supernote's screen is not known.
+- The screen also logs how long finding the inside and making the marks took, with the `TFTIME` prefix.
+
+What the code assumes about the device, none of it run yet: `getLassoElements` answers `{success, result}` with strokes of `type` 0 whose `stroke.points` has `size()` and `getRange(0, n)` in page pixels, and shapes of `type` 700 with a `geometry`; `recycle()` is called only where an element has it; `createElement(700)` takes a pen width of several hundred units. These are the points of [[RISK-0002-Device-Calls-Not-Yet-Run]].

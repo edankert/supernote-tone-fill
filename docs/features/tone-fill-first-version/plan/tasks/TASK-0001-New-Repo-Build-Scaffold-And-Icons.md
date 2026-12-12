@@ -2,7 +2,7 @@
 type: "[[task]]"
 id: TASK-0001
 title: "New repo, build scaffold, project notes and icons"
-status: doing
+status: done
 phase:
 owner: user:edwin
 created: 2026-12-12
@@ -31,8 +31,17 @@ The Tone Fill plugin gets its own repo, `supernote-tone-fill`, that builds a plu
 - A README that says what the plugin does and how to install it.
 
 ## Definition of Done
-- [ ] `npm test` runs in the new repo and passes.
-- [ ] `npm run build:plugin` writes `build/outputs/ToneFill.snplg`.
-- [ ] The plugin icon exists as SVG and in three PNG sizes, and the cockpit tile exists.
-- [ ] `bash tools/scripts/validate-docs.sh` passes.
-- [ ] No file in the repo names Perspective Guides as this project.
+- [x] `npm test` runs in the new repo and passes. 2026-12-12: 4 suites, 121 tests, 0 failed.
+- [x] `npm run build:plugin` writes `build/outputs/ToneFill.snplg`. 2026-12-12: build 0.1.1 (versionCode 1), 284,170 bytes.
+- [x] The plugin icon exists as SVG and in three PNG sizes, and the cockpit tile exists. `assets/icon.svg`, `icon.png` (48 px), `icon@2x.png` (96 px), `icon@3x.png` (144 px), and `.cockpit/icon.svg`; each was rendered and looked at.
+- [x] `bash tools/scripts/validate-docs.sh` passes. It runs at every commit and reported OK.
+- [x] No file in the repo names Perspective Guides as this project. A search outside `docs/` and `tools/` finds no mention of it.
+
+## Outcome
+Done on 2026-12-12. The repo is at `~/Dev/repos/supernote-tone-fill` with local commits on `main`; nothing is pushed and no GitHub repo exists. The icon is a hand-drawn closed patch filled with "/" tone lines that thin out to the right.
+
+Two instructions from Edwin arrived while this was being done, and both are followed:
+- "Do not reference the other plugins anywhere in the project apart from in the docs. (there is never a need to disclose did you didn't use something)". The README, `CLAUDE.md`, the code and its comments name no other plugin. `CLAUDE.md` states this as a rule for later sessions.
+- "is the affiliation sentence necessary?" It is not, so the README's Licence section no longer has one.
+
+`.cockpit/` is ignored by git, as in Edwin's other repos, so the cockpit tile is on this machine only.

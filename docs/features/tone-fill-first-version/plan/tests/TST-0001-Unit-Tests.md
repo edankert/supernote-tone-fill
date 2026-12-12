@@ -2,7 +2,7 @@
 type: "[[test]]"
 id: TST-0001
 title: "Unit tests"
-status: draft
+status: active
 owner: user:edwin
 created: 2026-12-12
 updated: 2026-12-12
@@ -42,3 +42,4 @@ Every suite passes: `__tests__/tone.test.ts` (the inside of an outline and the m
 Nothing here runs on a Supernote. What the device does is [[TST-0002-Tone-Fill-On-Device]].
 
 ## Evidence (fill after running)
+- 2026-12-12, on the Mac: `npm test` ran 4 suites and 121 tests, 0 failed (tone 67, plan 35, outline 14, version script 5).

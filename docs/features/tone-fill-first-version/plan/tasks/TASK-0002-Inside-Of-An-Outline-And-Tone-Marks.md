@@ -2,7 +2,7 @@
 type: "[[task]]"
 id: TASK-0002
 title: "Find the inside of an outline and make the tone marks"
-status: backlog
+status: done
 phase:
 owner: user:edwin
 created: 2026-12-12
@@ -69,6 +69,20 @@ The marks come out in a fixed order (by line offset, then along the line; dots r
 - The same input twice gives the same marks.
 
 ## Definition of Done
-- [ ] The bodies of `findInside`, `inRegion` and `toneMarks` follow the rules above, with the exports unchanged.
-- [ ] The tests above exist and pass with `npm test`; `npx tsc --noEmit` and `npx eslint src __tests__` are clean for these two files.
-- [ ] A 600 × 600 px outline is found and filled with 100 % Fine lines in well under a second on the Mac (a rough guard for the device).
+- [x] The bodies of `findInside`, `inRegion` and `toneMarks` follow the rules above, with the exports unchanged. The departures are listed under Outcome.
+- [x] The tests above exist and pass with `npm test`; `npx tsc --noEmit` and `npx eslint src __tests__` are clean for these two files. 2026-12-12: 67 tests in `__tests__/tone.test.ts`, 121 in all, 0 failed; tsc and eslint exit 0.
+- [x] A 600 × 600 px outline is found and filled with 100 % Fine lines in well under a second on the Mac (a rough guard for the device). About 35 ms; the test fails above 500 ms. With Node's compiler off, which is closer to the tablet, about 250 ms.
+
+## Outcome
+Done on 2026-12-12. A picture of nine fills made by this code is `docs/images/patterns.png`.
+
+Where the code departs from the rules above, or settles what they leave open:
+- **Dots must fit inside the outline.** Added after the first picture showed dots near the edge sticking out. A dot is tested at 8 points on a circle of 0.85 times its radius. If it does not fit, it is tried at 0.75 and then at 0.5 of its size; if neither fits, or it would be under 1.5 px, it is left out.
+- **Line ends are pulled in by half the line width.** Added after the first picture showed bold line ends poking through the outline, because the pen's round end adds half a width. A run that would be under 1 px afterwards is dropped.
+- **"Nothing is drawn in the last tenth at the light side" does not hold**, because the fade rules above reach further: diagonal lines and lines along the fade are drawn down to a fade share of 1/16, and dots at 30 % Medium down to about 0.02. The test checks instead that the light tenth holds less than a tenth of the dark tenth's ink. Edwin judges the fades on the device.
+- A cell is ink when its centre is within half the stroke width of the line, or within half a cell for a line thinner than a cell.
+- An enclosed area of fewer than 4 cells counts as part of the line, so it leaves no pin-hole in the tone.
+- 'open' is also the answer when every cell to fill is off the page.
+- Mark coordinates are not rounded to whole pixels.
+
+Not verified: the speed on a Supernote.

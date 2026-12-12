@@ -2,6 +2,10 @@
 
 Tone Fill is a plugin for Supernote tablets that fills an area of your drawing with tone, the way manga pages are shaded. You draw a closed outline, select it with the lasso, and tap "Tone fill". The plugin then fills the inside with lines, crossed lines or dots, at the density you choose, on a layer of its own.
 
+![Nine example fills: lines, crossed lines and dots at several densities and sizes, three of them fading to one side, and one with two inner shapes left empty](docs/images/patterns.png)
+
+*Example fills, drawn by the plugin's own code on a computer.*
+
 This is the first version. It has been tested on a computer but not yet on a Supernote, so times and sizes below are estimates.
 
 ## Why tone is made of lines and dots
@@ -23,7 +27,7 @@ Lines inside the outline count too. A closed shape inside the outline, such as a
 - **Pattern.** Lines, Crossed (two sets of lines at right angles) or Dots. Dots take the longest, because every dot is one mark.
 - **Angle.** The direction of the lines, or of the rows of dots: 0°, 45°, 90° or 135°.
 - **Density.** How much of the area is covered with ink, from 10 % to 100 %. A higher number gives a darker tone; 100 % with lines is solid.
-- **Size.** Fine, Medium or Coarse. For lines it sets the line width (about 1, 2 or 4 pixels); the lines sit closer together when they are thinner, so the tone is as dark. For dots it sets how far apart they are (about 10, 16 or 24 pixels); the density then sets how big each dot is.
+- **Size.** Fine, Medium or Coarse. For lines it sets the line width (about 1, 2 or 4 pixels); the lines sit closer together when they are thinner, so the tone is as dark. For dots it sets how far apart they are (about 10, 16 or 24 pixels); the density then sets how big each dot is. A dot next to the outline is drawn smaller, or left out, so that it stays inside.
 - **Shade.** Black, dark grey or light grey.
 - **Fade.** None, or Left, Right, Up or Down: the tone gets lighter toward that side and fades to nothing.
 - **Close gaps.** Off, Small or Large. Bridges small gaps in the outline (about 8 or 20 pixels), so the tone does not leak out.
@@ -52,4 +56,4 @@ Needs Node 18 or newer. `npm ci` once, then:
 
 ## Licence
 
-MIT.
+MIT. See `LICENSE`. Copyright (c) 2026 Edwin Dankert.

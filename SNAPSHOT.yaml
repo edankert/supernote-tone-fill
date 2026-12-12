@@ -63,7 +63,7 @@ counters:
 focus:
   phase: ""        # Active development phase (PHASE-### note link/ID preferred)
   feature: "FEAT-0001"
-  task: "TASK-0001"
+  task: "TASK-0004"
   issue: ""
   release: ""
 
@@ -81,15 +81,15 @@ items:
   tasks:
     TASK-0001:
       file: docs/features/tone-fill-first-version/plan/tasks/TASK-0001-New-Repo-Build-Scaffold-And-Icons.md
-      status: doing
+      status: done
       parent: FEAT-0001
     TASK-0002:
       file: docs/features/tone-fill-first-version/plan/tasks/TASK-0002-Inside-Of-An-Outline-And-Tone-Marks.md
-      status: backlog
+      status: done
       parent: FEAT-0001
     TASK-0003:
       file: docs/features/tone-fill-first-version/plan/tasks/TASK-0003-Tone-Fill-Button-Screen-And-Drawing.md
-      status: backlog
+      status: done
       parent: FEAT-0001
     TASK-0004:
       file: docs/features/tone-fill-first-version/plan/tasks/TASK-0004-Run-The-First-Build-On-A-Supernote.md
@@ -111,7 +111,7 @@ items:
     TST-0001:
       file: "docs/features/tone-fill-first-version/plan/tests/TST-0001-Unit-Tests.md"
       title: "Unit tests"
-      status: draft
+      status: active
     TST-0002:
       file: "docs/tests/acceptance/TST-0002-Tone-Fill-On-Device.md"
       title: "Tone fill on a Supernote"
@@ -129,7 +129,7 @@ metrics:
     phases_total: 1
     phases_done: 0
     tasks_total: 4
-    tasks_done: 0
+    tasks_done: 3
     tests_total: 1
     tests_passing: 0
     tests_failing: 0

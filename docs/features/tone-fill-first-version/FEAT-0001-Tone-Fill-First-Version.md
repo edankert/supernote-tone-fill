@@ -79,9 +79,9 @@ The lassoed lines are drawn onto a grid of 2 px cells that covers them plus a ma
 ### How the marks are made
 A mark is one straight line with a width. A dot is a line one pixel long, as wide as the dot.
 
-- **Lines.** Parallel lines at the chosen angle. The line width is 1, 2 or 4 px for Fine, Medium and Coarse. The distance between lines is the width divided by the density, so 2 px lines at 30 % sit 6.7 px apart, and at 100 % they touch and the area is solid.
+- **Lines.** Parallel lines at the chosen angle. Each line stops half its width short of where the area ends, because the pen's round end adds that much. The line width is 1, 2 or 4 px for Fine, Medium and Coarse. The distance between lines is the width divided by the density, so 2 px lines at 30 % sit 6.7 px apart, and at 100 % they touch and the area is solid.
 - **Crossed.** Two sets of lines at right angles. Each set covers `1 − √(1 − density)` of the area, so both together cover the chosen density.
-- **Dots.** A square grid of dots, turned by the angle. The centres are 10, 16 or 24 px apart for Fine, Medium and Coarse. The dot diameter is the distance times `√(4 × density / π)`, at most 1.1 times the distance. So a higher density makes bigger dots, as in printed tone.
+- **Dots.** A square grid of dots, turned by the angle. The centres are 10, 16 or 24 px apart for Fine, Medium and Coarse. The dot diameter is the distance times `√(4 × density / π)`, at most 1.1 times the distance. So a higher density makes bigger dots, as in printed tone. A dot must fit inside the outline: near the edge it is drawn at three quarters or half its size, or left out.
 - **Fade.** The density falls evenly from the chosen value at one side of the area to nothing at the side named. For dots, each dot gets the size that fits its place, and dots under 1.5 px are left out. For lines that run across the fade, the distance between lines grows. For other lines, each line is cut off where the tone gets too light for it; lines are cut at different depths in a fixed order (1st, 5th, 3rd, 7th, ...), so the tone thins out evenly.
 
 ### What is drawn
@@ -115,6 +115,7 @@ Mine, not Edwin's; each is a first guess to tune on the device.
 - [ ] The plugin has its own icon in the lasso menu and in the plugin list.
 
 ## Verification
+- `docs/images/patterns.png`: nine fills made by the code on the Mac, looked at on 2026-12-12.
 - [[TST-0001-Unit-Tests]]: the tone maths and the screen's rules, run with `npm test`.
 - [[TST-0002-Tone-Fill-On-Device]]: the checks above on Edwin's Supernote.
 
