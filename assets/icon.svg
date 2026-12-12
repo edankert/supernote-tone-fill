@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48">
+  <title>Tone Fill</title>
+  <!-- A closed outline filled with tone lines that thin out to one side. Black on transparent, 3-unit round strokes like the Supernote's own icons. -->
+  <defs>
+    <clipPath id="in"><path d="M13.5 8.5 C21 7 30.5 7.5 36 9.3 C40 11 41 15 40.5 22 C40 30 40.5 35.5 37.5 39 C33.5 41.3 22 41 13.3 40.5 C8.8 40 7.5 37 7.5 30 C7.5 22 7 14 9 10.5 C10 9.2 11.5 8.9 13.5 8.5 Z"/></clipPath>
+  </defs>
+  <g fill="none" stroke="#000" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+    <!-- The outline: a closed patch drawn by hand. -->
+    <path d="M13 6 C21 4.5 31 5 37 7 C42 9 43.5 14 43 22 C42.5 30 43 37 39 41 C34 44 22 43.5 13 43 C7 42.5 5 38 5 30 C5 22 4.5 13 7 9 C8.5 7 10.5 6.5 13 6 Z"/>
+    <!-- The tone: "/" lines, close together at the left and further apart toward the right. -->
+    <g stroke-width="2.4" clip-path="url(#in)">
+      <line x1="2" y1="22" x2="20" y2="4"/>
+      <line x1="2" y1="30" x2="28" y2="4"/>
+      <line x1="2" y1="38" x2="36" y2="4"/>
+      <line x1="5" y1="45" x2="46" y2="4"/>
+      <line x1="17" y1="45" x2="46" y2="16"/>
+      <line x1="29" y1="45" x2="46" y2="28"/>
+    </g>
+  </g>
+</svg>
