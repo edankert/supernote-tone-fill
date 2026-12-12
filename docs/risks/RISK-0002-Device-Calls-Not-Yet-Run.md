@@ -23,6 +23,7 @@ The first version leans on things no project of Edwin's has tried on a Supernote
 - A line one pixel long with a wide pen must come out as a round dot.
 - A new layer must be movable under the drawing, or the tone covers the line art.
 - The text an element carries in its `userData` field must be kept in the note, and come back from `getElements` and `getLassoElements`. "Old tone: Replace" relies on it from [[TASK-0008-Replace-Removes-Only-Tone-The-Plugin-Drew]]: it removes only elements tagged `tone-fill`. The SDK docs call the field "Custom user data" and do not say that it is saved. If it is not kept, Replace removes nothing, so tone piles up but no drawing is lost.
+- A lassoed element must say which layer it is on in `layerNum`. From [[TASK-0011-Replace-Uses-The-Old-Rule-On-A-Separate-Tone-Layer]] "Old tone: Replace" uses it to tell whether the outline shares the tone's layer. If the number is missing or wrong for every element, the plugin takes the careful rule and removes only tagged marks; if it were wrong in the other direction, Replace could remove an outline line on the tone layer. The log line "lasso: ... on layers ..." shows what the device gave.
 - Pen colour 254 (0xFE) must draw opaque white, covering what is under it. The White shade of [[TASK-0009-Solid-Pattern-And-White-Shade]] relies on it. The Geometry type page on docs.supernote.com lists 254 as white; whether it covers the ink below it on the device is not known.
 
 ## Mitigation

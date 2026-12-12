@@ -53,7 +53,7 @@ On the main screen:
 
 - **Close gaps.** Off, Small or Large. Bridges small gaps in the outline (about 8 or 20 pixels), so the tone does not leak out.
 - **Inner shapes.** Fill tones everything inside the outline. Skip leaves closed shapes inside it empty.
-- **Old tone.** Replace first removes the tone the plugin drew inside this outline on the layer, so you can try other settings. Your own lines are never removed, even on the same layer; tone drawn by version 0.1.4 or earlier is not recognised and stays. Keep adds the new tone to it.
+- **Old tone.** Replace first removes the tone inside this outline on the tone's layer, so you can try other settings. When the outline is on another layer than the tone, every straight line on the tone's layer inside the outline is removed. When the tone goes on the outline's own layer, only tone the plugin drew is removed, so your outline stays; tone drawn there by version 0.1.4 or earlier is not recognised and stays. Keep adds the new tone to it.
 - **Layer.** The layer the tone goes on, picked on a page of its own. It starts on a layer called "Tone", made if the page has none. Move that layer below your drawing in the Layers panel, and hide it to see the drawing alone. White tone is the exception: keep its layer above the drawing it is meant to cover.
 
 ![Fifteen example fades: straight fades toward a corner, mirrored fades toward the edges and toward the middle, and round fades, in lines, crossed lines and dots](docs/images/fades.png)
@@ -65,7 +65,7 @@ On the main screen:
 - Notes only. Tone in PDFs and documents is not in this version.
 - A fill of more than 3000 marks is refused; choose a coarser Size or a lower Density.
 - Solid leaves a sharp tip of the outline unfilled where the area is narrower than about 5 pixels, because no line fits there.
-- Replace removes straight-line items on the tone layer that lie inside the outline. Keep your own ruler lines off that layer.
+- When the outline is on another layer, Replace removes every straight-line item on the tone layer that lies inside the outline. Keep your own ruler lines off that layer.
 
 ## Install
 

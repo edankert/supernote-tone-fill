@@ -135,7 +135,7 @@ export const INNER_CHOICES: Choice<InnerShapes>[] = [
   {value: 'skip', label: 'Skip'},
 ];
 
-/** "Old tone": remove the tone the plugin drew inside the outline before filling, or add the new tone to it. */
+/** "Old tone": remove the tone already inside the outline before filling, or add the new tone to it. */
 export type OldTone = 'replace' | 'keep';
 export const OLD_TONE_CHOICES: Choice<OldTone>[] = [
   {value: 'replace', label: 'Replace'},
@@ -254,7 +254,7 @@ export const ROW_DESCRIPTIONS: Record<RowKey, string> = {
   shade: 'White covers what is under it and shows only over darker ink. Black prints strongest.',
   closeGaps: 'Bridges small gaps in the outline, so the tone does not leak out through them.',
   inner: 'Fill: tone everything inside. Skip: leave closed shapes inside the outline empty.',
-  oldTone: 'Replace: tone the plugin drew in this outline is removed. Keep: new tone is added.',
+  oldTone: 'Replace: tone already inside this outline is removed. Keep: the new tone is added.',
   layer: 'The tone goes on this layer. Move it below your drawing in the Layers panel.',
 };
 
@@ -758,17 +758,54 @@ export function nearRegion(region: Region, p: Point, slack: number = REMOVE_SLAC
 }
 
 /**
+ * Which old marks "Old tone: Replace" may remove. 'tagged': only marks that carry TONE_TAG. 'all': every straight line
+ * on the tone layer inside the area, tagged or not, as builds up to 0.1.4 did.
+ */
+export type ReplaceRule = 'tagged' | 'all';
+
+/**
+ * The rule for a fill. `outlineLayers` holds the layer numbers of the lassoed outline, or null when one is not known.
+ * 'all' only when the outline's layers are known, there is at least one, and none of them is the tone layer: then
+ * nothing of the outline can be on the tone layer. In every other case 'tagged', so a doubt never removes the user's lines.
+ */
+export function replaceRule(outlineLayers: number[] | null | undefined, toneLayerId: number): ReplaceRule {
+  if (!Array.isArray(outlineLayers) || outlineLayers.length === 0) {
+    return 'tagged';
+  }
+  return outlineLayers.every(l => Number.isInteger(l) && l !== toneLayerId) ? 'all' : 'tagged';
+}
+
+/**
+ * The layer numbers of the lassoed elements read as outline, each once, or null when an element does not say its layer
+ * with a whole number.
+ */
+export function outlineLayersOf(elements: {layerNum?: unknown; [field: string]: unknown}[]): number[] | null {
+  const layers: number[] = [];
+  for (const el of elements) {
+    const n = el?.layerNum;
+    if (typeof n !== 'number' || !Number.isInteger(n)) {
+      return null;
+    }
+    if (!layers.includes(n)) {
+      layers.push(n);
+    }
+  }
+  return layers;
+}
+
+/**
  * The page numbers (`numInPage`) of the old tone to remove before a fill with "Old tone: Replace".
- * An element is removed when it carries the plugin's tag (TONE_TAG), is on the layer, is a straight line, and every one of
- * its points lies in the region or within REMOVE_SLACK_CELLS cells of it. Nothing untagged is ever removed: the user's own
- * lines, an outline drawn with Smart Straight Line included, and handwriting all stay.
+ * An element is removed when it is on the layer, is a straight line, and every one of its points lies in the region or
+ * within REMOVE_SLACK_CELLS cells of it. With the rule 'tagged' it must also carry the plugin's tag (TONE_TAG), so the
+ * user's own lines stay, an outline drawn with Smart Straight Line included. The rule 'all' is for a tone layer that
+ * holds none of the outline (see replaceRule). Handwriting is never removed.
  * An element with no layer, no page number, no geometry or no points is left alone, so a surprise from the device never
  * deletes something it should not.
  */
-export function toneElementsToRemove(listed: PageElement[], layerId: number, region: Region): number[] {
+export function toneElementsToRemove(listed: PageElement[], layerId: number, region: Region, rule: ReplaceRule = 'tagged'): number[] {
   const found: number[] = [];
   for (const el of listed) {
-    if (!isToneElement(el) || el.layerNum !== layerId || typeof el.numInPage !== 'number') {
+    if (!el || (rule === 'tagged' && !isToneElement(el)) || el.layerNum !== layerId || typeof el.numInPage !== 'number') {
       continue;
     }
     if (el.type !== undefined && el.type !== 700) {

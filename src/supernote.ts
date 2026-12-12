@@ -11,6 +11,8 @@ import {
   TONE_TAG,
   isNoteFile,
   isToneElement,
+  outlineLayersOf,
+  replaceRule,
   penWidthFor,
   resolveLayerChoice,
   stepLabel,
@@ -135,8 +137,11 @@ export async function readLayers(page: PageInfo): Promise<Layer[]> {
 
 // ---- The lassoed outline ----------------------------------------------------------------------------------------------
 
-/** The lassoed lines as outline lines. `shapesOnly` is true when the handwriting could not be read and only shapes were used. */
-export type LassoOutline = {strokes: OutlineStroke[]; shapesOnly: boolean};
+/**
+ * The lassoed lines as outline lines. `shapesOnly` is true when the handwriting could not be read and only shapes were used.
+ * `layers` holds the layer numbers the outline's elements are on, or null when one is not known (always with `shapesOnly`).
+ */
+export type LassoOutline = {strokes: OutlineStroke[]; shapesOnly: boolean; layers: number[] | null};
 
 /** One lassoed element as the device gives it. `userData` is TONE_TAG on a mark the plugin drew. */
 type LassoElement = {type?: any; geometry?: any; userData?: unknown; [field: string]: any};
@@ -187,6 +192,7 @@ export async function readLassoOutline(): Promise<LassoOutline> {
   await ensurePermission(FILE_READ);
   const strokes: OutlineStroke[] = [];
   let onlyTone = false;
+  let layers: number[] | null = null;
   try {
     const res = (await timed('lasso: getLassoElements', () => PluginCommAPI.getLassoElements())) as ApiResponse<LassoElement[]>;
     if (!res?.success || !Array.isArray(res.result)) {
@@ -196,6 +202,7 @@ export async function readLassoOutline(): Promise<LassoOutline> {
       const outline = elements.filter(el => !isToneElement(el));
       const skipped = elements.length - outline.length;
       onlyTone = elements.length > 0 && outline.length === 0;
+      layers = outlineLayersOf(outline);
       const first = elements[0];
       logLine(
         `lasso: ${elements.length} elements, ${skipped} skipped as tone; first: type ${first?.type}, fields ${first ? Object.keys(first).join(',') : 'none'}`,
@@ -214,18 +221,18 @@ export async function readLassoOutline(): Promise<LassoOutline> {
       } finally {
         await recycleAll(elements);
       }
-      logLine(`lasso: ${strokes.length} outline lines, ${strokes.reduce((n, s) => n + s.points.length, 0)} points`);
+      logLine(`lasso: ${strokes.length} outline lines, ${strokes.reduce((n, s) => n + s.points.length, 0)} points, on layers ${layers ? layers.join(',') : 'unknown'}`);
     }
   } catch (e) {
     logLine('lasso: getLassoElements threw: ' + (e as Error).message);
   }
   if (strokes.length > 0) {
-    return {strokes, shapesOnly: false};
+    return {strokes, shapesOnly: false, layers};
   }
   if (onlyTone) {
     // The shapes call would give the same tone lines back with no tag, and they would be read as outline.
     logLine('lasso: every lassoed element is tone the plugin drew; no outline');
-    return {strokes: [], shapesOnly: false};
+    return {strokes: [], shapesOnly: false, layers: null};
   }
   const geo = (await timed('lasso: getLassoGeometries', () => PluginCommAPI.getLassoGeometries())) as ApiResponse<ShapeGeometry[]>;
   if (!geo?.success) {
@@ -234,7 +241,7 @@ export async function readLassoOutline(): Promise<LassoOutline> {
   const shapes = Array.isArray(geo.result) ? geo.result : [];
   const fromShapes = shapes.map(g => shapeStroke(g)).filter((s): s is OutlineStroke => s !== null);
   logLine(`lasso: fell back to ${shapes.length} shapes, ${fromShapes.length} outline lines`);
-  return {strokes: fromShapes, shapesOnly: true};
+  return {strokes: fromShapes, shapesOnly: true, layers: null};
 }
 
 // ---- Drawing the tone -------------------------------------------------------------------------------------------------
@@ -299,7 +306,8 @@ async function makeElements(marks: ToneMark[], pageNum: number, layerId: number,
 /**
  * Draws the marks on the chosen layer of the current page of a note, in one `insertElements` batch.
  * 1. Saves the note, reads the layers and resolves the layer choice.
- * 2. With "Old tone: Replace" on a layer that exists, removes the marks the plugin drew on it inside the region.
+ * 2. With "Old tone: Replace" on a layer that exists, removes the old tone on it inside the region: every straight line
+ *    when the layer holds none of the outline, and only the marks the plugin tagged when it does (replaceRule).
  *    The device log gets one line with the page's element count, how many carry the tag, and how many were removed.
  *    A failure here is reported and does not stop the fill.
  * 3. Makes the layer when it is new.
@@ -309,7 +317,7 @@ async function makeElements(marks: ToneMark[], pageNum: number, layerId: number,
 export async function drawTone(
   marks: ToneMark[],
   page: {filePath: string; page: number},
-  opts: {penColor: number; layer: LayerChoice; oldTone: OldTone; region: Region},
+  opts: {penColor: number; layer: LayerChoice; oldTone: OldTone; region: Region; outlineLayers: number[] | null},
 ): Promise<FillReport> {
   if (!isNoteFile(page.filePath)) {
     throw new Error('Tone Fill works in notes only.');
@@ -340,7 +348,9 @@ export async function drawTone(
       if (!listed?.success || !Array.isArray(listed.result)) {
         removeFailed = 'getElements failed: ' + describeError(listed);
       } else {
-        const nums = toneElementsToRemove(listed.result, target.layerId, opts.region);
+        // Every straight line in the area goes when the tone layer holds none of the outline; else only tagged marks.
+        const rule = replaceRule(opts.outlineLayers, target.layerId);
+        const nums = toneElementsToRemove(listed.result, target.layerId, opts.region, rule);
         if (nums.length > 0) {
           const del = (await timed('fill: deleteElements ' + nums.length, () => PluginFileAPI.deleteElements(page.filePath, page.page, nums))) as ApiResponse<boolean>;
           if (del?.success && del.result !== false) {
@@ -351,7 +361,7 @@ export async function drawTone(
         }
         // Shows on the device whether the tag survives in the note: 0 tagged after a tagged fill means it does not.
         const tagged = listed.result.filter(isToneElement).length;
-        logLine(`replace: page has ${listed.result.length} elements, ${tagged} tagged ${TONE_TAG}, ${removed} removed`);
+        logLine(`replace: rule ${rule}, page has ${listed.result.length} elements, ${tagged} tagged ${TONE_TAG}, ${removed} removed`);
       }
     } catch (e) {
       removeFailed = (e as Error).message;

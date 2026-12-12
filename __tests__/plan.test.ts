@@ -92,6 +92,8 @@ import {
   stepLabel,
   subPageCost,
   toneElementsToRemove,
+  outlineLayersOf,
+  replaceRule,
   toneRowApplies,
   toneSummary,
   wasPicked,
@@ -131,7 +133,7 @@ describe('row texts', () => {
       shade: 'White covers what is under it and shows only over darker ink. Black prints strongest.',
       closeGaps: 'Bridges small gaps in the outline, so the tone does not leak out through them.',
       inner: 'Fill: tone everything inside. Skip: leave closed shapes inside the outline empty.',
-      oldTone: 'Replace: tone the plugin drew in this outline is removed. Keep: new tone is added.',
+      oldTone: 'Replace: tone already inside this outline is removed. Keep: the new tone is added.',
       layer: 'The tone goes on this layer. Move it below your drawing in the Layers panel.',
     });
   });
@@ -587,6 +589,45 @@ describe('toneElementsToRemove', () => {
       {layerNum: 3, numInPage: 5, userData, geometry: {type: 'straightLine', points: null}},
     ];
     expect(toneElementsToRemove(els, 3, region)).toEqual([]);
+  });
+  it("with the rule 'all' removes untagged straight lines in the region too", () => {
+    const els = [
+      line(1, [{x: 105, y: 108}, {x: 115, y: 108}], 3, 'straightLine', null),
+      line(2, [{x: 105, y: 112}, {x: 115, y: 112}]),
+      line(3, [{x: 105, y: 110}, {x: 115, y: 110}], 3, 'straightLine', 'something else'),
+    ];
+    expect(toneElementsToRemove(els, 3, region, 'all')).toEqual([1, 2, 3]);
+    expect(toneElementsToRemove(els, 3, region, 'tagged')).toEqual([2]);
+    expect(toneElementsToRemove(els, 3, region)).toEqual([2]);
+  });
+  it("with the rule 'all' still keeps other layers, other shapes, handwriting and lines outside the region", () => {
+    const els = [
+      line(1, [{x: 105, y: 105}, {x: 115, y: 115}], 0, 'straightLine', null),
+      line(2, [{x: 105, y: 105}, {x: 300, y: 115}], 3, 'straightLine', null),
+      line(3, [{x: 105, y: 105}, {x: 115, y: 115}, {x: 110, y: 105}], 3, 'GEO_polygon', null),
+      {type: 0, layerNum: 3, numInPage: 4, geometry: {type: 'straightLine', points: [{x: 110, y: 110}]}},
+      {layerNum: 3, geometry: {type: 'straightLine', points: [{x: 110, y: 110}]}},
+    ];
+    expect(toneElementsToRemove(els, 3, region, 'all')).toEqual([]);
+  });
+  it('picks the rule from the layers of the outline', () => {
+    // The outline on another layer than the tone: everything in the area goes, as before the tag.
+    expect(replaceRule([0], 3)).toBe('all');
+    expect(replaceRule([0, 1], 3)).toBe('all');
+    // The tone layer holds outline, or the layers are not known: only tagged marks.
+    expect(replaceRule([3], 3)).toBe('tagged');
+    expect(replaceRule([0, 3], 3)).toBe('tagged');
+    expect(replaceRule([], 3)).toBe('tagged');
+    expect(replaceRule(null, 3)).toBe('tagged');
+    expect(replaceRule(undefined, 3)).toBe('tagged');
+    expect(replaceRule([0.5], 3)).toBe('tagged');
+  });
+  it('reads the layers of the outline, each once, or null when one is not known', () => {
+    expect(outlineLayersOf([{layerNum: 0}, {layerNum: 2}, {layerNum: 0}])).toEqual([0, 2]);
+    expect(outlineLayersOf([])).toEqual([]);
+    expect(outlineLayersOf([{layerNum: 0}, {}])).toBeNull();
+    expect(outlineLayersOf([{layerNum: '1'}])).toBeNull();
+    expect(outlineLayersOf([{layerNum: 1.5}])).toBeNull();
   });
   it('finds a point in the region or near it, and not beyond the grid', () => {
     expect(nearRegion(region, {x: 110, y: 110}, 0)).toBe(true);

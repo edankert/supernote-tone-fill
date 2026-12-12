@@ -487,6 +487,7 @@ function App(): React.JSX.Element {
         layer: layerChoice,
         oldTone: settings.oldTone,
         region,
+        outlineLayers: outline ? outline.layers : null,
       });
       if (closesAfterFill(report)) {
         closeScreen();
@@ -500,7 +501,7 @@ function App(): React.JSX.Element {
       setBusy(false);
       setStep(null);
     }
-  }, [page, region, markList, settings, layerChoice]);
+  }, [page, region, markList, settings, layerChoice, outline]);
 
   // Repeat tone: where its page stands, and the fill it starts by itself, once per button press, when the area, the
   // marks and the layer are known. It never starts while a fill runs: `ready` is never true then.

@@ -36,6 +36,8 @@ Edwin installs the first build and tries it on his own drawings. The run answers
 - [ ] Anything that fails, and anything Edwin wants changed, gets its own task.
 
 ## Next Actions (handoff)
+
+Build 0.1.6 followed 0.1.5 on 2026-12-12 ([[TASK-0011-Replace-Uses-The-Old-Rule-On-A-Separate-Tone-Layer]]); install 0.1.6 where the steps below say 0.1.5. It changes one thing: with the outline on another layer than the tone, "Old tone: Replace" removes every straight line on the tone layer inside the area again, tagged or not. The log line now reads "replace: rule all, page has ..." or "replace: rule tagged, page has ...". Step 28 of [[TST-0002-Tone-Fill-On-Device]] checks the separate tone layer; step 20 still checks the outline's own layer. Edwin, 2026-12-12: "Can we make sure that we use the old functionality when the outline is drawn on a different layer than the layer where the tone is stored ... also remove anything inside the selection without the tag?"
 Written 2026-12-12 at the end of the session that closed [[TASK-0008-Replace-Removes-Only-Tone-The-Plugin-Drew]], [[TASK-0009-Solid-Pattern-And-White-Shade]] and [[TASK-0010-Repeat-Tone-Menu-Item]]. It replaces the handoff written after the tidied main screen.
 
 **What was done.**

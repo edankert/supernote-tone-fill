@@ -55,7 +55,7 @@ counters:
   REQ: 0
   RISK: 2
   REL: 0
-  TASK: 10
+  TASK: 11
   TST: 2
   WF: 0
 
@@ -75,7 +75,7 @@ items:
       title: "Tone Fill, first version: fill a lassoed outline with lines, crossed lines or dots"
       status: doing
       owner: "user:edwin"
-      tasks: ["TASK-0001", "TASK-0002", "TASK-0003", "TASK-0004", "TASK-0005", "TASK-0006", "TASK-0007", "TASK-0008", "TASK-0009", "TASK-0010"]
+      tasks: ["TASK-0001", "TASK-0002", "TASK-0003", "TASK-0004", "TASK-0005", "TASK-0006", "TASK-0007", "TASK-0008", "TASK-0009", "TASK-0010", "TASK-0011"]
       tests: ["TST-0001", "TST-0002"]
       risks: ["RISK-0001", "RISK-0002"]
   tasks:
@@ -119,6 +119,10 @@ items:
       file: docs/features/tone-fill-first-version/plan/tasks/TASK-0010-Repeat-Tone-Menu-Item.md
       status: done
       parent: FEAT-0001
+    TASK-0011:
+      file: docs/features/tone-fill-first-version/plan/tasks/TASK-0011-Replace-Uses-The-Old-Rule-On-A-Separate-Tone-Layer.md
+      status: done
+      parent: FEAT-0001
   issues: {}
   requirements: {}
   phases: {}
@@ -152,8 +156,8 @@ metrics:
     features_done: 0
     phases_total: 1
     phases_done: 0
-    tasks_total: 10
-    tasks_done: 9
+    tasks_total: 11
+    tasks_done: 10
     tests_total: 1
     tests_passing: 0
     tests_failing: 0
