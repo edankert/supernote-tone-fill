@@ -1,0 +1,68 @@
+---
+type: "[[test]]"
+id: TST-0002
+title: "Tone fill on a Supernote"
+status: draft
+owner: user:edwin
+created: 2026-12-12
+updated: 2026-12-12
+source: ["Edwin, 2026-12-12: \"I have another idea for a plugin, this would fill a selection with a colour or a gradient, similar to how manga used to be 'coloured'. Review and suggest.\"", "Edwin, 2026-12-12, cockpit card cd31f679e47e in supernote-perspective-guides: its own plugin in a new repo, \"Yes, probe first\", and on what to fill: \"Not sure, what do the original manga apps do, I assume they draw on a lower layer and then how do they enable this can you review this? Also I am not sure how to actually select a free hand outline ... will need to test? We should be able to use dots ... not sure how to handle gradients as you suggest, I like the lines and crossed lines as well but we probably need to be able to select the density? I think we need lots of options for this to be useful.\"", "Edwin, 2026-12-12: \"Create the Tone Fill project and the initial plugin. (do not use any of the Palette code!)\"", "Edwin, 2026-12-12: \"Make sure to create a project icon\""]
+scope: feature
+level: acceptance
+entrypoint: "Tone fill lasso button"
+command: ""
+last_verified: ""
+covers: ["[[FEAT-0001-Tone-Fill-First-Version]]"]
+issues: []
+tasks: ["[[TASK-0004-Run-The-First-Build-On-A-Supernote]]"]
+artifacts: []
+adequacy: ""
+mutation_score: ""
+reviewed_by: ""
+review_date: ""
+review_verdict: ""
+review_round: ""
+---
+
+# Tone fill on a Supernote
+
+## Purpose
+The first build fills a lassoed outline with tone on Edwin's Supernote, and the run records the times and the device's behaviour that the Mac cannot show.
+
+## Setup
+The latest build is in `MyStyle` (`npm run install:device`) and installed under Settings → Apps → Plugins. A note is open on a page with layers. The Supernote is connected by USB, so the times can be read from its log.
+
+## Steps
+1. Draw a closed freehand outline about a third of the page wide. Select it with the lasso and open the lasso menu.
+2. Tap "Tone fill". Read the first line of the screen.
+3. Leave every setting as it is and tap Fill. Time it.
+4. Lasso the same outline again, set Pattern to Crossed, and Fill.
+5. Again with Pattern Dots, Size Coarse. Look closely at the dots.
+6. Again with Lines, Density 60 %, then 100 %.
+7. Again with Lines at 0° and Fade Down; then 45° and Fade Right; then Dots with Fade Up.
+8. Draw an outline with a gap of a few millimetres. Lasso it and tap "Tone fill". Then set Close gaps to Small, and to Large.
+9. Draw a face with two closed eyes inside. Fill with Inner shapes on Fill, then on Skip.
+10. Draw an outline from straight lines (Smart Straight Line) and fill it.
+11. Fill one outline twice with Old tone on Keep.
+12. Open the Layers panel: find the "Tone" layer, hide it, show it, and try to move it below the drawing.
+13. Open the plugin list and the lasso menu and look at the icon.
+
+## Expect
+1. The lasso menu has a "Tone fill" item with the plugin's icon.
+2. The screen says "Found 1 closed area" with a size close to the outline's.
+3. The inside is filled with 45° lines; no line leaves the outline; the screen closed by itself. The time is close to the screen's estimate.
+4. Only crossed lines are in the outline: the first fill is gone.
+5. The dots are round, evenly spaced and of one size.
+6. 60 % is clearly darker than 30 %; 100 % is solid.
+7. Each fade gets lighter toward the side named and ends in white.
+8. With a gap, the screen says the outline has a gap and Fill is off. With Close gaps the area is found and the tone does not leak.
+9. Fill tones the eyes too; Skip leaves them white.
+10. The straight-line outline is filled like the freehand one.
+11. Both fills are on the page together.
+12. The tone is on the "Tone" layer only; hiding it hides all tone.
+13. The icon shows a hatched shape and is readable at the menu's size.
+
+## Not this check
+Tone in PDFs and documents is not in this version.
+
+## Evidence (fill after running)

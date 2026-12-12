@@ -1,0 +1,118 @@
+# Non-bypassable backstop for the project-os docs invariants.
+# Session hooks and pre-commit can be skipped (--no-verify); CI cannot.
+name: validate-docs
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  validate-docs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # A repo that builds with Gradle needs the JDK it targets, and the runner
+      # default is not it: your-health targets Java 21 and CI failed with
+      # "invalid source release: 21" for four minutes before anything said so.
+      # The version belongs to the repo, in .java-version; a repo without one
+      # (or without a Gradle wrapper) skips this and keeps the runner default.
+      - name: Set up the JDK this repo targets
+        if: hashFiles('gradlew') != '' && hashFiles('.java-version') != ''
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version-file: .java-version
+      # A Python repo's test commands need the repo and its dev dependencies
+      # installed, or every one comes back unrunnable, which fails this job on
+      # CI. Same construction as the JDK step above: only when the repo is a
+      # Python project. yourtrainer-mcp's pytest suites were marked manual
+      # because they could not run here (project-os-dev TASK-0137, 2026-09-18).
+      - name: Set up the Python project this repo is
+        if: hashFiles('pyproject.toml') != ''
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install it with its dev dependencies, so its test commands can run
+        if: hashFiles('pyproject.toml') != ''
+        run: python -m pip install --upgrade pip && (python -m pip install -e ".[dev]" || python -m pip install -e .)
+      # A Node repo's test commands (npm test) need Node and node_modules, or
+      # they come back unrunnable and fail this job. Same construction as the
+      # Python step: only when the repo has a package-lock.json
+      # (supernote-perspective-guides TASK-0039, 2026-12-10).
+      - name: Set up the Node project this repo is
+        if: hashFiles('package-lock.json') != ''
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+      - name: Install its dependencies, so its test commands can run
+        if: hashFiles('package-lock.json') != ''
+        run: npm ci
+      - name: Validate SNAPSHOT.yaml <-> docs consistency
+        run: bash tools/scripts/validate-docs.sh --repo-root "$GITHUB_WORKSPACE"
+      # --ci runs the repo's declared ci.suite_command once. A repo's test notes
+      # carry filtered commands -- 26 of your-health's are the same Gradle task
+      # with different --tests filters, each a subset of the whole suite -- and
+      # running them one by one on a cold runner is 45 minutes for an answer one
+      # run already gives. The filtered set runs in the pre-push hook, locally.
+      # A repo declaring no ci.suite_command still runs every command here.
+      - name: Run the declared suite (an executable test records no verdict; this run is the verdict, ADR-0025)
+        run: |
+          if [ -f tools/scripts/run-tests.py ]; then
+            python3 tools/scripts/run-tests.py --repo-root "$GITHUB_WORKSPACE" --ci
+          fi
+      # The run file run-tests.py wrote, so ci-status.py can name a red run's
+      # failing tests instead of only its job (project-os-dev FEAT-0042;
+      # tools/instructions/TEST-RUNS.md). Hidden files must be asked for: the
+      # folder is .project-os/.
+      - name: Upload the test run's progress file, so ci-status.py can name the failing tests
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: project-os-test-run-${{ github.job }}
+          path: .project-os/runs/
+          include-hidden-files: true
+          if-no-files-found: ignore
+          retention-days: 14
+      - name: Verify SNAPSHOT.yaml derived fields match the notes
+        run: |
+          if [ -f tools/scripts/sync-snapshot.py ]; then
+            python3 tools/scripts/sync-snapshot.py --repo-root "$GITHUB_WORKSPACE" --check
+          fi
+      - name: Verify Codex adapter hook contracts
+        run: |
+          if [ -f tools/scripts/test-codex-adapter.sh ]; then
+            bash tools/scripts/test-codex-adapter.sh
+          fi
+      # The template's own test scripts guard the validator, the sync and the
+      # hooks every repo receives. Before this they ran only in project-os-dev,
+      # one TST note per script (project-os-dev ISS-0065). They test the
+      # template's code, so they run only here, not in the repos that copy it.
+      - name: Run the template's own test scripts (the template repository only)
+        if: github.repository == 'edankert/project-os'
+        run: |
+          set -e
+          for t in tools/scripts/test-*.sh; do echo "== $t"; bash "$t"; done
+          python3 -B tools/scripts/test-retention.py
+          python3 -B tools/scripts/test-release-test-preparation.py
+          python3 -B tools/scripts/test-release-ride.py
+      # The project-os plugin runs inside Claude Code, against an interface that
+      # is weeks old (project-os-dev FEAT-0041, RISK-0006). Validate and test it
+      # on the version plugin.json names; raise the pin on purpose
+      # (tools/adapters/claude-code/ADAPTER.md, "Moving the tested version").
+      # Neither command needs a login.
+      - uses: actions/setup-node@v4
+        if: github.repository == 'edankert/project-os'
+        with:
+          node-version: "20"
+      - name: Validate and test the project-os plugin on the version it declares (the template repository only)
+        if: github.repository == 'edankert/project-os'
+        run: |
+          npm install -g @anthropic-ai/claude-code@2.1.300
+          claude plugin validate tools/adapters/claude-code/plugin
+          claude plugin test tools/adapters/claude-code/plugin
+      - name: Verify generated adapter artifacts are current
+        run: |
+          if [ -f tools/scripts/generate-adapters.py ]; then
+            python3 tools/scripts/generate-adapters.py --repo-root "$GITHUB_WORKSPACE" --check
+          fi

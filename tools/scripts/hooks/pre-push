@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+# project-os pre-push hook: run the pre-push tests (run-tests.py --pre-push) before the push leaves.
+# Installed by tools/scripts/install-git-hooks.sh (do not edit the copy in .git/hooks;
+# edit this file and reinstall).
+#
+# Why here rather than in CI. A repo's test notes carry filtered commands -- 26 of
+# your-health's are the same Gradle task with different --tests filters -- and running
+# them one by one on a cold runner is 45 minutes a push for an answer one suite run
+# already gives. CI runs the declared ci.suite_command once; this runs the filtered
+# set locally, where the daemon is warm and the toolchain is already installed.
+#
+# It can be skipped with --no-verify, and PROJECT_OS_SKIP_PREPUSH=1 skips it without
+# skipping anything else. CI still holds the non-bypassable verdict over the suite.
+set -uo pipefail
+ROOT="$(git rev-parse --show-toplevel)"
+
+if [[ -n "${PROJECT_OS_SKIP_PREPUSH:-}" ]]; then
+  echo "pre-push: PROJECT_OS_SKIP_PREPUSH set; skipping the test commands." >&2
+  exit 0
+fi
+
+RUNNER="$ROOT/tools/scripts/run-tests.py"
+if [[ ! -f "$RUNNER" ]] || ! command -v python3 >/dev/null 2>&1; then
+  exit 0
+fi
+
+# --pre-push runs SNAPSHOT.yaml's prepush.suite_commands when the repo declares
+# them, skips notes that need the network, and stops at a budget (15 minutes
+# unless prepush.budget_minutes says otherwise). Only a command that ran and
+# failed refuses the push; what it skipped or could not run, CI runs
+# (project-os-dev FEAT-0043). your-trainer's run of 2026-10-22 took 2.5 hours.
+echo "pre-push: running the pre-push tests (PROJECT_OS_SKIP_PREPUSH=1 skips)." >&2
+echo "pre-push: watch it from another terminal with python3 tools/scripts/test-status.py" >&2
+if ! python3 "$RUNNER" --repo-root "$ROOT" --pre-push; then
+  echo "pre-push: a test command failed; push refused. Fix it, or push with --no-verify" >&2
+  echo "          if you have a reason and are prepared to say what it was." >&2
+  exit 1
+fi
+# Nothing else says when CI on GitHub fails after the push (project-os-dev
+# FEAT-0042). The agent that pushed reads this line; LIFECYCLE.md close-out
+# step 9 says the same.
+if [[ -f "$ROOT/tools/scripts/ci-status.py" ]]; then
+  echo "pre-push: tests passed. After the push, run python3 tools/scripts/ci-status.py --wait to see CI's verdict." >&2
+fi

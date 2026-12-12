@@ -1,0 +1,44 @@
+---
+type: "[[test]]"
+id: TST-0001
+title: "Unit tests"
+status: draft
+owner: user:edwin
+created: 2026-12-12
+updated: 2026-12-12
+source: ["Edwin, 2026-12-12: \"Create the Tone Fill project and the initial plugin. (do not use any of the Palette code!)\""]
+scope: feature
+level: unit
+entrypoint: "npm test"
+command: "npm test"
+last_verified: ""
+covers: ["[[FEAT-0001-Tone-Fill-First-Version]]"]
+issues: []
+tasks: ["[[TASK-0001-New-Repo-Build-Scaffold-And-Icons]]", "[[TASK-0002-Inside-Of-An-Outline-And-Tone-Marks]]", "[[TASK-0003-Tone-Fill-Button-Screen-And-Drawing]]"]
+artifacts: []
+adequacy: ""
+mutation_score: ""
+reviewed_by: ""
+review_date: ""
+review_verdict: ""
+review_round: ""
+---
+
+# Unit tests
+
+## Purpose
+The tone maths, the screen's rules and the version script behave as their task notes say, checked on the Mac without a Supernote.
+
+## Setup
+`npm ci` once in the repo.
+
+## Steps
+1. Run `npm test`.
+
+## Expect
+Every suite passes: `__tests__/tone.test.ts` (the inside of an outline and the marks), `__tests__/plan.test.ts` and `__tests__/outline.test.ts` (the screen's rules and shapes as outlines), and `__tests__/bumpVersion.test.ts` (the version raise before a build).
+
+## Not this check
+Nothing here runs on a Supernote. What the device does is [[TST-0002-Tone-Fill-On-Device]].
+
+## Evidence (fill after running)

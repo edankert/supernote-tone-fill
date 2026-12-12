@@ -1,0 +1,15 @@
+{
+  "name": "Tone Fill",
+  "desc": "Fills an outline with tone, as in manga: lines, crossed lines or dots. Lasso a closed outline you drew and tap Tone fill.",
+  "iconPath": "assets/icon@3x.png",
+  "versionName": "0.1.0",
+  "versionCode": "0",
+  "pluginID": "9b5qq430eakuf64q",
+  "pluginKey": "ToneFill",
+  "jsMainPath": "index",
+  "author": "Edwin Dankert",
+  "uses-permissions": [
+    "plugin.permission.FILE:READ",
+    "plugin.permission.FILE:WRITE"
+  ]
+}

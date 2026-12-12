@@ -1,0 +1,27 @@
+---
+type: "[[risk]]"
+id: RISK-0001
+title: "A fill may take too long, above all with dots"
+status: open
+owner: user:edwin
+created: 2026-12-12
+updated: 2026-12-12
+source: ["Edwin, 2026-12-12, cockpit card cd31f679e47e in supernote-perspective-guides: its own plugin in a new repo, \"Yes, probe first\", and on what to fill: \"Not sure, what do the original manga apps do, I assume they draw on a lower layer and then how do they enable this can you review this? Also I am not sure how to actually select a free hand outline ... will need to test? We should be able to use dots ... not sure how to handle gradients as you suggest, I like the lines and crossed lines as well but we probably need to be able to select the density? I think we need lots of options for this to be useful.\"", "Edwin, 2026-12-12: \"Create the Tone Fill project and the initial plugin. (do not use any of the Palette code!)\""]
+likelihood: high
+impact: medium
+mitigation: ["[[TASK-0003-Tone-Fill-Button-Screen-And-Drawing]]", "[[TASK-0004-Run-The-First-Build-On-A-Supernote]]"]
+related: ["[[FEAT-0001-Tone-Fill-First-Version]]"]
+---
+
+# A fill may take too long, above all with dots
+
+## Description
+Every line and every dot of tone is one element on the page, and the Supernote takes time for each. Perspective Guides measured about 63 ms to make one element, and 48 lines took 4.2 s in one batch. An area a third of the page wide holds about 45 medium lines at 30 %, so roughly 5 to 8 s. The same area in medium dots holds about 350 dots, so close to a minute, and fine dots almost three times that. Edwin asked for dots ("We should be able to use dots"), so slow dots would make the pattern he asked for hard to use. Many elements also make the page heavier for the Supernote to open and redraw; how much is not known.
+
+## Mitigation
+- The screen says before the fill how many marks it will draw and about how long that takes, and it refuses more than 3000 marks ([[TASK-0003-Tone-Fill-Button-Screen-And-Drawing]]).
+- The time of each step goes to the device log, and the screen shows the last fill's time, so the real cost per mark is known after the first run ([[TASK-0004-Run-The-First-Build-On-A-Supernote]]).
+- If dots are too slow, look for a cheaper dot: one element that draws several dots, or a picture of the tone inserted as an image. Neither is known to work; each would be its own task.
+
+## Triggers
+- The first device run shows more than about 0.2 s a mark, or a page with a few fills opens or turns slowly.
