@@ -18,37 +18,45 @@ import {
   FADE_TO_MIN,
   FADE_TO_STEP,
   INNER_CHOICES,
+  DRAW_SECONDS_PER_MARK,
+  DRAW_SHARE_HOLD,
+  FILL_FIXED_SECONDS,
   MAIN_ROWS,
+  MAKE_SECONDS_PER_MARK,
   MAX_MARKS,
   NOTHING_MESSAGE,
   NO_LAYERS_MESSAGE,
   OLD_TONE_CHOICES,
   OPEN_MESSAGE,
+  OPEN_PAGE_LABEL,
   PATTERN_CHOICES,
   PROGRESS_BLOCKS,
   ROW_DESCRIPTIONS,
   ROW_DESCRIPTION_MAX,
   ROW_NAMES,
-  SAMPLE_CAPTION,
+  SAMPLE_DESCRIPTION,
   SAMPLE_HEIGHT_PX,
-  SAMPLE_WIDTH_PX,
+  SAMPLE_NAME,
   SECONDS_PER_MARK,
+  STAGE_SHARES,
   SHADE_CHOICES,
   SIZE_CHOICES,
   TONE_LAYER_NAME,
   TONE_PAGE_ROWS,
   aboutTime,
   directionWords,
+  drawShareAfter,
   closesAfterFill,
   costLine,
   fadeOf,
   fadeRowApplies,
   fadeSummary,
   fillMessage,
+  fillProgress,
+  fillSeconds,
   foundSentence,
   freshLayerName,
   isNoteFile,
-  lastFillSentence,
   layerChoiceFor,
   layersTopFirst,
   layersVerdict,
@@ -58,9 +66,7 @@ import {
   penWidthFor,
   pickableLayers,
   progressBar,
-  recallLastFill,
   recallSettings,
-  rememberLastFill,
   rememberSettings,
   resolveLayerChoice,
   sampleBar,
@@ -69,9 +75,9 @@ import {
   stepDensity,
   stepFadeTo,
   stepLabel,
+  subPageCost,
   toneElementsToRemove,
   toneSummary,
-  type DescribedRowKey,
   type FillReport,
   type RowKey,
   type ToneSettings,
@@ -97,6 +103,8 @@ function squareRegion(): Region {
 describe('row texts', () => {
   it('has the texts of the task note, word for word', () => {
     expect(ROW_DESCRIPTIONS).toEqual({
+      tone: 'The pattern of the tone, with its angle, density, size and shade.',
+      fade: 'An even tone, or one that gets lighter to a side, to two sides, or all round.',
       pattern: 'Lines, crossed lines, or dots as in printed manga tone. Dots take the longest.',
       angle: 'The direction of the lines, or of the rows of dots.',
       density: 'How much of the area is covered with ink. A higher number gives a darker tone.',
@@ -110,7 +118,7 @@ describe('row texts', () => {
   });
   it('keeps every text to one line on the device, at most 85 characters', () => {
     expect(ROW_DESCRIPTION_MAX).toBe(85);
-    for (const key of Object.keys(ROW_DESCRIPTIONS) as DescribedRowKey[]) {
+    for (const key of [...MAIN_ROWS, ...TONE_PAGE_ROWS]) {
       expect(ROW_DESCRIPTIONS[key].length).toBeLessThanOrEqual(ROW_DESCRIPTION_MAX);
       expect(ROW_DESCRIPTIONS[key]).not.toMatch(/shape tool/i);
     }
@@ -120,8 +128,7 @@ describe('row texts', () => {
     expect(MAIN_ROWS.map(k => ROW_NAMES[k])).toEqual(['Tone', 'Fade', 'Close gaps', 'Inner shapes', 'Old tone', 'Layer']);
     expect(TONE_PAGE_ROWS).toEqual(['pattern', 'angle', 'density', 'size', 'shade']);
     expect(TONE_PAGE_ROWS.map(k => ROW_NAMES[k])).toEqual(['Pattern', 'Angle', 'Density', 'Size', 'Shade']);
-    // The Tone and Fade rows show their settings under their name, so they have no text.
-    expect(Object.keys(ROW_DESCRIPTIONS).sort()).toEqual([...MAIN_ROWS, ...TONE_PAGE_ROWS].filter(k => k !== 'tone' && k !== 'fade').sort());
+    expect(Object.keys(ROW_DESCRIPTIONS).sort()).toEqual([...MAIN_ROWS, ...TONE_PAGE_ROWS].sort() as RowKey[]);
     expect(Object.keys(ROW_NAMES).sort()).toEqual([...MAIN_ROWS, ...TONE_PAGE_ROWS].sort() as RowKey[]);
   });
 });
@@ -255,14 +262,7 @@ describe('the Fade page', () => {
     expect(all.map(d => directionWords('straight', d))).toEqual(['↖ Top left', '↑ Top', '↗ Top right', '← Left', '→ Right', '↙ Bottom left', '↓ Bottom', '↘ Bottom right']);
     // A mirrored fade names both arrows, the upper or left one first, whichever of the two is chosen.
     expect(all.map(d => directionWords('mirrored', d))).toEqual([
-      '↖ ↘ Both ways',
-      '↑ ↓ Both ways',
-      '↗ ↙ Both ways',
-      '← → Both ways',
-      '← → Both ways',
-      '↗ ↙ Both ways',
-      '↑ ↓ Both ways',
-      '↖ ↘ Both ways',
+'↖ ↘', '↑ ↓', '↗ ↙', '← →', '← →', '↗ ↙', '↑ ↓', '↖ ↘',
     ]);
   });
 
@@ -278,7 +278,7 @@ describe('the Fade page', () => {
     ]);
     expect(fadeSummary(settings({fade: 'mirrored', fadeDirection: 'downLeft', fadeTo: 10}))).toEqual([
       {name: 'Shape', value: 'Mirrored'},
-      {name: 'Direction', value: '↗ ↙ Both ways'},
+      {name: 'Direction', value: '↗ ↙'},
       {name: 'Fades toward', value: 'Edges'},
       {name: 'Fade to', value: '10 %'},
     ]);
@@ -315,7 +315,6 @@ describe('stepDensity', () => {
 describe('remembered choices', () => {
   afterEach(() => {
     rememberSettings(DEFAULT_SETTINGS);
-    rememberLastFill(null);
   });
   it('opens on the defaults, then on the last choices made', () => {
     expect(recallSettings()).toEqual(DEFAULT_SETTINGS);
@@ -326,14 +325,6 @@ describe('remembered choices', () => {
     const s = recallSettings();
     s.density = 90;
     expect(recallSettings().density).toBe(30);
-  });
-  it('says how long the last fill took', () => {
-    expect(recallLastFill()).toBeNull();
-    expect(lastFillSentence(null)).toBeNull();
-    rememberLastFill({count: 45, pattern: 'lines', ms: 6800});
-    expect(lastFillSentence(recallLastFill())).toBe('Last fill: 45 lines in 6.8 s.');
-    expect(lastFillSentence({count: 312, pattern: 'dots', ms: 46_840})).toBe('Last fill: 312 dots in 46.8 s.');
-    expect(lastFillSentence({count: 1, pattern: 'crossed', ms: 120})).toBe('Last fill: 1 line in 0.1 s.');
   });
 });
 
@@ -353,12 +344,19 @@ describe('foundSentence', () => {
 });
 
 describe('costLine', () => {
-  it('counts lines, or dots for the Dots pattern, at 0.15 s a mark', () => {
-    expect(SECONDS_PER_MARK).toBe(0.15);
-    expect(costLine(45, 'lines')).toEqual({text: '45 lines, about 7 seconds', canFill: true});
-    expect(costLine(312, 'dots')).toEqual({text: '312 dots, about 47 seconds', canFill: true});
-    expect(costLine(80, 'crossed').text).toBe('80 lines, about 12 seconds');
-    expect(costLine(1, 'lines').text).toBe('1 line, about 1 second');
+  it('takes the times of the fill measured on the device: 3 s, and 0.066 s for each mark', () => {
+    expect([MAKE_SECONDS_PER_MARK, DRAW_SECONDS_PER_MARK, FILL_FIXED_SECONDS]).toEqual([0.004, 0.062, 3]);
+    expect(SECONDS_PER_MARK).toBeCloseTo(0.066, 9);
+    expect(fillSeconds(0)).toBe(3);
+    // The measured fill: 800 marks took 55.8 s.
+    expect(fillSeconds(800)).toBeCloseTo(55.8, 6);
+    expect(costLine(800, 'dots').text).toBe('800 dots, about 56 seconds');
+  });
+  it('counts lines, or dots for the Dots pattern', () => {
+    expect(costLine(45, 'lines')).toEqual({text: '45 lines, about 6 seconds', canFill: true});
+    expect(costLine(312, 'dots')).toEqual({text: '312 dots, about 24 seconds', canFill: true});
+    expect(costLine(80, 'crossed').text).toBe('80 lines, about 8 seconds');
+    expect(costLine(1, 'lines').text).toBe('1 line, about 3 seconds');
   });
   it('says "about 1 second" under 2 seconds and speaks in minutes from 90 seconds on', () => {
     expect(aboutTime(0.15)).toBe('about 1 second');
@@ -366,8 +364,15 @@ describe('costLine', () => {
     expect(aboutTime(2)).toBe('about 2 seconds');
     expect(aboutTime(89)).toBe('about 89 seconds');
     expect(aboutTime(90)).toBe('about 2 minutes');
-    expect(costLine(600, 'lines').text).toBe('600 lines, about 2 minutes');
-    expect(costLine(3000, 'dots').text).toBe('3000 dots, about 8 minutes');
+    expect(costLine(600, 'lines').text).toBe('600 lines, about 43 seconds');
+    expect(costLine(1400, 'lines').text).toBe('1400 lines, about 2 minutes');
+    expect(costLine(3000, 'dots').text).toBe('3000 dots, about 3 minutes');
+  });
+  it('says on the Tone and Fade pages that the line is about the fill', () => {
+    expect(subPageCost(costLine(45, 'lines'))).toBe('This fill: 45 lines, about 6 seconds');
+    // A refusal already says what it is about.
+    expect(subPageCost(costLine(4120, 'dots'))).toBe('Too many marks (4120). Choose a coarser Size or a lower Density.');
+    expect(subPageCost(costLine(0, 'lines'))).toBe(costLine(0, 'lines').text);
   });
   it('refuses more than 3000 marks, and turns Fill off when no mark fits', () => {
     expect(MAX_MARKS).toBe(3000);
@@ -445,6 +450,51 @@ describe('the steps of a fill', () => {
     expect(progressBar(0)).toBe('□'.repeat(PROGRESS_BLOCKS));
     expect(progressBar(0.5)).toBe('■'.repeat(10) + '□'.repeat(10));
     expect(progressBar(2)).toBe('■'.repeat(PROGRESS_BLOCKS));
+  });
+  it('gives each step its share of the one bar, and drawing most of it', () => {
+    expect(STAGE_SHARES).toEqual({save: [0, 0.05], remove: [0.05, 0.1], make: [0.1, 0.2], draw: [0.2, 1]});
+    // A step that does not say how far it is stands at the start of its share.
+    expect(fillProgress('save')).toBe(0);
+    expect(fillProgress('remove')).toBeCloseTo(0.05, 9);
+    expect(fillProgress('make')).toBeCloseTo(0.1, 9);
+    expect(fillProgress('draw')).toBeCloseTo(0.2, 9);
+    // A step that does fills its share bit by bit.
+    expect(fillProgress('make', 0.5)).toBeCloseTo(0.15, 9);
+    expect(fillProgress('make', 1)).toBeCloseTo(0.2, 9);
+    expect(fillProgress('draw', 0.5)).toBeCloseTo(0.6, 9);
+    expect(fillProgress('draw', 1)).toBe(1);
+    // A share outside 0 to 1, or not a number, never moves the bar out of the step's part.
+    expect(fillProgress('draw', 7)).toBe(1);
+    expect(fillProgress('make', -1)).toBeCloseTo(0.1, 9);
+    expect(fillProgress('make', NaN)).toBeCloseTo(0.1, 9);
+  });
+  it('only moves forward through a whole fill, also when removing is skipped', () => {
+    const steps: [Parameters<typeof fillProgress>[0], number | undefined][] = [
+      ['save', undefined],
+      ['make', 0],
+      ['make', 0.5],
+      ['make', 1],
+      ['draw', undefined],
+      ['draw', 0.3],
+      ['draw', 0.95],
+    ];
+    const shares = steps.map(([stage, fraction]) => fillProgress(stage, fraction));
+    for (let i = 1; i < shares.length; i++) {
+      expect(shares[i]).toBeGreaterThanOrEqual(shares[i - 1]);
+    }
+    expect(progressBar(shares[0])).toBe('□'.repeat(20));
+    expect(progressBar(shares[shares.length - 1])).toBe('■'.repeat(19) + '□');
+  });
+  it('moves the drawing step by the clock, and holds short of the end until the device answers', () => {
+    expect(DRAW_SHARE_HOLD).toBe(0.95);
+    // 800 marks are expected to take 49.6 s to draw.
+    expect(drawShareAfter(0, 800)).toBe(0);
+    expect(drawShareAfter(24_800, 800)).toBeCloseTo(0.5, 9);
+    expect(drawShareAfter(49_600, 800)).toBe(0.95);
+    expect(drawShareAfter(600_000, 800)).toBe(0.95);
+    expect(drawShareAfter(-5, 800)).toBe(0);
+    // No marks: no division by zero.
+    expect(drawShareAfter(1000, 0)).toBe(0.95);
   });
 });
 
@@ -560,60 +610,74 @@ describe('the Tone row', () => {
     expect(toneSummary({pattern: 'crossed', angle: 135, density: 100, size: 'coarse', shade: 201}).map(v => v.value)).toEqual(['Crossed', '135°', '100 %', 'Coarse', 'Light grey']);
     expect(toneSummary({pattern: 'dots', angle: 0, density: 10, size: 'fine', shade: 157}).map(v => v.value)).toEqual(['Dots', '0°', '10 %', 'Fine', 'Dark grey']);
     expect(toneSummary(DEFAULT_SETTINGS).map(v => v.name)).toEqual(TONE_PAGE_ROWS.map(k => ROW_NAMES[k]));
+    expect(OPEN_PAGE_LABEL).toBe('Change');
   });
 });
 
 describe('the drawn sample', () => {
   const fadeNone: Fade = {shape: 'none', direction: 'down', toward: 'edges', to: 0};
 
-  it('fills a rectangle of 480 × 160 page pixels, every cell of it', () => {
-    expect([SAMPLE_WIDTH_PX, SAMPLE_HEIGHT_PX]).toEqual([480, 160]);
-    expect(SAMPLE_CAPTION).toBe('Sample at real size');
-    const region = sampleRegion();
+  it('has a name and a text like the other rows', () => {
+    expect(SAMPLE_NAME).toBe('Sample');
+    expect(SAMPLE_DESCRIPTION).toBe('The tone at its real size, as the fill will draw it.');
+    expect(SAMPLE_DESCRIPTION.length).toBeLessThanOrEqual(ROW_DESCRIPTION_MAX);
+  });
+
+  it('fills a rectangle of the width asked for and 140 page pixels high, every cell of it', () => {
+    expect(SAMPLE_HEIGHT_PX).toBe(140);
+    // 780 px is the width of the buttons of the other rows on the Supernote: 416 layout units at 300 dpi.
+    const region = sampleRegion(780);
     expect(region.cell).toBe(TONE_CELL);
-    expect(region.cols * region.cell).toBe(480);
-    expect(region.rows * region.cell).toBe(160);
+    expect(region.cols * region.cell).toBe(780);
+    expect(region.rows * region.cell).toBe(140);
     expect(region.origin).toEqual({x: 0, y: 0});
-    expect(region.bounds).toEqual({left: 0, top: 0, right: 480, bottom: 160});
-    expect(region.areaPx).toBe(480 * 160);
+    expect(region.bounds).toEqual({left: 0, top: 0, right: 780, bottom: 140});
+    expect(region.areaPx).toBe(780 * 140);
     expect(region.areas).toBe(1);
     expect(region.cells.length).toBe(region.cols * region.rows);
     expect(region.cells.every(c => c === 1)).toBe(true);
     expect(inRegion(region, {x: 1, y: 1})).toBe(true);
-    expect(inRegion(region, {x: 479, y: 159})).toBe(true);
-    expect(inRegion(region, {x: 481, y: 80})).toBe(false);
+    expect(inRegion(region, {x: 779, y: 139})).toBe(true);
+    expect(inRegion(region, {x: 781, y: 70})).toBe(false);
     expect(sampleRegion(10, 6)).toMatchObject({cols: 5, rows: 3, areaPx: 60});
+    // A width that is not a whole number of cells is rounded to one.
+    expect(sampleRegion(416.4).bounds.right).toBe(416);
   });
 
   it('takes the tone maths: the sample holds marks of every pattern, all inside the rectangle', () => {
-    const region = sampleRegion();
+    const region = sampleRegion(780);
     for (const pattern of ['lines', 'crossed', 'dots'] as Pattern[]) {
       const marks = toneMarks(region, {pattern, angle: 45, density: 30, size: 'medium', fade: fadeNone});
       expect(marks.length).toBeGreaterThan(10);
       for (const m of marks) {
         for (const end of [m.a, m.b]) {
           expect(end.x).toBeGreaterThanOrEqual(0);
-          expect(end.x).toBeLessThanOrEqual(480);
+          expect(end.x).toBeLessThanOrEqual(780);
           expect(end.y).toBeGreaterThanOrEqual(0);
-          expect(end.y).toBeLessThanOrEqual(160);
+          expect(end.y).toBeLessThanOrEqual(140);
         }
       }
     }
   });
 
-  it('stays light enough to draw: at most 2000 marks with the settings that give the most', () => {
-    // The most marks come from fine crossed lines at 100 %, cut in two by a mirrored fade toward the middle: 1455 of them.
-    const region = sampleRegion();
+  it('stays light enough to draw: at most 2500 marks with the settings that give the most', () => {
+    // Counted for a sample 780 px wide: 97 marks with the settings the screen starts on, 1035 with fine dots, and
+    // 2294 at the most, from fine crossed lines at 100 % cut in two by a mirrored fade toward the middle.
+    const region = sampleRegion(780);
     let most = 0;
+    let dots = 0;
     for (const angle of [0, 45] as Angle[]) {
       for (const direction of ['down', 'right', 'downRight', 'upRight'] as FadeDirection[]) {
         most = Math.max(most, toneMarks(region, {pattern: 'crossed', angle, density: 100, size: 'fine', fade: {shape: 'mirrored', direction, toward: 'middle', to: 0}}).length);
       }
       most = Math.max(most, toneMarks(region, {pattern: 'crossed', angle, density: 100, size: 'fine', fade: {shape: 'round', direction: 'down', toward: 'middle', to: 0}}).length);
-      most = Math.max(most, toneMarks(region, {pattern: 'dots', angle, density: 30, size: 'fine', fade: fadeNone}).length);
+      dots = Math.max(dots, toneMarks(region, {pattern: 'dots', angle, density: 30, size: 'fine', fade: fadeNone}).length);
     }
-    expect(most).toBeGreaterThan(700);
-    expect(most).toBeLessThanOrEqual(2000);
+    const start = toneMarks(region, {pattern: 'lines', angle: 45, density: 30, size: 'medium', fade: fadeNone}).length;
+    expect(start).toBeLessThan(150);
+    expect(dots).toBeLessThanOrEqual(1100);
+    expect(most).toBeGreaterThan(1000);
+    expect(most).toBeLessThanOrEqual(2500);
   });
 
   it('draws a line as a level box around its middle, as thick as the pen, turned to the line', () => {

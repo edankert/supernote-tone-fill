@@ -10,7 +10,7 @@ updated: 2026-12-12
 source: ["Edwin, 2026-12-12: \"I have another idea for a plugin, this would fill a selection with a colour or a gradient, similar to how manga used to be 'coloured'. Review and suggest.\"", "Edwin, 2026-12-12, cockpit card cd31f679e47e in supernote-perspective-guides: its own plugin in a new repo, \"Yes, probe first\", and on what to fill: \"Not sure, what do the original manga apps do, I assume they draw on a lower layer and then how do they enable this can you review this? Also I am not sure how to actually select a free hand outline ... will need to test? We should be able to use dots ... not sure how to handle gradients as you suggest, I like the lines and crossed lines as well but we probably need to be able to select the density? I think we need lots of options for this to be useful.\"", "Edwin, 2026-12-12: \"Create the Tone Fill project and the initial plugin. (do not use any of the Palette code!)\"", "Edwin, 2026-12-12: \"Make sure to create a project icon\""]
 goal: "On a Supernote, the user lassos a closed outline they drew, taps \"Tone fill\", picks a pattern and a density, and the inside of the outline is filled with tone on a layer of its own."
 requirements: []
-tasks: ["[[TASK-0001-New-Repo-Build-Scaffold-And-Icons]]", "[[TASK-0002-Inside-Of-An-Outline-And-Tone-Marks]]", "[[TASK-0003-Tone-Fill-Button-Screen-And-Drawing]]", "[[TASK-0004-Run-The-First-Build-On-A-Supernote]]", "[[TASK-0005-More-Fades-On-A-Fade-Page]]", "[[TASK-0006-Tone-Page-And-Named-Values]]"]
+tasks: ["[[TASK-0001-New-Repo-Build-Scaffold-And-Icons]]", "[[TASK-0002-Inside-Of-An-Outline-And-Tone-Marks]]", "[[TASK-0003-Tone-Fill-Button-Screen-And-Drawing]]", "[[TASK-0004-Run-The-First-Build-On-A-Supernote]]", "[[TASK-0005-More-Fades-On-A-Fade-Page]]", "[[TASK-0006-Tone-Page-And-Named-Values]]", "[[TASK-0007-Tidy-The-Main-Screen]]"]
 tests: ["[[TST-0001-Unit-Tests]]", "[[TST-0002-Tone-Fill-On-Device]]"]
 release: ""
 acceptance_exception: ""
@@ -52,24 +52,32 @@ Not in this version: tone in PDFs and documents (notes only), solid grey as one 
 "Agreed" covers Edwin's choices on the card: its own plugin, the inside of a lassoed outline, lines, crossed lines and dots, a density setting, and many options. The numbers and the exact rules below are my choices, listed under "Assumptions"; Edwin tunes them on the device.
 
 ### The screen
-The lasso menu gets a "Tone fill" item when the selection holds handwriting or straight lines. Tapping it opens the screen. The first line says what was found, for example "Found 1 closed area, 312 × 280 px." The line above the Fill button says what this fill costs, for example "45 lines, about 7 seconds", and it changes with the settings.
+The lasso menu gets a "Tone fill" item when the selection holds handwriting or straight lines. Tapping it opens the screen. Its layout is from [[TASK-0006-Tone-Page-And-Named-Values]] and [[TASK-0007-Tidy-The-Main-Screen]].
 
-Under the title bar the screen draws a sample of the tone: a rectangle of 480 × 160 page pixels at real size, filled by the same code as a fill, in the chosen shade. It changes with every setting ([[TASK-0006-Tone-Page-And-Named-Values]]).
+From top to bottom the main screen has:
 
-The main screen has six rows. The first build had ten, which did not fit the Supernote's screen: 2,560 px at 300 dpi is 1,365 layout units, and ten rows needed about 1,500.
+1. The title bar with ✕, which leaves without drawing. There is no Cancel button.
+2. One line that says what was found, for example "Found 1 closed area, 312 × 280 px."
+3. The Sample row: the name "Sample" and a line of text at the left, and at the right a sample of the tone, as wide as the buttons of the other rows (780 page pixels on the Supernote) and 140 page pixels high. It is drawn at real size by the same code as a fill, in the chosen shade, and changes with every setting.
+4. Six rows, as in the table below.
+5. The cost line, for example "45 lines, about 6 seconds", and the Fill button across the full width.
+
+The first build had ten rows, which did not fit the Supernote's screen: 2,560 px at 300 dpi is 1,365 layout units, and ten rows needed about 1,500.
 
 | Row | What it shows | Starts on |
 | --- | --- | --- |
-| Tone | Pattern, Angle, Density, Size and Shade as named values; a tap opens the Tone page | Lines, 45°, 30 %, Medium, Black |
-| Fade | the fade as named values; a tap opens the Fade page | Shape None |
+| Tone | a "Change ›" button, and under it Pattern, Angle, Density, Size and Shade as named values; a tap opens the Tone page | Lines, 45°, 30 %, Medium, Black |
+| Fade | a "Change ›" button, and under it the fade as named values; a tap opens the Fade page | Shape None |
 | Close gaps | Off, Small, Large | Off |
 | Inner shapes | Fill, Skip | Fill |
 | Old tone | Replace, Keep | Replace |
 | Layer | a layer called "Tone" (made if the page has none), or another layer, or a new name; a tap opens the Layer page | Tone |
 
-A named value is a small name with its value in bold under it, for example "Density" over "30 %". The Fade row shows only the values that apply to the shape: Shape alone for None; Shape, Direction and Fade to for Straight; all four for Mirrored; and Shape, Fades toward and Fade to for Round. A direction is an arrow and the side in words, "↗ Top right"; a mirrored fade says "↗ ↙ Both ways".
+Every row has a name and one line of explanation at the left, as in Perspective Guides. A named value is a small name with its value in bold under it, for example "Density" over "30 %". The Fade row shows only the values that apply to the shape: Shape alone for None; Shape, Direction and Fade to for Straight; all four for Mirrored; and Shape, Fades toward and Fade to for Round. A direction is an arrow and the side in words, "↗ Top right"; a mirrored fade shows its two arrows, "↗ ↙".
 
-The Tone, Fade and Layer pages have a back arrow in the title bar and no ✕. Only the ✕ of the main screen closes the plugin. These pages have no Fill, Cancel or Apply button: a change takes effect at once, as on the Supernote's own Settings pages. The Tone and Fade pages show the sample with the cost line beside it. A row with choices has a name and one line of explanation, as in Perspective Guides.
+The Tone, Fade and Layer pages have a back arrow in the title bar and no ✕. Only the ✕ of the main screen closes the plugin. These pages have no Fill, Cancel or Apply button: a change takes effect at once, as on the Supernote's own Settings pages. The Tone and Fade pages have the Sample row under the title bar, and under their rows the cost line, which there starts with "This fill:".
+
+While a fill runs, the screen names the step and shows one bar of 20 squares for the whole fill. Saving has the first 5 % of the bar, removing the old tone the next 5 %, making the marks 10 %, and drawing them the last 80 %. The device draws all marks in one call and reports nothing meanwhile, so during drawing a clock moves the bar by the measured time per mark.
 
 | Row on the Tone page | Choices | Starts on |
 | --- | --- | --- |
@@ -110,7 +118,7 @@ A mark is one straight line with a width. A dot is a line one pixel long, as wid
 - The marks go on the chosen layer in one batch, in the chosen shade, with the technical pen.
 - **Old tone: Replace** first removes the straight-line elements on that layer that lie wholly inside the area being filled. So a second fill with other settings replaces the first. **Keep** adds the new marks to what is there.
 - The screen closes when the fill is done. If something failed, it stays open and says what.
-- Each step's time is written to the device log with the prefix `TFTIME`, so a slow fill can be traced over USB. The next time the screen opens it also says how long the last fill took.
+- Each step's time is written to the device log with the prefix `TFTIME`, so a slow fill can be traced over USB. The screen no longer says how long the last fill took ([[TASK-0007-Tidy-The-Main-Screen]]).
 - A fill of more than 3000 marks is refused, with advice to raise Size or lower Density.
 
 ## Answered questions
@@ -123,7 +131,7 @@ Mine, not Edwin's; each is a first guess to tune on the device.
 - The sizes: 1, 2 and 4 px lines; dots 10, 16 and 24 px apart.
 - One pixel of line width is 96 pen-width units, the figure Perspective Guides measured for the thinnest pen. Wider pens may not follow it.
 - A one-pixel line with a wide pen comes out as a round dot.
-- The time for a fill is guessed at 0.15 s a mark until the device run gives a real figure.
+- The time for a fill is taken as 3 s plus 0.066 s a mark, from the one fill timed on the device (800 marks in 55.8 s, 2026-12-12). The first builds guessed 0.15 s a mark.
 - A new layer is added above the drawing. To have the tone under the line art, the user moves the layer down in the Layers panel.
 - The plugin shows in notes only.
 

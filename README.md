@@ -24,9 +24,11 @@ Lines inside the outline count too. A closed shape inside the outline, such as a
 
 ## The settings
 
-Under its title the screen draws a small sample of the tone, at the size it will have on the page. The sample changes with every setting.
+The first row of the screen is a sample of the tone, drawn at the size it will have on the page. The sample changes with every setting.
 
-The main screen has six rows: Tone, Fade, Close gaps, Inner shapes, Old tone and Layer. The Tone and Fade rows show their settings, and a tap on either opens a page of its own. On such a page every change takes effect at once, and the arrow at the top left goes back. "Fill" and "Cancel" are on the main screen.
+Under it the main screen has six rows: Tone, Fade, Close gaps, Inner shapes, Old tone and Layer. The Tone and Fade rows show their settings under a "Change" button, and a tap on either opens a page of its own. On such a page every change takes effect at once, and the arrow at the top left goes back. "Fill" is on the main screen; ✕ at the top left leaves without drawing.
+
+While a fill runs, a bar of squares shows how far it is.
 
 On the Tone page:
 

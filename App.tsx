@@ -24,30 +24,29 @@ import {
   OLD_TONE_CHOICES,
   PATTERN_CHOICES,
   ROW_DESCRIPTIONS,
+  OPEN_PAGE_LABEL,
   ROW_NAMES,
-  SAMPLE_CAPTION,
-  SAMPLE_HEIGHT_PX,
-  SAMPLE_WIDTH_PX,
+  SAMPLE_DESCRIPTION,
+  SAMPLE_NAME,
   SHADE_CHOICES,
   SHAPES_ONLY_MESSAGE,
   SIZE_CHOICES,
   closesAfterFill,
   costLine,
+  drawShareAfter,
   fadeOf,
   fadeRowApplies,
   fadeSummary,
   fillMessage,
+  fillProgress,
   foundSentence,
   freshLayerName,
-  lastFillSentence,
   padArrowOn,
   layerChoiceFor,
   layersTopFirst,
   layersVerdict,
   progressBar,
-  recallLastFill,
   recallSettings,
-  rememberLastFill,
   rememberSettings,
   resolveLayerChoice,
   sampleBar,
@@ -55,19 +54,25 @@ import {
   showsMoreBelow,
   stepDensity,
   stepFadeTo,
+  subPageCost,
   toneSummary,
   type Choice,
   type FadeRowKey,
   type FillStage,
-  type LastFill,
   type Layer,
   type LayerChoice,
   type NamedValue,
-  type DescribedRowKey,
+  type RowKey,
   type ToneSettings,
 } from './src/plan';
 import {closeScreen, drawTone, readCurrentPage, readLassoOutline, readLayers, setProgressListener, type LassoOutline, type PageInfo} from './src/supernote';
 import {findInside, toneMarks, type InsideResult, type ToneMark} from './src/tone';
+
+/**
+ * The width of the control column at the right of every row, so every description wraps at the same place.
+ * The Fade page's Shape row has four words, so the column is wide enough for four buttons of eight letters.
+ */
+const CONTROL_WIDTH = 420;
 
 /**
  * The black bar across the top of every screen, with the title centred. The main screen has ✕, which closes the plugin.
@@ -93,23 +98,30 @@ function TitleBar({title, onBack}: {title: string; onBack?: () => void}): React.
 }
 
 /**
- * A row of the main screen that opens a page: the name and › on the first line, and under them the page's settings,
- * each as a small name with its value in bold under it.
+ * A row of the main screen that opens a page. At the left the name with its description under it, like every row.
+ * At the right a button with a word on it, and under the button the page's settings, each as a small name with its
+ * value in bold under it. A tap anywhere on the row opens the page.
  */
-function SummaryRow({name, values, onPress}: {name: string; values: NamedValue[]; onPress?: () => void}): React.JSX.Element {
+function SummaryRow({name, description, values, onPress}: {name: string; description: string; values: NamedValue[]; onPress?: () => void}): React.JSX.Element {
   return (
-    <Pressable accessibilityLabel={name} style={styles.summaryRow} disabled={!onPress} onPress={onPress}>
-      <View style={styles.summaryHead}>
+    <Pressable accessibilityLabel={OPEN_PAGE_LABEL + ' ' + name} style={styles.setting} disabled={!onPress} onPress={onPress}>
+      <View style={styles.settingText}>
         <Text style={styles.settingName}>{name}</Text>
-        <Text style={styles.chevron}>›</Text>
+        <Text style={styles.settingDescription}>{description}</Text>
       </View>
-      <View style={styles.namedValues}>
-        {values.map(v => (
-          <View key={v.name} style={styles.namedValue}>
-            <Text style={styles.namedValueName}>{v.name}</Text>
-            <Text style={styles.namedValueText}>{v.value}</Text>
-          </View>
-        ))}
+      <View style={styles.settingControl}>
+        <View style={styles.openButton}>
+          <Text style={styles.openButtonText}>{OPEN_PAGE_LABEL}</Text>
+          <Text style={styles.openButtonArrow}>›</Text>
+        </View>
+        <View style={styles.namedValues}>
+          {values.map(v => (
+            <View key={v.name} style={styles.namedValue}>
+              <Text style={styles.namedValueName}>{v.name}</Text>
+              <Text style={styles.namedValueText}>{v.value}</Text>
+            </View>
+          ))}
+        </View>
       </View>
     </Pressable>
   );
@@ -117,8 +129,10 @@ function SummaryRow({name, values, onPress}: {name: string; values: NamedValue[]
 
 /** One layout unit for each page pixel, so the sample has the size the tone will have on the page. */
 const PAGE_PX = 1 / PixelRatio.get();
-/** The rectangle the sample fills. */
-const SAMPLE_REGION = sampleRegion();
+/** The width of the sample's frame, in layout units. The sample lies inside it and is as wide as the buttons of the other rows. */
+const SAMPLE_FRAME = 2;
+/** The rectangle the sample fills, in page pixels. */
+const SAMPLE_REGION = sampleRegion((CONTROL_WIDTH - 2 * SAMPLE_FRAME) * PixelRatio.get());
 
 /**
  * A sample of the tone, drawn from the same marks a fill draws: each mark is a box in the chosen shade, turned to the
@@ -254,7 +268,6 @@ function App(): React.JSX.Element {
   const [outline, setOutline] = useState<LassoOutline | null>(null);
   const [layers, setLayers] = useState<Layer[] | null>(null);
   const [settings, setSettings] = useState<ToneSettings>(recallSettings);
-  const [lastFill, setLastFill] = useState<LastFill | null>(recallLastFill);
   /** The layer row: the id of a layer the page has, or 'new' with the name typed in `newName`. */
   const [layerPick, setLayerPick] = useState<number | 'new'>('new');
   const [newName, setNewName] = useState('');
@@ -281,6 +294,20 @@ function App(): React.JSX.Element {
     return () => setProgressListener(null);
   }, []);
 
+  // The device draws all marks in one call and says nothing until it ends. While it runs, a clock moves the progress
+  // bar by the time the marks are expected to take.
+  const drawing = busy && step?.stage === 'draw';
+  const [drawMs, setDrawMs] = useState(0);
+  useEffect(() => {
+    setDrawMs(0);
+    if (!drawing) {
+      return;
+    }
+    const started = Date.now();
+    const clock = setInterval(() => setDrawMs(Date.now() - started), 1000);
+    return () => clearInterval(clock);
+  }, [drawing]);
+
   useEffect(() => {
     const sub = PluginManager.registerButtonListener({
       onButtonPress: (event: {id: number}) => {
@@ -295,7 +322,6 @@ function App(): React.JSX.Element {
         setOutline(null);
         setLayers(null);
         setSettings(start);
-        setLastFill(recallLastFill());
         setLayerPick('new');
         setNewName(start.layerName);
         // One after the other, not together: both ask for the read permission, and two requests at once could show the
@@ -409,13 +435,6 @@ function App(): React.JSX.Element {
         oldTone: settings.oldTone,
         region,
       });
-      if (report.drawn > 0) {
-        rememberLastFill({
-          count: report.drawn,
-          pattern: settings.pattern,
-          ms: report.totalMs,
-        });
-      }
       if (closesAfterFill(report)) {
         closeScreen();
         return;
@@ -441,7 +460,7 @@ function App(): React.JSX.Element {
   );
 
   /** A row of the main screen with a group of choice buttons. */
-  const choiceRow = <T extends string | number>(key: DescribedRowKey, choices: Choice<T>[], value: T, onPick: (v: T) => void) => (
+  const choiceRow = <T extends string | number>(key: RowKey, choices: Choice<T>[], value: T, onPick: (v: T) => void) => (
     <SettingRow key={key} name={ROW_NAMES[key]} description={ROW_DESCRIPTIONS[key]}>
       {choiceGroup(choices, value, onPick)}
     </SettingRow>
@@ -466,9 +485,9 @@ function App(): React.JSX.Element {
     </SettingRow>
   );
 
-  /** The Tone and Fade rows of the main screen: the settings of their pages, and a tap opens the page. Not while a fill runs. */
-  const toneRow = <SummaryRow key="tone" name={ROW_NAMES.tone} values={toneSummary(settings)} onPress={busy ? undefined : () => setSubPage('tone')} />;
-  const fadeRow = <SummaryRow key="fade" name={ROW_NAMES.fade} values={fadeSummary(settings)} onPress={busy ? undefined : () => setSubPage('fade')} />;
+  /** The Tone and Fade rows of the main screen: a button, the settings of the page under it, and a tap opens the page. Not while a fill runs. */
+  const toneRow = <SummaryRow key="tone" name={ROW_NAMES.tone} description={ROW_DESCRIPTIONS.tone} values={toneSummary(settings)} onPress={busy ? undefined : () => setSubPage('tone')} />;
+  const fadeRow = <SummaryRow key="fade" name={ROW_NAMES.fade} description={ROW_DESCRIPTIONS.fade} values={fadeSummary(settings)} onPress={busy ? undefined : () => setSubPage('fade')} />;
 
   /** A row of the Fade page, greyed out when it does nothing for the chosen shape. */
   const fadePageRow = (key: FadeRowKey, control: React.ReactNode) => (
@@ -529,22 +548,27 @@ function App(): React.JSX.Element {
     }
     return 'error' in inside ? inside.error : foundSentence(inside.result);
   })();
-  const lastLine = lastFillSentence(lastFill);
 
   /**
-   * The band under the title bar: the sample of the tone, and beside it what it is. On the Tone and Fade pages the cost
-   * of the fill stands there too, because those pages have no Fill button with a cost line above it.
+   * The Sample row, under the title bar of the main screen and of the Tone and Fade pages. It looks like the other
+   * rows: the name and one line of text at the left, and the sample where the other rows have their buttons.
    */
-  const sampleBand = (withCost: boolean) => (
-    <View style={styles.sampleBand}>
+  const sampleRow = (
+    <SettingRow name={SAMPLE_NAME} description={SAMPLE_DESCRIPTION}>
       <ToneSample marks={sampleMarks} shade={shadeColour} />
-      <View style={styles.sampleWords}>
-        <Text style={styles.sampleCaption}>{SAMPLE_CAPTION}</Text>
-        {withCost && marks && 'error' in marks && <Text style={styles.sampleCost}>{marks.error}</Text>}
-        {withCost && cost && <Text style={styles.sampleCost}>{cost.text}</Text>}
-      </View>
+    </SettingRow>
+  );
+
+  /** Under the rows of the Tone and Fade pages: what the fill costs with the settings as they now are. */
+  const subPageFooter = (
+    <View style={styles.footer}>
+      {marks && 'error' in marks && <Text style={styles.footerMessage}>{marks.error}</Text>}
+      {cost && <Text style={styles.footerMessage}>{subPageCost(cost)}</Text>}
     </View>
   );
+
+  /** How far the whole fill is, for the one bar of squares: each step has its share of the bar. */
+  const fillShare = step ? fillProgress(step.stage, step.stage === 'draw' ? drawShareAfter(drawMs, markList?.length ?? 0) : step.fraction) : 0;
 
   const footer = (
     <View style={styles.footer}>
@@ -553,7 +577,7 @@ function App(): React.JSX.Element {
           <Text style={styles.progressLabel} numberOfLines={1}>
             {step ? step.label : 'Filling…'}
           </Text>
-          {step?.fraction !== undefined && <Text style={styles.progressBar}>{progressBar(step.fraction)}</Text>}
+          <Text style={styles.progressBar}>{progressBar(fillShare)}</Text>
         </View>
       ) : (
         <>
@@ -562,14 +586,9 @@ function App(): React.JSX.Element {
           {message !== '' && <Text style={styles.footerMessage}>{message}</Text>}
         </>
       )}
-      <View style={styles.buttonRow}>
-        <Pressable style={[styles.cancelButton, busy && styles.disabled]} disabled={busy} onPress={() => closeScreen()}>
-          <Text style={styles.cancelButtonText}>Cancel</Text>
-        </Pressable>
-        <Pressable style={[styles.fillButton, !canFill && styles.disabled]} disabled={!canFill} onPress={fill}>
-          <Text style={styles.fillButtonText}>Fill</Text>
-        </Pressable>
-      </View>
+      <Pressable style={[styles.fillButton, !canFill && styles.disabled]} disabled={!canFill} onPress={fill}>
+        <Text style={styles.fillButtonText}>Fill</Text>
+      </Pressable>
     </View>
   );
 
@@ -577,7 +596,7 @@ function App(): React.JSX.Element {
     return (
       <View style={styles.container}>
         <TitleBar title="Tone" onBack={() => setSubPage('main')} />
-        {sampleBand(true)}
+        {sampleRow}
         <ListWindow>
           {choiceRow('pattern', PATTERN_CHOICES, settings.pattern, v => change({pattern: v}))}
           {choiceRow('angle', ANGLE_CHOICES, settings.angle, v => change({angle: v}))}
@@ -585,6 +604,7 @@ function App(): React.JSX.Element {
           {choiceRow('size', SIZE_CHOICES, settings.size, v => change({size: v}))}
           {shadeRow}
         </ListWindow>
+        {subPageFooter}
       </View>
     );
   }
@@ -593,7 +613,7 @@ function App(): React.JSX.Element {
     return (
       <View style={styles.container}>
         <TitleBar title="Fade" onBack={() => setSubPage('main')} />
-        {sampleBand(true)}
+        {sampleRow}
         <ListWindow>
           {fadePageRow(
             'fadeShape',
@@ -609,6 +629,7 @@ function App(): React.JSX.Element {
             stepper('fade to', fadeTo, FADE_TO_MIN, FADE_TO_MAX, direction => change({fadeTo: stepFadeTo(fadeTo, direction)})),
           )}
         </ListWindow>
+        {subPageFooter}
       </View>
     );
   }
@@ -646,13 +667,15 @@ function App(): React.JSX.Element {
   return (
     <View style={styles.container}>
       <TitleBar title="Tone fill" />
-      {settingsShown && sampleBand(false)}
+      {(firstLine !== '' || outline?.shapesOnly || noLayers) && (
+        <View style={styles.foundBand}>
+          {firstLine !== '' && <Text style={styles.found}>{firstLine}</Text>}
+          {outline?.shapesOnly && <Text style={styles.found}>{SHAPES_ONLY_MESSAGE}</Text>}
+          {noLayers && <Text style={styles.found}>{verdict.message}</Text>}
+        </View>
+      )}
+      {settingsShown && sampleRow}
       <ListWindow>
-        {firstLine !== '' && <Text style={styles.found}>{firstLine}</Text>}
-        {outline?.shapesOnly && <Text style={styles.found}>{SHAPES_ONLY_MESSAGE}</Text>}
-        {lastLine && <Text style={styles.found}>{lastLine}</Text>}
-        {noLayers && <Text style={styles.found}>{verdict.message}</Text>}
-
         {settingsShown && (
           <>
             {toneRow}
@@ -668,12 +691,6 @@ function App(): React.JSX.Element {
     </View>
   );
 }
-
-/**
- * The width of the control column at the right of every row, so every description wraps at the same place.
- * The Fade page's Shape row has four words, so the column is wide enough for four buttons of eight letters.
- */
-const CONTROL_WIDTH = 420;
 
 const styles = StyleSheet.create({
   container: {flex: 1, backgroundColor: '#ffffff'},
@@ -704,12 +721,16 @@ const styles = StyleSheet.create({
     backgroundColor: '#ffffff',
   },
   moreBelowText: {fontSize: 20, color: '#000000'},
-  found: {
-    fontSize: 20,
-    color: '#000000',
+  // What was found, directly under the title bar, with a line under it.
+  foundBand: {
     marginHorizontal: 28,
-    marginTop: 16,
+    paddingTop: 14,
+    paddingBottom: 14,
+    borderBottomWidth: 2,
+    borderBottomColor: '#000000',
+    gap: 8,
   },
+  found: {fontSize: 20, color: '#000000'},
   setting: {
     marginHorizontal: 28,
     paddingVertical: 16,
@@ -737,48 +758,39 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   swatches: {flexDirection: 'row', alignItems: 'center', gap: 16},
-  summaryRow: {
-    marginHorizontal: 28,
-    paddingTop: 10,
-    paddingBottom: 16,
-    borderBottomWidth: 2,
-    borderBottomColor: '#000000',
-  },
-  summaryHead: {
+  // The button of the Tone and Fade rows: as wide as the control column, with its word and › in the middle.
+  openButton: {
+    alignSelf: 'stretch',
+    minHeight: 52,
+    borderWidth: 2,
+    borderColor: '#000000',
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
+    justifyContent: 'center',
+    gap: 10,
   },
-  namedValues: {flexDirection: 'row', flexWrap: 'wrap', rowGap: 10, marginTop: 4},
+  openButtonText: {fontSize: 20, color: '#000000'},
+  openButtonArrow: {fontSize: 30, color: '#000000', marginTop: -4},
+  // The settings under that button, small enough to fit its width on one line; a long set goes on to a second line.
+  namedValues: {alignSelf: 'stretch', flexDirection: 'row', flexWrap: 'wrap', rowGap: 6, marginTop: 10},
   namedValue: {
     borderLeftWidth: 2,
     borderLeftColor: '#000000',
-    paddingLeft: 12,
-    marginRight: 36,
+    paddingLeft: 7,
+    marginRight: 10,
   },
-  namedValueName: {fontSize: 18, color: '#000000'},
-  namedValueText: {fontSize: 22, fontWeight: '700', color: '#000000', marginTop: 2},
-  sampleBand: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 28,
-    paddingVertical: 16,
-    borderBottomWidth: 2,
-    borderBottomColor: '#000000',
-  },
+  namedValueName: {fontSize: 15, color: '#000000'},
+  namedValueText: {fontSize: 18, fontWeight: '700', color: '#000000'},
   // The frame lies outside the sample: the box inside the border is exactly the sample's size.
   sample: {
-    width: SAMPLE_WIDTH_PX * PAGE_PX + 4,
-    height: SAMPLE_HEIGHT_PX * PAGE_PX + 4,
-    borderWidth: 2,
+    width: SAMPLE_REGION.bounds.right * PAGE_PX + 2 * SAMPLE_FRAME,
+    height: SAMPLE_REGION.bounds.bottom * PAGE_PX + 2 * SAMPLE_FRAME,
+    borderWidth: SAMPLE_FRAME,
     borderColor: '#000000',
     backgroundColor: '#ffffff',
     overflow: 'hidden',
   },
   sampleMark: {position: 'absolute'},
-  sampleWords: {flex: 1, marginLeft: 24},
-  sampleCaption: {fontSize: 19, color: '#000000'},
-  sampleCost: {fontSize: 22, color: '#000000', marginTop: 8},
   settingName: {fontSize: 24, color: '#000000'},
   settingNameBold: {fontWeight: '600'},
   settingDescription: {
@@ -869,17 +881,7 @@ const styles = StyleSheet.create({
   progressRow: {flexDirection: 'row', alignItems: 'center', marginBottom: 12},
   progressBar: {fontSize: 22, color: '#000000', marginLeft: 16},
   progressLabel: {flex: 1, fontSize: 20, color: '#000000'},
-  buttonRow: {flexDirection: 'row', gap: 16},
-  cancelButton: {
-    flex: 1,
-    borderWidth: 3,
-    borderColor: '#000000',
-    paddingVertical: 21,
-    alignItems: 'center',
-  },
-  cancelButtonText: {fontSize: 26, color: '#000000'},
   fillButton: {
-    flex: 2,
     backgroundColor: '#000000',
     paddingVertical: 24,
     alignItems: 'center',

@@ -175,11 +175,10 @@ export const DEFAULT_SETTINGS: ToneSettings = {
 // ---- What is remembered between openings ------------------------------------------------------------------------------
 
 /**
- * The choices and the last fill, kept while the plugin runs. The screen is rebuilt each time the button is pressed,
- * so these live in the module. They are lost when the Supernote restarts the plugin.
+ * The choices, kept while the plugin runs. The screen is rebuilt each time the button is pressed, so they live in the
+ * module. They are lost when the Supernote restarts the plugin.
  */
 let rememberedSettings: ToneSettings = {...DEFAULT_SETTINGS};
-let rememberedFill: LastFill | null = null;
 
 /** The choices the screen opens with: the last ones made, or the defaults. */
 export function recallSettings(): ToneSettings {
@@ -189,25 +188,6 @@ export function recallSettings(): ToneSettings {
 /** Keeps the choices for the next opening of the screen. */
 export function rememberSettings(settings: ToneSettings): void {
   rememberedSettings = {...settings};
-}
-
-/** How many marks the last fill drew, of which pattern, and how long it took. */
-export type LastFill = {count: number; pattern: Pattern; ms: number};
-
-export function recallLastFill(): LastFill | null {
-  return rememberedFill ? {...rememberedFill} : null;
-}
-
-export function rememberLastFill(fill: LastFill | null): void {
-  rememberedFill = fill ? {...fill} : null;
-}
-
-/** The line about the last fill, for example "Last fill: 45 lines in 6.8 s."; null before the first fill. */
-export function lastFillSentence(fill: LastFill | null): string | null {
-  if (!fill) {
-    return null;
-  }
-  return `Last fill: ${countOf(fill.count, fill.pattern)} in ${(fill.ms / 1000).toFixed(1)} s.`;
 }
 
 // ---- The row texts ----------------------------------------------------------------------------------------------------
@@ -236,11 +216,10 @@ export const ROW_NAMES: Record<RowKey, string> = {
 /** The longest row text, in characters, that still fits on one line on the device. */
 export const ROW_DESCRIPTION_MAX = 85;
 
-/** The rows with a line of explanation under their name. The Tone and Fade rows show their settings there instead. */
-export type DescribedRowKey = Exclude<RowKey, 'tone' | 'fade'>;
-
 /** The one line of explanation under each row's name. */
-export const ROW_DESCRIPTIONS: Record<DescribedRowKey, string> = {
+export const ROW_DESCRIPTIONS: Record<RowKey, string> = {
+  tone: 'The pattern of the tone, with its angle, density, size and shade.',
+  fade: 'An even tone, or one that gets lighter to a side, to two sides, or all round.',
   pattern: 'Lines, crossed lines, or dots as in printed manga tone. Dots take the longest.',
   angle: 'The direction of the lines, or of the rows of dots.',
   density: 'How much of the area is covered with ink. A higher number gives a darker tone.',
@@ -299,7 +278,10 @@ export function fadeOf(settings: FadeSettings): Fade {
 
 // ---- The Tone and Fade rows of the main screen -----------------------------------------------------------------------
 
-/** One setting as the Tone and Fade rows show it: its name, and its value under the name. */
+/** The word on the button of the Tone row and of the Fade row; a tap opens the row's page. */
+export const OPEN_PAGE_LABEL = 'Change';
+
+/** One setting as the Tone and Fade rows show it under their button: its name, and its value under the name. */
 export type NamedValue = {name: string; value: string};
 
 const labelOf = <T>(choices: Choice<T>[], value: T): string => choices.find(c => c.value === value)?.label ?? String(value);
@@ -322,7 +304,7 @@ const NAMED_FIRST: FadeDirection[] = ['up', 'upLeft', 'upRight', 'left'];
 
 /**
  * A direction as the Fade row says it. A straight fade: the arrow and the side or corner in words, "↗ Top right".
- * A mirrored fade: both arrows, the upper or left one first, and "Both ways": "↗ ↙ Both ways".
+ * A mirrored fade: both arrows, the upper or left one first: "↗ ↙".
  */
 export function directionWords(shape: FadeShape, direction: FadeDirection): string {
   if (shape !== 'mirrored') {
@@ -330,7 +312,7 @@ export function directionWords(shape: FadeShape, direction: FadeDirection): stri
     return `${cell.arrow} ${cell.label}`;
   }
   const first = NAMED_FIRST.includes(direction) ? direction : OPPOSITE[direction];
-  return `${padCellOf(first).arrow} ${padCellOf(OPPOSITE[first]).arrow} Both ways`;
+  return `${padCellOf(first).arrow} ${padCellOf(OPPOSITE[first]).arrow}`;
 }
 
 /**
@@ -355,12 +337,18 @@ export function fadeSummary(settings: FadeSettings): NamedValue[] {
 
 // ---- The drawn sample --------------------------------------------------------------------------------------------------
 
-/** The size of the sample of the tone that the screen draws, in page pixels. */
-export const SAMPLE_WIDTH_PX = 480;
-export const SAMPLE_HEIGHT_PX = 160;
+/** The Sample row: its name and the one line under it. */
+export const SAMPLE_NAME = 'Sample';
+export const SAMPLE_DESCRIPTION = 'The tone at its real size, as the fill will draw it.';
 
-/** The rectangle the sample fills, as a region: every cell is to fill. Its top left corner is the page point (0, 0). */
-export function sampleRegion(width: number = SAMPLE_WIDTH_PX, height: number = SAMPLE_HEIGHT_PX): Region {
+/** The height of the sample, in page pixels. Its width is the width of the buttons of the other rows, which the screen knows. */
+export const SAMPLE_HEIGHT_PX = 140;
+
+/**
+ * The rectangle the sample fills, as a region of this many page pixels: every cell is to fill. Its top left corner is
+ * the page point (0, 0). The width and height are rounded to whole cells.
+ */
+export function sampleRegion(width: number, height: number = SAMPLE_HEIGHT_PX): Region {
   const cols = Math.max(1, Math.round(width / TONE_CELL));
   const rows = Math.max(1, Math.round(height / TONE_CELL));
   return {
@@ -397,9 +385,6 @@ export function sampleBar(mark: ToneMark): SampleBar {
   };
 }
 
-/** The words beside the sample. */
-export const SAMPLE_CAPTION = 'Sample at real size';
-
 // ---- The sentences the screen shows -----------------------------------------------------------------------------------
 
 export const OPEN_MESSAGE = 'The lines you selected do not close: the outline has a gap. Try Close gaps.';
@@ -419,8 +404,20 @@ export function foundSentence(result: InsideResult): string {
   return `Found ${plural(areas, 'closed area', 'closed areas')}, ${width} × ${height} px.`;
 }
 
-/** A guess at the time one mark takes to make and insert, until the device run gives a real figure. */
-export const SECONDS_PER_MARK = 0.15;
+/**
+ * The time a fill takes, from the one fill timed on Edwin's Supernote (2026-12-12, 800 marks, 55.8 s in all):
+ * 3.2 s to make the marks, 49.7 s to draw them, and 2.9 s for saving, removing the old tone and reloading.
+ */
+export const MAKE_SECONDS_PER_MARK = 0.004;
+export const DRAW_SECONDS_PER_MARK = 0.062;
+export const SECONDS_PER_MARK = MAKE_SECONDS_PER_MARK + DRAW_SECONDS_PER_MARK;
+/** The part of a fill that does not grow with the marks: saving the note, removing the old tone, reloading. */
+export const FILL_FIXED_SECONDS = 3;
+
+/** The seconds a fill of this many marks is expected to take. */
+export function fillSeconds(count: number): number {
+  return FILL_FIXED_SECONDS + count * SECONDS_PER_MARK;
+}
 /** The most marks one fill may draw. */
 export const MAX_MARKS = 3000;
 
@@ -441,7 +438,7 @@ export function aboutTime(seconds: number): string {
 }
 
 /**
- * The line above the Fill button, and whether Fill is on. For example "45 lines, about 7 seconds".
+ * The line above the Fill button, and whether Fill is on. For example "45 lines, about 6 seconds".
  * Over MAX_MARKS the fill is refused. With no marks at all there is nothing to draw, so Fill is off too.
  */
 export function costLine(count: number, pattern: Pattern): {text: string; canFill: boolean} {
@@ -451,7 +448,15 @@ export function costLine(count: number, pattern: Pattern): {text: string; canFil
   if (count <= 0) {
     return {text: 'No marks fit in this area. Choose a finer Size or a higher Density.', canFill: false};
   }
-  return {text: `${countOf(count, pattern)}, ${aboutTime(count * SECONDS_PER_MARK)}`, canFill: true};
+  return {text: `${countOf(count, pattern)}, ${aboutTime(fillSeconds(count))}`, canFill: true};
+}
+
+/**
+ * The cost line as the Tone and Fade pages show it under their rows. Those pages have no Fill button, so the line says
+ * that it is about the fill: "This fill: 45 lines, about 6 seconds". A refusal is shown as it is.
+ */
+export function subPageCost(cost: {text: string; canFill: boolean}): string {
+  return cost.canFill ? `This fill: ${cost.text}` : cost.text;
 }
 
 /** The pen width the SDK takes for a mark this many pixels wide. The SDK refuses widths under 100. */
@@ -476,6 +481,36 @@ export function stepLabel(stage: FillStage, count: number): string {
     case 'draw':
       return `Drawing ${plural(count, 'mark', 'marks')}`;
   }
+}
+
+/**
+ * The share of the progress bar each step of a fill has, from where it starts to where it ends. Drawing takes most of a
+ * fill's time, so it has most of the bar.
+ */
+export const STAGE_SHARES: Record<FillStage, [number, number]> = {save: [0, 0.05], remove: [0.05, 0.1], make: [0.1, 0.2], draw: [0.2, 1]};
+
+/**
+ * How far the whole fill is, from 0 to 1, for the one progress bar. `fraction` is the share of the step done, when the
+ * step reports it; a step that does not stands at the start of its share. A skipped step is jumped over, so the bar
+ * only moves forward.
+ */
+export function fillProgress(stage: FillStage, fraction?: number): number {
+  const [from, to] = STAGE_SHARES[stage];
+  const done = fraction === undefined || !Number.isFinite(fraction) ? 0 : Math.max(0, Math.min(1, fraction));
+  return from + (to - from) * done;
+}
+
+/** The most of the drawing step the bar shows before the device says the marks are in. */
+export const DRAW_SHARE_HOLD = 0.95;
+
+/**
+ * The share of the drawing step that is probably done after this many milliseconds. The device draws all marks in one
+ * call and reports nothing until it ends, so the bar goes by the time a mark took when it was measured, and stops at
+ * DRAW_SHARE_HOLD until the call ends.
+ */
+export function drawShareAfter(elapsedMs: number, count: number): number {
+  const expectedMs = Math.max(1, count) * DRAW_SECONDS_PER_MARK * 1000;
+  return Math.max(0, Math.min(DRAW_SHARE_HOLD, elapsedMs / expectedMs));
 }
 
 /** How many blocks the progress bar has. */

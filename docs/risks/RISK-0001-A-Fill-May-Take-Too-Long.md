@@ -20,9 +20,23 @@ Every line and every dot of tone is one element on the page, and the Supernote t
 
 ## Mitigation
 - The screen says before the fill how many marks it will draw and about how long that takes, and it refuses more than 3000 marks ([[TASK-0003-Tone-Fill-Button-Screen-And-Drawing]]).
-- The time of each step goes to the device log, and the screen shows the last fill's time, so the real cost per mark is known after the first run ([[TASK-0004-Run-The-First-Build-On-A-Supernote]]).
+- The time of each step goes to the device log, so the real cost per mark can be read over USB after a fill ([[TASK-0004-Run-The-First-Build-On-A-Supernote]]).
 - A mirrored or round fade toward the middle cuts each line in two where it crosses the light part, so such a fill has more marks than a straight fade of the same area. The cost line shows the count before the fill ([[TASK-0005-More-Fades-On-A-Fade-Page]]).
 - If dots are too slow, look for a cheaper dot: one element that draws several dots, or a picture of the tone inserted as an image. Neither is known to work; each would be its own task.
+
+## Measured
+One fill is timed so far, read from the Supernote's log on 2026-12-12 (fill at 17:38): 800 marks with "Old tone: Replace".
+
+| Step | Time |
+| --- | --- |
+| Reading the page's elements | 1.6 s |
+| Removing 798 old marks | 0.6 s |
+| Making 800 marks | 3.2 s (4 ms a mark) |
+| Drawing 800 marks in one call | 49.7 s (62 ms a mark) |
+| Reloading the note | 0.6 s |
+| The whole fill | 55.8 s |
+
+The cost line on the screen now takes 3 s plus 0.066 s a mark ([[TASK-0007-Tidy-The-Main-Screen]]); the first builds guessed 0.15 s a mark, which said 120 s for this fill. One fill does not show whether the drawing time grows evenly with the number of marks, or with what is already on the page. A fill at the limit of 3,000 marks would take about 3 minutes by this figure.
 
 ## Triggers
 - The first device run shows more than about 0.2 s a mark, or a page with a few fills opens or turns slowly.
