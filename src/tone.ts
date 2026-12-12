@@ -4,7 +4,6 @@
  *
  * This file is the contract between the tone maths (TASK-0002) and the screen and device layer (TASK-0003).
  * The exported names, types and constants below are fixed; TASK-0002 writes the bodies.
- * Written from scratch for this project. No code from the Palette plugin is used (Edwin, 2026-12-12).
  */
 import type {Point, Rect, Size} from './geometry';
 
@@ -37,17 +36,244 @@ export type InsideResult = {ok: true; region: Region} | {ok: false; reason: 'not
  * every empty cell that cannot be reached from the margin without crossing a line is inside.
  */
 export function findInside(strokes: OutlineStroke[], page: Size, opts: {closeGaps: CloseGaps; inner: InnerShapes}): InsideResult {
-  void strokes;
-  void page;
-  void opts;
-  throw new Error('findInside: not written yet (TASK-0002)');
+  // Step 1: a stroke needs two points to be a line. Points that are not numbers are dropped first.
+  const used: OutlineStroke[] = [];
+  for (const s of strokes) {
+    const points = s.points.filter(p => Number.isFinite(p.x) && Number.isFinite(p.y));
+    if (points.length >= 2) {
+      used.push({points, widthPx: Number.isFinite(s.widthPx) && s.widthPx > 0 ? s.widthPx : 0});
+    }
+  }
+  if (used.length === 0) {
+    return {ok: false, reason: 'nothing'};
+  }
+
+  // Step 2: the grid covers every point plus a margin. Its cells line up with whole cells of the page.
+  const cell = TONE_CELL;
+  let minX = Infinity;
+  let minY = Infinity;
+  let maxX = -Infinity;
+  let maxY = -Infinity;
+  let widest = 0;
+  for (const s of used) {
+    widest = Math.max(widest, s.widthPx);
+    for (const p of s.points) {
+      minX = Math.min(minX, p.x);
+      minY = Math.min(minY, p.y);
+      maxX = Math.max(maxX, p.x);
+      maxY = Math.max(maxY, p.y);
+    }
+  }
+  const margin = MARGIN_CELLS + Math.ceil(widest / 2 / cell);
+  const firstCol = Math.floor(minX / cell) - margin;
+  const firstRow = Math.floor(minY / cell) - margin;
+  const cols = Math.floor(maxX / cell) + margin - firstCol + 1;
+  const rows = Math.floor(maxY / cell) + margin - firstRow + 1;
+  const origin = {x: firstCol * cell, y: firstRow * cell};
+  const total = cols * rows;
+
+  // Step 3: each stroke becomes ink at its own width.
+  const ink = new Uint8Array(total);
+  for (const s of used) {
+    drawStroke(ink, cols, rows, cell, origin, s);
+  }
+
+  // Step 4: the wide ink is the ink grown on every side, so a small gap closes.
+  const gap = CLOSE_GAP_CELLS[opts.closeGaps] ?? 0;
+  const wide = growSquare(ink, cols, rows, gap);
+
+  // Steps 5 and 6: label every cell. The outside is found first, from the border; then each enclosed area in turn.
+  const lab = new Int32Array(total);
+  for (let i = 0; i < total; i++) {
+    lab[i] = wide[i] === 1 ? INK : UNSEEN;
+  }
+  const members = new Int32Array(total);
+  const stack = new Int32Array(total);
+  const areaStart: number[] = [];
+  const areaSize: number[] = [];
+  let filled = 0;
+  const floodArea = (seed: number[], label: number) => {
+    const start = filled;
+    let top = 0;
+    for (const i of seed) {
+      if (lab[i] === UNSEEN) {
+        lab[i] = label;
+        members[filled++] = i;
+        stack[top++] = i;
+      }
+    }
+    while (top > 0) {
+      const at = stack[--top];
+      const c = at % cols;
+      const r = (at - c) / cols;
+      if (c > 0 && lab[at - 1] === UNSEEN) {
+        lab[at - 1] = label;
+        members[filled++] = at - 1;
+        stack[top++] = at - 1;
+      }
+      if (c < cols - 1 && lab[at + 1] === UNSEEN) {
+        lab[at + 1] = label;
+        members[filled++] = at + 1;
+        stack[top++] = at + 1;
+      }
+      if (r > 0 && lab[at - cols] === UNSEEN) {
+        lab[at - cols] = label;
+        members[filled++] = at - cols;
+        stack[top++] = at - cols;
+      }
+      if (r < rows - 1 && lab[at + cols] === UNSEEN) {
+        lab[at + cols] = label;
+        members[filled++] = at + cols;
+        stack[top++] = at + cols;
+      }
+    }
+    areaStart[label] = start;
+    areaSize[label] = filled - start;
+  };
+  const border: number[] = [];
+  for (let c = 0; c < cols; c++) {
+    border.push(c, (rows - 1) * cols + c);
+  }
+  for (let r = 1; r < rows - 1; r++) {
+    border.push(r * cols, r * cols + cols - 1);
+  }
+  floodArea(border, OUTSIDE);
+  let areaCount = 0;
+  for (let i = 0; i < total; i++) {
+    if (lab[i] === UNSEEN) {
+      areaCount++;
+      floodArea([i], areaCount);
+      // An area of fewer than MIN_AREA_CELLS cells is not an area of its own. It counts as ink from here on, so it
+      // is toned like the line around it and leaves no pin-hole in the tone.
+      if (areaSize[areaCount] < MIN_AREA_CELLS) {
+        for (let k = areaStart[areaCount]; k < areaStart[areaCount] + areaSize[areaCount]; k++) {
+          lab[members[k]] = INK;
+        }
+        areaSize[areaCount] = 0;
+      }
+    }
+  }
+
+  // Step 7: the depth of each area. Spread through the wide ink from the outside; each area the spreading touches
+  // is one level deeper than the area the spreading started from. Diagonal steps count.
+  const level = new Int32Array(areaCount + 1).fill(-1);
+  level[OUTSIDE] = 0;
+  const inkSeen = new Uint8Array(total);
+  let frontier: number[] = [OUTSIDE];
+  for (let depth = 0; frontier.length > 0; depth++) {
+    let head = 0;
+    let tail = 0;
+    for (const a of frontier) {
+      for (let k = areaStart[a]; k < areaStart[a] + areaSize[a]; k++) {
+        const at = members[k];
+        const c = at % cols;
+        const r = (at - c) / cols;
+        for (let dr = -1; dr <= 1; dr++) {
+          for (let dc = -1; dc <= 1; dc++) {
+            const cc = c + dc;
+            const rr = r + dr;
+            if (cc < 0 || rr < 0 || cc >= cols || rr >= rows) {
+              continue;
+            }
+            const j = rr * cols + cc;
+            if (lab[j] === INK && inkSeen[j] === 0) {
+              inkSeen[j] = 1;
+              stack[tail++] = j;
+            }
+          }
+        }
+      }
+    }
+    const next: number[] = [];
+    while (head < tail) {
+      const at = stack[head++];
+      const c = at % cols;
+      const r = (at - c) / cols;
+      for (let dr = -1; dr <= 1; dr++) {
+        for (let dc = -1; dc <= 1; dc++) {
+          const cc = c + dc;
+          const rr = r + dr;
+          if (cc < 0 || rr < 0 || cc >= cols || rr >= rows) {
+            continue;
+          }
+          const j = rr * cols + cc;
+          const l = lab[j];
+          if (l === INK) {
+            if (inkSeen[j] === 0) {
+              inkSeen[j] = 1;
+              stack[tail++] = j;
+            }
+          } else if (l > OUTSIDE && level[l] < 0) {
+            level[l] = depth + 1;
+            next.push(l);
+          }
+        }
+      }
+    }
+    frontier = next;
+  }
+
+  // Step 8: which areas get tone. 'skip' keeps the odd levels, so a shape inside the outline stays empty.
+  const kept = new Uint8Array(total);
+  let keptAreas = 0;
+  for (let a = 1; a <= areaCount; a++) {
+    if (areaSize[a] === 0 || level[a] < 1 || (opts.inner === 'skip' && level[a] % 2 === 0)) {
+      continue;
+    }
+    keptAreas++;
+    for (let k = areaStart[a]; k < areaStart[a] + areaSize[a]; k++) {
+      kept[members[k]] = 1;
+    }
+  }
+  if (keptAreas === 0) {
+    return {ok: false, reason: 'open'};
+  }
+
+  // Step 9: the tone also covers the wide ink near a kept area, so it reaches one cell under the real line.
+  const near = growSquare(kept, cols, rows, gap + 1);
+  const cells = new Uint8Array(total);
+  let count = 0;
+  let minC = cols;
+  let maxC = -1;
+  let minR = rows;
+  let maxR = -1;
+  for (let r = 0; r < rows; r++) {
+    const y = origin.y + r * cell;
+    const rowOnPage = y >= 0 && y < page.height;
+    for (let c = 0; c < cols; c++) {
+      const i = r * cols + c;
+      if (kept[i] === 0 && !(near[i] === 1 && lab[i] === INK)) {
+        continue;
+      }
+      const x = origin.x + c * cell;
+      if (!rowOnPage || x < 0 || x >= page.width) {
+        continue; // A cell off the page is never toned.
+      }
+      cells[i] = 1;
+      count++;
+      minC = Math.min(minC, c);
+      maxC = Math.max(maxC, c);
+      minR = Math.min(minR, r);
+      maxR = Math.max(maxR, r);
+    }
+  }
+  if (count === 0) {
+    return {ok: false, reason: 'open'};
+  }
+
+  // Step 10.
+  const bounds = {
+    left: origin.x + minC * cell,
+    top: origin.y + minR * cell,
+    right: origin.x + (maxC + 1) * cell,
+    bottom: origin.y + (maxR + 1) * cell,
+  };
+  return {ok: true, region: {cols, rows, cell, origin, cells, bounds, areaPx: count * cell * cell, areas: keptAreas}};
 }
 
 /** True when the page point lies in a cell to fill. */
 export function inRegion(region: Region, p: Point): boolean {
-  void region;
-  void p;
-  throw new Error('inRegion: not written yet (TASK-0002)');
+  return inCells(region, p.x, p.y);
 }
 
 export type Pattern = 'lines' | 'crossed' | 'dots';
@@ -69,7 +295,331 @@ export type ToneMark = {a: Point; b: Point; widthPx: number};
 
 /** The marks that fill the region with the chosen tone. The rules are in the feature note, "How the marks are made". */
 export function toneMarks(region: Region, options: ToneOptions): ToneMark[] {
-  void region;
-  void options;
-  throw new Error('toneMarks: not written yet (TASK-0002)');
+  const density = Number.isFinite(options.density) ? options.density : 0;
+  const coverage = Math.min(1, Math.max(0.1, density / 100));
+  const marks: ToneMark[] = [];
+  if (options.pattern === 'dots') {
+    addDots(region, options.angle, coverage, DOT_PITCH_PX[options.size], options.fade, marks);
+    return marks;
+  }
+  const width = LINE_WIDTH_PX[options.size];
+  if (options.pattern === 'crossed') {
+    // Two sets that each cover this share cover the chosen share together, counting the crossings once.
+    const each = 1 - Math.sqrt(1 - coverage);
+    addLineSet(region, options.angle, each, width, options.fade, marks);
+    addLineSet(region, ((options.angle + 90) % 180) as Angle, each, width, options.fade, marks);
+    return marks;
+  }
+  addLineSet(region, options.angle, coverage, width, options.fade, marks);
+  return marks;
+}
+
+// ---- Private helpers ----------------------------------------------------------------------------------------------
+
+/** Empty cells around the lines, beyond half the widest stroke, so the outside can always be reached from the border. */
+const MARGIN_CELLS = 8;
+/** An enclosed area smaller than this many cells is not an area of its own. */
+const MIN_AREA_CELLS = 4;
+/** Cell labels while the inside is found. Labels from 1 up number the enclosed areas. */
+const UNSEEN = -2;
+const INK = -1;
+const OUTSIDE = 0;
+
+/** A run of points along a tone line shorter than this many pixels is not drawn. */
+const MIN_RUN_PX = 3;
+/** A run with less than this many pixels left after its ends are pulled in is not drawn. */
+const MIN_LEFT_PX = 1;
+/** Lines that run across the fade stop where the tone falls under this share of ink. */
+const FADE_STOP = 0.04;
+/** The order in which lines drop out along a fade: the 1st, 5th, 3rd, 7th, 2nd, 6th, 4th and 8th of each group of 8. */
+const FADE_ORDER = [0, 4, 2, 6, 1, 5, 3, 7];
+/** A dot narrower than this many pixels is left out. */
+const MIN_DOT_PX = 1.5;
+/** A dot is at most this many times the distance between dots wide. */
+const MAX_DOT_SHARE = 1.1;
+/** A dot that does not fit in the region is tried again at these shares of its size, largest first. */
+const DOT_SHRINK = [1, 0.75, 0.5];
+/** A dot fits when 8 points on a circle of this share of its radius lie in the region. */
+const DOT_FIT_SHARE = 0.85;
+/** The 8 directions, every 45 degrees, in which a dot is tested against the region. */
+const DOT_FIT_DIRECTIONS: Point[] = [0, 1, 2, 3, 4, 5, 6, 7].map(k => ({x: Math.cos((k * Math.PI) / 4), y: Math.sin((k * Math.PI) / 4)}));
+
+/**
+ * The direction each angle's lines run, as seen on the page with y pointing down. The values are exact, so 0 and 90
+ * give lines that are truly level and upright.
+ */
+const HALF_ROOT_2 = Math.SQRT1_2;
+const DIRECTION: Record<Angle, Point> = {
+  0: {x: 1, y: 0},
+  45: {x: HALF_ROOT_2, y: -HALF_ROOT_2},
+  90: {x: 0, y: -1},
+  135: {x: -HALF_ROOT_2, y: -HALF_ROOT_2},
+};
+
+/** True when the page point (x, y) lies in a cell to fill. */
+function inCells(region: Region, x: number, y: number): boolean {
+  const c = Math.floor((x - region.origin.x) / region.cell);
+  const r = Math.floor((y - region.origin.y) / region.cell);
+  return c >= 0 && r >= 0 && c < region.cols && r < region.rows && region.cells[r * region.cols + c] === 1;
+}
+
+/**
+ * Marks the cells a stroke covers. A cell is ink when its centre lies within half the stroke width of the line, or
+ * within half a cell for a stroke thinner than one cell, so the line is never thinner than one cell. The distance is
+ * measured to the line itself, so the result does not depend on where the walk along the line happens to step.
+ * Each segment is walked half a cell at a time, and only the cells near each step are tested.
+ */
+function drawStroke(ink: Uint8Array, cols: number, rows: number, cell: number, origin: Point, s: OutlineStroke): void {
+  const radius = Math.max(s.widthPx / 2, cell / 2);
+  const reach = Math.ceil(radius / cell) + 1;
+  const radiusSq = radius * radius;
+  const pts = s.points;
+  for (let i = 1; i < pts.length; i++) {
+    // The segment from (ax, ay) to (ax + vx, ay + vy), in pixels from the grid's origin.
+    const ax = pts[i - 1].x - origin.x;
+    const ay = pts[i - 1].y - origin.y;
+    const vx = pts[i].x - origin.x - ax;
+    const vy = pts[i].y - origin.y - ay;
+    const lengthSq = vx * vx + vy * vy;
+    const steps = Math.max(1, Math.ceil(Math.sqrt(lengthSq) / (cell / 2)));
+    let lastCell = -1;
+    for (let k = 0; k <= steps; k++) {
+      const x = ax + (vx * k) / steps;
+      const y = ay + (vy * k) / steps;
+      const c = Math.floor(x / cell);
+      const r = Math.floor(y / cell);
+      if (c < 0 || r < 0 || c >= cols || r >= rows) {
+        continue;
+      }
+      const here = r * cols + c;
+      if (here === lastCell) {
+        continue; // This step lies in the same cell as the step before it, so its neighbours were tested already.
+      }
+      lastCell = here;
+      ink[here] = 1;
+      for (let rr = Math.max(0, r - reach); rr <= Math.min(rows - 1, r + reach); rr++) {
+        const py = (rr + 0.5) * cell - ay;
+        for (let cc = Math.max(0, c - reach); cc <= Math.min(cols - 1, c + reach); cc++) {
+          const px = (cc + 0.5) * cell - ax;
+          // The nearest point of the segment to this cell's centre, as a share of the way along it.
+          const along = lengthSq > 0 ? Math.min(1, Math.max(0, (px * vx + py * vy) / lengthSq)) : 0;
+          const dx = px - along * vx;
+          const dy = py - along * vy;
+          if (dx * dx + dy * dy <= radiusSq) {
+            ink[rr * cols + cc] = 1;
+          }
+        }
+      }
+    }
+  }
+}
+
+/**
+ * The cells within n cells of a set cell, counting a diagonal step as one: every set cell grows into a square. Done
+ * as one pass along the rows and one down the columns, so the time does not depend on n.
+ */
+function growSquare(src: Uint8Array, cols: number, rows: number, n: number): Uint8Array {
+  if (n <= 0) {
+    return src.slice();
+  }
+  const across = new Uint8Array(src.length);
+  for (let r = 0; r < rows; r++) {
+    const base = r * cols;
+    let d = n + 1;
+    for (let c = 0; c < cols; c++) {
+      d = src[base + c] === 1 ? 0 : d + 1;
+      if (d <= n) {
+        across[base + c] = 1;
+      }
+    }
+    d = n + 1;
+    for (let c = cols - 1; c >= 0; c--) {
+      d = src[base + c] === 1 ? 0 : d + 1;
+      if (d <= n) {
+        across[base + c] = 1;
+      }
+    }
+  }
+  const out = new Uint8Array(src.length);
+  for (let c = 0; c < cols; c++) {
+    let d = n + 1;
+    for (let r = 0; r < rows; r++) {
+      d = across[r * cols + c] === 1 ? 0 : d + 1;
+      if (d <= n) {
+        out[r * cols + c] = 1;
+      }
+    }
+    d = n + 1;
+    for (let r = rows - 1; r >= 0; r--) {
+      d = across[r * cols + c] === 1 ? 0 : d + 1;
+      if (d <= n) {
+        out[r * cols + c] = 1;
+      }
+    }
+  }
+  return out;
+}
+
+/**
+ * The fade share at a page point: 1 where the tone is full, falling evenly across the region's bounds to 0 at the side
+ * the tone fades toward. Always 1 without a fade.
+ */
+function fadeShare(bounds: Rect, fade: Fade, x: number, y: number): number {
+  const width = Math.max(1e-9, bounds.right - bounds.left);
+  const height = Math.max(1e-9, bounds.bottom - bounds.top);
+  let f: number;
+  switch (fade) {
+    case 'right':
+      f = (bounds.right - x) / width;
+      break;
+    case 'left':
+      f = (x - bounds.left) / width;
+      break;
+    case 'down':
+      f = (bounds.bottom - y) / height;
+      break;
+    case 'up':
+      f = (y - bounds.top) / height;
+      break;
+    default:
+      return 1;
+  }
+  return Math.min(1, Math.max(0, f));
+}
+
+/** The smallest and largest value of (corner · axis) over the four corners of the rectangle, measured from (ox, oy). */
+function spanAlong(bounds: Rect, axis: Point, ox: number, oy: number): {min: number; max: number} {
+  let min = Infinity;
+  let max = -Infinity;
+  for (const x of [bounds.left, bounds.right]) {
+    for (const y of [bounds.top, bounds.bottom]) {
+      const v = (x - ox) * axis.x + (y - oy) * axis.y;
+      min = Math.min(min, v);
+      max = Math.max(max, v);
+    }
+  }
+  return {min, max};
+}
+
+/**
+ * One set of parallel tone lines. Each line is placed by its offset along the normal, then walked a pixel at a time;
+ * every unbroken run of points inside the region (and above the line's fade threshold) becomes one mark.
+ */
+function addLineSet(region: Region, angle: Angle, coverage: number, width: number, fade: Fade, out: ToneMark[]): void {
+  const d = DIRECTION[angle];
+  const n = {x: -d.y, y: d.x};
+  const {bounds} = region;
+  const across = spanAlong(bounds, n, 0, 0);
+  const along = spanAlong(bounds, d, 0, 0);
+  const base = width / coverage;
+
+  // Each line: its offset along the normal, and the fade share under which it is not drawn (0: drawn everywhere).
+  const offsets: number[] = [];
+  const thresholds: number[] = [];
+  const runsAcrossFade = (angle === 0 && (fade === 'up' || fade === 'down')) || (angle === 90 && (fade === 'left' || fade === 'right'));
+  if (fade !== 'none' && runsAcrossFade) {
+    // The fade share changes only from line to line here, so the lines move apart as the tone gets lighter.
+    const shareAt = (s: number) => fadeShare(bounds, fade, s * n.x, s * n.y);
+    const step = shareAt(across.min) >= shareAt(across.max) ? 1 : -1;
+    let s = (step > 0 ? across.min : across.max) + (step * base) / 2;
+    while (s >= across.min && s <= across.max) {
+      const f = shareAt(s);
+      if (coverage * f < FADE_STOP) {
+        break;
+      }
+      offsets.push(s);
+      thresholds.push(0);
+      s += (step * width) / (coverage * f);
+    }
+    if (step < 0) {
+      offsets.reverse();
+    }
+  } else {
+    for (let k = 0; across.min + base * (k + 0.5) <= across.max; k++) {
+      offsets.push(across.min + base * (k + 0.5));
+      thresholds.push(fade === 'none' ? 0 : (FADE_ORDER[k % 8] + 0.5) / 8);
+    }
+  }
+
+  const samples = Math.ceil(along.max - along.min);
+  for (let k = 0; k < offsets.length; k++) {
+    const s = offsets[k];
+    const threshold = thresholds[k];
+    const sx = s * n.x;
+    const sy = s * n.y;
+    let first = -1;
+    let last = -1;
+    const close = () => {
+      // The pen's round end reaches half the line width past each end point, so both ends are pulled in by that much.
+      // Without this the line ends poke through the outline.
+      if (first >= 0 && last - first >= MIN_RUN_PX && last - first - width >= MIN_LEFT_PX) {
+        const t0 = along.min + first + width / 2;
+        const t1 = along.min + last - width / 2;
+        out.push({a: {x: sx + t0 * d.x, y: sy + t0 * d.y}, b: {x: sx + t1 * d.x, y: sy + t1 * d.y}, widthPx: width});
+      }
+      first = -1;
+      last = -1;
+    };
+    for (let j = 0; j <= samples; j++) {
+      const t = along.min + j;
+      const x = sx + t * d.x;
+      const y = sy + t * d.y;
+      if (inCells(region, x, y) && (threshold === 0 || fadeShare(bounds, fade, x, y) >= threshold)) {
+        if (first < 0) {
+          first = j;
+        }
+        last = j;
+      } else {
+        close();
+      }
+    }
+    close();
+  }
+}
+
+/**
+ * A square grid of dots, its rows along the angle's line direction, with one dot at the centre of the region's bounds.
+ * A dot's size follows the ink share it must give at its place. Near the outline a dot is made smaller until it fits
+ * in the region, so it does not stick out past the line. A dot that does not fit, or is under MIN_DOT_PX, is left out.
+ */
+function addDots(region: Region, angle: Angle, coverage: number, pitch: number, fade: Fade, out: ToneMark[]): void {
+  const d = DIRECTION[angle];
+  const n = {x: -d.y, y: d.x};
+  const {bounds} = region;
+  const cx = (bounds.left + bounds.right) / 2;
+  const cy = (bounds.top + bounds.bottom) / 2;
+  const across = spanAlong(bounds, n, cx, cy);
+  const along = spanAlong(bounds, d, cx, cy);
+  const largest = MAX_DOT_SHARE * pitch;
+  for (let j = Math.ceil(across.min / pitch); j <= Math.floor(across.max / pitch); j++) {
+    for (let i = Math.ceil(along.min / pitch); i <= Math.floor(along.max / pitch); i++) {
+      const x = cx + (i * d.x + j * n.x) * pitch;
+      const y = cy + (i * d.y + j * n.y) * pitch;
+      if (!inCells(region, x, y)) {
+        continue;
+      }
+      const f = fadeShare(bounds, fade, x, y);
+      const size = Math.min(largest, pitch * Math.sqrt((4 * coverage * f) / Math.PI));
+      if (size < MIN_DOT_PX) {
+        continue;
+      }
+      const fitted = fitDot(region, x, y, size);
+      if (fitted < MIN_DOT_PX) {
+        continue;
+      }
+      out.push({a: {x: x - 0.5, y}, b: {x: x + 0.5, y}, widthPx: fitted});
+    }
+  }
+}
+
+/** The largest of the tried sizes at which a dot centred on (x, y) fits in the region; 0 when none fits. */
+function fitDot(region: Region, x: number, y: number, size: number): number {
+  for (const share of DOT_SHRINK) {
+    const tried = size * share;
+    const r = (DOT_FIT_SHARE * tried) / 2;
+    if (DOT_FIT_DIRECTIONS.every(v => inCells(region, x + v.x * r, y + v.y * r))) {
+      return tried;
+    }
+  }
+  return 0;
 }

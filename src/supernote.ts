@@ -1,0 +1,405 @@
+/**
+ * Every call to the Supernote lives here: permissions, the page, the lassoed outline, the layers, and drawing the tone.
+ * None of these calls can run on the Mac, so each checks the success flag the device gives and says what failed.
+ */
+import {PluginCommAPI, PluginFileAPI, PluginManager, PluginNoteAPI} from 'sn-plugin-lib';
+import type {Size} from './geometry';
+import {elementKind, freehandStroke, shapeStroke, type ShapeGeometry} from './outline';
+import {
+  NO_LAYERS_MESSAGE,
+  RECOGNITION_NOTE_ERROR_CODE,
+  isNoteFile,
+  penWidthFor,
+  resolveLayerChoice,
+  stepLabel,
+  toneElementsToRemove,
+  type FillReport,
+  type FillStage,
+  type Layer,
+  type LayerChoice,
+  type OldTone,
+  type PageElement,
+} from './plan';
+import type {OutlineStroke, Region, ToneMark} from './tone';
+
+/** 10 is the technical pen (fineliner). */
+export const PEN_TYPE_TECHNICAL = 10;
+
+/** Every line this file writes to the device log starts with this, so a slow fill can be traced over USB. */
+export const LOG_PREFIX = 'TFTIME';
+
+type ApiResponse<T> = {success: boolean; result?: T; error?: {code?: number; message?: string}};
+
+export type PageInfo = {filePath: string; page: number; size: Size};
+
+/** Permission names; each must also be listed under "uses-permissions" in PluginConfig.json. */
+export const FILE_READ = 'plugin.permission.FILE:READ';
+export const FILE_WRITE = 'plugin.permission.FILE:WRITE';
+
+const WHY: Record<string, string> = {
+  [FILE_READ]: 'Tone Fill reads the lassoed outline, the page size and the layers of the open note.',
+  [FILE_WRITE]: 'Tone Fill adds tone to the open note.',
+};
+
+/** Writes one line to the device log (logcat, tag ReactNativeJS). */
+export function logLine(text: string): void {
+  console.log(LOG_PREFIX + ' ' + text);
+}
+
+/** Runs one step and writes how long it took to the device log. */
+export async function timed<T>(label: string, run: () => Promise<T>): Promise<T> {
+  const t = Date.now();
+  try {
+    return await run();
+  } finally {
+    logLine(label + ' ' + (Date.now() - t) + ' ms');
+  }
+}
+
+/**
+ * Makes sure the plugin holds a permission. The device refuses read and write calls until the plugin has it.
+ * If it is missing, this shows the device's "Don't allow / Allow this time only / Always allow" dialog: 1 and 2 grant it,
+ * 0 and -1 (cancelled) do not. "Allow this time only" ends when the plugin closes, so this runs before every use.
+ */
+export async function ensurePermission(permission: string): Promise<void> {
+  const has = (await PluginManager.hasPermission(permission)) as number;
+  if (has > 0) {
+    return;
+  }
+  const choice = (await PluginManager.requestPermission(permission, WHY[permission])) as number;
+  if (!(choice > 0)) {
+    throw new Error(`Permission ${permission} was not granted.`);
+  }
+}
+
+/** Reads the open file, its current page and that page's size in pixels. */
+export async function readCurrentPage(): Promise<PageInfo> {
+  await ensurePermission(FILE_READ);
+  const pathRes = (await PluginCommAPI.getCurrentFilePath()) as ApiResponse<string>;
+  if (!pathRes?.success || !pathRes.result) {
+    throw new Error('getCurrentFilePath failed: ' + describeError(pathRes));
+  }
+  const pageRes = (await PluginCommAPI.getCurrentPageNum()) as ApiResponse<number>;
+  if (!pageRes?.success || typeof pageRes.result !== 'number') {
+    throw new Error('getCurrentPageNum failed: ' + describeError(pageRes));
+  }
+  const sizeRes = (await PluginFileAPI.getPageSize(pathRes.result, pageRes.result)) as ApiResponse<Size>;
+  if (!sizeRes?.success || !sizeRes.result) {
+    throw new Error('getPageSize failed: ' + describeError(sizeRes));
+  }
+  return {filePath: pathRes.result, page: pageRes.result, size: sizeRes.result};
+}
+
+/** Closes the plugin's screen. The device removes the lasso itself. */
+export async function closeScreen(): Promise<void> {
+  await PluginManager.closePluginView();
+}
+
+/** Saves the open note, so file calls see what is on the page. Stops with a clear error when the save fails. */
+export async function saveNote(): Promise<void> {
+  const saved = (await PluginNoteAPI.saveCurrentNote()) as ApiResponse<boolean>;
+  if (!saved?.success || saved.result === false) {
+    throw new Error('Could not save the note first, so nothing was drawn. ' + describeError(saved));
+  }
+}
+
+/** A real-time recognition note has no layers; the device refuses getLayers on it with code 804. */
+function isRecognitionNote(res: ApiResponse<unknown> | null | undefined): boolean {
+  return !!res && !res.success && Number(res.error?.code) === RECOGNITION_NOTE_ERROR_CODE;
+}
+
+/**
+ * The page's layers, background included, for the layer row. A real-time recognition note gives an empty list.
+ * Saves the note first so the file matches the screen; a failed save does not stop the read.
+ */
+export async function readLayers(page: PageInfo): Promise<Layer[]> {
+  if (!isNoteFile(page.filePath)) {
+    throw new Error('Tone Fill works in notes only.');
+  }
+  try {
+    await saveNote();
+  } catch {
+    // read what the file holds
+  }
+  const res = (await PluginFileAPI.getLayers(page.filePath, page.page)) as ApiResponse<Layer[]>;
+  if (isRecognitionNote(res)) {
+    return [];
+  }
+  if (!res?.success || !Array.isArray(res.result)) {
+    throw new Error('getLayers failed: ' + describeError(res));
+  }
+  return res.result;
+}
+
+// ---- The lassoed outline ----------------------------------------------------------------------------------------------
+
+/** The lassoed lines as outline lines. `shapesOnly` is true when the handwriting could not be read and only shapes were used. */
+export type LassoOutline = {strokes: OutlineStroke[]; shapesOnly: boolean};
+
+type LassoElement = Record<string, any>;
+
+/** Reads one lassoed element as an outline line, or null when it gives no usable points. */
+async function elementStroke(el: LassoElement): Promise<OutlineStroke | null> {
+  const kind = elementKind(el);
+  if (kind === 'shape') {
+    return shapeStroke(el.geometry as ShapeGeometry, el.thickness);
+  }
+  if (kind === 'stroke') {
+    const acc = el?.stroke?.points;
+    if (!acc || typeof acc.size !== 'function' || typeof acc.getRange !== 'function') {
+      return null;
+    }
+    const n = (await acc.size()) as number;
+    if (!(n > 1)) {
+      return null;
+    }
+    return freehandStroke((await acc.getRange(0, n)) as unknown[], el.thickness);
+  }
+  return null;
+}
+
+/** Releases the device's copy of each element's points, where the element offers a way to. */
+async function recycleAll(elements: LassoElement[]): Promise<void> {
+  for (const el of elements) {
+    if (typeof el?.recycle === 'function') {
+      try {
+        await el.recycle();
+      } catch {
+        // nothing more to free
+      }
+    }
+  }
+}
+
+/**
+ * Reads the lassoed handwriting and shapes as outline lines.
+ * It asks for the lassoed elements first. A freehand stroke gives its points; a shape gives its edge.
+ * When that call fails, or gives no usable line, it reads the lassoed shapes alone and says so with `shapesOnly`.
+ * The element count and the first element's fields go to the device log, so a device run shows what came back.
+ */
+export async function readLassoOutline(): Promise<LassoOutline> {
+  await ensurePermission(FILE_READ);
+  const strokes: OutlineStroke[] = [];
+  try {
+    const res = (await timed('lasso: getLassoElements', () => PluginCommAPI.getLassoElements())) as ApiResponse<LassoElement[]>;
+    if (!res?.success || !Array.isArray(res.result)) {
+      logLine('lasso: getLassoElements failed: ' + describeError(res));
+    } else {
+      const elements = res.result;
+      const first = elements[0];
+      logLine(`lasso: ${elements.length} elements; first: type ${first?.type}, fields ${first ? Object.keys(first).join(',') : 'none'}`);
+      try {
+        for (const el of elements) {
+          try {
+            const stroke = await elementStroke(el);
+            if (stroke) {
+              strokes.push(stroke);
+            }
+          } catch (e) {
+            logLine('lasso: could not read one element: ' + (e as Error).message);
+          }
+        }
+      } finally {
+        await recycleAll(elements);
+      }
+      logLine(`lasso: ${strokes.length} outline lines, ${strokes.reduce((n, s) => n + s.points.length, 0)} points`);
+    }
+  } catch (e) {
+    logLine('lasso: getLassoElements threw: ' + (e as Error).message);
+  }
+  if (strokes.length > 0) {
+    return {strokes, shapesOnly: false};
+  }
+  const geo = (await timed('lasso: getLassoGeometries', () => PluginCommAPI.getLassoGeometries())) as ApiResponse<ShapeGeometry[]>;
+  if (!geo?.success) {
+    throw new Error('getLassoGeometries failed: ' + describeError(geo));
+  }
+  const shapes = Array.isArray(geo.result) ? geo.result : [];
+  const fromShapes = shapes.map(g => shapeStroke(g)).filter((s): s is OutlineStroke => s !== null);
+  logLine(`lasso: fell back to ${shapes.length} shapes, ${fromShapes.length} outline lines`);
+  return {strokes: fromShapes, shapesOnly: true};
+}
+
+// ---- Drawing the tone -------------------------------------------------------------------------------------------------
+
+/** Who hears about each step of a fill: the screen, to show what is happening. `fraction` is the share of the step done, when known. */
+type ProgressListener = (stage: FillStage, label: string, fraction?: number) => void;
+let progressListener: ProgressListener | null = null;
+
+/** Sets the one listener for fill progress; null removes it. */
+export function setProgressListener(listener: ProgressListener | null): void {
+  progressListener = listener;
+}
+
+function say(stage: FillStage, count: number, fraction?: number): void {
+  progressListener?.(stage, stepLabel(stage, count), fraction);
+}
+
+/** The straight-line shape the SDK takes for one mark, drawn with the technical pen. */
+function markGeometry(mark: ToneMark, penColor: number) {
+  return {
+    showLassoAfterInsert: false,
+    penColor,
+    penType: PEN_TYPE_TECHNICAL,
+    penWidth: penWidthFor(mark.widthPx),
+    type: 'straightLine',
+    points: [
+      {x: mark.a.x, y: mark.a.y},
+      {x: mark.b.x, y: mark.b.y},
+    ],
+    ellipseCenterPoint: null,
+    ellipseMajorAxisRadius: 0,
+    ellipseMinorAxisRadius: 0,
+    ellipseAngle: 0,
+  };
+}
+
+/** Builds one element per mark. `createElement` answers {success, result: Element}; the element is the result. */
+async function makeElements(marks: ToneMark[], pageNum: number, layerId: number, penColor: number): Promise<Record<string, unknown>[]> {
+  const elements: Record<string, unknown>[] = [];
+  let shown = -1;
+  for (const [i, mark] of marks.entries()) {
+    const created = (await PluginCommAPI.createElement(700)) as ApiResponse<Record<string, unknown>>;
+    if (!created?.success || !created.result) {
+      throw new Error(`createElement failed after ${i} of ${marks.length} marks: ` + describeError(created));
+    }
+    const el = created.result;
+    el.pageNum = pageNum;
+    el.layerNum = layerId;
+    el.geometry = markGeometry(mark, penColor);
+    elements.push(el);
+    // The screen hears about every twentieth of the work, so it does not redraw for every mark.
+    const share = (i + 1) / marks.length;
+    if (Math.floor(share * 20) !== shown) {
+      shown = Math.floor(share * 20);
+      say('make', marks.length, share);
+    }
+  }
+  return elements;
+}
+
+/**
+ * Draws the marks on the chosen layer of the current page of a note, in one `insertElements` batch.
+ * 1. Saves the note, reads the layers and resolves the layer choice.
+ * 2. With "Old tone: Replace" on a layer that exists, removes the straight lines on it that lie inside the region.
+ *    A failure here is reported and does not stop the fill.
+ * 3. Makes the layer when it is new.
+ * 4. Makes one element per mark, then inserts them all at once and reloads the note, so the page shows the new file.
+ * Throws when nothing could be drawn before any mark went in; a failed insert is reported in `error`.
+ */
+export async function drawTone(
+  marks: ToneMark[],
+  page: {filePath: string; page: number},
+  opts: {penColor: number; layer: LayerChoice; oldTone: OldTone; region: Region},
+): Promise<FillReport> {
+  if (!isNoteFile(page.filePath)) {
+    throw new Error('Tone Fill works in notes only.');
+  }
+  await ensurePermission(FILE_WRITE);
+  const started = Date.now();
+
+  say('save', marks.length);
+  await timed('fill: save note', () => saveNote());
+  const layersRes = (await timed('fill: getLayers', () => PluginFileAPI.getLayers(page.filePath, page.page))) as ApiResponse<Layer[]>;
+  if (isRecognitionNote(layersRes)) {
+    throw new Error(NO_LAYERS_MESSAGE);
+  }
+  if (!layersRes?.success || !Array.isArray(layersRes.result)) {
+    throw new Error('getLayers failed: ' + describeError(layersRes));
+  }
+  const target = resolveLayerChoice(layersRes.result, opts.layer);
+  if (!target) {
+    throw new Error('There is no layer to draw on: the name is empty, or the page no longer has that layer.');
+  }
+
+  let removed = 0;
+  let removeFailed: string | null = null;
+  if (opts.oldTone === 'replace' && target.exists) {
+    say('remove', marks.length);
+    try {
+      const listed = (await timed('fill: getElements', () => PluginFileAPI.getElements(page.page, page.filePath))) as ApiResponse<PageElement[]>;
+      if (!listed?.success || !Array.isArray(listed.result)) {
+        removeFailed = 'getElements failed: ' + describeError(listed);
+      } else {
+        const nums = toneElementsToRemove(listed.result, target.layerId, opts.region);
+        if (nums.length > 0) {
+          const del = (await timed('fill: deleteElements ' + nums.length, () => PluginFileAPI.deleteElements(page.filePath, page.page, nums))) as ApiResponse<boolean>;
+          if (del?.success && del.result !== false) {
+            removed = nums.length;
+          } else {
+            removeFailed = 'deleteElements failed: ' + describeError(del);
+          }
+        }
+      }
+    } catch (e) {
+      removeFailed = (e as Error).message;
+    }
+  }
+
+  if (!target.exists) {
+    const made = (await timed('fill: insertLayer', () =>
+      PluginFileAPI.insertLayer(page.filePath, page.page, {layerId: target.layerId, name: target.name, isCurrentLayer: false, isVisible: true}),
+    )) as ApiResponse<boolean>;
+    if (!made?.success || made.result === false) {
+      throw new Error('Could not make the layer "' + target.name + '". ' + describeError(made));
+    }
+  }
+
+  say('make', marks.length, 0);
+  const t0 = Date.now();
+  const elements = await timed('fill: makeElements ' + marks.length, () => makeElements(marks, page.page, target.layerId, opts.penColor));
+  const makeMs = Date.now() - t0;
+
+  say('draw', marks.length);
+  const t1 = Date.now();
+  let error: string | null = null;
+  try {
+    const res = (await timed('fill: insertElements ' + elements.length, () => PluginFileAPI.insertElements(page.filePath, page.page, elements))) as ApiResponse<boolean>;
+    if (!res?.success || res.result === false) {
+      error = 'insertElements failed: ' + describeError(res);
+    }
+  } catch (e) {
+    error = 'insertElements failed: ' + (e as Error).message;
+  }
+  const insertMs = Date.now() - t1;
+
+  // The file changed under the open note; reload so the page matches it. A failed reload is reported, not fatal.
+  let reloaded = false;
+  try {
+    const rel = (await timed('fill: reloadFile', () => PluginCommAPI.reloadFile())) as ApiResponse<boolean>;
+    reloaded = !!rel?.success && rel.result !== false;
+  } catch {
+    // reported below
+  }
+
+  const report: FillReport = {
+    requested: marks.length,
+    drawn: error === null ? elements.length : 0,
+    removed,
+    removeFailed,
+    reloaded,
+    layerName: target.name,
+    layerCreated: !target.exists,
+    makeMs,
+    insertMs,
+    totalMs: Date.now() - started,
+    error,
+  };
+  logLine(
+    `fill: ${report.drawn} of ${report.requested} marks on "${report.layerName}"${report.layerCreated ? ' (new layer)' : ''}, ` +
+      `${removed} old marks removed${removeFailed ? ' (remove failed: ' + removeFailed + ')' : ''}, ` +
+      `make ${makeMs} ms, insert ${insertMs} ms, total ${report.totalMs} ms${reloaded ? '' : ', reload failed'}${error ? ', ' + error : ''}`,
+  );
+  return report;
+}
+
+/** One plain description of a failed device call, with its error code. */
+export function describeError(res: ApiResponse<unknown> | null | undefined): string {
+  if (!res) {
+    return 'no response';
+  }
+  if (res.error) {
+    return `${res.error.message ?? 'unknown error'} (code ${res.error.code ?? '?'})`;
+  }
+  return `unexpected result ${JSON.stringify(res.result)}`;
+}

@@ -1,0 +1,643 @@
+/**
+ * The Tone Fill screen, opened from the "Tone fill" item in the lasso menu.
+ * It reads the lassoed outline, shows one row per setting, and fills the inside of the outline with tone on "Fill".
+ * @format
+ */
+
+import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
+import {Pressable, ScrollView, StyleSheet, Text, TextInput, View, type NativeScrollEvent, type NativeSyntheticEvent} from 'react-native';
+import {PluginManager} from 'sn-plugin-lib';
+import {BUTTON_TONE_FILL} from './src/buttons';
+import {
+  ANGLE_CHOICES,
+  CLOSE_GAPS_CHOICES,
+  DENSITY_MAX,
+  DENSITY_MIN,
+  FADE_CHOICES,
+  INNER_CHOICES,
+  OLD_TONE_CHOICES,
+  PATTERN_CHOICES,
+  ROW_DESCRIPTIONS,
+  ROW_NAMES,
+  SHADE_CHOICES,
+  SHAPES_ONLY_MESSAGE,
+  SIZE_CHOICES,
+  closesAfterFill,
+  costLine,
+  fillMessage,
+  foundSentence,
+  freshLayerName,
+  lastFillSentence,
+  layerChoiceFor,
+  layersTopFirst,
+  layersVerdict,
+  progressBar,
+  recallLastFill,
+  recallSettings,
+  rememberLastFill,
+  rememberSettings,
+  resolveLayerChoice,
+  showsMoreBelow,
+  stepDensity,
+  type Choice,
+  type FillStage,
+  type LastFill,
+  type Layer,
+  type LayerChoice,
+  type RowKey,
+  type ToneSettings,
+} from './src/plan';
+import {closeScreen, drawTone, readCurrentPage, readLassoOutline, readLayers, setProgressListener, type LassoOutline, type PageInfo} from './src/supernote';
+import {findInside, toneMarks, type InsideResult, type ToneMark} from './src/tone';
+
+/** The black bar across the top of every screen: ✕ closes the plugin, ‹ (on a sub-page) goes back, the title is centred. */
+function TitleBar({title, onBack}: {title: string; onBack?: () => void}): React.JSX.Element {
+  return (
+    <View style={styles.titleBar}>
+      <Text style={styles.titleText} pointerEvents="none">
+        {title}
+      </Text>
+      <Pressable accessibilityLabel="Close" style={styles.barButton} onPress={() => closeScreen()}>
+        <Text style={styles.barIcon}>✕</Text>
+      </Pressable>
+      {onBack && (
+        <Pressable accessibilityLabel="Back" style={styles.barButton} onPress={onBack}>
+          <Text style={styles.barIcon}>‹</Text>
+        </Pressable>
+      )}
+    </View>
+  );
+}
+
+/**
+ * One full-width row, as on the Supernote's Settings pages: the name at the left with its description under it, and the
+ * control at the right, centred on the row.
+ */
+function SettingRow({name, description, bold, onPress, children}: {name: string; description?: string; bold?: boolean; onPress?: () => void; children?: React.ReactNode}): React.JSX.Element {
+  const inner = (
+    <>
+      <View style={styles.settingText}>
+        <Text style={[styles.settingName, bold && styles.settingNameBold]}>{name}</Text>
+        {description ? <Text style={styles.settingDescription}>{description}</Text> : null}
+      </View>
+      {children ? <View style={styles.settingControl}>{children}</View> : null}
+    </>
+  );
+  return onPress ? (
+    <Pressable style={styles.setting} onPress={onPress}>
+      {inner}
+    </Pressable>
+  ) : (
+    <View style={styles.setting}>{inner}</View>
+  );
+}
+
+/**
+ * A scrolling list that fills the space above the footer. While the list is longer than its window and not scrolled to
+ * the end, "▼ More below" shows over its bottom edge, so a row below the Fill button is not missed.
+ */
+function ListWindow({children}: {children: React.ReactNode}): React.JSX.Element {
+  const sizes = useRef({content: 0, window: 0, y: 0});
+  const [more, setMore] = useState(false);
+  const update = () => setMore(showsMoreBelow(sizes.current.content, sizes.current.window, sizes.current.y));
+  return (
+    <View style={styles.scroll}>
+      <ScrollView
+        style={styles.scroll}
+        scrollEventThrottle={100}
+        onLayout={e => {
+          sizes.current.window = e.nativeEvent.layout.height;
+          update();
+        }}
+        onContentSizeChange={(_w, h) => {
+          sizes.current.content = h;
+          update();
+        }}
+        onScroll={(e: NativeSyntheticEvent<NativeScrollEvent>) => {
+          sizes.current.y = e.nativeEvent.contentOffset.y;
+          update();
+        }}>
+        {children}
+      </ScrollView>
+      {more && (
+        <View style={styles.moreBelow} pointerEvents="none">
+          <Text style={styles.moreBelowText}>▼ More below</Text>
+        </View>
+      )}
+    </View>
+  );
+}
+
+/** The round black ✓ that marks the chosen row of a choice list. */
+function Tick(): React.JSX.Element {
+  return (
+    <View style={styles.tick}>
+      <Text style={styles.tickText}>✓</Text>
+    </View>
+  );
+}
+
+/** What the screen found in the selection: the area, or why there is none, or why it could not look. */
+type Inside = {result: InsideResult} | {error: string};
+
+/** Runs one piece of tone maths and writes how long it took to the device log. */
+function timedSync<T>(label: string, run: () => T): T {
+  const t = Date.now();
+  try {
+    return run();
+  } finally {
+    console.log('TFTIME ' + label + ' ' + (Date.now() - t) + ' ms');
+  }
+}
+
+function App(): React.JSX.Element {
+  const [subPage, setSubPage] = useState<'main' | 'layer'>('main');
+  const [page, setPage] = useState<PageInfo | null>(null);
+  const [outline, setOutline] = useState<LassoOutline | null>(null);
+  const [layers, setLayers] = useState<Layer[] | null>(null);
+  const [settings, setSettings] = useState<ToneSettings>(recallSettings);
+  const [lastFill, setLastFill] = useState<LastFill | null>(recallLastFill);
+  /** The layer row: the id of a layer the page has, or 'new' with the name typed in `newName`. */
+  const [layerPick, setLayerPick] = useState<number | 'new'>('new');
+  const [newName, setNewName] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState('');
+  /** The fill step running now, from the device code, with the share of it done when that is known. */
+  const [step, setStep] = useState<{
+    stage: FillStage;
+    label: string;
+    fraction?: number;
+  } | null>(null);
+
+  /** Changes some choices, and keeps them for the next opening of the screen. */
+  const change = useCallback((patch: Partial<ToneSettings>) => {
+    setSettings(prev => {
+      const next = {...prev, ...patch};
+      rememberSettings(next);
+      return next;
+    });
+  }, []);
+
+  useEffect(() => {
+    setProgressListener((stage, label, fraction) => setStep({stage, label, fraction}));
+    return () => setProgressListener(null);
+  }, []);
+
+  useEffect(() => {
+    const sub = PluginManager.registerButtonListener({
+      onButtonPress: (event: {id: number}) => {
+        if (event.id !== BUTTON_TONE_FILL) {
+          return;
+        }
+        const start = recallSettings();
+        setSubPage('main');
+        setMessage('');
+        setStep(null);
+        setPage(null);
+        setOutline(null);
+        setLayers(null);
+        setSettings(start);
+        setLastFill(recallLastFill());
+        setLayerPick('new');
+        setNewName(start.layerName);
+        // One after the other, not together: both ask for the read permission, and two requests at once could show the
+        // device's permission dialog twice.
+        readCurrentPage()
+          .then(async p => [p, await readLassoOutline()] as const)
+          .then(
+            ([p, read]) => {
+              setPage(p);
+              setOutline(read);
+              readLayers(p).then(
+                found => {
+                  setLayers(found);
+                  const first = layerChoiceFor(found, start.layerName);
+                  setLayerPick(first.kind === 'existing' ? first.layerId : 'new');
+                  setNewName(first.kind === 'new' ? first.name : freshLayerName(found));
+                },
+                (e: Error) => setMessage(e.message),
+              );
+            },
+            (e: Error) => setMessage(e.message),
+          );
+      },
+    });
+    return () => sub.remove();
+  }, []);
+
+  // The inside of the outline, found again whenever "Close gaps" or "Inner shapes" changes.
+  const inside: Inside | null = useMemo(() => {
+    if (!page || !outline) {
+      return null;
+    }
+    try {
+      return {
+        result: timedSync('screen: findInside', () =>
+          findInside(outline.strokes, page.size, {
+            closeGaps: settings.closeGaps,
+            inner: settings.inner,
+          }),
+        ),
+      };
+    } catch (e) {
+      return {
+        error: 'Could not look for the area inside the outline. ' + (e as Error).message,
+      };
+    }
+  }, [page, outline, settings.closeGaps, settings.inner]);
+  const region = inside && 'result' in inside && inside.result.ok ? inside.result.region : null;
+
+  // The marks, made again whenever a setting that shapes them changes, so the cost line is right.
+  const {pattern, angle, density, size, fade} = settings;
+  const marks: {marks: ToneMark[]} | {error: string} | null = useMemo(() => {
+    if (!region) {
+      return null;
+    }
+    try {
+      return {
+        marks: timedSync('screen: toneMarks', () => toneMarks(region, {pattern, angle, density, size, fade})),
+      };
+    } catch (e) {
+      return {
+        error: 'Could not work out the tone. ' + (e as Error).message,
+      };
+    }
+  }, [region, pattern, angle, density, size, fade]);
+  const markList = marks && 'marks' in marks ? marks.marks : null;
+
+  /** The layer the tone goes on, as chosen in the layer row. */
+  const layerChoice: LayerChoice = useMemo(() => (layerPick === 'new' ? {kind: 'new', name: newName} : {kind: 'existing', layerId: layerPick}), [layerPick, newName]);
+  const layerTarget = layers ? resolveLayerChoice(layers, layerChoice) : null;
+  const verdict = layersVerdict(layers);
+  const noLayers = layers !== null && !verdict.canFill;
+  const cost = markList ? costLine(markList.length, pattern) : null;
+  const canFill = !!page && !busy && !!region && !!markList && !!cost?.canFill && verdict.canFill && layerTarget !== null;
+
+  /** Picks a layer in the layer row, and keeps its name for the next opening. */
+  const pickLayer = (pick: number | 'new', name?: string) => {
+    setLayerPick(pick);
+    if (pick === 'new') {
+      const typed = name ?? newName;
+      setNewName(typed);
+      change({layerName: typed});
+    } else {
+      const found = (layers ?? []).find(l => l.layerId === pick);
+      if (found) {
+        change({layerName: found.name});
+      }
+    }
+  };
+
+  const fill = useCallback(async () => {
+    if (!page || !region || !markList || markList.length === 0) {
+      return;
+    }
+    setBusy(true);
+    setMessage('');
+    try {
+      const report = await drawTone(markList, page, {
+        penColor: settings.shade,
+        layer: layerChoice,
+        oldTone: settings.oldTone,
+        region,
+      });
+      if (report.drawn > 0) {
+        rememberLastFill({
+          count: report.drawn,
+          pattern: settings.pattern,
+          ms: report.totalMs,
+        });
+      }
+      if (closesAfterFill(report)) {
+        closeScreen();
+        return;
+      }
+      setMessage(fillMessage(report, settings.pattern));
+    } catch (e) {
+      setMessage('The tone was not drawn. ' + (e as Error).message);
+    } finally {
+      setBusy(false);
+      setStep(null);
+    }
+  }, [page, region, markList, settings, layerChoice]);
+
+  const choiceButton = (key: string, label: string, on: boolean, onPress: () => void) => (
+    <Pressable key={key} accessibilityLabel={label} style={[styles.choice, on && styles.choiceOn]} onPress={onPress}>
+      <Text style={[styles.choiceText, on && styles.choiceOnText]}>{label}</Text>
+    </Pressable>
+  );
+
+  /** A row of choice buttons, one per choice, the chosen one in black. */
+  const choiceRow = <T extends string | number>(key: RowKey, choices: Choice<T>[], value: T, onPick: (v: T) => void) => (
+    <SettingRow key={key} name={ROW_NAMES[key]} description={ROW_DESCRIPTIONS[key]}>
+      <View style={styles.choiceGroup}>{choices.map(c => choiceButton(String(c.value), c.label, c.value === value, () => onPick(c.value)))}</View>
+    </SettingRow>
+  );
+
+  const densityRow = (
+    <SettingRow key="density" name={ROW_NAMES.density} description={ROW_DESCRIPTIONS.density}>
+      <View style={styles.spread}>
+        <Pressable
+          accessibilityLabel="Lower density"
+          style={[styles.stepButton, density <= DENSITY_MIN && styles.disabled]}
+          disabled={density <= DENSITY_MIN}
+          onPress={() => change({density: stepDensity(density, -1)})}>
+          <Text style={styles.stepText}>−</Text>
+        </Pressable>
+        <Text style={styles.countText}>{density} %</Text>
+        <Pressable
+          accessibilityLabel="Higher density"
+          style={[styles.stepButton, density >= DENSITY_MAX && styles.disabled]}
+          disabled={density >= DENSITY_MAX}
+          onPress={() => change({density: stepDensity(density, 1)})}>
+          <Text style={styles.stepText}>+</Text>
+        </Pressable>
+      </View>
+    </SettingRow>
+  );
+
+  const shadeRow = (
+    <SettingRow key="shade" name={ROW_NAMES.shade} description={ROW_DESCRIPTIONS.shade}>
+      <View style={styles.swatches}>
+        {SHADE_CHOICES.map(c => (
+          <Pressable key={c.label} accessibilityLabel={c.label} style={[styles.swatchFrame, c.value === settings.shade && styles.swatchFrameOn]} onPress={() => change({shade: c.value})}>
+            <View style={[styles.swatch, {backgroundColor: c.swatch}]} />
+          </Pressable>
+        ))}
+      </View>
+    </SettingRow>
+  );
+
+  const layerValue = layerPick === 'new' ? (newName.trim() === '' ? 'New layer' : newName.trim()) : layerTarget?.name ?? '';
+  const layerRow = (
+    <SettingRow key="layer" name={ROW_NAMES.layer} description={ROW_DESCRIPTIONS.layer} onPress={() => setSubPage('layer')}>
+      <View style={styles.controls}>
+        <Text style={styles.value}>{layerValue}</Text>
+        <Text style={styles.chevron}>›</Text>
+      </View>
+    </SettingRow>
+  );
+
+  /** The settings show once the outline and the layers are read, unless the note has no layers to fill on. */
+  const settingsShown = !!inside && layers !== null && !noLayers;
+
+  const firstLine = (() => {
+    if (!inside) {
+      return message !== '' && !busy ? '' : 'Reading the selection…';
+    }
+    return 'error' in inside ? inside.error : foundSentence(inside.result);
+  })();
+  const lastLine = lastFillSentence(lastFill);
+
+  const footer = (
+    <View style={styles.footer}>
+      {busy ? (
+        <View style={styles.progressRow}>
+          <Text style={styles.progressLabel} numberOfLines={1}>
+            {step ? step.label : 'Filling…'}
+          </Text>
+          {step?.fraction !== undefined && <Text style={styles.progressBar}>{progressBar(step.fraction)}</Text>}
+        </View>
+      ) : (
+        <>
+          {settingsShown && marks && 'error' in marks && <Text style={styles.footerMessage}>{marks.error}</Text>}
+          {settingsShown && cost && <Text style={styles.footerMessage}>{cost.text}</Text>}
+          {message !== '' && <Text style={styles.footerMessage}>{message}</Text>}
+        </>
+      )}
+      <View style={styles.buttonRow}>
+        <Pressable style={[styles.cancelButton, busy && styles.disabled]} disabled={busy} onPress={() => closeScreen()}>
+          <Text style={styles.cancelButtonText}>Cancel</Text>
+        </Pressable>
+        <Pressable style={[styles.fillButton, !canFill && styles.disabled]} disabled={!canFill} onPress={fill}>
+          <Text style={styles.fillButtonText}>Fill</Text>
+        </Pressable>
+      </View>
+    </View>
+  );
+
+  if (subPage === 'layer') {
+    return (
+      <View style={styles.container}>
+        <TitleBar title="Layer" onBack={() => setSubPage('main')} />
+        <ListWindow>
+          {layersTopFirst(layers ?? []).map(l => (
+            <SettingRow
+              key={l.layerId}
+              name={l.name}
+              bold
+              onPress={() => {
+                pickLayer(l.layerId);
+                setSubPage('main');
+              }}>
+              {layerPick === l.layerId && <Tick />}
+            </SettingRow>
+          ))}
+          <SettingRow name="+ New layer" bold onPress={() => pickLayer('new', layerPick === 'new' ? newName : freshLayerName(layers ?? []))}>
+            {layerPick === 'new' && <Tick />}
+          </SettingRow>
+          {layerPick === 'new' && (
+            <View style={styles.nameBox}>
+              <TextInput style={styles.nameInput} value={newName} onChangeText={t => pickLayer('new', t)} placeholder="Layer name" placeholderTextColor="#777777" autoCorrect={false} />
+            </View>
+          )}
+        </ListWindow>
+      </View>
+    );
+  }
+
+  return (
+    <View style={styles.container}>
+      <TitleBar title="Tone fill" />
+      <ListWindow>
+        {firstLine !== '' && <Text style={styles.found}>{firstLine}</Text>}
+        {outline?.shapesOnly && <Text style={styles.found}>{SHAPES_ONLY_MESSAGE}</Text>}
+        {lastLine && <Text style={styles.found}>{lastLine}</Text>}
+        {noLayers && <Text style={styles.found}>{verdict.message}</Text>}
+
+        {settingsShown && (
+          <>
+            {choiceRow('pattern', PATTERN_CHOICES, settings.pattern, v => change({pattern: v}))}
+            {choiceRow('angle', ANGLE_CHOICES, settings.angle, v => change({angle: v}))}
+            {densityRow}
+            {choiceRow('size', SIZE_CHOICES, settings.size, v => change({size: v}))}
+            {shadeRow}
+            {choiceRow('fade', FADE_CHOICES, settings.fade, v => change({fade: v}))}
+            {choiceRow('closeGaps', CLOSE_GAPS_CHOICES, settings.closeGaps, v => change({closeGaps: v}))}
+            {choiceRow('inner', INNER_CHOICES, settings.inner, v => change({inner: v}))}
+            {choiceRow('oldTone', OLD_TONE_CHOICES, settings.oldTone, v => change({oldTone: v}))}
+            {layerRow}
+          </>
+        )}
+      </ListWindow>
+      {footer}
+    </View>
+  );
+}
+
+/**
+ * The width of the control column at the right of every row, so every description wraps at the same place.
+ * Fade has five choices, so the column is wide enough for five short buttons.
+ */
+const CONTROL_WIDTH = 420;
+
+const styles = StyleSheet.create({
+  container: {flex: 1, backgroundColor: '#ffffff'},
+  titleBar: {
+    height: 72,
+    backgroundColor: '#000000',
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  titleText: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    textAlign: 'center',
+    fontSize: 26,
+    color: '#ffffff',
+  },
+  barButton: {paddingHorizontal: 20, height: 72, justifyContent: 'center'},
+  barIcon: {fontSize: 34, color: '#ffffff'},
+  scroll: {flex: 1},
+  moreBelow: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    paddingHorizontal: 28,
+    paddingVertical: 6,
+    backgroundColor: '#ffffff',
+  },
+  moreBelowText: {fontSize: 20, color: '#000000'},
+  found: {
+    fontSize: 20,
+    color: '#000000',
+    marginHorizontal: 28,
+    marginTop: 16,
+  },
+  setting: {
+    marginHorizontal: 28,
+    paddingVertical: 16,
+    borderBottomWidth: 2,
+    borderBottomColor: '#000000',
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+  },
+  settingText: {
+    flex: 1,
+    marginRight: 24,
+    minHeight: 44,
+    justifyContent: 'center',
+  },
+  settingControl: {
+    alignSelf: 'center',
+    width: CONTROL_WIDTH,
+    alignItems: 'flex-end',
+  },
+  choiceGroup: {flexDirection: 'row', alignSelf: 'stretch', gap: 8},
+  spread: {
+    flexDirection: 'row',
+    alignSelf: 'stretch',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  swatches: {flexDirection: 'row', alignItems: 'center', gap: 16},
+  settingName: {fontSize: 24, color: '#000000'},
+  settingNameBold: {fontWeight: '600'},
+  settingDescription: {
+    fontSize: 19,
+    lineHeight: 26,
+    color: '#000000',
+    marginTop: 6,
+  },
+  controls: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+    flexShrink: 1,
+    flexWrap: 'wrap',
+    gap: 10,
+  },
+  value: {fontSize: 22, color: '#000000'},
+  chevron: {fontSize: 40, color: '#000000', marginTop: -6},
+  stepButton: {
+    width: 60,
+    height: 52,
+    borderWidth: 2,
+    borderColor: '#000000',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  stepText: {fontSize: 30, fontWeight: '700', color: '#000000'},
+  countText: {
+    minWidth: 90,
+    textAlign: 'center',
+    fontSize: 26,
+    fontWeight: '700',
+    color: '#000000',
+  },
+  swatchFrame: {padding: 4, borderWidth: 4, borderColor: '#ffffff'},
+  swatchFrameOn: {borderColor: '#000000'},
+  swatch: {width: 44, height: 44, borderWidth: 1, borderColor: '#000000'},
+  tick: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: '#000000',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  tickText: {fontSize: 22, fontWeight: '700', color: '#ffffff'},
+  nameBox: {marginHorizontal: 28, marginTop: 16},
+  nameInput: {
+    borderWidth: 2,
+    borderColor: '#000000',
+    paddingVertical: 10,
+    paddingHorizontal: 14,
+    fontSize: 24,
+    color: '#000000',
+  },
+  choice: {
+    flex: 1,
+    minHeight: 52,
+    borderWidth: 2,
+    borderColor: '#000000',
+    paddingVertical: 8,
+    paddingHorizontal: 4,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  choiceOn: {backgroundColor: '#000000'},
+  choiceText: {fontSize: 20, color: '#000000'},
+  choiceOnText: {color: '#ffffff'},
+  footer: {
+    paddingHorizontal: 28,
+    paddingTop: 12,
+    paddingBottom: 28,
+    backgroundColor: '#ffffff',
+  },
+  footerMessage: {fontSize: 20, color: '#000000', marginBottom: 12},
+  progressRow: {flexDirection: 'row', alignItems: 'center', marginBottom: 12},
+  progressBar: {fontSize: 22, color: '#000000', marginLeft: 16},
+  progressLabel: {flex: 1, fontSize: 20, color: '#000000'},
+  buttonRow: {flexDirection: 'row', gap: 16},
+  cancelButton: {
+    flex: 1,
+    borderWidth: 3,
+    borderColor: '#000000',
+    paddingVertical: 21,
+    alignItems: 'center',
+  },
+  cancelButtonText: {fontSize: 26, color: '#000000'},
+  fillButton: {
+    flex: 2,
+    backgroundColor: '#000000',
+    paddingVertical: 24,
+    alignItems: 'center',
+  },
+  fillButtonText: {fontSize: 26, color: '#ffffff'},
+  disabled: {opacity: 0.4},
+});
+
+export default App;

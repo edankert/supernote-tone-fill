@@ -1,0 +1,474 @@
+/**
+ * The screen's rules: the choices, the row texts, the sentences the screen shows, and which old tone is removed.
+ * Pure: nothing here imports sn-plugin-lib, so all of it is unit-tested with `npm test`.
+ */
+import type {Point} from './geometry';
+import {PEN_UNITS_PER_PX} from './outline';
+import type {Angle, CloseGaps, Fade, InnerShapes, InsideResult, Pattern, Region, ToneSize} from './tone';
+
+// ---- The choices ------------------------------------------------------------------------------------------------------
+
+export type Choice<T> = {value: T; label: string};
+
+export const PATTERN_CHOICES: Choice<Pattern>[] = [
+  {value: 'lines', label: 'Lines'},
+  {value: 'crossed', label: 'Crossed'},
+  {value: 'dots', label: 'Dots'},
+];
+
+export const ANGLE_CHOICES: Choice<Angle>[] = [
+  {value: 0, label: '0°'},
+  {value: 45, label: '45°'},
+  {value: 90, label: '90°'},
+  {value: 135, label: '135°'},
+];
+
+/** The density stepper, in percent of the area covered with ink. */
+export const DENSITY_MIN = 10;
+export const DENSITY_MAX = 100;
+export const DENSITY_STEP = 10;
+export const DENSITY_DEFAULT = 30;
+
+/** The density after pressing "−" (-1) or "+" (1); it stops at the ends. */
+export function stepDensity(density: number, direction: 1 | -1): number {
+  return Math.max(DENSITY_MIN, Math.min(DENSITY_MAX, density + direction * DENSITY_STEP));
+}
+
+export const SIZE_CHOICES: Choice<ToneSize>[] = [
+  {value: 'fine', label: 'Fine'},
+  {value: 'medium', label: 'Medium'},
+  {value: 'coarse', label: 'Coarse'},
+];
+
+/** The pen shades the SDK accepts (black 0, dark grey 157, light grey 201), with the square the screen shows for each. White is left out. */
+export const SHADE_CHOICES: (Choice<number> & {swatch: string})[] = [
+  {value: 0, label: 'Black', swatch: '#000000'},
+  {value: 157, label: 'Dark grey', swatch: '#9d9d9d'},
+  {value: 201, label: 'Light grey', swatch: '#c9c9c9'},
+];
+
+export const FADE_CHOICES: Choice<Fade>[] = [
+  {value: 'none', label: 'None'},
+  {value: 'left', label: 'Left'},
+  {value: 'right', label: 'Right'},
+  {value: 'up', label: 'Up'},
+  {value: 'down', label: 'Down'},
+];
+
+export const CLOSE_GAPS_CHOICES: Choice<CloseGaps>[] = [
+  {value: 'off', label: 'Off'},
+  {value: 'small', label: 'Small'},
+  {value: 'large', label: 'Large'},
+];
+
+export const INNER_CHOICES: Choice<InnerShapes>[] = [
+  {value: 'fill', label: 'Fill'},
+  {value: 'skip', label: 'Skip'},
+];
+
+/** "Old tone": remove the tone already inside the outline before filling, or add the new tone to it. */
+export type OldTone = 'replace' | 'keep';
+export const OLD_TONE_CHOICES: Choice<OldTone>[] = [
+  {value: 'replace', label: 'Replace'},
+  {value: 'keep', label: 'Keep'},
+];
+
+/** The layer the tone goes on, unless the user picks another. */
+export const TONE_LAYER_NAME = 'Tone';
+
+/** Every choice on the screen. The layer is kept by its name, because layer ids differ from page to page. */
+export type ToneSettings = {
+  pattern: Pattern;
+  angle: Angle;
+  density: number;
+  size: ToneSize;
+  /** The SDK pen colour: 0, 157 or 201. */
+  shade: number;
+  fade: Fade;
+  closeGaps: CloseGaps;
+  inner: InnerShapes;
+  oldTone: OldTone;
+  layerName: string;
+};
+
+/** What each row starts on, as in the table on FEAT-0001. */
+export const DEFAULT_SETTINGS: ToneSettings = {
+  pattern: 'lines',
+  angle: 45,
+  density: DENSITY_DEFAULT,
+  size: 'medium',
+  shade: 0,
+  fade: 'none',
+  closeGaps: 'off',
+  inner: 'fill',
+  oldTone: 'replace',
+  layerName: TONE_LAYER_NAME,
+};
+
+// ---- What is remembered between openings ------------------------------------------------------------------------------
+
+/**
+ * The choices and the last fill, kept while the plugin runs. The screen is rebuilt each time the button is pressed,
+ * so these live in the module. They are lost when the Supernote restarts the plugin.
+ */
+let rememberedSettings: ToneSettings = {...DEFAULT_SETTINGS};
+let rememberedFill: LastFill | null = null;
+
+/** The choices the screen opens with: the last ones made, or the defaults. */
+export function recallSettings(): ToneSettings {
+  return {...rememberedSettings};
+}
+
+/** Keeps the choices for the next opening of the screen. */
+export function rememberSettings(settings: ToneSettings): void {
+  rememberedSettings = {...settings};
+}
+
+/** How many marks the last fill drew, of which pattern, and how long it took. */
+export type LastFill = {count: number; pattern: Pattern; ms: number};
+
+export function recallLastFill(): LastFill | null {
+  return rememberedFill ? {...rememberedFill} : null;
+}
+
+export function rememberLastFill(fill: LastFill | null): void {
+  rememberedFill = fill ? {...fill} : null;
+}
+
+/** The line about the last fill, for example "Last fill: 45 lines in 6.8 s."; null before the first fill. */
+export function lastFillSentence(fill: LastFill | null): string | null {
+  if (!fill) {
+    return null;
+  }
+  return `Last fill: ${countOf(fill.count, fill.pattern)} in ${(fill.ms / 1000).toFixed(1)} s.`;
+}
+
+// ---- The row texts ----------------------------------------------------------------------------------------------------
+
+/** The rows of the screen, top to bottom, in the order of the table on FEAT-0001. */
+export type RowKey = 'pattern' | 'angle' | 'density' | 'size' | 'shade' | 'fade' | 'closeGaps' | 'inner' | 'oldTone' | 'layer';
+export const TONE_ROWS: RowKey[] = ['pattern', 'angle', 'density', 'size', 'shade', 'fade', 'closeGaps', 'inner', 'oldTone', 'layer'];
+
+export const ROW_NAMES: Record<RowKey, string> = {
+  pattern: 'Pattern',
+  angle: 'Angle',
+  density: 'Density',
+  size: 'Size',
+  shade: 'Shade',
+  fade: 'Fade',
+  closeGaps: 'Close gaps',
+  inner: 'Inner shapes',
+  oldTone: 'Old tone',
+  layer: 'Layer',
+};
+
+/** The longest row text, in characters, that still fits on one line on the device. */
+export const ROW_DESCRIPTION_MAX = 85;
+
+/** The one line of explanation under each row's name. */
+export const ROW_DESCRIPTIONS: Record<RowKey, string> = {
+  pattern: 'Lines, crossed lines, or dots as in printed manga tone. Dots take the longest.',
+  angle: 'The direction of the lines, or of the rows of dots.',
+  density: 'How much of the area is covered with ink. A higher number gives a darker tone.',
+  size: 'Fine: thin lines or small dots, close together. Coarse: bold ones, further apart.',
+  shade: 'The pen shade of the tone. Black prints strongest; light grey is the softest.',
+  fade: 'The tone gets lighter toward this side and fades to nothing. None keeps it even.',
+  closeGaps: 'Bridges small gaps in the outline, so the tone does not leak out through them.',
+  inner: 'Fill: tone everything inside. Skip: leave closed shapes inside the outline empty.',
+  oldTone: 'Replace: tone already inside this outline is removed. Keep: the new tone is added.',
+  layer: 'The tone goes on this layer. Move it below your drawing in the Layers panel.',
+};
+
+// ---- The sentences the screen shows -----------------------------------------------------------------------------------
+
+export const OPEN_MESSAGE = 'The lines you selected do not close: the outline has a gap. Try Close gaps.';
+export const NOTHING_MESSAGE = 'Select the outline of an area with the lasso first.';
+export const SHAPES_ONLY_MESSAGE = 'Could not read the handwriting in the selection; only straight lines and shapes were used.';
+
+const plural = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`;
+
+/** The first line of the screen, from what `findInside` found: the areas and their size, a gap, or nothing selected. */
+export function foundSentence(result: InsideResult): string {
+  if (!result.ok) {
+    return result.reason === 'open' ? OPEN_MESSAGE : NOTHING_MESSAGE;
+  }
+  const {bounds, areas} = result.region;
+  const width = Math.round(bounds.right - bounds.left);
+  const height = Math.round(bounds.bottom - bounds.top);
+  return `Found ${plural(areas, 'closed area', 'closed areas')}, ${width} × ${height} px.`;
+}
+
+/** A guess at the time one mark takes to make and insert, until the device run gives a real figure. */
+export const SECONDS_PER_MARK = 0.15;
+/** The most marks one fill may draw. */
+export const MAX_MARKS = 3000;
+
+/** "45 lines" or "312 dots": dots for the Dots pattern, lines for the others. */
+function countOf(count: number, pattern: Pattern): string {
+  return pattern === 'dots' ? plural(count, 'dot', 'dots') : plural(count, 'line', 'lines');
+}
+
+/** A rough time in words: "about 1 second" under 2 seconds, minutes from 90 seconds on, seconds between. */
+export function aboutTime(seconds: number): string {
+  if (seconds < 2) {
+    return 'about 1 second';
+  }
+  if (seconds >= 90) {
+    return `about ${Math.round(seconds / 60)} minutes`;
+  }
+  return `about ${Math.round(seconds)} seconds`;
+}
+
+/**
+ * The line above the Fill button, and whether Fill is on. For example "45 lines, about 7 seconds".
+ * Over MAX_MARKS the fill is refused. With no marks at all there is nothing to draw, so Fill is off too.
+ */
+export function costLine(count: number, pattern: Pattern): {text: string; canFill: boolean} {
+  if (count > MAX_MARKS) {
+    return {text: `Too many marks (${count}). Choose a coarser Size or a lower Density.`, canFill: false};
+  }
+  if (count <= 0) {
+    return {text: 'No marks fit in this area. Choose a finer Size or a higher Density.', canFill: false};
+  }
+  return {text: `${countOf(count, pattern)}, ${aboutTime(count * SECONDS_PER_MARK)}`, canFill: true};
+}
+
+/** The pen width the SDK takes for a mark this many pixels wide. The SDK refuses widths under 100. */
+export const PEN_WIDTH_MIN = 100;
+export function penWidthFor(widthPx: number): number {
+  return Math.max(PEN_WIDTH_MIN, Math.round(widthPx * PEN_UNITS_PER_PX));
+}
+
+// ---- The steps of a fill ----------------------------------------------------------------------------------------------
+
+export type FillStage = 'save' | 'remove' | 'make' | 'draw';
+
+/** The words the progress line shows for a step, for example "Making 45 marks". */
+export function stepLabel(stage: FillStage, count: number): string {
+  switch (stage) {
+    case 'save':
+      return 'Saving the note';
+    case 'remove':
+      return 'Removing the old tone';
+    case 'make':
+      return `Making ${plural(count, 'mark', 'marks')}`;
+    case 'draw':
+      return `Drawing ${plural(count, 'mark', 'marks')}`;
+  }
+}
+
+/** How many blocks the progress bar has. */
+export const PROGRESS_BLOCKS = 20;
+
+/** A bar of filled and empty blocks for a share from 0 to 1. */
+export function progressBar(share: number): string {
+  const filled = Math.max(0, Math.min(PROGRESS_BLOCKS, Math.floor(share * PROGRESS_BLOCKS)));
+  return '■'.repeat(filled) + '□'.repeat(PROGRESS_BLOCKS - filled);
+}
+
+/** What a fill did, as `drawTone` reports it. */
+export type FillReport = {
+  /** How many marks were asked for, and how many went in. */
+  requested: number;
+  drawn: number;
+  /** How many old marks were removed first. */
+  removed: number;
+  /** Why the old tone could not be removed; null when it was removed, or nothing had to be. */
+  removeFailed: string | null;
+  /** False when the note could not be reloaded after the fill, so the page may not show the tone yet. */
+  reloaded: boolean;
+  layerName: string;
+  /** True when this fill made the layer. */
+  layerCreated: boolean;
+  makeMs: number;
+  insertMs: number;
+  totalMs: number;
+  /** Why the marks were not drawn; null when they were. */
+  error: string | null;
+};
+
+/** True when the screen closes by itself: every mark went in and nothing went wrong that the user must read about. */
+export function closesAfterFill(report: FillReport): boolean {
+  return report.error === null && report.requested > 0 && report.drawn === report.requested && report.removeFailed === null && report.reloaded;
+}
+
+/** The sentence the screen shows when a fill leaves it open: what failed, and what was drawn anyway. */
+export function fillMessage(report: FillReport, pattern: Pattern): string {
+  if (report.error !== null || report.drawn === 0) {
+    return `The tone was not drawn. ${report.error ?? ''}`.trim();
+  }
+  const parts = [`Drew ${countOf(report.drawn, pattern)} on the layer "${report.layerName}".`];
+  if (report.removeFailed !== null) {
+    parts.push(`Could not remove the old tone, so the new tone was added to it. ${report.removeFailed}`.trim());
+  }
+  if (!report.reloaded) {
+    parts.push('Could not reload the note; close and reopen it to see the tone.');
+  }
+  return parts.join(' ');
+}
+
+// ---- What "Old tone: Replace" removes ---------------------------------------------------------------------------------
+
+/** How far outside the region, in cells, an old mark may reach and still be removed. */
+export const REMOVE_SLACK_CELLS = 2;
+
+/** The part of a page element this file reads. Extra fields are allowed; any of these may be missing. */
+export type PageElement = {
+  type?: number;
+  layerNum?: number;
+  numInPage?: number;
+  geometry?: {type?: string; points?: Point[] | null} | null;
+};
+
+/** True when the page point lies in a cell to fill, or within `slack` cells of one. */
+export function nearRegion(region: Region, p: Point, slack: number = REMOVE_SLACK_CELLS): boolean {
+  const col = Math.floor((p.x - region.origin.x) / region.cell);
+  const row = Math.floor((p.y - region.origin.y) / region.cell);
+  for (let r = row - slack; r <= row + slack; r++) {
+    if (r < 0 || r >= region.rows) {
+      continue;
+    }
+    for (let c = col - slack; c <= col + slack; c++) {
+      if (c >= 0 && c < region.cols && region.cells[r * region.cols + c]) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+/**
+ * The page numbers (`numInPage`) of the old tone to remove before a fill with "Old tone: Replace".
+ * An element is removed when it is on the layer, is a straight line, and every one of its points lies in the region or
+ * within REMOVE_SLACK_CELLS cells of it. Handwriting is never removed.
+ * An element with no layer, no page number, no geometry or no points is left alone, so a surprise from the device never
+ * deletes something it should not.
+ */
+export function toneElementsToRemove(listed: PageElement[], layerId: number, region: Region): number[] {
+  const found: number[] = [];
+  for (const el of listed) {
+    if (!el || el.layerNum !== layerId || typeof el.numInPage !== 'number') {
+      continue;
+    }
+    if (el.type !== undefined && el.type !== 700) {
+      continue;
+    }
+    const g = el.geometry;
+    const pts = g?.points;
+    if (!g || g.type !== 'straightLine' || !Array.isArray(pts) || pts.length === 0) {
+      continue;
+    }
+    if (pts.every(p => typeof p?.x === 'number' && typeof p?.y === 'number' && nearRegion(region, p))) {
+      found.push(el.numInPage);
+    }
+  }
+  return found;
+}
+
+// ---- Layers -----------------------------------------------------------------------------------------------------------
+
+export type Layer = {name: string; layerId: number; isVisible?: boolean; isCurrentLayer?: boolean};
+
+/** The background (template) layer's id. It is never listed or drawn on. */
+export const BACKGROUND_LAYER_ID = -1;
+
+/** The layers a user can draw on: every layer except the background. */
+export function pickableLayers(layers: Layer[]): Layer[] {
+  return layers.filter(l => l.layerId !== BACKGROUND_LAYER_ID);
+}
+
+/**
+ * The layers for the "Layer" sub-page, in the order of the Supernote's Layers panel (top layer first), background left out.
+ * `getLayers` documents no order. On the devices seen so far it listed the top layer first, as the panel does, so its order is kept.
+ */
+export function layersTopFirst(layers: Layer[]): Layer[] {
+  return pickableLayers(layers);
+}
+
+/** Which layer the tone goes on: one the page has, or a new one with this name. */
+export type LayerChoice = {kind: 'existing'; layerId: number} | {kind: 'new'; name: string};
+
+/**
+ * The layer row's choice when the screen opens: the layer with the remembered name if the page has it, else a new layer
+ * with that name. The name is "Tone" until the user picks another layer.
+ */
+export function layerChoiceFor(layers: Layer[], name: string = TONE_LAYER_NAME): LayerChoice {
+  const wanted = name.trim() === '' ? TONE_LAYER_NAME : name.trim();
+  const found = pickableLayers(layers).find(l => l.name === wanted);
+  return found ? {kind: 'existing', layerId: found.layerId} : {kind: 'new', name: wanted};
+}
+
+/** The name the "New layer" field starts with: "Tone", or "Tone 2", "Tone 3"… when the page already has that name. */
+export function freshLayerName(layers: Layer[]): string {
+  const names = new Set(pickableLayers(layers).map(l => l.name));
+  if (!names.has(TONE_LAYER_NAME)) {
+    return TONE_LAYER_NAME;
+  }
+  let n = 2;
+  while (names.has(`${TONE_LAYER_NAME} ${n}`)) {
+    n++;
+  }
+  return `${TONE_LAYER_NAME} ${n}`;
+}
+
+/**
+ * The layer a choice means on this page, or null when it cannot be drawn on: a new layer with an empty name, or an
+ * existing id the page no longer has. A new name the page already has means that layer (no second layer of the same name);
+ * a really new name gets the id one above the highest the page has (at least 0).
+ */
+export function resolveLayerChoice(layers: Layer[], choice: LayerChoice): {layerId: number; name: string; exists: boolean} | null {
+  const usable = pickableLayers(layers);
+  if (choice.kind === 'existing') {
+    const found = usable.find(l => l.layerId === choice.layerId);
+    return found ? {layerId: found.layerId, name: found.name, exists: true} : null;
+  }
+  const name = choice.name.trim();
+  if (name === '') {
+    return null;
+  }
+  const same = usable.find(l => l.name === name);
+  if (same) {
+    return {layerId: same.layerId, name: same.name, exists: true};
+  }
+  const highest = layers.reduce((m, l) => Math.max(m, l.layerId), -1);
+  return {layerId: highest + 1, name, exists: false};
+}
+
+export const NO_LAYERS_MESSAGE =
+  "This is a real-time recognition note. These notes have no layers, so Tone Fill can't add tone to them. Use a standard note instead.";
+
+/** The error code the device gives when a plugin asks for the layers of a real-time recognition note. */
+export const RECOGNITION_NOTE_ERROR_CODE = 804;
+
+/**
+ * Whether the page can take tone, and the sentence to show. `layers` is null while they are still being read.
+ * A note whose layer list holds only the background layer, or nothing, cannot be filled: a real-time recognition note
+ * answers getLayers with error 804, which `readLayers` turns into an empty list.
+ */
+export function layersVerdict(layers: Layer[] | null): {canFill: boolean; message: string | null} {
+  if (layers === null) {
+    return {canFill: false, message: null};
+  }
+  return pickableLayers(layers).length === 0 ? {canFill: false, message: NO_LAYERS_MESSAGE} : {canFill: true, message: null};
+}
+
+/** True for a Supernote note. Tone Fill shows in notes only; a PDF or other document is refused. */
+export function isNoteFile(filePath: string): boolean {
+  return filePath.toLowerCase().endsWith('.note');
+}
+
+// ---- The list window --------------------------------------------------------------------------------------------------
+
+/** How many pixels short of the end of a list still count as the end, so a list scrolled to its last row hides the marker. */
+export const MORE_BELOW_TOLERANCE = 4;
+
+/**
+ * Whether "▼ More below" shows under a list: true while the list (`contentHeight`) is taller than its window
+ * (`windowHeight`) and is not scrolled to the end. False when it fits, and false before the heights are known (zero).
+ */
+export function showsMoreBelow(contentHeight: number, windowHeight: number, scrollY: number, tolerance: number = MORE_BELOW_TOLERANCE): boolean {
+  if (contentHeight <= 0 || windowHeight <= 0) {
+    return false;
+  }
+  return contentHeight - (Math.max(0, scrollY) + windowHeight) > tolerance;
+}
