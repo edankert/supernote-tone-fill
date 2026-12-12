@@ -15,6 +15,7 @@ export const PATTERN_CHOICES: Choice<Pattern>[] = [
   {value: 'lines', label: 'Lines'},
   {value: 'crossed', label: 'Crossed'},
   {value: 'dots', label: 'Dots'},
+  {value: 'solid', label: 'Solid'},
 ];
 
 export const ANGLE_CHOICES: Choice<Angle>[] = [
@@ -41,11 +42,18 @@ export const SIZE_CHOICES: Choice<ToneSize>[] = [
   {value: 'coarse', label: 'Coarse'},
 ];
 
-/** The pen shades the SDK accepts (black 0, dark grey 157, light grey 201), with the square the screen shows for each. White is left out. */
+/** The SDK's pen colour for white (0xFE). White ink covers what is under it. */
+export const WHITE_SHADE = 254;
+
+/**
+ * The pen shades the SDK accepts (black 0, dark grey 157, light grey 201, white 254), with the square the screen shows
+ * for each. The white square has the same black border as the others, so it shows on the white screen.
+ */
 export const SHADE_CHOICES: (Choice<number> & {swatch: string})[] = [
   {value: 0, label: 'Black', swatch: '#000000'},
   {value: 157, label: 'Dark grey', swatch: '#9d9d9d'},
   {value: 201, label: 'Light grey', swatch: '#c9c9c9'},
+  {value: WHITE_SHADE, label: 'White', swatch: '#ffffff'},
 ];
 
 // The fade has a page of its own, opened from the Fade row. Its four rows follow.
@@ -142,7 +150,7 @@ export type ToneSettings = {
   angle: Angle;
   density: number;
   size: ToneSize;
-  /** The SDK pen colour: 0, 157 or 201. */
+  /** The SDK pen colour: 0, 157, 201 or 254 (WHITE_SHADE). */
   shade: number;
   /** The four choices of the Fade page. */
   fade: FadeShape;
@@ -220,16 +228,40 @@ export const ROW_DESCRIPTION_MAX = 85;
 export const ROW_DESCRIPTIONS: Record<RowKey, string> = {
   tone: 'The pattern of the tone, with its angle, density, size and shade.',
   fade: 'An even tone, or one that gets lighter to a side, to two sides, or all round.',
-  pattern: 'Lines, crossed lines, or dots as in printed manga tone. Dots take the longest.',
+  pattern: 'Lines, crossed lines, dots as in manga tone, or Solid. Dots take the longest.',
   angle: 'The direction of the lines, or of the rows of dots.',
   density: 'How much of the area is covered with ink. A higher number gives a darker tone.',
   size: 'Fine: thin lines or small dots, close together. Coarse: bold ones, further apart.',
-  shade: 'The pen shade of the tone. Black prints strongest; light grey is the softest.',
+  shade: 'White covers what is under it and shows only over darker ink. Black prints strongest.',
   closeGaps: 'Bridges small gaps in the outline, so the tone does not leak out through them.',
   inner: 'Fill: tone everything inside. Skip: leave closed shapes inside the outline empty.',
   oldTone: 'Replace: tone the plugin drew in this outline is removed. Keep: new tone is added.',
   layer: 'The tone goes on this layer. Move it below your drawing in the Layers panel.',
 };
+
+/** The Layer row's text when the shade is White: white tone must lie above the drawing it covers. */
+export const LAYER_DESCRIPTION_WHITE = 'White covers the ink on layers below it. Keep this layer above the drawing it covers.';
+
+/** The Layer row's text for this shade. */
+export function layerDescription(shade: number): string {
+  return shade === WHITE_SHADE ? LAYER_DESCRIPTION_WHITE : ROW_DESCRIPTIONS.layer;
+}
+
+/**
+ * Whether a row of the Tone page does anything for this pattern. A row that does not is greyed out.
+ * A solid tone has no angle, density or size.
+ */
+export function toneRowApplies(pattern: Pattern, row: RowKey): boolean {
+  return !(pattern === 'solid' && (row === 'angle' || row === 'density' || row === 'size'));
+}
+
+/** Whether the fade does anything for this pattern. A solid tone has none, so the Fade row is greyed out. */
+export function fadeApplies(pattern: Pattern): boolean {
+  return pattern !== 'solid';
+}
+
+/** What the Fade row shows under its button, in place of the fade, when the pattern has no fade. */
+export const NO_FADE_NOTE = 'A solid tone has no fade.';
 
 // ---- The Fade page ---------------------------------------------------------------------------------------------------
 
@@ -286,15 +318,19 @@ export type NamedValue = {name: string; value: string};
 
 const labelOf = <T>(choices: Choice<T>[], value: T): string => choices.find(c => c.value === value)?.label ?? String(value);
 
-/** The five settings of the Tone page, for the Tone row: Pattern "Lines", Angle "45°", Density "30 %", Size "Medium", Shade "Black". */
+/**
+ * The settings of the Tone page that apply to the pattern, for the Tone row: Pattern "Lines", Angle "45°",
+ * Density "30 %", Size "Medium", Shade "Black". A solid tone shows Pattern and Shade only.
+ */
 export function toneSummary(settings: Pick<ToneSettings, 'pattern' | 'angle' | 'density' | 'size' | 'shade'>): NamedValue[] {
-  return [
-    {name: ROW_NAMES.pattern, value: labelOf(PATTERN_CHOICES, settings.pattern)},
-    {name: ROW_NAMES.angle, value: labelOf(ANGLE_CHOICES, settings.angle)},
-    {name: ROW_NAMES.density, value: `${settings.density} %`},
-    {name: ROW_NAMES.size, value: labelOf(SIZE_CHOICES, settings.size)},
-    {name: ROW_NAMES.shade, value: labelOf(SHADE_CHOICES, settings.shade)},
+  const all: [RowKey, string][] = [
+    ['pattern', labelOf(PATTERN_CHOICES, settings.pattern)],
+    ['angle', labelOf(ANGLE_CHOICES, settings.angle)],
+    ['density', `${settings.density} %`],
+    ['size', labelOf(SIZE_CHOICES, settings.size)],
+    ['shade', labelOf(SHADE_CHOICES, settings.shade)],
   ];
+  return all.filter(([row]) => toneRowApplies(settings.pattern, row)).map(([row, value]) => ({name: ROW_NAMES[row], value}));
 }
 
 const padCellOf = (direction: FadeDirection): PadCell => FADE_PAD.flat().find(cell => cell?.value === direction) as PadCell;
@@ -340,6 +376,11 @@ export function fadeSummary(settings: FadeSettings): NamedValue[] {
 /** The Sample row: its name and the one line under it. */
 export const SAMPLE_NAME = 'Sample';
 export const SAMPLE_DESCRIPTION = 'The tone at its real size, as the fill will draw it.';
+
+/** The ground the sample is drawn on: dark grey for white tone, because white on white shows nothing; else white. */
+export function sampleGround(shade: number): string {
+  return shade === WHITE_SHADE ? '#9d9d9d' : '#ffffff';
+}
 
 /** The height of the sample, in page pixels. Its width is the width of the buttons of the other rows, which the screen knows. */
 export const SAMPLE_HEIGHT_PX = 140;

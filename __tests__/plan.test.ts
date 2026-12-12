@@ -18,6 +18,8 @@ import {
   FADE_TO_MIN,
   FADE_TO_STEP,
   INNER_CHOICES,
+  LAYER_DESCRIPTION_WHITE,
+  NO_FADE_NOTE,
   DRAW_SECONDS_PER_MARK,
   DRAW_SHARE_HOLD,
   FILL_FIXED_SECONDS,
@@ -44,11 +46,13 @@ import {
   TONE_LAYER_NAME,
   TONE_PAGE_ROWS,
   TONE_TAG,
+  WHITE_SHADE,
   aboutTime,
   directionWords,
   drawShareAfter,
   closesAfterFill,
   costLine,
+  fadeApplies,
   fadeOf,
   fadeRowApplies,
   fadeSummary,
@@ -60,6 +64,7 @@ import {
   isNoteFile,
   isToneElement,
   layerChoiceFor,
+  layerDescription,
   layersTopFirst,
   layersVerdict,
   nearRegion,
@@ -72,6 +77,7 @@ import {
   rememberSettings,
   resolveLayerChoice,
   sampleBar,
+  sampleGround,
   sampleRegion,
   showsMoreBelow,
   stepDensity,
@@ -79,6 +85,7 @@ import {
   stepLabel,
   subPageCost,
   toneElementsToRemove,
+  toneRowApplies,
   toneSummary,
   type FillReport,
   type RowKey,
@@ -107,11 +114,11 @@ describe('row texts', () => {
     expect(ROW_DESCRIPTIONS).toEqual({
       tone: 'The pattern of the tone, with its angle, density, size and shade.',
       fade: 'An even tone, or one that gets lighter to a side, to two sides, or all round.',
-      pattern: 'Lines, crossed lines, or dots as in printed manga tone. Dots take the longest.',
+      pattern: 'Lines, crossed lines, dots as in manga tone, or Solid. Dots take the longest.',
       angle: 'The direction of the lines, or of the rows of dots.',
       density: 'How much of the area is covered with ink. A higher number gives a darker tone.',
       size: 'Fine: thin lines or small dots, close together. Coarse: bold ones, further apart.',
-      shade: 'The pen shade of the tone. Black prints strongest; light grey is the softest.',
+      shade: 'White covers what is under it and shows only over darker ink. Black prints strongest.',
       closeGaps: 'Bridges small gaps in the outline, so the tone does not leak out through them.',
       inner: 'Fill: tone everything inside. Skip: leave closed shapes inside the outline empty.',
       oldTone: 'Replace: tone the plugin drew in this outline is removed. Keep: new tone is added.',
@@ -123,6 +130,15 @@ describe('row texts', () => {
     for (const key of [...MAIN_ROWS, ...TONE_PAGE_ROWS]) {
       expect(ROW_DESCRIPTIONS[key].length).toBeLessThanOrEqual(ROW_DESCRIPTION_MAX);
       expect(ROW_DESCRIPTIONS[key]).not.toMatch(/shape tool/i);
+    }
+    expect(LAYER_DESCRIPTION_WHITE.length).toBeLessThanOrEqual(ROW_DESCRIPTION_MAX);
+    expect(NO_FADE_NOTE.length).toBeLessThanOrEqual(ROW_DESCRIPTION_MAX);
+  });
+  it('tells the user to keep a white layer above the drawing, and any other layer below it', () => {
+    expect(LAYER_DESCRIPTION_WHITE).toBe('White covers the ink on layers below it. Keep this layer above the drawing it covers.');
+    expect(layerDescription(WHITE_SHADE)).toBe(LAYER_DESCRIPTION_WHITE);
+    for (const shade of [0, 157, 201]) {
+      expect(layerDescription(shade)).toBe(ROW_DESCRIPTIONS.layer);
     }
   });
   it('lists the six rows of the main screen and the five rows of the Tone page, each with a name and a text', () => {
@@ -137,7 +153,12 @@ describe('row texts', () => {
 
 describe('the choices', () => {
   it('offers the choices of the table, with the labels the screen shows', () => {
-    expect(PATTERN_CHOICES.map(c => c.label)).toEqual(['Lines', 'Crossed', 'Dots']);
+    expect(PATTERN_CHOICES.map(c => [c.value, c.label])).toEqual([
+      ['lines', 'Lines'],
+      ['crossed', 'Crossed'],
+      ['dots', 'Dots'],
+      ['solid', 'Solid'],
+    ]);
     expect(ANGLE_CHOICES).toEqual([
       {value: 0, label: '0°'},
       {value: 45, label: '45°'},
@@ -149,7 +170,11 @@ describe('the choices', () => {
       ['Black', 0],
       ['Dark grey', 157],
       ['Light grey', 201],
+      ['White', 254],
     ]);
+    // White is the SDK's pen colour 0xFE, with a white square (the screen gives every square a black border).
+    expect(WHITE_SHADE).toBe(0xfe);
+    expect(SHADE_CHOICES.find(c => c.value === WHITE_SHADE)?.swatch).toBe('#ffffff');
     expect(CLOSE_GAPS_CHOICES.map(c => c.value)).toEqual(['off', 'small', 'large']);
     expect(INNER_CHOICES.map(c => c.label)).toEqual(['Fill', 'Skip']);
     expect(OLD_TONE_CHOICES.map(c => c.label)).toEqual(['Replace', 'Keep']);
@@ -664,10 +689,46 @@ describe('the Tone row', () => {
     expect(toneSummary(DEFAULT_SETTINGS).map(v => v.name)).toEqual(TONE_PAGE_ROWS.map(k => ROW_NAMES[k]));
     expect(OPEN_PAGE_LABEL).toBe('Change');
   });
+
+  it('shows Pattern and Shade only for a solid tone', () => {
+    expect(toneSummary({pattern: 'solid', angle: 135, density: 70, size: 'coarse', shade: WHITE_SHADE})).toEqual([
+      {name: 'Pattern', value: 'Solid'},
+      {name: 'Shade', value: 'White'},
+    ]);
+  });
+});
+
+describe('rows that do not apply to a solid tone', () => {
+  it('greys out Angle, Density and Size on the Tone page with Solid, and nothing with the other patterns', () => {
+    for (const row of TONE_PAGE_ROWS) {
+      expect(toneRowApplies('solid', row)).toBe(row === 'pattern' || row === 'shade');
+      for (const pattern of ['lines', 'crossed', 'dots'] as const) {
+        expect(toneRowApplies(pattern, row)).toBe(true);
+      }
+    }
+    for (const row of MAIN_ROWS) {
+      expect(toneRowApplies('solid', row)).toBe(true);
+    }
+  });
+
+  it('greys out the Fade row with Solid, which says why', () => {
+    expect(fadeApplies('solid')).toBe(false);
+    for (const pattern of ['lines', 'crossed', 'dots'] as const) {
+      expect(fadeApplies(pattern)).toBe(true);
+    }
+    expect(NO_FADE_NOTE).toBe('A solid tone has no fade.');
+  });
 });
 
 describe('the drawn sample', () => {
   const fadeNone: Fade = {shape: 'none', direction: 'down', toward: 'edges', to: 0};
+
+  it('draws white tone on dark grey, because white on white shows nothing, and every other shade on white', () => {
+    expect(sampleGround(WHITE_SHADE)).toBe('#9d9d9d');
+    for (const shade of [0, 157, 201]) {
+      expect(sampleGround(shade)).toBe('#ffffff');
+    }
+  });
 
   it('has a name and a text like the other rows', () => {
     expect(SAMPLE_NAME).toBe('Sample');

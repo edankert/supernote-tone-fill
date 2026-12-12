@@ -2,7 +2,7 @@
 type: "[[task]]"
 id: TASK-0009
 title: "A Solid pattern and a White shade"
-status: backlog
+status: doing
 phase:
 owner: user:edwin
 created: 2026-12-12
@@ -73,22 +73,22 @@ The found area depends on the shade now, so the screen works it out again when t
 - Layer row, when the shade is White: "White covers the ink on layers below it. Keep this layer above the drawing it covers." (85 characters). Today's text tells the user to move the layer below the drawing, which is wrong for white. With other shades the text stays as it is.
 
 ## Definition of Done
-- [ ] Pattern has a fourth choice, Solid, drawn by `toneMarks` as horizontal lines 4 px wide and 3 px apart, with the fade ignored.
-- [ ] `toneRowApplies` greys out Angle, Density and Size on the Tone page with Solid; the Fade row on the main screen is greyed out, does not open, and reads "A solid tone has no fade."; `toneSummary` gives Pattern and Shade only for Solid.
-- [ ] Shade has a fourth choice, White (pen colour 254), with a white square with a border.
-- [ ] `findInside` takes `underInk` (default true); the screen passes false for White.
-- [ ] The sample shows white marks on #9d9d9d when the shade is White.
-- [ ] The Shade and Pattern texts, and the Layer text for White, are as above and within 85 characters.
-- [ ] Unit tests: the solid marks (3 px apart, 4 px wide, about 1 line per 3 px of height for a rectangle, the same marks whatever the angle, density, size or fade); `toneRowApplies`; `toneSummary` for Solid; White in `SHADE_CHOICES`; `findInside` with `underInk: false` puts no ink cell in the region, and with the default still does.
-- [ ] `npm test`, `npx tsc --noEmit` and `npx eslint src App.tsx index.js __tests__` are clean.
-- [ ] The README, [[FEAT-0001-Tone-Fill-First-Version]] where it describes the patterns and shades, and [[TST-0002-Tone-Fill-On-Device]] (the device steps below) say what the screen now offers.
+- [x] Pattern has a fourth choice, Solid, drawn by `toneMarks` as horizontal lines 4 px wide and 3 px apart, with the fade ignored.
+- [x] `toneRowApplies` greys out Angle, Density and Size on the Tone page with Solid; the Fade row on the main screen is greyed out, does not open, and reads "A solid tone has no fade."; `toneSummary` gives Pattern and Shade only for Solid.
+- [x] Shade has a fourth choice, White (pen colour 254), with a white square with a border.
+- [x] `findInside` takes `underInk` (default true); the screen passes false for White.
+- [x] The sample shows white marks on #9d9d9d when the shade is White.
+- [x] The Shade and Pattern texts, and the Layer text for White, are as above and within 85 characters.
+- [x] Unit tests: the solid marks (3 px apart, 4 px wide, about 1 line per 3 px of height for a rectangle, the same marks whatever the angle, density, size or fade); `toneRowApplies`; `toneSummary` for Solid; White in `SHADE_CHOICES`; `findInside` with `underInk: false` puts no ink cell in the region, and with the default still does.
+- [x] `npm test`, `npx tsc --noEmit` and `npx eslint src App.tsx index.js __tests__` are clean.
+- [x] The README, [[FEAT-0001-Tone-Fill-First-Version]] where it describes the patterns and shades, and [[TST-0002-Tone-Fill-On-Device]] (the device steps below) say what the screen now offers.
 - [ ] A change note states Solid, White, what white does, and the unfilled sharp tip.
 - [ ] A build made with `npm run build:plugin` and copied with `npm run install:device`; Edwin is told the version.
 
 ## Steps
-- [ ] `src/tone.ts`: the solid pattern in `toneMarks`; `underInk` in `findInside`.
-- [ ] `src/plan.ts`: Solid in `PATTERN_CHOICES`, White in `SHADE_CHOICES`, `toneRowApplies`, `toneSummary`, the texts.
-- [ ] `App.tsx`: greyed rows, the Fade row with Solid, wrapping button groups, the sample's ground, `underInk` passed to `findInside`.
+- [x] `src/tone.ts`: the solid pattern in `toneMarks`; `underInk` in `findInside`.
+- [x] `src/plan.ts`: Solid in `PATTERN_CHOICES`, White in `SHADE_CHOICES`, `toneRowApplies`, `toneSummary`, the texts.
+- [x] `App.tsx`: greyed rows, the Fade row with Solid, wrapping button groups, the sample's ground, `underInk` passed to `findInside`.
 - [ ] Tests, README, TST-0002 steps, change note.
 
 ## Device steps for TST-0002
@@ -100,6 +100,16 @@ The found area depends on the shade now, so the screen works it out again when t
 
 ## Acceptance checks reopened
 - [[TST-0002-Tone-Fill-On-Device]], steps 5 and 19 (the Tone page and the sample), and the new steps above.
+
+## Outcome
+Built on 2026-12-12; not yet run on a Supernote, so no build was made (the build follows after TASK-0010).
+
+- **Solid.** `toneMarks` draws Solid through a new `addSolid` in `src/tone.ts`: level lines `SOLID_LINE_PX` 4 px wide, `SOLID_PITCH_PX` 3 px apart, the first line's ink starting at the top of the area. The line walk that `addLineSet` used is now a shared `walkLines`, so solid lines are cut at the outline and pulled in by 2 px at each end like every other line. An area 312 × 280 px gets 93 lines.
+- **One departure from "3 px apart".** When the 3 px steps leave a strip at the bottom of the area, one more line is put with its ink ending at the bottom, so the last gap can be under 3 px. Without it up to 1 px of the area could stay uncovered along the bottom, which matters most for white over a dark fill.
+- **White.** `WHITE_SHADE` 254 is in `SHADE_CHOICES` with a white square; the squares may wrap to a second line. `findInside` takes `underInk` (default true). With false, step 9 still grows the tone back to the lines after "Close gaps", but only over cells that are not real ink, so white stops at the edge of the ink. The screen passes `underInk: false` for White and finds the area again when the shade changes to or from White.
+- **Screen.** `toneRowApplies` greys out Angle, Density and Size with Solid. A new `fadeApplies` greys out the Fade row, which then shows `NO_FADE_NOTE` ("A solid tone has no fade.") under its button and does not open; the fade settings are kept. `toneSummary` gives Pattern and Shade only for Solid. `layerDescription` gives the White text for the Layer row. `sampleGround` puts white marks on #9d9d9d. The four Pattern buttons were left as they are: the Fade page's Shape row already fits four buttons of up to eight letters in the same `CONTROL_WIDTH`.
+- **Tests.** `npm test`: 223 passed, 0 failed (4 suites). `npx tsc --noEmit` and `npx eslint src App.tsx index.js __tests__` report nothing.
+- **Not done here.** The change note, and the build with `npm run build:plugin` and `npm run install:device`; both are for close-out. How the screen looks, and whether pen colour 254 draws opaque white, are checked on the device by [[TST-0002-Tone-Fill-On-Device]] steps 21 to 24.
 
 ## Notes
 - My reading of "white shade": the fourth pen shade, used for any pattern, not only Solid. Edwin's sentence names a solid fill and a white shade as two things.

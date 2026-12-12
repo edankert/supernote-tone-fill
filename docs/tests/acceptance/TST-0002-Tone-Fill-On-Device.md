@@ -14,7 +14,7 @@ command: ""
 last_verified: ""
 covers: ["[[FEAT-0001-Tone-Fill-First-Version]]"]
 issues: []
-tasks: ["[[TASK-0004-Run-The-First-Build-On-A-Supernote]]", "[[TASK-0005-More-Fades-On-A-Fade-Page]]", "[[TASK-0006-Tone-Page-And-Named-Values]]", "[[TASK-0007-Tidy-The-Main-Screen]]", "[[TASK-0008-Replace-Removes-Only-Tone-The-Plugin-Drew]]"]
+tasks: ["[[TASK-0004-Run-The-First-Build-On-A-Supernote]]", "[[TASK-0005-More-Fades-On-A-Fade-Page]]", "[[TASK-0006-Tone-Page-And-Named-Values]]", "[[TASK-0007-Tidy-The-Main-Screen]]", "[[TASK-0008-Replace-Removes-Only-Tone-The-Plugin-Drew]]", "[[TASK-0009-Solid-Pattern-And-White-Shade]]"]
 artifacts: []
 adequacy: ""
 mutation_score: ""
@@ -53,6 +53,10 @@ The latest build is in `MyStyle` (`npm run install:device`) and installed under 
 18. Fill with Dots, Density 60 %, Straight, ↓, Fade to 20 %.
 19. Open the screen and look at the main screen without scrolling. Look at the Sample row and compare the sample with a fill on the page. Open the Tone page and change Pattern, Angle, Density, Size and Shade one at a time, watching the sample. Do the same on the Fade page. Open the Layer page. Go back with ‹ each time.
 20. Draw an outline with Smart Straight Line on the Main Layer. Lasso it, open Tone fill, set Layer to "Main Layer" and Old tone to Replace, and Fill. Lasso the same outline again and Fill a second time with other settings.
+21. Fill an outline with Solid, Black. Then lasso another outline and fill it with Solid, Light grey.
+22. Fill an outline with Solid, Black; then fill the same outline on a layer above it with Solid, White.
+23. Fill an outline with Lines, Dark grey; then on a layer above fill it with Dots, White.
+24. On the Tone page choose Solid and look at the rows and the sample; then choose White and look at the sample and the four shade squares. Go back and look at the Tone, Fade and Layer rows.
 
 ## Expect
 1. The lasso menu has a "Tone fill" item with the plugin's icon.
@@ -75,6 +79,10 @@ The latest build is in `MyStyle` (`npm run install:device`) and installed under 
 18. The dots get smaller toward the bottom and are still there at the bottom edge.
 19. The main screen shows the "Found" line, the Sample row, all six rows and the Fill button without scrolling; there is no Cancel button. The sample is as wide as the buttons of the other rows and shows the lines or dots at the size and distance the fill draws them, in the chosen shade, with the fade, and it changes within a second of a tap. The Tone and Fade rows have a "Change ›" button with their settings as named values under it, on one line. The Tone, Fade and Layer pages have ‹ and no ✕, and no Fill or Cancel button; the Tone and Fade pages have the Sample row and, under their rows, a line that starts with "This fill:". ‹ goes back to the main screen with the changes kept.
 20. The outline stays after both fills. The second fill reports as removed the number of marks the first fill drew, and the log's `replace:` line shows them as tagged. If it shows 0 tagged, `userData` is not kept, and RISK-0002 records that.
+21. Solid Black is an even black area with no paper showing between lines, and no gap at the outline. Solid Light grey is an even light grey.
+22. The area turns white, and the outline keeps its full width.
+23. White dots are cut into the grey.
+24. With Solid, Angle, Density and Size are greyed out and cannot be tapped; the Pattern row shows four buttons, Lines, Crossed, Dots and Solid, none cut off. The Shade row shows four squares, the white one with a border. With White the sample shows white marks on a grey ground. On the main screen the Tone row shows only Pattern and Shade; the Fade row is greyed out, does not open, and reads "A solid tone has no fade."; with White the Layer row says to keep the layer above the drawing it covers.
 
 ## Not this check
 Tone in PDFs and documents is not in this version.

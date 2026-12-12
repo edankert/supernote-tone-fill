@@ -35,7 +35,11 @@ export type InsideResult = {ok: true; region: Region} | {ok: false; reason: 'not
  * Finds what the lines enclose. The lines are drawn onto a grid of TONE_CELL cells that covers them plus a margin;
  * every empty cell that cannot be reached from the margin without crossing a line is inside.
  */
-export function findInside(strokes: OutlineStroke[], page: Size, opts: {closeGaps: CloseGaps; inner: InnerShapes}): InsideResult {
+/**
+ * `underInk` (default true): the tone reaches one cell under the lines, so no paper shows between tone and outline.
+ * False for white tone, which would make the outline thinner there: the tone then stops at the edge of the ink.
+ */
+export function findInside(strokes: OutlineStroke[], page: Size, opts: {closeGaps: CloseGaps; inner: InnerShapes; underInk?: boolean}): InsideResult {
   // Step 1: a stroke needs two points to be a line. Points that are not numbers are dropped first.
   const used: OutlineStroke[] = [];
   for (const s of strokes) {
@@ -230,6 +234,9 @@ export function findInside(strokes: OutlineStroke[], page: Size, opts: {closeGap
   }
 
   // Step 9: the tone also covers the wide ink near a kept area, so it reaches one cell under the real line.
+  // With `underInk: false` it covers only the part of the wide ink that is not real ink: with "Close gaps" the tone
+  // is still grown back to the lines, but stops at their edge.
+  const underInk = opts.underInk !== false;
   const near = growSquare(kept, cols, rows, gap + 1);
   const cells = new Uint8Array(total);
   let count = 0;
@@ -242,7 +249,7 @@ export function findInside(strokes: OutlineStroke[], page: Size, opts: {closeGap
     const rowOnPage = y >= 0 && y < page.height;
     for (let c = 0; c < cols; c++) {
       const i = r * cols + c;
-      if (kept[i] === 0 && !(near[i] === 1 && lab[i] === INK)) {
+      if (kept[i] === 0 && !(near[i] === 1 && lab[i] === INK && (underInk || ink[i] === 0))) {
         continue;
       }
       const x = origin.x + c * cell;
@@ -276,7 +283,8 @@ export function inRegion(region: Region, p: Point): boolean {
   return inCells(region, p.x, p.y);
 }
 
-export type Pattern = 'lines' | 'crossed' | 'dots';
+/** 'solid' covers the area evenly: angle, density, size and fade do not apply to it. */
+export type Pattern = 'lines' | 'crossed' | 'dots' | 'solid';
 /** Degrees anticlockwise from level, as seen on the page: 45 is "/", 135 is "\\". */
 export type Angle = 0 | 45 | 90 | 135;
 export type ToneSize = 'fine' | 'medium' | 'coarse';
@@ -302,11 +310,24 @@ export const LINE_WIDTH_PX: Record<ToneSize, number> = {fine: 1, medium: 2, coar
 /** Distance between dot centres in page pixels for each size. */
 export const DOT_PITCH_PX: Record<ToneSize, number> = {fine: 10, medium: 16, coarse: 24};
 
+/** The width of the level lines of a solid tone, in page pixels. */
+export const SOLID_LINE_PX = 4;
+/** The distance between the lines of a solid tone, in page pixels: neighbours overlap by 1 px, so no paper shows. */
+export const SOLID_PITCH_PX = 3;
+
 /** One mark to draw: a straight line from a to b with this width. A dot is a line one pixel long, as wide as the dot. */
 export type ToneMark = {a: Point; b: Point; widthPx: number};
 
-/** The marks that fill the region with the chosen tone. The rules are in the feature note, "How the marks are made". */
+/**
+ * The marks that fill the region with the chosen tone. The rules are in the feature note, "How the marks are made".
+ * A solid tone ignores the angle, density, size and fade.
+ */
 export function toneMarks(region: Region, options: ToneOptions): ToneMark[] {
+  if (options.pattern === 'solid') {
+    const solid: ToneMark[] = [];
+    addSolid(region, solid);
+    return solid;
+  }
   const density = Number.isFinite(options.density) ? options.density : 0;
   const coverage = Math.min(1, Math.max(0.1, density / 100));
   const field = fadeField(region, options.fade);
@@ -601,7 +622,6 @@ function addLineSet(region: Region, angle: Angle, coverage: number, to: number, 
   const n = {x: -d.y, y: d.x};
   const {bounds} = region;
   const across = spanAlong(bounds, n, 0, 0);
-  const along = spanAlong(bounds, d, 0, 0);
   /** The ink share where the fade share is f. */
   const inkAt = (f: number) => to + (coverage - to) * f;
   const darkest = Math.max(coverage, to);
@@ -657,10 +677,39 @@ function addLineSet(region: Region, angle: Angle, coverage: number, to: number, 
     }
   }
 
+  walkLines(region, d, offsets, width, (k, x, y) => thresholds[k] === 0 || field === null || inkAt(field.share(x, y)) >= thresholds[k] * darkest, out);
+}
+
+/**
+ * A solid tone: level lines SOLID_LINE_PX wide, SOLID_PITCH_PX apart, so neighbours overlap and no paper shows.
+ * The first line's ink starts at the top of the area. When the lines leave a strip at the bottom, one more line is put
+ * with its ink ending at the bottom, closer than SOLID_PITCH_PX to the line before it.
+ * As for every line, the ends are pulled in by half the width; where the area is narrower than about 5 px no line fits.
+ */
+function addSolid(region: Region, out: ToneMark[]): void {
+  const {top, bottom} = region.bounds;
+  const half = SOLID_LINE_PX / 2;
+  const offsets: number[] = [];
+  for (let s = top + half; s + half <= bottom; s += SOLID_PITCH_PX) {
+    offsets.push(s);
+  }
+  const inkEnds = offsets.length > 0 ? offsets[offsets.length - 1] + half : top;
+  if (inkEnds < bottom) {
+    offsets.push(Math.max(bottom - half, (top + bottom) / 2));
+  }
+  walkLines(region, DIRECTION[0], offsets, SOLID_LINE_PX, () => true, out);
+}
+
+/**
+ * Walks each line, placed by its offset along the normal of direction `d`, a pixel at a time across the region's bounds.
+ * Every unbroken run of points inside the region for which `keep(line index, x, y)` is true becomes one mark.
+ */
+function walkLines(region: Region, d: Point, offsets: number[], width: number, keep: (k: number, x: number, y: number) => boolean, out: ToneMark[]): void {
+  const n = {x: -d.y, y: d.x};
+  const along = spanAlong(region.bounds, d, 0, 0);
   const samples = Math.ceil(along.max - along.min);
   for (let k = 0; k < offsets.length; k++) {
     const s = offsets[k];
-    const threshold = thresholds[k];
     const sx = s * n.x;
     const sy = s * n.y;
     let first = -1;
@@ -680,7 +729,7 @@ function addLineSet(region: Region, angle: Angle, coverage: number, to: number, 
       const t = along.min + j;
       const x = sx + t * d.x;
       const y = sy + t * d.y;
-      if (inCells(region, x, y) && (threshold === 0 || field === null || inkAt(field.share(x, y)) >= threshold * darkest)) {
+      if (inCells(region, x, y) && keep(k, x, y)) {
         if (first < 0) {
           first = j;
         }

@@ -7,6 +7,8 @@ import {
   DOT_PITCH_PX,
   LINE_WIDTH_PX,
   NO_FADE,
+  SOLID_LINE_PX,
+  SOLID_PITCH_PX,
   TONE_CELL,
   findInside,
   inRegion,
@@ -421,6 +423,69 @@ describe('findInside', () => {
 
   it('closes gaps of the sizes CLOSE_GAP_CELLS promises', () => {
     expect(CLOSE_GAP_CELLS).toEqual({off: 0, small: 2, large: 5});
+  });
+
+  describe('underInk (white tone stops at the edge of the ink)', () => {
+    /** The distance from a point to the segment from a to b. */
+    function toSegment(p: Point, a: Point, b: Point): number {
+      const vx = b.x - a.x;
+      const vy = b.y - a.y;
+      const lengthSq = vx * vx + vy * vy;
+      const t = lengthSq > 0 ? Math.min(1, Math.max(0, ((p.x - a.x) * vx + (p.y - a.y) * vy) / lengthSq)) : 0;
+      return Math.hypot(p.x - (a.x + t * vx), p.y - (a.y + t * vy));
+    }
+    /** How many cells of the region are ink: their centre lies within half the stroke width (at least half a cell) of a line. */
+    function inkCellsIn(region: Region, strokes: OutlineStroke[]): number {
+      let count = 0;
+      for (let row = 0; row < region.rows; row++) {
+        for (let col = 0; col < region.cols; col++) {
+          if (region.cells[row * region.cols + col] !== 1) {
+            continue;
+          }
+          const centre = {x: region.origin.x + (col + 0.5) * region.cell, y: region.origin.y + (row + 0.5) * region.cell};
+          const isInk = strokes.some(s => {
+            const radius = Math.max(s.widthPx / 2, region.cell / 2);
+            return s.points.slice(1).some((p, k) => toSegment(centre, s.points[k], p) <= radius);
+          });
+          if (isInk) {
+            count++;
+          }
+        }
+      }
+      return count;
+    }
+    const found = (strokes: OutlineStroke[], closeGaps: CloseGaps, underInk?: boolean): Region => {
+      const result = findInside(strokes, PAGE, underInk === undefined ? {closeGaps, inner: 'fill'} : {closeGaps, inner: 'fill', underInk});
+      if (!result.ok) {
+        throw new Error('expected an area, got ' + result.reason);
+      }
+      return result.region;
+    };
+
+    it.each([2, 6])('with %i px lines: the default reaches under the ink, underInk false puts no ink cell in the region', widthPx => {
+      const strokes = squareStrokes(100, 100, 400, 400, widthPx);
+      const under = found(strokes, 'off');
+      const edge = found(strokes, 'off', false);
+      expect(found(strokes, 'off', true)).toEqual(under);
+      expect(inkCellsIn(under, strokes)).toBeGreaterThan(0);
+      expect(inkCellsIn(edge, strokes)).toBe(0);
+      // The region still fills the inside up to the ink: it loses only the ring of cells under the lines.
+      expect(edge.areaPx).toBeLessThan(under.areaPx);
+      const inner = (300 - widthPx) * (300 - widthPx);
+      expect(Math.abs(edge.areaPx - inner) / inner).toBeLessThan(0.03);
+      expect(inRegion(edge, {x: 250, y: 250})).toBe(true);
+    });
+
+    it('with Close gaps: the tone grows back to the lines but not under them', () => {
+      const strokes = squareStrokes(100, 100, 400, 400, 2);
+      for (const closeGaps of ['small', 'large'] as const) {
+        const under = found(strokes, closeGaps);
+        const edge = found(strokes, closeGaps, false);
+        expect(inkCellsIn(under, strokes)).toBeGreaterThan(0);
+        expect(inkCellsIn(edge, strokes)).toBe(0);
+        expect(Math.abs(edge.areaPx - 298 * 298) / (298 * 298)).toBeLessThan(0.03);
+      }
+    });
   });
 });
 
@@ -948,6 +1013,92 @@ describe('toneMarks: fade to', () => {
     expect(o(-20)).toEqual(o(0));
     expect(o(NaN)).toEqual(o(0));
     expect(o(250)).toEqual(o(100));
+  });
+});
+
+describe('toneMarks: solid', () => {
+  /** A rectangle region of whole cells with its top left corner at (x, y). */
+  function rectRegion(x: number, y: number, width: number, height: number): Region {
+    const cols = width / TONE_CELL;
+    const rows = height / TONE_CELL;
+    return {
+      cols,
+      rows,
+      cell: TONE_CELL,
+      origin: {x, y},
+      cells: new Uint8Array(cols * rows).fill(1),
+      bounds: {left: x, top: y, right: x + width, bottom: y + height},
+      areaPx: width * height,
+      areas: 1,
+    };
+  }
+  const solid = (over: Partial<ToneOptions> = {}) => opts({pattern: 'solid', ...over});
+
+  it('draws level lines 4 px wide and 3 px apart, so neighbours overlap by 1 px', () => {
+    expect(SOLID_LINE_PX).toBe(4);
+    expect(SOLID_PITCH_PX).toBe(3);
+    const marks = toneMarks(SQUARE, solid());
+    expect(marks.length).toBeGreaterThan(0);
+    for (const m of marks) {
+      expect(m.widthPx).toBe(4);
+      expect(m.a.y).toBe(m.b.y);
+      expect(m.b.x).toBeGreaterThan(m.a.x);
+    }
+    const ys = [...new Set(marks.map(m => m.a.y))].sort((a, b) => a - b);
+    // Every line is 3 px below the one before it. The last may be closer, so that its ink ends at the bottom of the area.
+    for (let k = 1; k < ys.length - 1; k++) {
+      expect(ys[k] - ys[k - 1]).toBeCloseTo(3, 9);
+    }
+    expect(ys[ys.length - 1] - ys[ys.length - 2]).toBeGreaterThan(0);
+    expect(ys[ys.length - 1] - ys[ys.length - 2]).toBeLessThanOrEqual(3);
+    // The ink of the first line starts at the top of the area, and the ink of the last ends at its bottom.
+    expect(ys[0] - 2).toBe(SQUARE.bounds.top);
+    expect(ys[ys.length - 1] + 2).toBe(SQUARE.bounds.bottom);
+  });
+
+  it('puts about one line per 3 px of height: 93 lines for an area 312 × 280 px', () => {
+    const marks = toneMarks(rectRegion(100, 100, 312, 280), solid());
+    expect(marks.length).toBe(93);
+    const height = SQUARE.bounds.bottom - SQUARE.bounds.top;
+    expect(Math.abs(toneMarks(SQUARE, solid()).length - height / 3)).toBeLessThanOrEqual(1);
+  });
+
+  it('leaves no paper between the lines: every row of the area is under the ink of a line', () => {
+    const region = rectRegion(100, 100, 312, 280);
+    const ys = toneMarks(region, solid()).map(m => m.a.y);
+    for (let y = region.bounds.top + 0.5; y < region.bounds.bottom; y += 1) {
+      expect(ys.some(ly => Math.abs(ly - y) <= SOLID_LINE_PX / 2)).toBe(true);
+    }
+  });
+
+  it('pulls each line end in by half the line width, so the pen reaches the edge of the area and no further', () => {
+    const region = rectRegion(100, 100, 312, 280);
+    for (const m of toneMarks(region, solid())) {
+      expect(m.a.x - 2).toBe(region.bounds.left);
+      expect(m.b.x + 2).toBeLessThanOrEqual(region.bounds.right);
+      expect(m.b.x + 2).toBeGreaterThanOrEqual(region.bounds.right - 1);
+    }
+    for (const m of toneMarks(SQUARE, solid())) {
+      expect(pointsAlong(m).every(p => nearRegion(SQUARE, p))).toBe(true);
+    }
+  });
+
+  it('gives the same marks whatever the angle, density, size or fade', () => {
+    const base = toneMarks(SQUARE, solid());
+    expect(toneMarks(SQUARE, solid({angle: 135, density: 10, size: 'fine'}))).toEqual(base);
+    expect(toneMarks(SQUARE, solid({angle: 0, density: 100, size: 'coarse', fade: straight('down')}))).toEqual(base);
+    expect(toneMarks(SQUARE, solid({fade: {shape: 'round', direction: 'down', toward: 'middle', to: 0}}))).toEqual(base);
+  });
+
+  it('draws no line where the area is narrower than about 5 px (a sharp tip can stay unfilled)', () => {
+    expect(toneMarks(rectRegion(100, 100, 4, 40), solid())).toEqual([]);
+    expect(toneMarks(rectRegion(100, 100, 8, 40), solid()).length).toBeGreaterThan(0);
+  });
+
+  it('fills an area less than 4 px high with one line', () => {
+    const marks = toneMarks(rectRegion(100, 100, 40, 2), solid());
+    expect(marks.length).toBe(1);
+    expect(marks[0].a.y).toBe(101);
   });
 });
 

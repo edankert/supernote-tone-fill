@@ -113,7 +113,7 @@ items:
       parent: FEAT-0001
     TASK-0009:
       file: docs/features/tone-fill-first-version/plan/tasks/TASK-0009-Solid-Pattern-And-White-Shade.md
-      status: backlog
+      status: doing
       parent: FEAT-0001
     TASK-0010:
       file: docs/features/tone-fill-first-version/plan/tasks/TASK-0010-Repeat-Tone-Menu-Item.md
