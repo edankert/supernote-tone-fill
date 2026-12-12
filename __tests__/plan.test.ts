@@ -125,7 +125,7 @@ describe('row texts', () => {
   it('has the texts of the task note, word for word', () => {
     expect(ROW_DESCRIPTIONS).toEqual({
       tone: 'The pattern of the tone, with its angle, density, size and shade.',
-      fade: 'An even tone, or one that gets lighter to a side, to two sides, or all round.',
+      fade: 'An even tone, or one that fades to a side, two sides, all round or along the walls.',
       pattern: 'Lines, crossed lines, dots as in manga tone, or Solid. Dots take the longest.',
       angle: 'The direction of the lines, or of the rows of dots.',
       density: 'How much of the area is covered with ink. A higher number gives a darker tone.',
@@ -218,9 +218,9 @@ describe('the Fade page', () => {
     expect(FADE_ROWS).toEqual(['fadeShape', 'fadeDirection', 'fadeToward', 'fadeTo']);
     expect(FADE_ROWS.map(k => FADE_ROW_NAMES[k])).toEqual(['Shape', 'Direction', 'Fades toward', 'Fade to']);
     expect(FADE_ROW_DESCRIPTIONS).toEqual({
-      fadeShape: 'Straight fades toward one side, Mirrored toward two opposite sides, Round all round.',
-      fadeDirection: 'The side or corner the tone fades toward. Mirrored fades both ways along this line.',
-      fadeToward: 'Mirrored and Round: the tone gets lighter toward the edges, or toward the middle.',
+      fadeShape: 'Straight, Mirrored, Round: across the area. Outline, Lit: along its walls.',
+      fadeDirection: "The side or corner the tone fades toward. Mirrored: both ways. Lit: the light's side.",
+      fadeToward: 'Mirrored, Round, Outline: the tone gets lighter toward the edges, or the middle.',
       fadeTo: 'The density where the fade ends. 0 % fades to nothing.',
     });
     for (const key of FADE_ROWS) {
@@ -228,12 +228,14 @@ describe('the Fade page', () => {
     }
   });
 
-  it('offers four shapes and two ends', () => {
+  it('offers six shapes and two ends', () => {
     expect(FADE_SHAPE_CHOICES.map(c => [c.value, c.label])).toEqual([
       ['none', 'None'],
       ['straight', 'Straight'],
       ['mirrored', 'Mirrored'],
       ['round', 'Round'],
+      ['outline', 'Outline'],
+      ['lit', 'Lit'],
     ]);
     expect(FADE_TOWARD_CHOICES.map(c => [c.value, c.label])).toEqual([
       ['edges', 'Edges'],
@@ -275,6 +277,10 @@ describe('the Fade page', () => {
     expect(applies('straight')).toEqual(['fadeShape', 'fadeDirection', 'fadeTo']);
     expect(applies('mirrored')).toEqual(['fadeShape', 'fadeDirection', 'fadeToward', 'fadeTo']);
     expect(applies('round')).toEqual(['fadeShape', 'fadeToward', 'fadeTo']);
+    // Outline fades from the walls to the centre line, or back: no direction.
+    expect(applies('outline')).toEqual(['fadeShape', 'fadeToward', 'fadeTo']);
+    // Lit fades toward the side the light comes from: no "Fades toward".
+    expect(applies('lit')).toEqual(['fadeShape', 'fadeDirection', 'fadeTo']);
   });
 
   it('steps "Fade to" by 10 between 0 and 100 and stops at the ends', () => {
@@ -300,6 +306,7 @@ describe('the Fade page', () => {
     const all: FadeDirection[] = ['upLeft', 'up', 'upRight', 'left', 'right', 'downLeft', 'down', 'downRight'];
     expect(all.map(d => directionWords('straight', d))).toEqual(['↖ Top left', '↑ Top', '↗ Top right', '← Left', '→ Right', '↙ Bottom left', '↓ Bottom', '↘ Bottom right']);
     // A mirrored fade names both arrows, the upper or left one first, whichever of the two is chosen.
+    expect(all.map(d => directionWords('lit', d))).toEqual(all.map(d => directionWords('straight', d)));
     expect(all.map(d => directionWords('mirrored', d))).toEqual([
 '↖ ↘', '↑ ↓', '↗ ↙', '← →', '← →', '↗ ↙', '↑ ↓', '↖ ↘',
     ]);
@@ -327,8 +334,19 @@ describe('the Fade page', () => {
       {name: 'Fades toward', value: 'Middle'},
       {name: 'Fade to', value: '0 %'},
     ]);
+    expect(fadeSummary(settings({fade: 'outline', fadeDirection: 'left', fadeToward: 'middle', fadeTo: 20}))).toEqual([
+      {name: 'Shape', value: 'Outline'},
+      {name: 'Fades toward', value: 'Middle'},
+      {name: 'Fade to', value: '20 %'},
+    ]);
+    // Lit shows its direction as Straight does: one arrow and the side in words.
+    expect(fadeSummary(settings({fade: 'lit', fadeDirection: 'upLeft', fadeToward: 'middle'}))).toEqual([
+      {name: 'Shape', value: 'Lit'},
+      {name: 'Direction', value: '↖ Top left'},
+      {name: 'Fade to', value: '0 %'},
+    ]);
     // Every shape shows exactly the rows the Fade page lets the user change.
-    for (const shape of ['none', 'straight', 'mirrored', 'round'] as FadeShape[]) {
+    for (const shape of FADE_SHAPE_CHOICES.map(c => c.value)) {
       expect(fadeSummary(settings({fade: shape})).map(v => v.name)).toEqual(FADE_ROWS.filter(row => fadeRowApplies(shape, row)).map(row => FADE_ROW_NAMES[row]));
     }
   });

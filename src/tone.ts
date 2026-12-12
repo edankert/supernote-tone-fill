@@ -288,16 +288,23 @@ export type Pattern = 'lines' | 'crossed' | 'dots' | 'solid';
 /** Degrees anticlockwise from level, as seen on the page: 45 is "/", 135 is "\\". */
 export type Angle = 0 | 45 | 90 | 135;
 export type ToneSize = 'fine' | 'medium' | 'coarse';
-/** The shape of a fade: toward one side or corner ('straight'), toward two opposite sides ('mirrored'), or all round. */
-export type FadeShape = 'none' | 'straight' | 'mirrored' | 'round';
-/** The side or corner a straight fade runs toward. A mirrored fade runs along the same line, both ways. */
+/**
+ * The shape of a fade: toward one side or corner ('straight'), toward two opposite sides ('mirrored'), all round
+ * ('round'), or by the distance to the walls of the area: from the walls to the middle line ('outline'), or lit from
+ * one side, darkest at the walls away from the light ('lit'). The last two follow a bent area, such as a pipe.
+ */
+export type FadeShape = 'none' | 'straight' | 'mirrored' | 'round' | 'outline' | 'lit';
+/**
+ * The side or corner a straight fade runs toward. A mirrored fade runs along the same line, both ways. For a lit fade
+ * it is the side the light comes from, which is the side the tone fades toward.
+ */
 export type FadeDirection = 'left' | 'right' | 'up' | 'down' | 'upLeft' | 'upRight' | 'downLeft' | 'downRight';
-/** Where a mirrored or round fade ends: at the edges of the area, or in its middle. */
+/** Where a mirrored, round or outline fade ends: at the edges of the area, or in its middle. */
 export type FadeToward = 'edges' | 'middle';
 /**
  * A fade: the tone has the chosen density at one end and the density `to` (in percent, 0 to 100) at the other.
- * 'straight' ends at the side `direction` names. 'mirrored' and 'round' end where `toward` says.
- * `direction` is not used by 'round'; `toward` is not used by 'straight'.
+ * 'straight' and 'lit' end at the side `direction` names. 'mirrored', 'round' and 'outline' end where `toward` says.
+ * `direction` is not used by 'round' and 'outline'; `toward` is not used by 'straight' and 'lit'.
  */
 export type Fade = {shape: FadeShape; direction: FadeDirection; toward: FadeToward; to: number};
 /** An even tone. */
@@ -348,6 +355,15 @@ export function toneMarks(region: Region, options: ToneOptions): ToneMark[] {
   }
   addLineSet(region, options.angle, coverage, to, width, field, marks);
   return marks;
+}
+
+/**
+ * The fade's share at a page point: 1 where the tone has the chosen density, 0 where it has the "Fade to" density.
+ * Null for an even tone. The marks use the same share; tests and the example pictures read it here.
+ */
+export function fadeShare(region: Region, fade: Fade): ((p: Point) => number) | null {
+  const field = fadeField(region, fade);
+  return field ? p => field.share(p.x, p.y) : null;
 }
 
 // ---- Private helpers ----------------------------------------------------------------------------------------------
@@ -513,7 +529,7 @@ const FADE_AXIS: Record<FadeDirection, Point> = {
  * "fade to" density) to its start (1, where it has the chosen density).
  * A straight or mirrored fade changes along `axis` only. `pieces` are the stretches along that axis, as values of
  * (point · axis), on which the share only rises or only falls: one for a straight fade, two for a mirrored one.
- * A round fade has no axis and no pieces.
+ * A round, outline or lit fade has no axis and no pieces.
  */
 type FadeField = {share: (x: number, y: number) => number; axis: Point | null; pieces: [number, number][]};
 
@@ -535,6 +551,265 @@ function forEachRowSpan(region: Region, visit: (left: number, right: number, top
     }
     visit(origin.x + first * cell, origin.x + (last + 1) * cell, origin.y + r * cell, origin.y + (r + 1) * cell);
   }
+}
+
+/**
+ * The two measures of a region that the Outline and Lit fades use, in page pixels. They are worked out once per region
+ * and kept, because the marks are made again on every change of a setting.
+ * - `toWall`: for each cell, the straight-line distance from its centre to the centre of the nearest cell not filled
+ *   (its wall cell). 0 for a cell not filled.
+ * - `halfWidth`: for each filled cell, the local half-width: the `toWall` of the point on the centre line that the
+ *   cell belongs to. Going from a wall cell straight into the area, `toWall` grows until the centre line; the cells
+ *   on that way share the wall cell, so the largest `toWall` among the cells with the same wall cell is the half-width
+ *   for all of them. A pipe that gets narrower, like a cone, so fades over its own width at every place.
+ * - `against`: for a lit fade, per direction of the light, how far each cell's centre is from the wall that faces
+ *   away from the light, going straight away from the light. Made when first asked for.
+ */
+type WallMeasures = {toWall: Float64Array; halfWidth: Float64Array; against: Map<FadeDirection, Float64Array>};
+/** On the way to the centre line `toWall` grows by nearly a whole step; under this share of it the centre line is reached. */
+const ASCENT_SHARE = 0.4;
+const wallMeasures = new WeakMap<Region, WallMeasures>();
+
+function wallMeasuresOf(region: Region): WallMeasures {
+  let kept = wallMeasures.get(region);
+  if (!kept) {
+    const {toWall, wallCell} = distanceToWall(region);
+    kept = {toWall, halfWidth: localHalfWidth(region, toWall, wallCell), against: new Map()};
+    wallMeasures.set(region, kept);
+  }
+  return kept;
+}
+
+/**
+ * `toWall` of WallMeasures, and for each cell its wall cell, as an index into the grid with one more cell all round
+ * (a cell off the grid counts as not filled): `(row + 1) * (cols + 2) + (col + 1)`.
+ * The distance is exact. It is worked out down each column and then along each row, as the lowest of a set of
+ * parabolas (Felzenszwalb and Huttenlocher, "Distance transforms of sampled functions").
+ */
+function distanceToWall(region: Region): {toWall: Float64Array; wallCell: Int32Array} {
+  const {cols, rows, cell, cells} = region;
+  const {sqrt} = Math;
+  const far = Infinity;
+  const longest = Math.max(cols, rows) + 2;
+  const f = new Float64Array(longest);
+  const d = new Float64Array(longest);
+  const site = new Int32Array(longest);
+  const scratch = {at: new Int32Array(longest), value: new Float64Array(longest), from: new Float64Array(longest)};
+  // Down each column: the squared distance in cells to the nearest cell not filled in the same column, and its row.
+  const down = new Float64Array(cols * rows);
+  const downRow = new Int32Array(cols * rows);
+  for (let c = 0; c < cols; c++) {
+    for (let r = 0; r < rows; r++) {
+      f[r] = cells[r * cols + c] === 1 ? far : 0;
+    }
+    lowestParabolas(f, rows, d, site, scratch);
+    for (let r = 0; r < rows; r++) {
+      down[r * cols + c] = d[r];
+      downRow[r * cols + c] = site[r];
+    }
+  }
+  // Along each row: the column whose nearest cell is nearest, and so the wall cell itself.
+  const toWall = new Float64Array(cols * rows);
+  const wallCell = new Int32Array(cols * rows);
+  for (let r = 0; r < rows; r++) {
+    const base = r * cols;
+    for (let c = 0; c < cols; c++) {
+      f[c] = down[base + c];
+    }
+    lowestParabolas(f, cols, d, site, scratch);
+    for (let c = 0; c < cols; c++) {
+      if (cells[base + c] !== 1) {
+        continue;
+      }
+      const wallCol = site[c];
+      const wallRow = wallCol < 0 || wallCol >= cols ? r : downRow[base + wallCol];
+      toWall[base + c] = sqrt(d[c]) * cell;
+      wallCell[base + c] = (wallRow + 1) * (cols + 2) + (wallCol + 1);
+    }
+  }
+  return {toWall, wallCell};
+}
+
+/**
+ * For q from 0 to n - 1: the smallest (q - p)² + f[p] over the p with a finite f[p], and over p = -1 and p = n with
+ * f = 0 (off the grid counts as not filled), in `out`, and that p in `site`. Each p is a parabola; the lowest of
+ * them at q gives the answer.
+ */
+function lowestParabolas(f: Float64Array, n: number, out: Float64Array, site: Int32Array, scratch: {at: Int32Array; value: Float64Array; from: Float64Array}): void {
+  const {at, value, from} = scratch;
+  // Globals read once: in a sandbox such as the test runner's, each read of a global inside the loop is slow.
+  const far = Infinity;
+  let k = -1;
+  for (let p = -1; p <= n; p++) {
+    const fp = p < 0 || p === n ? 0 : f[p];
+    if (fp === far) {
+      continue;
+    }
+    // Drop the parabolas the new one is lower than wherever they were the lowest.
+    let start = -far;
+    while (k >= 0) {
+      start = (fp + p * p - (value[k] + at[k] * at[k])) / (2 * (p - at[k]));
+      if (start > from[k]) {
+        break;
+      }
+      k--;
+      start = -far;
+    }
+    k++;
+    at[k] = p;
+    value[k] = fp;
+    from[k] = start;
+  }
+  let j = 0;
+  for (let q = 0; q < n; q++) {
+    while (j < k && from[j + 1] <= q) {
+      j++;
+    }
+    out[q] = (q - at[j]) * (q - at[j]) + value[j];
+    site[q] = at[j];
+  }
+}
+
+/**
+ * `halfWidth` of WallMeasures. From each cell, the way to its centre line leads straight away from its wall cell, and
+ * `toWall` grows along it until the centre line. So a cell takes the half-width of the next cell on that way, while
+ * `toWall` still grows there by at least ASCENT_SHARE of the step; where it no longer does, the cell is on the centre
+ * line and its half-width is its own `toWall`. The cells are taken from the largest `toWall` down, so the next cell
+ * is always done first.
+ */
+function localHalfWidth(region: Region, toWall: Float64Array, wallCell: Int32Array): Float64Array {
+  const {cols, rows, cell, cells} = region;
+  const {floor, hypot, max, round} = Math;
+  const total = cells.length;
+  // The cells in order of `toWall`, largest first, by counting: steps of a quarter cell, finer than any step taken.
+  const bucketOf = (i: number) => floor((toWall[i] / cell) * 4);
+  let top = 0;
+  for (let i = 0; i < total; i++) {
+    if (cells[i] === 1) {
+      top = max(top, bucketOf(i));
+    }
+  }
+  const starts = new Int32Array(top + 2);
+  for (let i = 0; i < total; i++) {
+    if (cells[i] === 1) {
+      starts[top - bucketOf(i) + 1]++;
+    }
+  }
+  for (let b = 1; b < starts.length; b++) {
+    starts[b] += starts[b - 1];
+  }
+  const order = new Int32Array(starts[starts.length - 1]);
+  for (let i = 0; i < total; i++) {
+    if (cells[i] === 1) {
+      order[starts[top - bucketOf(i)]++] = i;
+    }
+  }
+
+  const half = new Float64Array(total);
+  const wide = cols + 2;
+  const ascent = ASCENT_SHARE;
+  for (let k = 0; k < order.length; k++) {
+    const i = order[k];
+    const c = i % cols;
+    const r = (i - c) / cols;
+    const wc = (wallCell[i] % wide) - 1;
+    const wr = floor(wallCell[i] / wide) - 1;
+    const away = hypot(c - wc, r - wr);
+    const dc = round((c - wc) / away);
+    const dr = round((r - wr) / away);
+    const nc = c + dc;
+    const nr = r + dr;
+    const next = nr * cols + nc;
+    const grows = nc >= 0 && nr >= 0 && nc < cols && nr < rows && cells[next] === 1 && toWall[next] - toWall[i] >= ascent * hypot(dc, dr) * cell;
+    half[i] = grows ? max(half[next], toWall[i]) : toWall[i];
+  }
+  return half;
+}
+
+/** `against` of WallMeasures for one direction of travel `v`, one of the eight steps: one pass over the grid. */
+function distanceAlong(region: Region, v: Point): Float64Array {
+  const {cols, rows, cell, cells} = region;
+  const sc = Math.sign(Math.round(v.x * 2));
+  const sr = Math.sign(Math.round(v.y * 2));
+  const step = cell * Math.hypot(sc, sr);
+  const out = new Float64Array(cols * rows);
+  // The cell one step ahead is worked out first, so each cell adds one step to it.
+  for (let k = 0; k < rows; k++) {
+    const r = sr > 0 ? rows - 1 - k : k;
+    for (let m = 0; m < cols; m++) {
+      const c = sc > 0 ? cols - 1 - m : m;
+      const i = r * cols + c;
+      if (cells[i] !== 1) {
+        continue;
+      }
+      const nc = c + sc;
+      const nr = r + sr;
+      const ahead = nc >= 0 && nr >= 0 && nc < cols && nr < rows && cells[nr * cols + nc] === 1;
+      out[i] = ahead ? out[nr * cols + nc] + step : step / 2;
+    }
+  }
+  return out;
+}
+
+/**
+ * An Outline or Lit fade. Outline: `d / w`, where `d` is the distance to the nearest wall and `w` the local
+ * half-width, is 0 at a wall and 1 on the centre line. Lit: `n` is how far a point is from the wall away from the
+ * light, going straight away from it; the share is `1 - min(1, n / (2w))`, so the tone is darkest at that wall.
+ */
+function wallField(region: Region, fade: Fade): FadeField {
+  const measures = wallMeasuresOf(region);
+  const {cols, rows, cell, origin} = region;
+  const halfCell = cell / 2;
+  const {floor, max, min} = Math;
+  const valueAt = (values: Float64Array, c: number, r: number) => (c < 0 || r < 0 || c >= cols || r >= rows ? 0 : values[r * cols + c]);
+  const cellOf = (x: number, y: number) => {
+    const c = floor((x - origin.x) / cell);
+    const r = floor((y - origin.y) / cell);
+    return {c, r};
+  };
+  // Between the cell centres the distance to the wall is read in a straight line from the four nearest centres.
+  // A cell's centre is half a cell inside the cell's own edge, so that much is taken off: 0 at the edge of the area.
+  const toWallAt = (x: number, y: number) => {
+    const fx = (x - origin.x) / cell - 0.5;
+    const fy = (y - origin.y) / cell - 0.5;
+    const c = floor(fx);
+    const r = floor(fy);
+    const tx = fx - c;
+    const ty = fy - r;
+    const t = measures.toWall;
+    const top = valueAt(t, c, r) * (1 - tx) + valueAt(t, c + 1, r) * tx;
+    const bottom = valueAt(t, c, r + 1) * (1 - tx) + valueAt(t, c + 1, r + 1) * tx;
+    return max(0, top * (1 - ty) + bottom * ty - halfCell);
+  };
+  const halfWidthAt = (x: number, y: number) => {
+    const {c, r} = cellOf(x, y);
+    return max(halfCell, valueAt(measures.halfWidth, c, r) - halfCell);
+  };
+
+  if (fade.shape === 'outline') {
+    const fromWall = (x: number, y: number) => min(1, toWallAt(x, y) / halfWidthAt(x, y));
+    return {share: fade.toward === 'middle' ? (x, y) => 1 - fromWall(x, y) : fromWall, axis: null, pieces: []};
+  }
+
+  // Lit: away from the light is against the arrow.
+  const direction = FADE_AXIS[fade.direction] ? fade.direction : 'down';
+  const toward = FADE_AXIS[direction];
+  const v = {x: -toward.x, y: -toward.y};
+  let against = measures.against.get(direction);
+  if (!against) {
+    against = distanceAlong(region, v);
+    measures.against.set(direction, against);
+  }
+  const ahead = against;
+  const share = (x: number, y: number) => {
+    const {c, r} = cellOf(x, y);
+    // From the cell's centre, plus how far the point lies behind the centre along the way.
+    const cx = origin.x + (c + 0.5) * cell;
+    const cy = origin.y + (r + 0.5) * cell;
+    const n = max(0, valueAt(ahead, c, r) + (cx - x) * v.x + (cy - y) * v.y);
+    return 1 - min(1, n / (2 * halfWidthAt(x, y)));
+  };
+  return {share, axis: null, pieces: []};
 }
 
 /**
@@ -563,6 +838,9 @@ function fadeField(region: Region, fade: Fade | undefined): FadeField | null {
     }
     const outward = (x: number, y: number) => Math.min(1, distance(x, y) / far);
     return {share: fade.toward === 'middle' ? outward : (x, y) => 1 - outward(x, y), axis: null, pieces: []};
+  }
+  if (fade.shape === 'outline' || fade.shape === 'lit') {
+    return wallField(region, fade);
   }
   const axis = FADE_AXIS[fade.direction] ?? FADE_AXIS.down;
   let min = Infinity;

@@ -84,9 +84,12 @@ import {findInside, toneMarks, type ToneMark} from './src/tone';
 
 /**
  * The width of the control column at the right of every row, so every description wraps at the same place.
- * The Fade page's Shape row has four words, so the column is wide enough for four buttons of eight letters.
+ * It is wide enough for four buttons of eight letters side by side; the Fade page's six shapes take two rows of three.
  */
 const CONTROL_WIDTH = 420;
+/** A group of more choices than this is laid out in rows of CHOICES_PER_ROW: six buttons side by side do not fit in CONTROL_WIDTH. */
+const MAX_CHOICES_IN_ONE_ROW = 4;
+const CHOICES_PER_ROW = 3;
 
 /**
  * The black bar across the top of every screen, with the title centred. The main screen has ✕, which closes the plugin.
@@ -524,10 +527,29 @@ function App(): React.JSX.Element {
     </Pressable>
   );
 
-  /** A group of choice buttons, one per choice, the chosen one in black. */
-  const choiceGroup = <T extends string | number>(choices: Choice<T>[], value: T, onPick: (v: T) => void) => (
-    <View style={styles.choiceGroup}>{choices.map(c => choiceButton(String(c.value), c.label, c.value === value, () => onPick(c.value)))}</View>
-  );
+  /**
+   * A group of choice buttons, one per choice, the chosen one in black. Up to four sit side by side; more do not fit in
+   * the buttons column, so they are laid out in rows of three, each row as wide as the column.
+   */
+  const choiceGroup = <T extends string | number>(choices: Choice<T>[], value: T, onPick: (v: T) => void) => {
+    const buttons = (some: Choice<T>[]) => some.map(c => choiceButton(String(c.value), c.label, c.value === value, () => onPick(c.value)));
+    if (choices.length <= MAX_CHOICES_IN_ONE_ROW) {
+      return <View style={styles.choiceGroup}>{buttons(choices)}</View>;
+    }
+    const rows: Choice<T>[][] = [];
+    for (let k = 0; k < choices.length; k += CHOICES_PER_ROW) {
+      rows.push(choices.slice(k, k + CHOICES_PER_ROW));
+    }
+    return (
+      <View style={styles.choiceRows}>
+        {rows.map(row => (
+          <View key={String(row[0].value)} style={styles.choiceGroup}>
+            {buttons(row)}
+          </View>
+        ))}
+      </View>
+    );
+  };
 
   /** A row with a group of choice buttons. On the Tone page a row that does nothing for the pattern is greyed out. */
   const choiceRow = <T extends string | number>(key: RowKey, choices: Choice<T>[], value: T, onPick: (v: T) => void) => (
@@ -877,6 +899,7 @@ const styles = StyleSheet.create({
     alignItems: 'flex-end',
   },
   choiceGroup: {flexDirection: 'row', alignSelf: 'stretch', gap: 8},
+  choiceRows: {alignSelf: 'stretch', gap: 8},
   spread: {
     flexDirection: 'row',
     alignSelf: 'stretch',

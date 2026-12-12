@@ -10,6 +10,7 @@ import {
   SOLID_LINE_PX,
   SOLID_PITCH_PX,
   TONE_CELL,
+  fadeShare,
   findInside,
   inRegion,
   toneMarks,
@@ -944,6 +945,200 @@ describe('toneMarks: round fade', () => {
     const a = toneMarks(CIRCLE, opts({fade: {shape: 'round', direction: 'left', toward: 'edges', to: 0}}));
     const b = toneMarks(CIRCLE, opts({fade: {shape: 'round', direction: 'downRight', toward: 'edges', to: 0}}));
     expect(a).toEqual(b);
+  });
+});
+
+describe('toneMarks: outline and lit fades', () => {
+  function outline(toward: FadeToward, to = 0): Fade {
+    return {shape: 'outline', direction: 'down', toward, to};
+  }
+  function lit(direction: FadeDirection, to = 0): Fade {
+    return {shape: 'lit', direction, toward: 'edges', to};
+  }
+  /** A closed outline through these corners. */
+  function polygon(corners: [number, number][]): OutlineStroke {
+    return {points: [...corners, corners[0]].map(([x, y]) => ({x, y})), widthPx: 2};
+  }
+  function shareAt(region: Region, fade: Fade): (x: number, y: number) => number {
+    const share = fadeShare(region, fade);
+    if (!share) {
+      throw new Error('expected a fade');
+    }
+    return (x, y) => share({x, y});
+  }
+
+  /** 600 x 100 px. */
+  const LONG = regionOf([squareLoop(100, 100, 700, 200)]);
+  /** A thin part, 300 x 40 px, joined to the middle of the left side of a wide part, 200 x 200 px. */
+  const THIN_AND_WIDE = regionOf([
+    polygon([
+      [100, 280],
+      [400, 280],
+      [400, 200],
+      [600, 200],
+      [600, 400],
+      [400, 400],
+      [400, 320],
+      [100, 320],
+    ]),
+  ]);
+  /** A pipe 60 px wide bent at a right angle: across from x 100 to 400, then down from y 100 to 500. */
+  const BENT = regionOf([
+    polygon([
+      [100, 100],
+      [400, 100],
+      [400, 500],
+      [340, 500],
+      [340, 160],
+      [100, 160],
+    ]),
+  ]);
+
+  it('Outline toward Middle: the chosen density at a wall, the "Fade to" density on the centre line', () => {
+    const share = shareAt(LONG, outline('middle'));
+    expect(share(400, 101)).toBeGreaterThan(0.9);
+    expect(share(400, 199)).toBeGreaterThan(0.9);
+    expect(share(400, 150)).toBeLessThan(0.05);
+    // Halfway between wall and centre line, halfway along the fade.
+    expect(share(400, 125)).toBeCloseTo(0.5, 1);
+  });
+
+  it('Outline toward Edges: the other way round', () => {
+    const share = shareAt(LONG, outline('edges'));
+    expect(share(400, 101)).toBeLessThan(0.1);
+    expect(share(400, 150)).toBeGreaterThan(0.95);
+  });
+
+  it('Outline: a thin part and a wide part each fade from their own wall to their own centre line', () => {
+    const share = shareAt(THIN_AND_WIDE, outline('middle'));
+    // The thin part, 20 px from wall to centre line.
+    expect(share(250, 281)).toBeGreaterThan(0.85);
+    expect(share(250, 300)).toBeLessThan(0.05);
+    expect(share(250, 290)).toBeCloseTo(0.5, 1);
+    // The wide part, 100 px from wall to centre.
+    expect(share(500, 201)).toBeGreaterThan(0.9);
+    expect(share(500, 300)).toBeLessThan(0.05);
+    expect(share(500, 250)).toBeCloseTo(0.5, 1);
+    // Near where they join, the thin part still fades over its own width.
+    expect(share(370, 300)).toBeLessThan(0.1);
+  });
+
+  it('Outline follows a bend: the centre line of both arms and of the corner is light, the walls dark', () => {
+    const share = shareAt(BENT, outline('middle'));
+    for (const [x, y] of [
+      [200, 130],
+      [370, 300],
+      [370, 450],
+    ]) {
+      expect(share(x, y)).toBeLessThan(0.05);
+    }
+    for (const [x, y] of [
+      [200, 101],
+      [200, 159],
+      [341, 300],
+      [399, 300],
+    ]) {
+      expect(share(x, y)).toBeGreaterThan(0.85);
+    }
+  });
+
+  it('Outline: a part that gets narrower, like a cone, fades over its own width at every height', () => {
+    // 30 px wide at the top, 260 px at the bottom, 300 px high.
+    const cone = regionOf([
+      polygon([
+        [165, 30],
+        [195, 30],
+        [310, 330],
+        [50, 330],
+      ]),
+    ]);
+    const share = shareAt(cone, outline('middle'));
+    for (const y of [60, 120, 200]) {
+      // The centre line is at x 180; the walls move out by 115 px over the 300 px of height.
+      const halfWidth = 15 + (115 * (y - 30)) / 300;
+      expect(share(180, y)).toBeLessThan(0.1);
+      expect(share(180 - halfWidth + 2, y)).toBeGreaterThan(0.8);
+    }
+  });
+
+  it('Lit from the top: the chosen density at the bottom wall, the "Fade to" density at the top wall, in both parts', () => {
+    const share = shareAt(THIN_AND_WIDE, lit('up'));
+    expect(share(250, 319)).toBeGreaterThan(0.9);
+    expect(share(250, 281)).toBeLessThan(0.1);
+    expect(share(500, 399)).toBeGreaterThan(0.9);
+    expect(share(500, 201)).toBeLessThan(0.1);
+    // Halfway up, halfway along the fade.
+    expect(share(250, 300)).toBeCloseTo(0.5, 1);
+    expect(share(500, 300)).toBeCloseTo(0.5, 1);
+  });
+
+  it('Lit from the top left: darkest at the walls away from the light, in a bend too', () => {
+    const share = shareAt(BENT, lit('upLeft'));
+    // The bottom wall of the level arm and the right wall of the upright arm face away from the light.
+    expect(share(200, 159)).toBeGreaterThan(0.9);
+    expect(share(399, 300)).toBeGreaterThan(0.9);
+    // The top wall and the left wall of the upright arm face the light.
+    expect(share(200, 101)).toBeLessThan(0.1);
+    expect(share(341, 300)).toBeLessThan(0.1);
+  });
+
+  it('Lit: dots near the dark wall are larger than dots at the light end', () => {
+    const marks = toneMarks(THIN_AND_WIDE, opts({pattern: 'dots', angle: 0, density: 60, size: 'fine', fade: lit('up', 10)}));
+    const sizes = (inside: (x: number, y: number) => boolean) => marks.filter(m => inside((m.a.x + m.b.x) / 2, m.a.y)).map(m => m.widthPx);
+    // In the wide part: the bottom fifth against the top fifth.
+    const dark = sizes((x, y) => x > 420 && x < 580 && y > 360);
+    const light = sizes((x, y) => x > 420 && x < 580 && y < 240);
+    expect(dark.length).toBeGreaterThan(0);
+    expect(light.length).toBeGreaterThan(0);
+    // About 60 % against about 15 % of ink: twice the size.
+    expect(mean(dark)).toBeGreaterThan(1.6 * mean(light));
+  });
+
+  it.each([
+    {name: 'lines', over: {angle: 45 as Angle}},
+    {name: 'crossed lines', over: {pattern: 'crossed' as const, angle: 0 as Angle}},
+    {name: 'dots', over: {pattern: 'dots' as const, angle: 45 as Angle}},
+  ])('Outline toward Middle with $name: more ink near the walls than on the centre line', ({over}) => {
+    const o = opts({...over, density: 40, fade: outline('middle')});
+    const marks = toneMarks(LONG, o);
+    const bands = inkShareByBand(LONG, o.fade, marks, o.pattern === 'dots');
+    expect(mean(bands.slice(0, 3))).toBeGreaterThan(3 * mean(bands.slice(7)));
+  });
+
+  it('Outline does not use the direction; Lit does not use "Fades toward"', () => {
+    expect(toneMarks(BENT, opts({fade: {shape: 'outline', direction: 'left', toward: 'middle', to: 0}}))).toEqual(
+      toneMarks(BENT, opts({fade: {shape: 'outline', direction: 'upRight', toward: 'middle', to: 0}})),
+    );
+    expect(toneMarks(BENT, opts({fade: {shape: 'lit', direction: 'left', toward: 'middle', to: 0}}))).toEqual(
+      toneMarks(BENT, opts({fade: {shape: 'lit', direction: 'left', toward: 'edges', to: 0}})),
+    );
+  });
+
+  it('Solid ignores both', () => {
+    const plain = toneMarks(BENT, opts({pattern: 'solid', fade: NO_FADE}));
+    expect(toneMarks(BENT, opts({pattern: 'solid', fade: outline('middle')}))).toEqual(plain);
+    expect(toneMarks(BENT, opts({pattern: 'solid', fade: lit('upLeft')}))).toEqual(plain);
+  });
+
+  it('gives the same marks for the same region twice, and for a new region with the same outline', () => {
+    const o = opts({pattern: 'dots', fade: outline('middle', 10)});
+    const first = toneMarks(BENT, o);
+    expect(toneMarks(BENT, o)).toEqual(first);
+    expect(toneMarks(regionOf([squareLoop(100, 100, 700, 200)]), o)).toEqual(toneMarks(LONG, o));
+  });
+
+  it('measures a 600 x 600 px area and fills it with dots in well under a second', () => {
+    const found = findInside([circleLoop(500, 500, 300)], PAGE, {closeGaps: 'off', inner: 'fill'});
+    const square = findInside(squareStrokes(200, 200, 800, 800), PAGE, {closeGaps: 'off', inner: 'fill'});
+    expect(found.ok && square.ok).toBe(true);
+    if (found.ok && square.ok) {
+      const started = Date.now();
+      for (const region of [found.region, square.region]) {
+        expect(toneMarks(region, opts({pattern: 'dots', size: 'fine', density: 50, fade: outline('middle')})).length).toBeGreaterThan(1000);
+        expect(toneMarks(region, opts({pattern: 'dots', size: 'fine', density: 50, fade: lit('upLeft')})).length).toBeGreaterThan(1000);
+      }
+      expect(Date.now() - started).toBeLessThan(500);
+    }
   });
 });
 

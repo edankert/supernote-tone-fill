@@ -48,6 +48,7 @@ On the Tone page:
 On the Fade page:
 
 - **Fade.** The tone can be made to get lighter toward one end. *Straight* fades toward a side or a corner, picked on a pad of eight arrows. *Mirrored* fades toward two opposite sides, or from both sides toward the middle line. *Round* fades from the middle of the area outward, or from its edge inward. "Fade to" sets the density where the fade ends: 0 % fades to nothing, 10 % leaves a light tone. A solid tone has no fade.
+- **Fades that follow the walls.** *Outline* and *Lit* shade by how far a point is from the walls of the area, so the shading turns with a bent pipe and needs no direction along it. *Outline* fades from the walls to the middle line of the area, or from the middle line to the walls ("Fades toward" Middle or Edges); a pipe then looks round. *Lit* shades as if light falls from one side: the tone fades toward the side the arrow points to, which is where the light comes from, and is darkest at the walls that face away from it. Both measure the width of the area where they are, so a thin part and a wide part of one outline each fade over their own width, and a part that gets narrower, such as a cone, fades over its width at every place. They suit pipes, balls and blobs, rings (use Inner shapes Skip), cones and bottles, ropes, cables, limbs and hair strands. They look best with dots.
 
 On the main screen:
 
@@ -60,10 +61,15 @@ On the main screen:
 
 *Example fades, drawn by the plugin's own code on a computer.*
 
+![Outline and Lit fades in dots on a bent pipe, a pipe that joins a wider part, a ball, a ring and a cone](docs/images/outline-fades.png)
+
+*Outline (top) and Lit with the light from the top left (bottom), drawn by the plugin's own code on a computer.*
+
 ## Limits
 
 - Notes only. Tone in PDFs and documents is not in this version.
 - A fill of more than 3000 marks is refused; choose a coarser Size or a lower Density.
+- Outline and Lit treat every edge of the area as a wall, the closed end of a pipe too, so the shading turns round that end. Lit is also darker behind a hole or a bend, as a cast shadow with a straight edge, because it measures straight away from the light.
 - Solid leaves a sharp tip of the outline unfilled where the area is narrower than about 5 pixels, because no line fits there.
 - When the outline is on another layer, Replace removes every straight-line item on the tone layer that lies inside the outline. Keep your own ruler lines off that layer.
 

@@ -64,6 +64,8 @@ export const FADE_SHAPE_CHOICES: Choice<FadeShape>[] = [
   {value: 'straight', label: 'Straight'},
   {value: 'mirrored', label: 'Mirrored'},
   {value: 'round', label: 'Round'},
+  {value: 'outline', label: 'Outline'},
+  {value: 'lit', label: 'Lit'},
 ];
 
 /** One arrow of the Direction pad: the direction, the arrow the screen shows, and the side or corner it points to in words. */
@@ -246,7 +248,7 @@ export const ROW_DESCRIPTION_MAX = 85;
 /** The one line of explanation under each row's name. */
 export const ROW_DESCRIPTIONS: Record<RowKey, string> = {
   tone: 'The pattern of the tone, with its angle, density, size and shade.',
-  fade: 'An even tone, or one that gets lighter to a side, to two sides, or all round.',
+  fade: 'An even tone, or one that fades to a side, two sides, all round or along the walls.',
   pattern: 'Lines, crossed lines, dots as in manga tone, or Solid. Dots take the longest.',
   angle: 'The direction of the lines, or of the rows of dots.',
   density: 'How much of the area is covered with ink. A higher number gives a darker tone.',
@@ -297,24 +299,24 @@ export const FADE_ROW_NAMES: Record<FadeRowKey, string> = {
 
 /** The one line of explanation under each row's name on the Fade page. */
 export const FADE_ROW_DESCRIPTIONS: Record<FadeRowKey, string> = {
-  fadeShape: 'Straight fades toward one side, Mirrored toward two opposite sides, Round all round.',
-  fadeDirection: 'The side or corner the tone fades toward. Mirrored fades both ways along this line.',
-  fadeToward: 'Mirrored and Round: the tone gets lighter toward the edges, or toward the middle.',
+  fadeShape: 'Straight, Mirrored, Round: across the area. Outline, Lit: along its walls.',
+  fadeDirection: "The side or corner the tone fades toward. Mirrored: both ways. Lit: the light's side.",
+  fadeToward: 'Mirrored, Round, Outline: the tone gets lighter toward the edges, or the middle.',
   fadeTo: 'The density where the fade ends. 0 % fades to nothing.',
 };
 
 /**
  * Whether a row of the Fade page does anything for this shape. A row that does not is greyed out.
- * Direction is for Straight and Mirrored, "Fades toward" for Mirrored and Round, "Fade to" for every fade.
+ * Direction is for Straight, Mirrored and Lit; "Fades toward" for Mirrored, Round and Outline; "Fade to" for every fade.
  */
 export function fadeRowApplies(shape: FadeShape, row: FadeRowKey): boolean {
   switch (row) {
     case 'fadeShape':
       return true;
     case 'fadeDirection':
-      return shape === 'straight' || shape === 'mirrored';
+      return shape === 'straight' || shape === 'mirrored' || shape === 'lit';
     case 'fadeToward':
-      return shape === 'mirrored' || shape === 'round';
+      return shape === 'mirrored' || shape === 'round' || shape === 'outline';
     case 'fadeTo':
       return shape !== 'none';
   }
@@ -358,7 +360,7 @@ const padCellOf = (direction: FadeDirection): PadCell => FADE_PAD.flat().find(ce
 const NAMED_FIRST: FadeDirection[] = ['up', 'upLeft', 'upRight', 'left'];
 
 /**
- * A direction as the Fade row says it. A straight fade: the arrow and the side or corner in words, "↗ Top right".
+ * A direction as the Fade row says it. A straight or lit fade: the arrow and the side or corner in words, "↗ Top right".
  * A mirrored fade: both arrows, the upper or left one first: "↗ ↙".
  */
 export function directionWords(shape: FadeShape, direction: FadeDirection): string {
@@ -372,7 +374,8 @@ export function directionWords(shape: FadeShape, direction: FadeDirection): stri
 
 /**
  * The fade for the Fade row: one named value for each row of the Fade page that applies to the shape.
- * None shows the shape alone; Straight adds Direction and "Fade to"; Mirrored adds "Fades toward"; Round has no Direction.
+ * None shows the shape alone; Straight and Lit add Direction and "Fade to"; Mirrored adds "Fades toward"; Round and
+ * Outline have no Direction.
  */
 export function fadeSummary(settings: FadeSettings): NamedValue[] {
   const valueOf = (row: FadeRowKey): string => {
