@@ -73,7 +73,7 @@ The fade decides where a line is drawn, with the rule Lines use today: a piece o
 - [x] `npm test`, `npx tsc --noEmit` and `npx eslint src App.tsx index.js __tests__` are clean.
 - [x] The README describes the pattern; [[TST-0002-Tone-Fill-On-Device]] gains the device steps below; [[RISK-0002-Device-Calls-Not-Yet-Run]] lists what is unproven about polygons.
 - [x] A change note, written at close-out: [[CHG-20261212-Lines-That-Run-Along-The-Walls]].
-- [x] A build made with `npm run build:plugin` and copied with `npm run install:device`; Edwin is told the version. Build 0.1.8 (versionCode 8) is made and Edwin is told. The copy failed on 2026-12-12 because no Supernote was connected ("no devices/emulators found"); it is in the handoff of [[TASK-0004-Run-The-First-Build-On-A-Supernote]].
+- [x] A build made with `npm run build:plugin` and copied with `npm run install:device`; Edwin is told the version. Build 0.1.8 (versionCode 8) is made and Edwin is told. The first copy failed because no Supernote was connected. Edwin connected it later on 2026-12-12 and the copy went through; the md5 is 52c9c1596f7db1fb8565c93f2258adbd on both sides.
 
 ## Outcome
 Built and closed on 2026-12-12 as build 0.1.8 (versionCode 8). Nothing of it has run on the Supernote.
