@@ -37,7 +37,9 @@ Edwin's idea, 2026-12-12: "I have another idea for a plugin, this would fill a s
 - A plugin is not told where the user taps on the page. So the user points at an area by selecting its outline with the lasso.
 
 ## What exists already
-A plugin called Palette (github.com/CharlesCheval/supernote-palette) already fills lassoed outlines with hatching in one of two directions or with solid grey. It has no dots, no fade and no crossed lines. Edwin, 2026-12-12: "do not use any of the Palette code!" Nothing of Palette was downloaded or read beyond its public README. Its licence (CC BY-NC-SA 4.0) would bind this project if code were copied. The build scaffold, the layer handling and the screen's look come from Edwin's own Perspective Guides plugin.
+A plugin called Palette (github.com/CharlesCheval/supernote-palette) already fills lassoed outlines with hatching in one of two directions or with solid grey. It has no dots, no fade and no crossed lines. Its README was read again on 2026-12-12: the hatching is "/" or "\\" in black or dark grey with a density from 10 to 100 %, the solid fill comes in white, light grey, dark grey and black, and fills and hatching also work in PDFs. Edwin, 2026-12-12: "do not use any of the Palette code!" Nothing of Palette was downloaded or read beyond its public README. Its licence (CC BY-NC-SA 4.0) would bind this project if code were copied. The build scaffold, the layer handling and the screen's look come from Edwin's own Perspective Guides plugin.
+
+A second plugin, Canvas (github.com/j-raghavan/sn-canvas, MIT), has fills too: none, semi, solid, hatched and gradient, in 12 colours. They apply to the shapes of its own drawing board, which is saved into a note as a picture. It does not put tone on a note page. Only its public README was read (2026-12-12). The community's list of all plugins is a Reddit post that could not be opened from here, so other fill plugins may exist that these notes do not know of.
 
 ## Scope
 - A new repo, `supernote-tone-fill`, with the build scaffold, the project notes and a plugin icon ([[TASK-0001-New-Repo-Build-Scaffold-And-Icons]]).
