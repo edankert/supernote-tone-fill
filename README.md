@@ -52,4 +52,4 @@ Needs Node 18 or newer. `npm ci` once, then:
 
 ## Licence
 
-MIT. Tone Fill is not affiliated with Supernote or Ratta.
+MIT.
