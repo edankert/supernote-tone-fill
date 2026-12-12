@@ -7,7 +7,7 @@ owner: user:edwin
 created: 2026-12-12
 updated: 2026-12-12
 source: ["Edwin, 2026-12-12, after build 0.1.5: \"Can we make sure that we use the old functionality when the outline is drawn on a different layer than the layer where the tone is stored ... also remove anything inside the selection without the tag?\""]
-commit: ""
+commit: "e4cf86e25b86d738514109ae1127728debb4b908"
 pr: ""
 impacts: []
 platforms: []
