@@ -44,6 +44,8 @@ On the Tone page:
 - **Angle.** The direction of the lines, or of the rows of dots: 0°, 45°, 90° or 135°. Along has no angle.
 - **Density.** How much of the area is covered with ink, from 10 % to 100 %. A higher number gives a darker tone; 100 % with lines is solid.
 - **Size.** Fine, Medium or Coarse. For lines it sets the line width (about 1, 2 or 4 pixels); the lines sit closer together when they are thinner, so the tone is as dark. For dots it sets how far apart they are (about 10, 16 or 24 pixels); the density then sets how big each dot is. A dot next to the outline is drawn smaller, or left out, so that it stays inside.
+- **Hand.** Even, Steady or Loose. Even draws exact lines and dots, as before. Steady moves each line off its place by up to a quarter of the gap between lines, turns it by up to 2°, and lets it stop up to 6 pixels short of the wall, enough to see on the page. Loose does more of the same, and draws a long line as several straight strokes 50 to 120 pixels long, with small gaps or overlaps between them, each set a little to one side. With dots, Steady and Loose move each dot a little off its grid and vary its size a little. Along's lines move a little toward or away from the wall, and with Loose they are split into strokes too. The unevenness is the same each time you fill the same outline, and the sample shows it. No stroke leaves the outline. Loose draws more items than Even, up to about three times as many with lines and five to twelve times as many with Along, so it takes longer; the screen shows the count. A solid tone has no hand, so the row is greyed out with Solid.
+- **Toward the light.** Stops or Breaks up. It decides how a line ends where a fade makes the tone too light for it. With Stops the line simply ends. With Breaks up the last part of the line turns into dashes, shorter and further apart toward the light, and then into dots. This adds many short items. Only a line that ends inside the area because of the fade is broken up: where a fade makes lines lie further apart instead, as level lines across a Straight fade toward the bottom do, nothing changes. Likewise, if the lines run the same way as the fade's edge, a whole line is dark or light, and Breaks up turns light whole lines into dashes and dots. The row is greyed out without a fade, and with Dots or Solid.
 - **Shade.** Black, dark grey, light grey or white. White ink covers what is under it: what was drawn before it on the same layer, and everything on the layers below. On empty paper it shows nothing. So Solid in white blanks out an area, for example to clear a patch of tone, and white lines or dots over a dark tone cut a light pattern into it, the way manga artists scratch highlights into tone. White tone stops at the edge of the outline's ink, so the outline keeps its full width. The other shades reach just under the outline, so no paper shows between tone and outline. The sample shows white tone on a grey ground.
 
 On the Fade page:
@@ -70,6 +72,10 @@ On the main screen:
 
 *The Along pattern without a fade (top) and with Lit, the light from the top left (bottom), drawn by the plugin's own code on a computer.*
 
+![A bent pipe, a pipe that joins a wider part, a ball, a ring and a cone, each in Lines with Hand Even, Steady and Loose, in Dots and Along with Loose, and in Lines with Lit from the top left under Stops and under Breaks up](docs/images/hand-and-light.png)
+
+*Hand and "Toward the light": Lines with Even, Steady and Loose; Dots and Along with Loose; and Lines at 135° with Lit from the top left, with Stops and with Breaks up. Drawn by the plugin's own code on a computer.*
+
 ## Limits
 
 - Notes only. Tone in PDFs and documents is not in this version.
@@ -78,7 +84,7 @@ On the main screen:
 - Solid leaves a sharp tip of the outline unfilled where the area is narrower than about 5 pixels, because no line fits there.
 - When the outline is on another layer, Replace removes every straight-line item and every polygon on the tone layer that lies inside the outline. Keep your own ruler lines and shapes off that layer.
 - Where the area is narrower than two gaps, such as a sharp tip, Along draws nothing. Where a pipe is a little wider than an even number of gaps, the innermost line runs up and back close to itself along the middle. Its lines may show small kinks of about a pixel, because the distance to the wall is measured on a grid of 2-pixel cells.
-- Along draws each line as one polygon. Whether the Supernote draws such a polygon cleanly has not been seen yet; if it refuses one, the plugin draws the same lines as short straight pieces instead.
+- Along draws each line as one polygon, and with Hand Loose each stroke of an Along line. Whether the Supernote draws such a polygon cleanly has not been seen yet; if it refuses one, the plugin draws the same lines as short straight pieces instead.
 
 ## Install
 

@@ -40,8 +40,8 @@ The latest build is in `MyStyle` (`npm run install:device`) and installed under 
 1. Lasso the pipe, tap "Tone fill", open the Tone page. Set Pattern Lines, Hand Even, and Fill.
 2. Lasso the pipe again. Set Hand Steady and Fill; then Hand Loose and Fill. Time the Loose fill.
 3. Lasso the pipe again and Fill with the same Loose settings once more.
-4. Fill the ball with Lines, Fade shape Lit and the arrow to the top left, "Toward the light" on Stops. Then again with Breaks up.
-5. Fill the ball with Dots and Hand Loose. Then choose Solid and look at the Tone page.
+4. Fill the ball with Lines at Angle 135°, Fade shape Lit and the arrow to the top left, "Toward the light" on Stops. Then again with Breaks up, and read the count on the screen before the fill.
+5. Fill the ball with Dots and Hand Loose. Fill the pipe with Along and Hand Loose. Then choose Solid and look at the Tone page; then Lines with Fade shape None.
 6. Fill the pipe with Pattern Layered, no fade, at Density 30 %, then 60 %, then 90 %.
 7. Fill the ball with Layered and Fade shape Lit, arrow to the top left.
 8. Fill the ball with Layered, Hand Loose and "Toward the light" Breaks up.
@@ -52,11 +52,11 @@ The latest build is in `MyStyle` (`npm run install:device`) and installed under 
 13. Lasso a large drawing with many areas, set Each, and read the cost line.
 
 ## Expect
-1. The fill looks exactly like a fill with build 0.1.8.
-2. Steady lines are slightly uneven in spacing, angle and length. Loose lines are more uneven, broken into strokes with small gaps, and slightly bowed. No stroke crosses the outline. The screen's count matches the log's `fill: made` count, and the time is close to the estimate.
+1. The fill looks exactly like a fill with build 0.1.8. The Tone page shows Hand and "Toward the light" between Size and Shade and fits the screen without scrolling; the Tone row on the main screen does not show them while they are Even and Stops.
+2. Steady can be told from Even at a glance: the gaps between lines vary, the lines are not quite parallel, and some stop short of the wall; Steady has as many lines as Even. Loose lines are more uneven still, and broken into straight strokes about 50 to 120 px long with small gaps or overlaps. No stroke crosses the outline. The screen's count matches the log's `fill: made` count, and the time is close to the estimate. The sample on the Tone page showed the same unevenness before the fill. The Tone row on the main screen shows "Hand Loose".
 3. Replace removes the first Loose fill, and the second draws the same marks as the first.
-4. With Stops the lines end cleanly toward the top left. With Breaks up they turn into dashes, then dots, before they end.
-5. The dots are shifted a little off their grid and vary a little in size, and none leaves the ball. With Solid, Hand is greyed out; "Toward the light" is greyed out with Dots and with Solid.
+4. With Stops the lines end cleanly toward the top left. With Breaks up the same lines are there where the ball is dark, and toward the top left they turn into dashes, then dots, before they end. The count is larger than with Stops (on the Mac, about four to five times for a ball).
+5. The dots are shifted a little off their grid and vary a little in size, and none leaves the ball. Along's lines are split into strokes with small gaps and stay inside the pipe. With Solid, Hand and "Toward the light" are greyed out; with Dots, and with Lines and no fade, only "Toward the light" is.
 6. 30 % has one direction of lines, 90 % four; each step adds a direction.
 7. Toward the top left the ball loses whole directions of lines, down to one set and then none.
 8. The layered lines are uneven and break up toward the light.

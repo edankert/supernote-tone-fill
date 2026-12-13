@@ -312,8 +312,63 @@ export type FadeToward = 'edges' | 'middle';
 export type Fade = {shape: FadeShape; direction: FadeDirection; toward: FadeToward; to: number};
 /** An even tone. */
 export const NO_FADE: Fade = {shape: 'none', direction: 'down', toward: 'edges', to: 0};
-/** `density` is the share of the area covered with ink, in percent, 10 to 100. With a fade it is the density at the fade's start. */
-export type ToneOptions = {pattern: Pattern; angle: Angle; density: number; size: ToneSize; fade: Fade};
+/**
+ * "Hand": 'even' draws exact lines and dots. 'steady' and 'loose' make them a little uneven, as if drawn by hand; how
+ * much is in HAND_AMOUNTS. A solid tone ignores it.
+ */
+export type Hand = 'even' | 'steady' | 'loose';
+/**
+ * "Toward the light": where a fade makes the tone too light for a line, the line 'stops', or it 'breaksUp': it turns
+ * into dashes, then dots, before it ends. Only lines that end because of the fade change; dots and a solid tone ignore it.
+ */
+export type TowardLight = 'stops' | 'breaksUp';
+/**
+ * `density` is the share of the area covered with ink, in percent, 10 to 100. With a fade it is the density at the fade's start.
+ * `hand` is 'even' and `towardLight` is 'stops' when they are left out.
+ */
+export type ToneOptions = {pattern: Pattern; angle: Angle; density: number; size: ToneSize; fade: Fade; hand?: Hand; towardLight?: TowardLight};
+
+/** How uneven Steady and Loose are. Edwin tunes these on the device. */
+export type HandAmounts = {
+  /** A line moves off its place by up to this share of the gap between lines, either way. */
+  shift: number;
+  /** A line turns off its angle by up to this many degrees, */
+  turnDegrees: number;
+  /** but by no more than moves its ends this share of the gap between lines. */
+  turnShare: number;
+  /** Each end of a line stops short by up to this many pixels, at most a quarter of the line. */
+  shortPx: number;
+  /** A long line is drawn as several straight strokes (STROKE_LENGTH_PX), with small gaps or overlaps, each set a little to one side. */
+  strokes: boolean;
+  /** A dot moves off its grid by up to this share of the distance between dots, across and along. */
+  dotShift: number;
+  /** A dot is larger or smaller by up to this share of its size. */
+  dotSize: number;
+};
+export const HAND_AMOUNTS: Record<Exclude<Hand, 'even'>, HandAmounts> = {
+  steady: {shift: 0.25, turnDegrees: 2, turnShare: 0.4, shortPx: 6, strokes: false, dotShift: 0.15, dotSize: 0.2},
+  loose: {shift: 0.35, turnDegrees: 3.5, turnShare: 0.6, shortPx: 12, strokes: true, dotShift: 0.25, dotSize: 0.3},
+};
+/** Loose: the shortest and longest stroke, in pixels. A remainder shorter than half the shortest joins the stroke before it. */
+export const STROKE_LENGTH_PX: [number, number] = [50, 120];
+/** Loose: the paper between two strokes of a line, in pixels, from the end of one's ink to the start of the next. Below 0 they overlap. */
+export const STROKE_JOIN_PX: [number, number] = [-2, 3];
+/** Loose: each stroke sits up to this many pixels to one side of its line, as when the pen is put down again. */
+export const STROKE_SIDE_PX = 1.2;
+
+/**
+ * Breaks up: a line breaks up over this share of the darkest density before the point where Stops would end it, or
+ * over half the density where Stops ends it when that is less, so the lightest end of a fade still has bare paper. Its first dash is DASH_LONGEST long; the dashes get shorter,
+ * and from DOTS_FROM of the way on they are dots, DOT_LENGTH_PX long like the dots of the Dots pattern. The paper
+ * between them grows from one line width plus a pixel to four line widths plus a pixel.
+ */
+export const BREAK_ZONE = 0.25;
+export const DOTS_FROM = 0.6;
+export const DOT_LENGTH_PX = 1;
+/** The first dash of a line this many pixels wide. */
+export function dashLongest(widthPx: number): number {
+  return 3 * widthPx + 6;
+}
 
 /** Line width in page pixels for each size. */
 export const LINE_WIDTH_PX: Record<ToneSize, number> = {fine: 1, medium: 2, coarse: 4};
@@ -367,10 +422,38 @@ export function toneLines(region: Region, options: ToneOptions): ToneLine[] {
   const coverage = Math.min(1, Math.max(0.1, density / 100));
   const field = fadeField(region, options.fade);
   const to = field ? Math.min(1, Math.max(0, Number.isFinite(options.fade.to) ? options.fade.to / 100 : 0)) : coverage;
-  const out: BentLine[] = [];
-  addAlongLines(region, coverage, to, LINE_WIDTH_PX[options.size], field, out);
+  const out: ToneLine[] = [];
+  addAlongLines(region, coverage, to, LINE_WIDTH_PX[options.size], field, out, styleOf(region, options, field));
   return out;
 }
+
+/**
+ * The start value of the unevenness for a region: from its bounds and the number of its filled cells. The same lasso
+ * of the same outline gives the same value, so the sample, the count on the screen and the fill agree.
+ */
+/* eslint-disable no-bitwise -- a hash and a random-number generator work on the bits of whole numbers. */
+export function handSeed(region: Region): number {
+  const {bounds, cell} = region;
+  const filled = Math.round(region.areaPx / (cell * cell));
+  let h = 0x811c9dc5;
+  for (const v of [bounds.left, bounds.top, bounds.right, bounds.bottom, filled]) {
+    h = Math.imul(h ^ (Math.round(v) | 0), 0x01000193) >>> 0;
+  }
+  return h;
+}
+
+/** A small random-number generator (mulberry32): numbers from 0 to 1, the same sequence for the same seed. */
+export function seededRandom(seed: number): () => number {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+/* eslint-enable no-bitwise */
 
 /**
  * The marks that fill the region with the chosen tone, every one straight: a bent line of the Along pattern comes as
@@ -380,8 +463,21 @@ export function toneMarks(region: Region, options: ToneOptions): ToneMark[] {
   return toneLines(region, options).flatMap(line => (isBentLine(line) ? piecesOf(line) : [line]));
 }
 
-/** The straight marks of every pattern but Along. */
-function straightMarks(region: Region, options: ToneOptions): ToneMark[] {
+/**
+ * How Hand and "Toward the light" change the marks, or null when they change nothing: Hand Even, and Stops or no fade.
+ * `random` gives the unevenness, seeded from the region.
+ */
+type Style = {hand: HandAmounts | null; breaks: boolean; random: () => number};
+
+function styleOf(region: Region, options: ToneOptions, field: FadeField | null): Style | null {
+  const handName = options.hand ?? 'even';
+  const hand = handName === 'steady' || handName === 'loose' ? HAND_AMOUNTS[handName] : null;
+  const breaks = options.towardLight === 'breaksUp' && field !== null;
+  return hand || breaks ? {hand, breaks, random: seededRandom(handSeed(region))} : null;
+}
+
+/** The marks of every pattern but Along: all straight. */
+function straightMarks(region: Region, options: ToneOptions): ToneLine[] {
   if (options.pattern === 'solid') {
     const solid: ToneMark[] = [];
     addSolid(region, solid);
@@ -392,20 +488,21 @@ function straightMarks(region: Region, options: ToneOptions): ToneMark[] {
   const field = fadeField(region, options.fade);
   // The density at the end of the fade. Without a fade both ends have the chosen density.
   const to = field ? Math.min(1, Math.max(0, Number.isFinite(options.fade.to) ? options.fade.to / 100 : 0)) : coverage;
-  const marks: ToneMark[] = [];
+  const marks: ToneLine[] = [];
+  const style = styleOf(region, options, field);
   if (options.pattern === 'dots') {
-    addDots(region, options.angle, coverage, to, DOT_PITCH_PX[options.size], field, marks);
+    addDots(region, options.angle, coverage, to, DOT_PITCH_PX[options.size], field, marks, style);
     return marks;
   }
   const width = LINE_WIDTH_PX[options.size];
   if (options.pattern === 'crossed') {
     // Two sets that each cover this share cover the chosen share together, counting the crossings once.
     const each = (share: number) => 1 - Math.sqrt(1 - share);
-    addLineSet(region, options.angle, each(coverage), each(to), width, field, marks);
-    addLineSet(region, ((options.angle + 90) % 180) as Angle, each(coverage), each(to), width, field, marks);
+    addLineSet(region, options.angle, each(coverage), each(to), width, field, marks, style);
+    addLineSet(region, ((options.angle + 90) % 180) as Angle, each(coverage), each(to), width, field, marks, style);
     return marks;
   }
-  addLineSet(region, options.angle, coverage, to, width, field, marks);
+  addLineSet(region, options.angle, coverage, to, width, field, marks, style);
   return marks;
 }
 
@@ -947,7 +1044,7 @@ function spanAlong(bounds: Rect, axis: Point, ox: number, oy: number): {min: num
  * every unbroken run of points inside the region (and dark enough for this line) becomes one mark.
  * `coverage` is the ink share at the start of the fade and `to` the share at its end; `field` is null for an even tone.
  */
-function addLineSet(region: Region, angle: Angle, coverage: number, to: number, width: number, field: FadeField | null, out: ToneMark[]): void {
+function addLineSet(region: Region, angle: Angle, coverage: number, to: number, width: number, field: FadeField | null, out: ToneLine[], style: Style | null): void {
   const d = DIRECTION[angle];
   const n = {x: -d.y, y: d.x};
   const {bounds} = region;
@@ -1007,7 +1104,244 @@ function addLineSet(region: Region, angle: Angle, coverage: number, to: number, 
     }
   }
 
-  walkLines(region, d, offsets, width, (k, x, y) => thresholds[k] === 0 || field === null || inkAt(field.share(x, y)) >= thresholds[k] * darkest, out);
+  if (!style) {
+    walkLines(region, d, offsets, width, (k, x, y) => thresholds[k] === 0 || field === null || inkAt(field.share(x, y)) >= thresholds[k] * darkest, out);
+    return;
+  }
+  const inkOf = field ? (x: number, y: number) => inkAt(field.share(x, y)) : null;
+  walkStyledLines(
+    region,
+    d,
+    offsets,
+    thresholds.map(t => t * darkest),
+    {width, gap: width / darkest, zone: BREAK_ZONE * darkest},
+    inkOf,
+    style,
+    out,
+  );
+}
+
+/** What a point of a tone line is: inside the region and dark enough for the line, or breaking up. 0: not drawn. */
+const BREAKING = 1;
+const SOLID = 2;
+
+/**
+ * walkLines with Hand and "Toward the light". Each line is placed by its offset as walkLines places it; with Steady or
+ * Loose it is then moved, turned, cut short and (Loose) drawn as strokes. `cutInk[k]` is the ink share under
+ * which line k is not drawn (0: drawn everywhere). With Breaks up, where the ink share lies within `zone` under that,
+ * the line becomes dashes and then dots. Every point is walked a pixel at a time and must lie in the region.
+ */
+function walkStyledLines(
+  region: Region,
+  d: Point,
+  offsets: number[],
+  cutInk: number[],
+  sizes: {width: number; gap: number; zone: number},
+  inkOf: ((x: number, y: number) => number) | null,
+  style: Style,
+  out: ToneLine[],
+): void {
+  const {width, gap, zone} = sizes;
+  const {hand, random} = style;
+  const {abs, atan, ceil, cos, min, sin, tan, PI} = Math;
+  const n = {x: -d.y, y: d.x};
+  const along = spanAlong(region.bounds, d, 0, 0);
+  const samples = ceil(along.max - along.min);
+  const mid = (along.min + along.max) / 2;
+  const half = (along.max - along.min) / 2;
+  for (let k = 0; k < offsets.length; k++) {
+    // The line: the point at t is (ox + t * dir.x, oy + t * dir.y). Turned about the middle of its walk.
+    let s = offsets[k];
+    let dir = d;
+    let ox = s * n.x;
+    let oy = s * n.y;
+    let extra = 0;
+    if (hand) {
+      s += (2 * random() - 1) * hand.shift * gap;
+      const most = min((hand.turnDegrees * PI) / 180, atan((hand.turnShare * gap) / Math.max(1, half)));
+      const turn = (2 * random() - 1) * most;
+      dir = {x: d.x * cos(turn) - d.y * sin(turn), y: d.x * sin(turn) + d.y * cos(turn)};
+      ox = s * n.x + mid * (d.x - dir.x);
+      oy = s * n.y + mid * (d.y - dir.y);
+      // A turned line reaches a little further along than the walk of a straight one.
+      extra = ceil(half * abs(tan(turn))) + 1;
+    }
+    const count = samples + 1 + 2 * extra;
+    const state = new Uint8Array(count);
+    const depth = new Float64Array(count);
+    const cut = cutInk[k];
+    const lineZone = min(zone, cut / 2);
+    for (let i = 0; i < count; i++) {
+      const t = along.min + (i - extra);
+      const x = ox + t * dir.x;
+      const y = oy + t * dir.y;
+      if (!inCells(region, x, y)) {
+        continue;
+      }
+      if (cut === 0 || inkOf === null) {
+        state[i] = SOLID;
+        continue;
+      }
+      const ink = inkOf(x, y);
+      if (ink >= cut) {
+        state[i] = SOLID;
+      } else if (style.breaks && lineZone > 0 && ink >= cut - lineZone) {
+        state[i] = BREAKING;
+        depth[i] = (cut - ink) / lineZone;
+      }
+    }
+    const pointAt = (t: number): Point => ({x: ox + t * dir.x, y: oy + t * dir.y});
+    const tOf = (i: number) => along.min + (i - extra);
+    for (let i = 0; i < count; ) {
+      const kind = state[i];
+      let j = i;
+      while (j + 1 < count && state[j + 1] === kind) {
+        j++;
+      }
+      if (kind === SOLID && j - i >= MIN_RUN_PX && j - i - width >= MIN_LEFT_PX) {
+        // As walkLines: both ends pulled in by half the line width, for the pen's round end.
+        const t0 = along.min + (i - extra) + width / 2;
+        const t1 = along.min + (j - extra) - width / 2;
+        if (hand) {
+          handLine(region, pointAt, dir, t0, t1, width, hand, random, out);
+        } else {
+          pushInside(region, pointAt, t0, t1, width, out);
+        }
+      } else if (kind === BREAKING) {
+        // Walked from its darker end, which is where the line it breaks off from lies.
+        const forward = depth[i] <= depth[j];
+        const length = j - i;
+        const depthAt = (u: number) => depth[forward ? i + min(length, Math.round(u)) : j - min(length, Math.round(u))];
+        const tAt = (u: number) => (forward ? tOf(i) + u : tOf(j) - u);
+        breakUp(length, width, depthAt, (u0, u1) => pushInside(region, pointAt, tAt(u0), tAt(u1), width, out));
+      }
+      i = j + 1;
+    }
+  }
+}
+
+/**
+ * The dashes and dots of a line that breaks up, along a stretch `length` pixels long, from its darker end (0).
+ * `depthAt(u)` is how far into the breaking up the point u pixels along is: 0 where the line would still be whole, 1
+ * where it ends. Each dash is handed to `emit` by its two ends; its ink, which the pen's round end makes half a line
+ * width longer at each end, stays within the stretch.
+ */
+function breakUp(length: number, width: number, depthAt: (u: number) => number, emit: (u0: number, u1: number) => void): void {
+  let ink = 0;
+  for (;;) {
+    ink += width * (1 + 3 * Math.min(1, depthAt(ink))) + 1;
+    const q = depthAt(ink);
+    const dash = q >= DOTS_FROM ? DOT_LENGTH_PX : Math.max(DOT_LENGTH_PX, dashLongest(width) * (1 - q / DOTS_FROM));
+    if (ink + dash + width > length) {
+      if (ink + DOT_LENGTH_PX + width <= length) {
+        emit(ink + width / 2, ink + width / 2 + DOT_LENGTH_PX);
+      }
+      return;
+    }
+    emit(ink + width / 2, ink + width / 2 + dash);
+    ink += dash + width;
+  }
+}
+
+/**
+ * One whole run of a line with Steady or Loose, from t0 to t1 along `dir`: each end stops short at random; with Loose
+ * the run is drawn as straight strokes with small gaps or overlaps, each set a little to one side. A stroke whose side
+ * step would take a point out of the region is drawn on the line instead. (A bow was tried: one small enough to stay
+ * clear of the next line, a few pixels, could not be seen at the Supernote's size, and cost elements.)
+ */
+function handLine(
+  region: Region,
+  pointAt: (t: number) => Point,
+  dir: Point,
+  t0: number,
+  t1: number,
+  width: number,
+  hand: HandAmounts,
+  random: () => number,
+  out: ToneLine[],
+): void {
+  const length = t1 - t0;
+  const start = t0 + Math.min(random() * hand.shortPx, length / 4);
+  const end = t1 - Math.min(random() * hand.shortPx, length / 4);
+  if (!hand.strokes) {
+    pushInside(region, pointAt, start, end, width, out);
+    return;
+  }
+  const side = {x: -dir.y, y: dir.x};
+  for (const [a, b] of strokesOf(start, end, width, random)) {
+    const aside = (2 * random() - 1) * STROKE_SIDE_PX;
+    const pa = pointAt(a);
+    const pb = pointAt(b);
+    const drawn: ToneMark = {a: {x: pa.x + side.x * aside, y: pa.y + side.y * aside}, b: {x: pb.x + side.x * aside, y: pb.y + side.y * aside}, widthPx: width};
+    if (lineInRegion(region, drawn)) {
+      out.push(drawn);
+    } else {
+      pushInside(region, pointAt, a, b, width, out);
+    }
+  }
+}
+
+/**
+ * Adds the straight mark from t0 to t1 on a line. The samples of a turned line lie in the region, but an end between
+ * two of them can clip the corner of a cell outside it; such an end is moved in, a quarter pixel at a time.
+ */
+function pushInside(region: Region, pointAt: (t: number) => Point, t0: number, t1: number, width: number, out: ToneLine[]): void {
+  const step = (t1 >= t0 ? 1 : -1) * 0.25;
+  let a = pointAt(t0);
+  let b = pointAt(t1);
+  for (let k = 0; !inCells(region, a.x, a.y) && k < 8; k++) {
+    t0 += step;
+    a = pointAt(t0);
+  }
+  for (let k = 0; !inCells(region, b.x, b.y) && k < 8; k++) {
+    t1 -= step;
+    b = pointAt(t1);
+  }
+  if ((t1 - t0) * step > 0 && inCells(region, a.x, a.y) && inCells(region, b.x, b.y)) {
+    out.push({a, b, widthPx: width});
+  }
+}
+
+/**
+ * Loose: the strokes a run from `start` to `end` is drawn with, as [from, to] pairs. Each is STROKE_LENGTH_PX long at
+ * random; a remainder under half the shortest stroke joins the last one. Between two strokes the paper is
+ * STROKE_JOIN_PX at random, counted from ink to ink, so below 0 they overlap.
+ */
+function strokesOf(start: number, end: number, width: number, random: () => number): [number, number][] {
+  const [shortest, longest] = STROKE_LENGTH_PX;
+  const [joinMin, joinMax] = STROKE_JOIN_PX;
+  const strokes: [number, number][] = [];
+  let at = start;
+  for (;;) {
+    let to = Math.min(end, at + shortest + random() * (longest - shortest));
+    if (end - to < shortest / 2) {
+      to = end;
+    }
+    strokes.push([at, to]);
+    if (to >= end) {
+      return strokes;
+    }
+    at = Math.max(at + 1, to + width + joinMin + random() * (joinMax - joinMin));
+    if (at >= end) {
+      return strokes;
+    }
+  }
+}
+
+/** True when every point of the line, walked half a pixel at a time, lies in the region. */
+function lineInRegion(region: Region, line: ToneLine): boolean {
+  const points = isBentLine(line) ? line.points : [line.a, line.b];
+  for (let m = 1; m < points.length; m++) {
+    const a = points[m - 1];
+    const b = points[m];
+    const steps = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) * 2));
+    for (let k = 0; k <= steps; k++) {
+      if (!inCells(region, a.x + ((b.x - a.x) * k) / steps, a.y + ((b.y - a.y) * k) / steps)) {
+        return false;
+      }
+    }
+  }
+  return true;
 }
 
 /**
@@ -1034,7 +1368,7 @@ function addSolid(region: Region, out: ToneMark[]): void {
  * Walks each line, placed by its offset along the normal of direction `d`, a pixel at a time across the region's bounds.
  * Every unbroken run of points inside the region for which `keep(line index, x, y)` is true becomes one mark.
  */
-function walkLines(region: Region, d: Point, offsets: number[], width: number, keep: (k: number, x: number, y: number) => boolean, out: ToneMark[]): void {
+function walkLines(region: Region, d: Point, offsets: number[], width: number, keep: (k: number, x: number, y: number) => boolean, out: ToneLine[]): void {
   const n = {x: -d.y, y: d.x};
   const along = spanAlong(region.bounds, d, 0, 0);
   const samples = Math.ceil(along.max - along.min);
@@ -1078,7 +1412,9 @@ function walkLines(region: Region, d: Point, offsets: number[], width: number, k
  * Near the outline a dot is made smaller until it fits in the region, so it does not stick out past the line. A dot
  * that does not fit, or is under MIN_DOT_PX, is left out.
  */
-function addDots(region: Region, angle: Angle, coverage: number, to: number, pitch: number, field: FadeField | null, out: ToneMark[]): void {
+function addDots(region: Region, angle: Angle, coverage: number, to: number, pitch: number, field: FadeField | null, out: ToneLine[], style: Style | null): void {
+  const hand = style?.hand ?? null;
+  const random = style?.random ?? null;
   const d = DIRECTION[angle];
   const n = {x: -d.y, y: d.x};
   const {bounds} = region;
@@ -1089,13 +1425,20 @@ function addDots(region: Region, angle: Angle, coverage: number, to: number, pit
   const largest = MAX_DOT_SHARE * pitch;
   for (let j = Math.ceil(across.min / pitch); j <= Math.floor(across.max / pitch); j++) {
     for (let i = Math.ceil(along.min / pitch); i <= Math.floor(along.max / pitch); i++) {
-      const x = cx + (i * d.x + j * n.x) * pitch;
-      const y = cy + (i * d.y + j * n.y) * pitch;
+      let x = cx + (i * d.x + j * n.x) * pitch;
+      let y = cy + (i * d.y + j * n.y) * pitch;
+      let grow = 1;
+      if (hand && random) {
+        // Steady and Loose: every dot of the grid takes its three numbers, so one left out does not move the others.
+        x += (2 * random() - 1) * hand.dotShift * pitch;
+        y += (2 * random() - 1) * hand.dotShift * pitch;
+        grow = 1 + (2 * random() - 1) * hand.dotSize;
+      }
       if (!inCells(region, x, y)) {
         continue;
       }
       const ink = field ? to + (coverage - to) * field.share(x, y) : coverage;
-      const size = Math.min(largest, pitch * Math.sqrt((4 * ink) / Math.PI));
+      const size = hand ? Math.min(largest, grow * pitch * Math.sqrt((4 * ink) / Math.PI)) : Math.min(largest, pitch * Math.sqrt((4 * ink) / Math.PI));
       if (size < MIN_DOT_PX) {
         continue;
       }
@@ -1132,7 +1475,7 @@ export const THIN_TOLERANCE_PX = 0.5;
  * The lines are traced on the grid of cell centres (marching squares on the distance to the wall, read between the
  * centres in a straight line, as the fades read it), then thinned.
  */
-function addAlongLines(region: Region, coverage: number, to: number, width: number, field: FadeField | null, out: BentLine[]): void {
+function addAlongLines(region: Region, coverage: number, to: number, width: number, field: FadeField | null, out: ToneLine[], style: Style | null): void {
   const {cols, rows, cell, cells, origin} = region;
   const {toWall} = wallMeasuresOf(region);
   const half = cell / 2;
@@ -1159,11 +1502,18 @@ function addAlongLines(region: Region, coverage: number, to: number, width: numb
   const gap = width / darkest;
   const inkAt = (f: number) => to + (coverage - to) * f;
   const work = tracingWork(grid, value);
+  const hand = style?.hand ?? null;
   for (let k = 0; gap * (k + 1) < deepest; k++) {
-    const level = gap * (k + 1);
+    // Steady and Loose move each line a little toward or away from the wall.
+    const level = hand && style ? gap * (k + 1) + (2 * style.random() - 1) * hand.shift * gap : gap * (k + 1);
     const threshold = field ? ((FADE_ORDER[k % 8] + 0.5) / 8) * darkest : 0;
     const keep = field ? (p: Point) => inkAt(field.share(p.x, p.y)) >= threshold : null;
     for (const path of levelPaths(grid, value, level, work)) {
+      if (style) {
+        const inkOf = field ? (p: Point) => inkAt(field.share(p.x, p.y)) : null;
+        styledAlongPath(path, {threshold, zone: Math.min(BREAK_ZONE * darkest, threshold / 2), width, gap}, inkOf, style, out);
+        continue;
+      }
       for (const run of keptRuns(path, keep)) {
         // A piece shorter than the gap would show as a stray dash, so it is left out.
         if (pathLength(run.points, run.closed) < Math.max(MIN_RUN_PX, gap)) {
@@ -1176,6 +1526,153 @@ function addAlongLines(region: Region, coverage: number, to: number, width: numb
       }
     }
   }
+}
+
+/**
+ * One traced line of Along with Hand or "Toward the light". Where the line is dark enough it is drawn as Along draws
+ * it, or with Steady or Loose by handPath. With Breaks up, where the ink share lies within `zone` under `threshold`,
+ * it becomes dashes and then dots, each a short straight mark on the line.
+ */
+function styledAlongPath(
+  path: {points: Point[]; closed: boolean},
+  sizes: {threshold: number; zone: number; width: number; gap: number},
+  inkOf: ((p: Point) => number) | null,
+  style: Style,
+  out: ToneLine[],
+): void {
+  const {threshold, zone, width, gap} = sizes;
+  const {points} = path;
+  const kinds = new Uint8Array(points.length);
+  const depth = new Float64Array(points.length);
+  for (let i = 0; i < points.length; i++) {
+    if (!inkOf || threshold === 0) {
+      kinds[i] = SOLID;
+      continue;
+    }
+    const ink = inkOf(points[i]);
+    if (ink >= threshold) {
+      kinds[i] = SOLID;
+    } else if (style.breaks && zone > 0 && ink >= threshold - zone) {
+      kinds[i] = BREAKING;
+      depth[i] = (threshold - ink) / zone;
+    }
+  }
+  for (const run of keptRuns(path, (_p, i) => kinds[i] === SOLID)) {
+    // A piece shorter than the gap would show as a stray dash, so it is left out.
+    if (pathLength(run.points, run.closed) < Math.max(MIN_RUN_PX, gap)) {
+      continue;
+    }
+    if (style.hand) {
+      handPath(run, width, style.hand, style.random, out);
+      continue;
+    }
+    const thinned = thinPath(run.points, run.closed, THIN_TOLERANCE_PX);
+    if (thinned.length >= 2) {
+      out.push({points: thinned, closed: run.closed && thinned.length > 2, widthPx: width});
+    }
+  }
+  if (!style.breaks) {
+    return;
+  }
+  const indexOf = new Map<Point, number>();
+  points.forEach((p, i) => indexOf.set(p, i));
+  for (const run of keptRuns(path, (_p, i) => kinds[i] === BREAKING)) {
+    const along = lengthsAlong(run.points);
+    const total = along[along.length - 1];
+    const depthOf = (p: Point) => depth[indexOf.get(p) ?? 0];
+    // Walked from its darker end, which is where the line it breaks off from lies.
+    const forward = depthOf(run.points[0]) <= depthOf(run.points[run.points.length - 1]);
+    const at = (u: number) => (forward ? u : total - u);
+    const depthAt = (u: number) => depthOf(run.points[nearestIndex(along, at(u))]);
+    breakUp(total, width, depthAt, (u0, u1) => out.push({a: pointAtLength(run.points, along, at(u0)), b: pointAtLength(run.points, along, at(u1)), widthPx: width}));
+  }
+}
+
+/**
+ * One whole run of an Along line with Steady or Loose. An open run stops short at each end at random. With Loose the
+ * run, open or closed, is drawn as strokes with small gaps or overlaps (strokesOf); a closed run starts its first stroke
+ * at a random place. Each stroke follows its bent line.
+ */
+function handPath(run: {points: Point[]; closed: boolean}, width: number, hand: HandAmounts, random: () => number, out: ToneLine[]): void {
+  const push = (points: Point[], closed: boolean) => {
+    const thinned = thinPath(points, closed, THIN_TOLERANCE_PX);
+    if (thinned.length >= 2) {
+      out.push({points: thinned, closed: closed && thinned.length > 2, widthPx: width});
+    }
+  };
+  if (run.closed && !hand.strokes) {
+    push(run.points, true);
+    return;
+  }
+  // A closed run is walked twice round, so a stroke may run over its first point.
+  const points = run.closed ? [...run.points, ...run.points, run.points[0]] : run.points;
+  const along = lengthsAlong(points);
+  const length = pathLength(run.points, run.closed);
+  let start = 0;
+  let end = length;
+  if (run.closed) {
+    start = random() * length;
+    const [joinMin, joinMax] = STROKE_JOIN_PX;
+    end = start + length - width - (joinMin + random() * (joinMax - joinMin));
+  } else {
+    start = Math.min(random() * hand.shortPx, length / 4);
+    end = length - Math.min(random() * hand.shortPx, length / 4);
+  }
+  const strokes: [number, number][] = hand.strokes ? strokesOf(start, end, width, random) : [[start, end]];
+  for (const [a, b] of strokes) {
+    push(subPath(points, along, a, b), false);
+  }
+}
+
+/** For each point of an open path, its distance along the path from the first point. */
+function lengthsAlong(points: Point[]): Float64Array {
+  const along = new Float64Array(points.length);
+  for (let i = 1; i < points.length; i++) {
+    along[i] = along[i - 1] + Math.hypot(points[i].x - points[i - 1].x, points[i].y - points[i - 1].y);
+  }
+  return along;
+}
+
+/** The index of the last point at or before `u` along the path, by halving. */
+function indexBefore(along: Float64Array, u: number): number {
+  let lo = 0;
+  let hi = along.length - 1;
+  while (lo < hi) {
+    const m = Math.floor((lo + hi + 1) / 2);
+    if (along[m] <= u) {
+      lo = m;
+    } else {
+      hi = m - 1;
+    }
+  }
+  return lo;
+}
+
+/** The index of the point nearest to `u` along the path. */
+function nearestIndex(along: Float64Array, u: number): number {
+  const i = indexBefore(along, u);
+  return i + 1 < along.length && along[i + 1] - u < u - along[i] ? i + 1 : i;
+}
+
+/** The point `u` along an open path, held to its ends. */
+function pointAtLength(points: Point[], along: Float64Array, u: number): Point {
+  const i = indexBefore(along, Math.max(0, u));
+  if (i >= points.length - 1) {
+    return points[points.length - 1];
+  }
+  const span = along[i + 1] - along[i];
+  const t = span > 0 ? Math.min(1, Math.max(0, (u - along[i]) / span)) : 0;
+  return {x: points[i].x + (points[i + 1].x - points[i].x) * t, y: points[i].y + (points[i + 1].y - points[i].y) * t};
+}
+
+/** The part of an open path from `from` to `to` along it. */
+function subPath(points: Point[], along: Float64Array, from: number, to: number): Point[] {
+  const part = [pointAtLength(points, along, from)];
+  for (let i = indexBefore(along, from) + 1; i < points.length && along[i] < to; i++) {
+    part.push(points[i]);
+  }
+  part.push(pointAtLength(points, along, to));
+  return part;
 }
 
 /** The length of a path, with the side from the last point back to the first when it is closed. */
@@ -1194,7 +1691,7 @@ function pathLength(points: Point[], closed: boolean): number {
  * The stretches of a path whose points `keep` accepts; the whole path when `keep` is null. A closed path that is
  * kept all round stays closed; a stretch that runs over the path's first point is joined into one.
  */
-function keptRuns(path: {points: Point[]; closed: boolean}, keep: ((p: Point) => boolean) | null): {points: Point[]; closed: boolean}[] {
+function keptRuns(path: {points: Point[]; closed: boolean}, keep: ((p: Point, i: number) => boolean) | null): {points: Point[]; closed: boolean}[] {
   if (!keep) {
     return [path];
   }

@@ -20,6 +20,7 @@ import {
   FADE_TOWARD_CHOICES,
   FADE_TO_MAX,
   FADE_TO_MIN,
+  HAND_CHOICES,
   INNER_CHOICES,
   NO_FADE_NOTE,
   OLD_TONE_CHOICES,
@@ -34,13 +35,13 @@ import {
   SHADE_CHOICES,
   SHAPES_ONLY_MESSAGE,
   SIZE_CHOICES,
+  TOWARD_LIGHT_CHOICES,
   WHITE_SHADE,
   closesAfterFill,
   costLine,
   drawShareAfter,
   drawnElements,
   fadeApplies,
-  fadeOf,
   fadeRowApplies,
   fadeSummary,
   fillMessage,
@@ -66,6 +67,7 @@ import {
   stepDensity,
   stepFadeTo,
   subPageCost,
+  toneOptionsOf,
   toneRowApplies,
   toneSummary,
   wasPicked,
@@ -426,35 +428,37 @@ function App(): React.JSX.Element {
   }, [page, outline, settings.closeGaps, settings.inner, underInk]);
   const region = inside && 'result' in inside && inside.result.ok ? inside.result.region : null;
 
-  // The marks, made again whenever a setting that shapes them changes, so the cost line is right. Along gives bent lines.
-  const {pattern, angle, density, size, fade, fadeDirection, fadeToward, fadeTo} = settings;
+  // The marks, made again whenever a setting that shapes them changes, so the cost line is right. Along and Hand Loose
+  // give bent lines. Hand's unevenness is seeded from the area, so the same area gives the same marks every time.
+  const {pattern, angle, density, size, hand, towardLight, fade, fadeDirection, fadeToward, fadeTo} = settings;
   const marks: {marks: ToneLine[]} | {error: string} | null = useMemo(() => {
     if (!region) {
       return null;
     }
     try {
       return {
-        marks: timedSync('screen: toneLines', () => toneLines(region, {pattern, angle, density, size, fade: fadeOf({fade, fadeDirection, fadeToward, fadeTo})})),
+        marks: timedSync('screen: toneLines', () => toneLines(region, toneOptionsOf({pattern, angle, density, size, hand, towardLight, fade, fadeDirection, fadeToward, fadeTo}))),
       };
     } catch (e) {
       return {
         error: 'Could not work out the tone. ' + (e as Error).message,
       };
     }
-  }, [region, pattern, angle, density, size, fade, fadeDirection, fadeToward, fadeTo]);
+  }, [region, pattern, angle, density, size, hand, towardLight, fade, fadeDirection, fadeToward, fadeTo]);
   const markList = marks && 'marks' in marks ? marks.marks : null;
   // The elements the fill will really draw: a bent line counts as one polygon or as its straight pieces (BENT_LINE_AS).
   const elementCount = useMemo(() => (markList ? drawnElements(markList).length : 0), [markList]);
 
   // The marks of the sample: the same tone on a small rectangle, made again with every change on the Tone or Fade page.
-  // A bent line of Along comes as its straight pieces, so the sample draws it as a row of short boxes.
+  // A bent line comes as its straight pieces, so the sample draws it as a row of short boxes. The sample's unevenness is
+  // seeded from its own rectangle by the same rule as the fill's.
   const sampleMarks: ToneMark[] = useMemo(() => {
     try {
-      return timedSync('screen: sample', () => toneMarks(SAMPLE_REGION, {pattern, angle, density, size, fade: fadeOf({fade, fadeDirection, fadeToward, fadeTo})}));
+      return timedSync('screen: sample', () => toneMarks(SAMPLE_REGION, toneOptionsOf({pattern, angle, density, size, hand, towardLight, fade, fadeDirection, fadeToward, fadeTo})));
     } catch (e) {
       return [];
     }
-  }, [pattern, angle, density, size, fade, fadeDirection, fadeToward, fadeTo]);
+  }, [pattern, angle, density, size, hand, towardLight, fade, fadeDirection, fadeToward, fadeTo]);
   const shadeColour = SHADE_CHOICES.find(c => c.value === settings.shade)?.swatch ?? '#000000';
 
   /** The layer the tone goes on, as chosen in the layer row. */
@@ -557,7 +561,7 @@ function App(): React.JSX.Element {
 
   /** A row with a group of choice buttons. On the Tone page a row that does nothing for the pattern is greyed out. */
   const choiceRow = <T extends string | number>(key: RowKey, choices: Choice<T>[], value: T, onPick: (v: T) => void) => (
-    <SettingRow key={key} name={ROW_NAMES[key]} description={ROW_DESCRIPTIONS[key]} dim={!toneRowApplies(pattern, key)}>
+    <SettingRow key={key} name={ROW_NAMES[key]} description={ROW_DESCRIPTIONS[key]} dim={!toneRowApplies(pattern, key, fade)}>
       {choiceGroup(choices, value, onPick)}
     </SettingRow>
   );
@@ -753,6 +757,8 @@ function App(): React.JSX.Element {
           {choiceRow('angle', ANGLE_CHOICES, settings.angle, v => change({angle: v}))}
           {densityRow}
           {choiceRow('size', SIZE_CHOICES, settings.size, v => change({size: v}))}
+          {choiceRow('hand', HAND_CHOICES, settings.hand, v => change({hand: v}))}
+          {choiceRow('towardLight', TOWARD_LIGHT_CHOICES, settings.towardLight, v => change({towardLight: v}))}
           {shadeRow}
         </ListWindow>
         {subPageFooter}

@@ -90,9 +90,11 @@ While a fill runs, the screen names the step and shows one bar of 20 squares for
 | Angle | 0°, 45°, 90°, 135° | 45° |
 | Density | 10 % to 100 % in steps of 10, with − and + | 30 % |
 | Size | Fine, Medium, Coarse | Medium |
+| Hand | Even, Steady, Loose ([[TASK-0014-Hand-Row-And-Lines-That-Break-Up-Toward-The-Light]]) | Even |
+| Toward the light | Stops, Breaks up ([[TASK-0014-Hand-Row-And-Lines-That-Break-Up-Toward-The-Light]]) | Stops |
 | Shade | Black, Dark grey, Light grey, White | Black |
 
-With Solid, the Angle, Density and Size rows are greyed out, because a solid tone has none of them (`toneRowApplies`). On the main screen the Fade row is then greyed out too (`fadeApplies` decides it), does not open, and reads "A solid tone has no fade."; the Tone row shows only Pattern and Shade. A solid tone that fades is Lines at 100 % with a fade ([[TASK-0009-Solid-Pattern-And-White-Shade]]).
+With Solid, the Angle, Density, Size and Hand rows are greyed out, because a solid tone has none of them (`toneRowApplies`). "Toward the light" is greyed out with Solid and Dots and without a fade. The Tone row on the main screen shows Hand and "Toward the light" only when they are not at Even and Stops. On the main screen the Fade row is then greyed out too (`fadeApplies` decides it), does not open, and reads "A solid tone has no fade."; the Tone row shows only Pattern and Shade. A solid tone that fades is Lines at 100 % with a fade ([[TASK-0009-Solid-Pattern-And-White-Shade]]).
 
 On the Fade page, a row that does nothing for the chosen shape is greyed out.
 

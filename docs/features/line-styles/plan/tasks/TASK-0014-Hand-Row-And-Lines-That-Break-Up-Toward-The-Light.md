@@ -39,7 +39,7 @@ Constraints (from [[FEAT-0002-Line-Styles]]): the build is made when the coordin
 - Solid ignores Hand. The row is greyed with Solid, by `toneRowApplies`.
 - **No stroke leaves the area.** Every stroke is cut to the area after it is moved, turned or bowed, so nothing overshoots the outline and "Old tone: Replace" still finds it.
 - **The unevenness is seeded.** A small random-number generator with a seed (a start value that fixes the sequence) gives the same numbers every time. The seed is taken from the area. So the sample, the count on the screen and the fill agree, a second fill of the same area gives the same marks, and the tests are stable.
-- **A bowed stroke is a bent line.** It is drawn as the Along pattern draws bent lines: one polygon or straight pieces, by `BENT_LINE_AS` in `src/plan.ts`, with the fallback to pieces already in `src/supernote.ts`. The count and the time on the screen follow the elements really drawn (`drawnElements`).
+- **A bowed stroke is a bent line.** It is drawn as the Along pattern draws bent lines: one polygon or straight pieces, by `BENT_LINE_AS` in `src/plan.ts`, with the fallback to pieces already in `src/supernote.ts`. The count and the time on the screen follow the elements really drawn (`drawnElements`). Dropped while building: a bow small enough to stay clear of the next line could not be seen, so Loose strokes of Lines and Crossed are straight. Only Along's strokes are bent lines. See the Outcome.
 - The amounts (how far off, how short, how long a stroke, how much it bows) are the implementer's to choose. They are shown in the picture and listed in the Outcome; Edwin tunes them on the device.
 
 ### Toward the light
@@ -61,17 +61,44 @@ Constraints (from [[FEAT-0002-Line-Styles]]): the build is made when the coordin
 - **Named values on the main screen only when not default**, so the Tone row's line stays one line long.
 
 ## Definition of Done
-- [ ] `src/tone.ts` makes Steady and Loose marks for Lines, Crossed, Dots and Along, and broken line ends for Breaks up. Even with Stops gives mark for mark what build 0.1.8 gives (a unit test compares them on several outlines, patterns and fades).
-- [ ] Unit tests in `__tests__/tone.test.ts`: the same area and settings give the same marks twice; no mark of Steady or Loose has a point outside the area; Loose gives more strokes than Steady on a long line; Breaks up gives dashes and dots near the light end of a fade and the same full lines as Stops where the tone is dark; Solid ignores Hand.
-- [ ] Unit tests in `__tests__/plan.test.ts`: the two rows and their choices, `toneRowApplies` for Hand (greyed with Solid) and for "Toward the light" (greyed without a fade, with Dots and with Solid), the named values, the texts within 85 characters.
-- [ ] Bowed strokes are drawn as polygons or as straight pieces by `BENT_LINE_AS`; a unit test runs `drawnElements` both ways and the count on the screen matches each.
-- [ ] The Tone page fits the screen without scrolling; its height in layout units is in the Outcome.
-- [ ] A picture made with the real code, `docs/images/hand-and-light.png`: the same shapes as `docs/images/outline-fades.png`, each with Even, Steady and Loose, and with a fade under Stops and under Breaks up. Looked at before reporting.
-- [ ] `npm test`, `npx tsc --noEmit` and `npx eslint src App.tsx index.js __tests__` are clean.
-- [ ] The README describes the two rows. [[TST-0003-Line-Styles-On-Device]] steps 1 to 5 match what was built. FEAT-0001's Tone page table lists the two rows with a link to this task.
-- [ ] [[RISK-0001-A-Fill-May-Take-Too-Long]] says Loose draws more elements than Even, with the factor measured in the picture. [[RISK-0002-Device-Calls-Not-Yet-Run]] says bowed strokes are polygons too.
+- [x] `src/tone.ts` makes Steady and Loose marks for Lines, Crossed, Dots and Along, and broken line ends for Breaks up. Even with Stops gives mark for mark what build 0.1.8 gives (a unit test compares them on several outlines, patterns and fades).
+- [x] Unit tests in `__tests__/tone.test.ts`: the same area and settings give the same marks twice; no mark of Steady or Loose has a point outside the area; Loose gives more strokes than Steady on a long line; Breaks up gives dashes and dots near the light end of a fade and the same full lines as Stops where the tone is dark; Solid ignores Hand.
+- [x] Unit tests in `__tests__/plan.test.ts`: the two rows and their choices, `toneRowApplies` for Hand (greyed with Solid) and for "Toward the light" (greyed without a fade, with Dots and with Solid), the named values, the texts within 85 characters.
+- [x] Bowed strokes are drawn as polygons or as straight pieces by `BENT_LINE_AS`; a unit test runs `drawnElements` both ways and the count on the screen matches each.
+- [x] The Tone page fits the screen without scrolling; its height in layout units is in the Outcome.
+- [x] A picture made with the real code, `docs/images/hand-and-light.png`: the same shapes as `docs/images/outline-fades.png`, each with Even, Steady and Loose, and with a fade under Stops and under Breaks up. Looked at before reporting.
+- [x] `npm test`, `npx tsc --noEmit` and `npx eslint src App.tsx index.js __tests__` are clean.
+- [x] The README describes the two rows. [[TST-0003-Line-Styles-On-Device]] steps 1 to 5 match what was built. FEAT-0001's Tone page table lists the two rows with a link to this task.
+- [x] [[RISK-0001-A-Fill-May-Take-Too-Long]] says Loose draws more elements than Even, with the factor measured in the picture. [[RISK-0002-Device-Calls-Not-Yet-Run]] says bowed strokes are polygons too.
 - [ ] A change note, written at close-out.
 - [ ] A build made with `npm run build:plugin` at close-out and copied with `npm run install:device`; Edwin is told the version.
+
+## Outcome
+Built 2026-12-13, not yet on the device. Even with Stops draws mark for mark what build 0.1.8 drew: a unit test compares fingerprints of six outlines, five patterns and six fades recorded from 0.1.8's code before the change.
+
+The amounts chosen, all in `HAND_AMOUNTS` and the constants beside it in `src/tone.ts`:
+
+| | Steady | Loose |
+| --- | --- | --- |
+| A line moves off its place by up to | 0.25 of the gap between lines (1.7 px, 0.19 mm at Medium 30 %) | 0.35 of the gap |
+| A line turns by up to | 2°, and by no more than moves each end 0.4 of the gap | 3.5°, at most 0.6 of the gap at each end |
+| Each end stops short by up to | 6 px | 12 px |
+| Strokes | none: one straight mark per run | straight, 50 to 120 px long, 2 px overlap to 3 px gap between them, each moved up to 1.2 px sideways |
+| A dot moves by up to | 0.15 of the dot pitch | 0.25 of the pitch |
+| A dot's size varies by up to | 20 % | 30 % |
+
+The first amounts (Steady 0.12 of the gap, 1°, 3 px) could not be seen at full size. On the coordinator's word (2026-12-13) Steady was roughly doubled and Loose raised to stay clearly looser.
+
+- The seed is a hash of the area's rounded bounds and its number of filled cells (`handSeed`), fed to a small generator (`seededRandom`).
+- **No bow.** Loose strokes of Lines and Crossed are straight. A bow of up to 4 px over a 120 px stroke was tried and could not be seen even at three times the device size; a bow large enough to see would touch the next line, which is 6.7 px away. A bow nobody sees only costs elements, so it was dropped, on the coordinator's word. Only Along's Loose strokes are bent lines, because Along's lines are bent already. The `drawnElements` test runs them both ways.
+- Breaks up: the last quarter of the tone range before a line's cut-off (`BREAK_ZONE`), and at most half of it, so the lightest end keeps bare paper. The dashes start at `3 × width + 6` px and shrink; past 60 % of the way (`DOTS_FROM`) they are dots of 1 px. The gap before each mark grows from `width + 1` to `4 × width + 1`.
+- Every mark is checked against the area after it is moved or turned. A Loose stroke whose side step would leave the area is drawn on the line; a straight end that would leave it is moved in.
+- Tone page height: title bar 72 + Sample 124 + Pattern 146 (its five choices wrap to two rows) + six rows of 124 + cost line and footer 76 = about 1,162 layout units, against 1,365 on the screen. If every row text wrapped to three lines it would be about 1,348, still inside.
+- Elements, measured on the picture's shapes (also on [[RISK-0001-A-Fill-May-Take-Too-Long]]): Steady draws as many as Even; Loose Lines 1.0 to 2.9 times Even, the same as polygons and as pieces; Loose Along 5.5 to 12 times Even's polygons, 1.1 to 1.9 times as pieces; Breaks up 1.7 to 4.7 times Stops.
+- The picture `docs/images/hand-and-light.png`: Even, Steady and Loose can be told apart at a glance. Steady's gaps vary, its lines are not quite parallel and some stop short of the wall; now and then two lines nearly touch. Loose is broken into strokes, with wider gaps and lines that sometimes touch or cross. Along Loose shows its gaps; the bent pipe has a small curl at its innermost corner. Breaks up shows dashes, then dots toward the light.
+- The fade columns of the picture use Lines at 135°. At 45°, lines lit from the top left run along the lines of equal tone, so each line is all dark or all light, and Breaks up turns whole light lines into dashes and dots instead of breaking up their ends. That follows from the design; the README says so.
+- `toneRowApplies` gained a third argument, the fade shape, because "Toward the light" depends on it. `toneOptionsOf(settings)` is new: the screen and the sample both use it, so they hand the same options to the tone maths.
+- `src/supernote.ts` needed no change: it draws bent lines as polygons or pieces already.
 
 ## Device steps
 [[TST-0003-Line-Styles-On-Device]], steps 1 to 5. The implementer adjusts them to what was built.

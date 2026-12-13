@@ -4,15 +4,20 @@
  */
 import {
   CLOSE_GAP_CELLS,
+  DOT_LENGTH_PX,
   DOT_PITCH_PX,
   LINE_WIDTH_PX,
   NO_FADE,
   SOLID_LINE_PX,
   SOLID_PITCH_PX,
+  HAND_AMOUNTS,
+  STROKE_LENGTH_PX,
   THIN_TOLERANCE_PX,
   TONE_CELL,
+  dashLongest,
   fadeShare,
   findInside,
+  handSeed,
   inRegion,
   isBentLine,
   piecesOf,
@@ -28,6 +33,7 @@ import {
   type CloseGaps,
   type OutlineStroke,
   type Region,
+  type ToneLine,
   type ToneMark,
   type ToneOptions,
 } from '../src/tone';
@@ -1538,5 +1544,276 @@ describe('thinPath', () => {
         expect(toPath(p, thinned, closed)).toBeLessThanOrEqual(0.5 + 1e-9);
       }
     }
+  });
+});
+
+describe('Hand and "Toward the light"', () => {
+
+  /** A short fingerprint of the marks: FNV-1a over every coordinate and width, to 4 decimals. */
+  /* eslint-disable no-bitwise -- a hash works on the bits of whole numbers. */
+  function fingerprint(lines: ToneLine[]): string {
+    let h = 0x811c9dc5;
+    const add = (s: string) => {
+      for (let i = 0; i < s.length; i++) {
+        h ^= s.charCodeAt(i);
+        h = Math.imul(h, 0x01000193) >>> 0;
+      }
+    };
+    for (const line of lines) {
+      const pts = isBentLine(line) ? line.points : [line.a, line.b];
+      add(isBentLine(line) ? (line.closed ? 'c' : 'o') : 'm');
+      for (const p of pts) {
+        add(p.x.toFixed(4) + ',' + p.y.toFixed(4) + ';');
+      }
+      add('w' + line.widthPx);
+    }
+    return lines.length + ':' + h.toString(16);
+  }
+  /* eslint-enable no-bitwise */
+
+
+  const polyStroke = (corners: [number, number][]): OutlineStroke => ({points: [...corners, corners[0]].map(([x, y]) => ({x, y})), widthPx: 2});
+  const ringStroke = (cx: number, cy: number, radius: number): OutlineStroke => {
+    const points: Point[] = [];
+    for (let k = 0; k <= 72; k++) {
+      points.push({x: cx + radius * Math.cos((k * Math.PI) / 36), y: cy + radius * Math.sin((k * Math.PI) / 36)});
+    }
+    return {points, widthPx: 2};
+  };
+  const regionFrom = (strokes: OutlineStroke[], inner: 'fill' | 'skip' = 'fill'): Region => {
+    const found = findInside(strokes, {width: 1404, height: 1872}, {closeGaps: 'off', inner});
+    if (!found.ok) {
+      throw new Error('no area');
+    }
+    return found.region;
+  };
+  /** The shapes of the 0.1.8 comparison: a square, a bent pipe, a thin part joined to a wide one, a ball, a ring and a cone. */
+  const BASELINE_SHAPES: Record<string, Region> = {
+    square: regionFrom([polyStroke([[100, 100], [400, 100], [400, 400], [100, 400]])]),
+    bentPipe: regionFrom([polyStroke([[100, 100], [400, 100], [400, 500], [340, 500], [340, 160], [100, 160]])]),
+    thinAndWide: regionFrom([polyStroke([[100, 280], [400, 280], [400, 200], [600, 200], [600, 400], [400, 400], [400, 320], [100, 320]])]),
+    ball: regionFrom([ringStroke(300, 300, 150)]),
+    ring: regionFrom([ringStroke(400, 400, 120), ringStroke(400, 400, 50)], 'skip'),
+    cone: regionFrom([polyStroke([[165, 30], [195, 30], [310, 330], [50, 330]])]),
+  };
+  const BASELINE_FADES: Record<string, Fade> = {
+    none: NO_FADE,
+    straight: {shape: 'straight', direction: 'upLeft', toward: 'edges', to: 0},
+    mirrored: {shape: 'mirrored', direction: 'down', toward: 'middle', to: 10},
+    round: {shape: 'round', direction: 'down', toward: 'edges', to: 0},
+    outline: {shape: 'outline', direction: 'down', toward: 'middle', to: 0},
+    lit: {shape: 'lit', direction: 'upLeft', toward: 'edges', to: 0},
+  };
+  const BASELINE_PATTERNS: Partial<ToneOptions>[] = [
+    {pattern: 'lines', angle: 135, density: 40, size: 'medium'},
+    {pattern: 'crossed', angle: 45, density: 50, size: 'fine'},
+    {pattern: 'dots', angle: 0, density: 40, size: 'medium'},
+    {pattern: 'solid'},
+    {pattern: 'along', density: 30, size: 'medium'},
+  ];
+
+  /**
+   * What build 0.1.8 drew, recorded with its code before Hand and "Toward the light" were added: per shape and pattern,
+   * the count and fingerprint of the marks for each fade of BASELINE_FADES, in order.
+   */
+  const BUILD_0_1_8: Record<string, string> = {
+    'square lines': '84:b8b31b47 62:d05a264 99:9f176129 43:fee512f4 155:578da87d 82:b5321ba1',
+    'square crossed': '246:4d58aaf8 153:546d6b7b 302:cbbc7c02 122:5e224787 460:39b6b3cb 234:a00fb0f8',
+    'square dots': '361:fd11a3cd 361:c16ff4fb 361:59be14c3 361:ee48a045 339:2fad67f4 297:627f6392',
+    'square solid': '100:eb70865d 100:eb70865d 100:eb70865d 100:eb70865d 100:eb70865d 100:eb70865d',
+    'square along': '22:938e87ed 16:29cb4c41 21:47f3bac9 31:a7888a73 44:d369c589 23:b4836395',
+    'bentPipe lines': '99:228268bc 59:c922a163 86:c173ef4c 37:781c1c6c 166:f2375665 89:1563c1e3',
+    'bentPipe crossed': '286:a3a54ec1 153:278c5ac5 240:ed0107a1 107:e1b5a9f8 487:5b87a016 255:28afef10',
+    'bentPipe dots': '160:1d5e6dc1 160:94be0424 160:7fd18817 160:22179e5c 160:939e0a14 118:77dece44',
+    'bentPipe solid': '133:bef8ffbd 133:bef8ffbd 133:bef8ffbd 133:bef8ffbd 133:bef8ffbd 133:bef8ffbd',
+    'bentPipe along': '5:6adc02fc 5:7eb610f 7:eaeb4f2 8:5b86060d 11:b2692234 8:4dd45809',
+    'thinAndWide lines': '97:2e2409eb 60:edcdb95 88:5617743 58:e1b007eb 178:34edda26 90:12bba387',
+    'thinAndWide crossed': '287:38caa1b9 156:6644d08d 280:bccbeec9 167:f41a4f21 538:90481f8b 265:3a01e4d6',
+    'thinAndWide dots': '213:937b49b1 213:370519e2 213:bc8d18cb 213:6b43e2b6 195:ba17c1f5 164:ac59eb5',
+    'thinAndWide solid': '67:d59e09c 67:d59e09c 67:d59e09c 67:d59e09c 67:d59e09c 67:d59e09c',
+    'thinAndWide along': '14:7648fa8a 12:96fac93c 14:4deb1966 13:c9d726bb 29:5d3d2a8 14:6e666719',
+    'ball lines': '62:529faf9 54:6e80e1fb 70:ba49c8c9 28:efd12857 93:3409b3d5 62:ccbca409',
+    'ball crossed': '176:2e8f6b10 122:8311ae0b 204:77484a6a 90:afd8e5a6 272:ab1056c6 178:f87a5be6',
+    'ball dots': '277:5cafd2b2 277:b8a7e70 277:2c265b4 277:6fb90cfa 276:5f4af4e7 275:155fe20b',
+    'ball solid': '100:fec65af1 100:fec65af1 100:fec65af1 100:fec65af1 100:fec65af1 100:fec65af1',
+    'ball along': '22:d8d784d9 16:4847e25d 21:ff8e1f51 11:38b47ec1 11:39ed0ff5 16:145c964c',
+    'ring lines': '69:ca81af18 50:8347603c 59:26021925 36:3ccf0083 120:c3e90af5 67:6c38153d',
+    'ring crossed': '200:cd9648d6 123:6ec28b5 175:21682712 94:83adfdc4 360:347339d3 189:4e40f98a',
+    'ring dots': '140:80371371 146:df4de220 148:1baa84ae 148:5b5cfb87 136:d45e2080 86:6d77955f',
+    'ring solid': '112:a0621fa7 112:a0621fa7 112:a0621fa7 112:a0621fa7 112:a0621fa7 112:a0621fa7',
+    'ring along': '10:cc34af35 9:1c01dbe3 12:2f439722 5:c7e98337 6:1565f507 10:855191cf',
+    'cone lines': '63:ed20375a 38:4e2ecac8 60:25db342f 35:dc440ae 112:b281390e 64:20d8a277',
+    'cone crossed': '182:5c314a88 102:ebb2f845 182:3f4f5f09 107:48b9f989 333:bb78f9a 206:f086545e',
+    'cone dots': '167:5ae54799 169:5e009827 169:12963f55 171:24a10c3f 156:5a12b0ab 123:a3246987',
+    'cone solid': '100:2e2c6953 100:2e2c6953 100:2e2c6953 100:2e2c6953 100:2e2c6953 100:2e2c6953',
+    'cone along': '13:fe07fe8a 11:3df86bfb 14:fe0538e1 16:b8912cc7 19:649d0985 14:8c9888c9',
+  };
+
+  const optionsFor = (p: Partial<ToneOptions>, fade: Fade): ToneOptions => ({pattern: 'lines', angle: 45, density: 30, size: 'medium', fade, ...p}) as ToneOptions;
+
+  it.each([
+    ['left out', {}],
+    ['Even and Stops', {hand: 'even', towardLight: 'stops'}],
+    ['Even and Breaks up, which changes nothing without a fade', {hand: 'even', towardLight: 'breaksUp'}],
+  ] as [string, Partial<ToneOptions>][])('draws mark for mark what build 0.1.8 drew with Hand and "Toward the light" %s', (_name, style) => {
+    for (const [shape, region] of Object.entries(BASELINE_SHAPES)) {
+      for (const p of BASELINE_PATTERNS) {
+        const fades = style.towardLight === 'breaksUp' ? {none: NO_FADE} : BASELINE_FADES;
+        const got = Object.values(fades).map(fade => fingerprint(toneLines(region, optionsFor({...p, ...style}, fade))));
+        const want = BUILD_0_1_8[shape + ' ' + p.pattern].split(' ').slice(0, got.length);
+        expect([shape, p.pattern, got]).toEqual([shape, p.pattern, want]);
+      }
+    }
+  });
+
+  /** Every straight mark, and every piece of a bent line. */
+  const piecesAll = (lines: ToneLine[]): ToneMark[] => lines.flatMap(l => (isBentLine(l) ? piecesOf(l) : [l]));
+  const lit: Fade = {shape: 'lit', direction: 'upLeft', toward: 'edges', to: 0};
+  const outlineFade: Fade = {shape: 'outline', direction: 'down', toward: 'middle', to: 0};
+
+  it('gives the same marks for the same area and settings twice, also for an outline found again', () => {
+    for (const hand of ['steady', 'loose'] as const) {
+      for (const pattern of ['lines', 'crossed', 'dots', 'along'] as const) {
+        const o = optionsFor({pattern, hand, towardLight: 'breaksUp'}, pattern === 'along' ? outlineFade : lit);
+        const first = regionFrom([ringStroke(300, 300, 150)]);
+        const again = regionFrom([ringStroke(300, 300, 150)]);
+        expect(handSeed(again)).toBe(handSeed(first));
+        expect(toneLines(again, o)).toEqual(toneLines(first, o));
+        expect(toneLines(first, o)).toEqual(toneLines(first, o));
+      }
+    }
+  });
+
+  it('takes the unevenness from the area: a moved outline gets other marks', () => {
+    const here = regionFrom([ringStroke(300, 300, 150)]);
+    const moved = regionFrom([ringStroke(340, 300, 150)]);
+    expect(handSeed(moved)).not.toBe(handSeed(here));
+    const o = optionsFor({hand: 'loose', angle: 0}, NO_FADE);
+    const shifted = toneLines(moved, o).map(l => (isBentLine(l) ? {...l, points: l.points.map(p => ({x: p.x - 40, y: p.y}))} : {...l, a: {x: l.a.x - 40, y: l.a.y}, b: {x: l.b.x - 40, y: l.b.y}}));
+    expect(fingerprint(shifted)).not.toBe(fingerprint(toneLines(here, o)));
+  });
+
+  it.each(Object.keys(BASELINE_SHAPES))('Steady and Loose: no mark in the %s has a point outside the area', shape => {
+    const region = BASELINE_SHAPES[shape];
+    for (const hand of ['steady', 'loose'] as const) {
+      for (const pattern of ['lines', 'crossed', 'dots', 'along'] as const) {
+        for (const fade of [NO_FADE, lit]) {
+          const lines = toneLines(region, optionsFor({pattern, hand, towardLight: 'breaksUp', size: 'fine'}, fade));
+          expect(lines.length).toBeGreaterThan(0);
+          for (const line of lines) {
+            const ends = isBentLine(line) ? line.points : [line.a, line.b];
+            expect(ends.every(p => inRegion(region, p))).toBe(true);
+          }
+          // Between its ends a mark may clip the corner of a cell, as every mark of Even may.
+          expect(piecesAll(lines).filter(m => !pointsAlong(m).every(p => nearRegion(region, p)))).toEqual([]);
+        }
+      }
+    }
+  });
+
+  it('Steady moves and turns each line by an amount you can see; Loose draws a long line as more strokes than Steady, all straight', () => {
+    // A long level strip, 800 x 60 px: every line is long.
+    const strip = regionFrom([polyStroke([[100, 100], [900, 100], [900, 160], [100, 160]])]);
+    const even = toneLines(strip, optionsFor({angle: 0}, NO_FADE)) as ToneMark[];
+    const steady = toneLines(strip, optionsFor({angle: 0, hand: 'steady'}, NO_FADE));
+    const loose = toneLines(strip, optionsFor({angle: 0, hand: 'loose'}, NO_FADE));
+    expect(steady.length).toBe(even.length);
+    expect(steady.every(l => !isBentLine(l))).toBe(true);
+    const steadyMarks = steady as ToneMark[];
+    const gap = LINE_WIDTH_PX.medium / 0.3;
+    const amounts = HAND_AMOUNTS.steady;
+    // Each Steady line sits off its place by up to a quarter of the gap: at 226 dpi, a gap of 6.7 px is 0.75 mm.
+    const middle = (m: ToneMark) => (m.a.y + m.b.y) / 2;
+    const moved = steadyMarks.map((m, k) => Math.abs(middle(m) - middle(even[k])));
+    expect(amounts.shift).toBe(0.25);
+    expect(Math.max(...moved)).toBeGreaterThan(0.6 * amounts.shift * gap);
+    expect(Math.max(...moved)).toBeLessThanOrEqual(amounts.shift * gap + 0.5);
+    // It is turned: its ends move by up to turnShare of the gap each, so some lines are a pixel or more off level.
+    const tilt = steadyMarks.map(m => Math.abs(m.a.y - m.b.y));
+    expect(tilt.filter(d => d >= 1).length).toBeGreaterThan(steadyMarks.length / 4);
+    expect(Math.max(...tilt)).toBeLessThanOrEqual(2 * amounts.turnShare * gap + 1e-9);
+    // And it stops short at the walls.
+    expect(steadyMarks.reduce((s, m) => s + length(m), 0)).toBeLessThan(even.reduce((s, m) => s + length(m), 0) - steadyMarks.length * amounts.shortPx * 0.5);
+    // Loose: about one stroke per 50 to 120 px of line, every one straight.
+    expect(loose.length).toBeGreaterThan(3 * steady.length);
+    expect(loose.length).toBeLessThan((800 / STROKE_LENGTH_PX[0]) * 1.5 * steady.length);
+    expect(loose.every(l => !isBentLine(l))).toBe(true);
+    // Loose is more uneven than Steady.
+    expect(HAND_AMOUNTS.loose.shift).toBeGreaterThan(amounts.shift);
+    expect(HAND_AMOUNTS.loose.turnDegrees).toBeGreaterThan(amounts.turnDegrees);
+    expect(HAND_AMOUNTS.loose.shortPx).toBeGreaterThan(amounts.shortPx);
+  });
+
+  it('Loose splits the lines of Along into strokes; Steady keeps them whole', () => {
+    const region = BASELINE_SHAPES.ball;
+    const even = toneLines(region, optionsFor({pattern: 'along'}, NO_FADE));
+    const steady = toneLines(region, optionsFor({pattern: 'along', hand: 'steady'}, NO_FADE));
+    const loose = toneLines(region, optionsFor({pattern: 'along', hand: 'loose'}, NO_FADE));
+    expect(steady.length).toBe(even.length);
+    expect(steady.every(l => isBentLine(l) && l.closed)).toBe(true);
+    expect(loose.length).toBeGreaterThan(3 * even.length);
+    expect(loose.every(l => isBentLine(l) && !l.closed)).toBe(true);
+  });
+
+  it('Steady and Loose move and size the dots a little', () => {
+    const even = toneMarks(SQUARE, opts({pattern: 'dots'}));
+    const loose = toneMarks(SQUARE, opts({pattern: 'dots', hand: 'loose'}));
+    expect(Math.abs(loose.length - even.length)).toBeLessThan(even.length * 0.1);
+    expect(new Set(loose.map(m => m.widthPx.toFixed(2))).size).toBeGreaterThan(10);
+    // Even's dots are all one size, except where one is made smaller to fit at the outline.
+    expect(new Set(even.map(m => m.widthPx.toFixed(2))).size).toBeLessThan(4);
+  });
+
+  it('Solid ignores Hand and "Toward the light"', () => {
+    for (const region of Object.values(BASELINE_SHAPES)) {
+      const plain = toneLines(region, optionsFor({pattern: 'solid'}, lit));
+      for (const hand of ['steady', 'loose'] as const) {
+        expect(toneLines(region, optionsFor({pattern: 'solid', hand, towardLight: 'breaksUp'}, lit))).toEqual(plain);
+      }
+    }
+  });
+
+  it('Breaks up changes nothing for dots', () => {
+    expect(toneLines(SQUARE, opts({pattern: 'dots', fade: lit, towardLight: 'breaksUp'}))).toEqual(toneLines(SQUARE, opts({pattern: 'dots', fade: lit})));
+  });
+
+  /** A mark of a set, as text, to compare sets of marks. */
+  const key = (m: ToneMark) => [m.a.x, m.a.y, m.b.x, m.b.y, m.widthPx].map(v => v.toFixed(6)).join(',');
+
+  it.each([
+    ['Lines', {pattern: 'lines', angle: 0}],
+    ['Crossed', {pattern: 'crossed', angle: 0}],
+    ['Along', {pattern: 'along'}],
+  ] as [string, Partial<ToneOptions>][])('%s, Breaks up: the full lines of Stops, then dashes and dots toward the light', (_name, p) => {
+    const region = SQUARE;
+    const fade: Fade = p.pattern === 'along' ? {shape: 'outline', direction: 'down', toward: 'middle', to: 0} : straight('right');
+    const share = fadeShare(region, fade) as (q: Point) => number;
+    const stops = piecesAll(toneLines(region, opts({...p, fade})));
+    const breaks = toneLines(region, opts({...p, fade, towardLight: 'breaksUp'}));
+    // Where the tone is dark, the lines are those of Stops: every mark of Stops is there, unchanged.
+    const all = new Set(piecesAll(breaks).map(key));
+    expect(stops.filter(m => !all.has(key(m)))).toEqual([]);
+    // What is added: short straight marks, dashes and dots, only where the tone has begun to fade.
+    const before = new Set(stops.map(key));
+    const added = (breaks.filter(l => !isBentLine(l)) as ToneMark[]).filter(m => !before.has(key(m)));
+    const width = LINE_WIDTH_PX.medium;
+    expect(added.length).toBeGreaterThan(20);
+    expect(added.every(m => length(m) <= dashLongest(width) + 1e-9)).toBe(true);
+    const mid = (m: ToneMark) => ({x: (m.a.x + m.b.x) / 2, y: (m.a.y + m.b.y) / 2});
+    expect(added.every(m => share(mid(m)) < 0.95)).toBe(true);
+    const dots = added.filter(m => Math.abs(length(m) - DOT_LENGTH_PX) < 1e-9);
+    const dashes = added.filter(m => length(m) > 3 * DOT_LENGTH_PX);
+    expect(dots.length).toBeGreaterThan(5);
+    expect(dashes.length).toBeGreaterThan(5);
+    // The dots lie further toward the light than the dashes.
+    const meanShare = (ms: ToneMark[]) => ms.reduce((s, m) => s + share(mid(m)), 0) / ms.length;
+    expect(meanShare(dots)).toBeLessThan(meanShare(dashes));
+    expect(added.every(m => inRegion(region, m.a) && inRegion(region, m.b))).toBe(true);
+  });
+
+  it('Breaks up changes nothing where a fade makes the lines lie further apart instead of ending', () => {
+    // Level lines across a fade toward the bottom: each line has one density all along, so none ends inside the area.
+    const fade = straight('down');
+    expect(toneLines(SQUARE, opts({angle: 0, fade, towardLight: 'breaksUp'}))).toEqual(toneLines(SQUARE, opts({angle: 0, fade})));
   });
 });

@@ -63,7 +63,7 @@ counters:
 focus:
   phase: ""        # Active development phase (PHASE-### note link/ID preferred)
   feature: "FEAT-0002"
-  task: "TASK-0014"
+  task: "TASK-0015"
   issue: ""
   release: ""
 
@@ -93,7 +93,7 @@ items:
       parent: FEAT-0002
     TASK-0015:
       file: docs/features/line-styles/plan/tasks/TASK-0015-Layered-Pattern.md
-      status: backlog
+      status: doing
       parent: FEAT-0002
       depends: ["TASK-0014"]
     TASK-0016:

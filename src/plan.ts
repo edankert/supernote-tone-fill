@@ -6,7 +6,7 @@ import {BUTTON_REPEAT_TONE, BUTTON_TONE_FILL} from './buttons';
 import type {Point} from './geometry';
 import {PEN_UNITS_PER_PX} from './outline';
 import {TONE_CELL, isBentLine, piecesOf} from './tone';
-import type {Angle, BentLine, CloseGaps, Fade, FadeDirection, FadeShape, FadeToward, InnerShapes, InsideResult, Pattern, Region, ToneLine, ToneMark, ToneSize} from './tone';
+import type {Angle, BentLine, CloseGaps, Fade, FadeDirection, FadeShape, FadeToward, Hand, InnerShapes, InsideResult, Pattern, Region, ToneLine, ToneMark, ToneOptions, ToneSize, TowardLight} from './tone';
 
 // ---- The choices ------------------------------------------------------------------------------------------------------
 
@@ -42,6 +42,17 @@ export const SIZE_CHOICES: Choice<ToneSize>[] = [
   {value: 'fine', label: 'Fine'},
   {value: 'medium', label: 'Medium'},
   {value: 'coarse', label: 'Coarse'},
+];
+
+export const HAND_CHOICES: Choice<Hand>[] = [
+  {value: 'even', label: 'Even'},
+  {value: 'steady', label: 'Steady'},
+  {value: 'loose', label: 'Loose'},
+];
+
+export const TOWARD_LIGHT_CHOICES: Choice<TowardLight>[] = [
+  {value: 'stops', label: 'Stops'},
+  {value: 'breaksUp', label: 'Breaks up'},
 ];
 
 /** The SDK's pen colour for white (0xFE). White ink covers what is under it. */
@@ -154,6 +165,8 @@ export type ToneSettings = {
   angle: Angle;
   density: number;
   size: ToneSize;
+  hand: Hand;
+  towardLight: TowardLight;
   /** The SDK pen colour: 0, 157, 201 or 254 (WHITE_SHADE). */
   shade: number;
   /** The four choices of the Fade page. */
@@ -173,6 +186,8 @@ export const DEFAULT_SETTINGS: ToneSettings = {
   angle: 45,
   density: DENSITY_DEFAULT,
   size: 'medium',
+  hand: 'even',
+  towardLight: 'stops',
   shade: 0,
   fade: 'none',
   fadeDirection: 'down',
@@ -223,11 +238,11 @@ export function wasPicked(): boolean {
 // ---- The row texts ----------------------------------------------------------------------------------------------------
 
 /** Every row with a name: the rows of the main screen and the rows of the Tone page. */
-export type RowKey = 'tone' | 'fade' | 'closeGaps' | 'inner' | 'oldTone' | 'layer' | 'pattern' | 'angle' | 'density' | 'size' | 'shade';
+export type RowKey = 'tone' | 'fade' | 'closeGaps' | 'inner' | 'oldTone' | 'layer' | 'pattern' | 'angle' | 'density' | 'size' | 'hand' | 'towardLight' | 'shade';
 /** The rows of the main screen, top to bottom. The Tone, Fade and Layer rows each open a page of their own. */
 export const MAIN_ROWS: RowKey[] = ['tone', 'fade', 'closeGaps', 'inner', 'oldTone', 'layer'];
 /** The rows of the Tone page, top to bottom. */
-export const TONE_PAGE_ROWS: RowKey[] = ['pattern', 'angle', 'density', 'size', 'shade'];
+export const TONE_PAGE_ROWS: RowKey[] = ['pattern', 'angle', 'density', 'size', 'hand', 'towardLight', 'shade'];
 
 export const ROW_NAMES: Record<RowKey, string> = {
   tone: 'Tone',
@@ -235,6 +250,8 @@ export const ROW_NAMES: Record<RowKey, string> = {
   angle: 'Angle',
   density: 'Density',
   size: 'Size',
+  hand: 'Hand',
+  towardLight: 'Toward the light',
   shade: 'Shade',
   fade: 'Fade',
   closeGaps: 'Close gaps',
@@ -254,6 +271,8 @@ export const ROW_DESCRIPTIONS: Record<RowKey, string> = {
   angle: 'The direction of the lines, or of the rows of dots. Along follows the walls instead.',
   density: 'How much of the area is covered with ink. A higher number gives a darker tone.',
   size: 'Fine: thin lines or small dots, close together. Coarse: bold ones, further apart.',
+  hand: 'Even: exact lines and dots. Steady and Loose: a little uneven, as if drawn by hand.',
+  towardLight: 'Where a fade gets too light for a line, it stops, or breaks up into dashes and dots.',
   shade: 'White covers what is under it and shows only over darker ink. Black prints strongest.',
   closeGaps: 'Bridges small gaps in the outline, so the tone does not leak out through them.',
   inner: 'Fill: tone everything inside. Skip: leave closed shapes inside the outline empty.',
@@ -270,14 +289,18 @@ export function layerDescription(shade: number): string {
 }
 
 /**
- * Whether a row of the Tone page does anything for this pattern. A row that does not is greyed out.
- * A solid tone has no angle, density or size. Along has no angle: its lines follow the walls.
+ * Whether a row of the Tone page does anything for this pattern and fade shape. A row that does not is greyed out.
+ * A solid tone has no angle, density, size or hand. Along has no angle: its lines follow the walls. "Toward the light"
+ * is for lines (Lines, Crossed, Along) with a fade.
  */
-export function toneRowApplies(pattern: Pattern, row: RowKey): boolean {
+export function toneRowApplies(pattern: Pattern, row: RowKey, fade: FadeShape = 'none'): boolean {
+  if (row === 'towardLight') {
+    return pattern !== 'dots' && pattern !== 'solid' && fade !== 'none';
+  }
   if (pattern === 'along') {
     return row !== 'angle';
   }
-  return !(pattern === 'solid' && (row === 'angle' || row === 'density' || row === 'size'));
+  return !(pattern === 'solid' && (row === 'angle' || row === 'density' || row === 'size' || row === 'hand'));
 }
 
 /** Whether the fade does anything for this pattern. A solid tone has none, so the Fade row is greyed out. */
@@ -333,6 +356,12 @@ export function fadeOf(settings: FadeSettings): Fade {
   return {shape: settings.fade, direction: settings.fadeDirection, toward: settings.fadeToward, to: settings.fadeTo};
 }
 
+/** Everything the tone maths takes, from the choices of the Tone and Fade pages. The fill and the sample both use it. */
+export function toneOptionsOf(settings: Pick<ToneSettings, 'pattern' | 'angle' | 'density' | 'size' | 'hand' | 'towardLight'> & FadeSettings): ToneOptions {
+  const {pattern, angle, density, size, hand, towardLight} = settings;
+  return {pattern, angle, density, size, fade: fadeOf(settings), hand, towardLight};
+}
+
 // ---- The Tone and Fade rows of the main screen -----------------------------------------------------------------------
 
 /** The word on the button of the Tone row and of the Fade row; a tap opens the row's page. */
@@ -345,17 +374,28 @@ const labelOf = <T>(choices: Choice<T>[], value: T): string => choices.find(c =>
 
 /**
  * The settings of the Tone page that apply to the pattern, for the Tone row: Pattern "Lines", Angle "45°",
- * Density "30 %", Size "Medium", Shade "Black". A solid tone shows Pattern and Shade only.
+ * Density "30 %", Size "Medium", Shade "Black". A solid tone shows Pattern and Shade only. Hand and "Toward the light"
+ * show only when they are not at their defaults (Even, Stops), so the row stays one line long.
  */
-export function toneSummary(settings: Pick<ToneSettings, 'pattern' | 'angle' | 'density' | 'size' | 'shade'>): NamedValue[] {
+export function toneSummary(
+  settings: Pick<ToneSettings, 'pattern' | 'angle' | 'density' | 'size' | 'shade'> & Partial<Pick<ToneSettings, 'hand' | 'towardLight' | 'fade'>>,
+): NamedValue[] {
+  const hand = settings.hand ?? DEFAULT_SETTINGS.hand;
+  const towardLight = settings.towardLight ?? DEFAULT_SETTINGS.towardLight;
   const all: [RowKey, string][] = [
     ['pattern', labelOf(PATTERN_CHOICES, settings.pattern)],
     ['angle', labelOf(ANGLE_CHOICES, settings.angle)],
     ['density', `${settings.density} %`],
     ['size', labelOf(SIZE_CHOICES, settings.size)],
-    ['shade', labelOf(SHADE_CHOICES, settings.shade)],
   ];
-  return all.filter(([row]) => toneRowApplies(settings.pattern, row)).map(([row, value]) => ({name: ROW_NAMES[row], value}));
+  if (hand !== DEFAULT_SETTINGS.hand) {
+    all.push(['hand', labelOf(HAND_CHOICES, hand)]);
+  }
+  if (towardLight !== DEFAULT_SETTINGS.towardLight) {
+    all.push(['towardLight', labelOf(TOWARD_LIGHT_CHOICES, towardLight)]);
+  }
+  all.push(['shade', labelOf(SHADE_CHOICES, settings.shade)]);
+  return all.filter(([row]) => toneRowApplies(settings.pattern, row, settings.fade ?? 'none')).map(([row, value]) => ({name: ROW_NAMES[row], value}));
 }
 
 const padCellOf = (direction: FadeDirection): PadCell => FADE_PAD.flat().find(cell => cell?.value === direction) as PadCell;
@@ -482,7 +522,7 @@ export const SECONDS_PER_MARK = MAKE_SECONDS_PER_MARK + DRAW_SECONDS_PER_MARK;
 export const FILL_FIXED_SECONDS = 3;
 
 /**
- * The seconds a fill of this many marks is expected to take. A polygon of the Along pattern counts as one mark at the
+ * The seconds a fill of this many marks is expected to take. A polygon (a bent line of Along, or a stroke of one with Hand Loose) counts as one mark at the
  * straight-line rate: its own time is not yet measured on the device.
  */
 export function fillSeconds(count: number): number {
@@ -538,7 +578,7 @@ export function penWidthFor(widthPx: number): number {
 // ---- How a bent line is drawn ----------------------------------------------------------------------------------------
 
 /**
- * The two ways a bent line of the Along pattern can be drawn. 'polygon': one polygon element per line. A line that
+ * The two ways a bent line (a line of the Along pattern, or a stroke of one with Hand Loose) can be drawn. 'polygon': one polygon element per line. A line that
  * closes on itself is one polygon; a line with two ends is a polygon that goes along the line and back the same way.
  * 'pieces': one straight-line element from each point to the next.
  */
@@ -877,7 +917,7 @@ export function outlineLayersOf(elements: {layerNum?: unknown; [field: string]: 
   return layers;
 }
 
-/** The shapes old tone is made of: straight lines, and the polygons of the Along pattern. */
+/** The shapes old tone is made of: straight lines, and the polygons of the Along pattern and of Hand Loose. */
 const TONE_GEOMETRIES = ['straightLine', 'GEO_polygon'];
 
 /**

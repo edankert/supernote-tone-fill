@@ -18,6 +18,7 @@ import {
   FADE_TO_MAX,
   FADE_TO_MIN,
   FADE_TO_STEP,
+  HAND_CHOICES,
   INNER_CHOICES,
   LAYER_DESCRIPTION_WHITE,
   NO_FADE_NOTE,
@@ -51,6 +52,7 @@ import {
   TONE_LAYER_NAME,
   TONE_PAGE_ROWS,
   TONE_TAG,
+  TOWARD_LIGHT_CHOICES,
   WHITE_SHADE,
   aboutTime,
   directionWords,
@@ -98,6 +100,7 @@ import {
   toneElementsToRemove,
   outlineLayersOf,
   replaceRule,
+  toneOptionsOf,
   toneRowApplies,
   toneSummary,
   wasPicked,
@@ -134,6 +137,8 @@ describe('row texts', () => {
       angle: 'The direction of the lines, or of the rows of dots. Along follows the walls instead.',
       density: 'How much of the area is covered with ink. A higher number gives a darker tone.',
       size: 'Fine: thin lines or small dots, close together. Coarse: bold ones, further apart.',
+      hand: 'Even: exact lines and dots. Steady and Loose: a little uneven, as if drawn by hand.',
+      towardLight: 'Where a fade gets too light for a line, it stops, or breaks up into dashes and dots.',
       shade: 'White covers what is under it and shows only over darker ink. Black prints strongest.',
       closeGaps: 'Bridges small gaps in the outline, so the tone does not leak out through them.',
       inner: 'Fill: tone everything inside. Skip: leave closed shapes inside the outline empty.',
@@ -157,11 +162,11 @@ describe('row texts', () => {
       expect(layerDescription(shade)).toBe(ROW_DESCRIPTIONS.layer);
     }
   });
-  it('lists the six rows of the main screen and the five rows of the Tone page, each with a name and a text', () => {
+  it('lists the six rows of the main screen and the seven rows of the Tone page, each with a name and a text', () => {
     expect(MAIN_ROWS).toEqual(['tone', 'fade', 'closeGaps', 'inner', 'oldTone', 'layer']);
     expect(MAIN_ROWS.map(k => ROW_NAMES[k])).toEqual(['Tone', 'Fade', 'Close gaps', 'Inner shapes', 'Old tone', 'Layer']);
-    expect(TONE_PAGE_ROWS).toEqual(['pattern', 'angle', 'density', 'size', 'shade']);
-    expect(TONE_PAGE_ROWS.map(k => ROW_NAMES[k])).toEqual(['Pattern', 'Angle', 'Density', 'Size', 'Shade']);
+    expect(TONE_PAGE_ROWS).toEqual(['pattern', 'angle', 'density', 'size', 'hand', 'towardLight', 'shade']);
+    expect(TONE_PAGE_ROWS.map(k => ROW_NAMES[k])).toEqual(['Pattern', 'Angle', 'Density', 'Size', 'Hand', 'Toward the light', 'Shade']);
     expect(Object.keys(ROW_DESCRIPTIONS).sort()).toEqual([...MAIN_ROWS, ...TONE_PAGE_ROWS].sort() as RowKey[]);
     expect(Object.keys(ROW_NAMES).sort()).toEqual([...MAIN_ROWS, ...TONE_PAGE_ROWS].sort() as RowKey[]);
   });
@@ -195,13 +200,24 @@ describe('the choices', () => {
     expect(CLOSE_GAPS_CHOICES.map(c => c.value)).toEqual(['off', 'small', 'large']);
     expect(INNER_CHOICES.map(c => c.label)).toEqual(['Fill', 'Skip']);
     expect(OLD_TONE_CHOICES.map(c => c.label)).toEqual(['Replace', 'Keep']);
+    expect(HAND_CHOICES.map(c => [c.value, c.label])).toEqual([
+      ['even', 'Even'],
+      ['steady', 'Steady'],
+      ['loose', 'Loose'],
+    ]);
+    expect(TOWARD_LIGHT_CHOICES.map(c => [c.value, c.label])).toEqual([
+      ['stops', 'Stops'],
+      ['breaksUp', 'Breaks up'],
+    ]);
   });
-  it('starts on Lines, 45°, 30 %, Medium, Black, no fade, gaps off, Fill, Replace and the Tone layer', () => {
+  it('starts on Lines, 45°, 30 %, Medium, Even, Stops, Black, no fade, gaps off, Fill, Replace and the Tone layer', () => {
     expect(DEFAULT_SETTINGS).toEqual({
       pattern: 'lines',
       angle: 45,
       density: 30,
       size: 'medium',
+      hand: 'even',
+      towardLight: 'stops',
       shade: 0,
       fade: 'none',
       fadeDirection: 'down',
@@ -876,7 +892,7 @@ describe('showsMoreBelow', () => {
 });
 
 describe('the Tone row', () => {
-  it('shows the five settings of the Tone page as named values', () => {
+  it('shows the settings of the Tone page as named values, Hand and "Toward the light" left out at their defaults', () => {
     expect(toneSummary(DEFAULT_SETTINGS)).toEqual([
       {name: 'Pattern', value: 'Lines'},
       {name: 'Angle', value: '45°'},
@@ -886,8 +902,35 @@ describe('the Tone row', () => {
     ]);
     expect(toneSummary({pattern: 'crossed', angle: 135, density: 100, size: 'coarse', shade: 201}).map(v => v.value)).toEqual(['Crossed', '135°', '100 %', 'Coarse', 'Light grey']);
     expect(toneSummary({pattern: 'dots', angle: 0, density: 10, size: 'fine', shade: 157}).map(v => v.value)).toEqual(['Dots', '0°', '10 %', 'Fine', 'Dark grey']);
-    expect(toneSummary(DEFAULT_SETTINGS).map(v => v.name)).toEqual(TONE_PAGE_ROWS.map(k => ROW_NAMES[k]));
+    expect(toneSummary(DEFAULT_SETTINGS).map(v => v.name)).toEqual(['Pattern', 'Angle', 'Density', 'Size', 'Shade']);
     expect(OPEN_PAGE_LABEL).toBe('Change');
+  });
+
+  it('shows Hand and "Toward the light" when they are not at their defaults, in the order of the Tone page', () => {
+    const lit = {...DEFAULT_SETTINGS, fade: 'lit' as FadeShape};
+    expect(toneSummary({...DEFAULT_SETTINGS, hand: 'loose'})).toEqual([
+      {name: 'Pattern', value: 'Lines'},
+      {name: 'Angle', value: '45°'},
+      {name: 'Density', value: '30 %'},
+      {name: 'Size', value: 'Medium'},
+      {name: 'Hand', value: 'Loose'},
+      {name: 'Shade', value: 'Black'},
+    ]);
+    expect(toneSummary({...lit, hand: 'steady', towardLight: 'breaksUp'}).map(v => [v.name, v.value])).toEqual([
+      ['Pattern', 'Lines'],
+      ['Angle', '45°'],
+      ['Density', '30 %'],
+      ['Size', 'Medium'],
+      ['Hand', 'Steady'],
+      ['Toward the light', 'Breaks up'],
+      ['Shade', 'Black'],
+    ]);
+    expect(toneSummary({...lit, hand: 'steady', towardLight: 'breaksUp'}).map(v => v.name)).toEqual(TONE_PAGE_ROWS.map(k => ROW_NAMES[k]));
+    // Breaks up does nothing without a fade, or with dots, so the row does not show it then.
+    expect(toneSummary({...DEFAULT_SETTINGS, towardLight: 'breaksUp'}).map(v => v.name)).not.toContain('Toward the light');
+    expect(toneSummary({...lit, pattern: 'dots', towardLight: 'breaksUp'}).map(v => v.name)).not.toContain('Toward the light');
+    // Solid has no hand.
+    expect(toneSummary({...lit, pattern: 'solid', hand: 'loose', towardLight: 'breaksUp'}).map(v => v.name)).toEqual(['Pattern', 'Shade']);
   });
 
   it('shows Pattern and Shade only for a solid tone', () => {
@@ -899,9 +942,9 @@ describe('the Tone row', () => {
 });
 
 describe('rows that do not apply to Along', () => {
-  it('greys out Angle only: its lines follow the walls; Density, Size, Shade and every fade apply', () => {
+  it('greys out Angle only: its lines follow the walls; Density, Size, Hand, Shade and every fade apply', () => {
     for (const row of TONE_PAGE_ROWS) {
-      expect(toneRowApplies('along', row)).toBe(row !== 'angle');
+      expect(toneRowApplies('along', row, 'outline')).toBe(row !== 'angle');
     }
     for (const row of MAIN_ROWS) {
       expect(toneRowApplies('along', row)).toBe(true);
@@ -913,12 +956,13 @@ describe('rows that do not apply to Along', () => {
 });
 
 describe('rows that do not apply to a solid tone', () => {
-  it('greys out Angle, Density and Size on the Tone page with Solid, and nothing with the other patterns', () => {
+  it('greys out Angle, Density, Size, Hand and "Toward the light" with Solid, and nothing else with Lines and Crossed', () => {
     for (const row of TONE_PAGE_ROWS) {
-      expect(toneRowApplies('solid', row)).toBe(row === 'pattern' || row === 'shade');
-      for (const pattern of ['lines', 'crossed', 'dots'] as const) {
-        expect(toneRowApplies(pattern, row)).toBe(true);
+      expect(toneRowApplies('solid', row, 'straight')).toBe(row === 'pattern' || row === 'shade');
+      for (const pattern of ['lines', 'crossed'] as const) {
+        expect(toneRowApplies(pattern, row, 'straight')).toBe(true);
       }
+      expect(toneRowApplies('dots', row, 'straight')).toBe(row !== 'towardLight');
     }
     for (const row of MAIN_ROWS) {
       expect(toneRowApplies('solid', row)).toBe(true);
@@ -931,6 +975,75 @@ describe('rows that do not apply to a solid tone', () => {
       expect(fadeApplies(pattern)).toBe(true);
     }
     expect(NO_FADE_NOTE).toBe('A solid tone has no fade.');
+  });
+});
+
+describe('the Hand and "Toward the light" rows', () => {
+  it('greys out Hand with Solid only', () => {
+    for (const pattern of PATTERN_CHOICES.map(c => c.value)) {
+      expect(toneRowApplies(pattern, 'hand')).toBe(pattern !== 'solid');
+    }
+  });
+
+  it('greys out "Toward the light" without a fade, with Dots and with Solid', () => {
+    for (const fade of FADE_SHAPE_CHOICES.map(c => c.value)) {
+      for (const pattern of PATTERN_CHOICES.map(c => c.value)) {
+        const lines = pattern === 'lines' || pattern === 'crossed' || pattern === 'along';
+        expect(toneRowApplies(pattern, 'towardLight', fade)).toBe(lines && fade !== 'none');
+      }
+    }
+    // Without a fade shape given, there is no fade.
+    expect(toneRowApplies('lines', 'towardLight')).toBe(false);
+  });
+
+  it('hands both to the tone maths with the other choices', () => {
+    expect(toneOptionsOf(DEFAULT_SETTINGS)).toEqual({
+      pattern: 'lines',
+      angle: 45,
+      density: 30,
+      size: 'medium',
+      fade: {shape: 'none', direction: 'down', toward: 'edges', to: 0},
+      hand: 'even',
+      towardLight: 'stops',
+    });
+    const chosen = toneOptionsOf({...DEFAULT_SETTINGS, hand: 'loose', towardLight: 'breaksUp', fade: 'lit', fadeDirection: 'upLeft'});
+    expect(chosen.hand).toBe('loose');
+    expect(chosen.towardLight).toBe('breaksUp');
+    expect(chosen.fade).toEqual({shape: 'lit', direction: 'upLeft', toward: 'edges', to: 0});
+  });
+
+  it('remembers both with the other choices', () => {
+    rememberSettings({...DEFAULT_SETTINGS, hand: 'steady', towardLight: 'breaksUp'});
+    expect(recallSettings()).toMatchObject({hand: 'steady', towardLight: 'breaksUp'});
+    rememberSettings(DEFAULT_SETTINGS);
+  });
+
+  it("counts Loose's strokes as the fill draws them, as polygons or as straight pieces", () => {
+    // A rectangle 600 x 200 px. Loose draws Along's lines as bent strokes, and lines as more straight strokes than Even.
+    const region = sampleRegion(600, 200);
+    const loLines = toneLines(region, toneOptionsOf({...DEFAULT_SETTINGS, angle: 0, hand: 'loose'}));
+    expect(loLines.some(isBentLine)).toBe(false);
+    expect(drawnElements(loLines, 'polygon').length).toBe(drawnElements(loLines, 'pieces').length);
+    const lines = toneLines(region, toneOptionsOf({...DEFAULT_SETTINGS, pattern: 'along', hand: 'loose'}));
+    const bent = lines.filter(isBentLine) as BentLine[];
+    const straight = lines.length - bent.length;
+    expect(bent.length).toBeGreaterThan(10);
+    const asPolygons = drawnElements(lines, 'polygon');
+    const asPieces = drawnElements(lines, 'pieces');
+    expect(asPolygons.length).toBe(lines.length);
+    expect(asPolygons.filter(e => e.kind === 'polygon').length).toBe(bent.length);
+    expect(asPieces.length).toBe(straight + bent.reduce((sum, line) => sum + line.points.length - 1, 0));
+    expect(asPieces.every(e => e.kind === 'line')).toBe(true);
+    // The count the screen shows is the count of the elements drawn, either way.
+    expect(costLine(asPolygons.length, 'lines').text).toBe(`${asPolygons.length} lines, ${aboutTime(fillSeconds(asPolygons.length))}`);
+    expect(costLine(asPieces.length, 'lines').text).toBe(`${asPieces.length} lines, ${aboutTime(fillSeconds(asPieces.length))}`);
+    expect(drawnElements(lines).length).toBe(BENT_LINE_AS === 'polygon' ? asPolygons.length : asPieces.length);
+    // Even draws one straight line per run, the same both ways; Loose draws more.
+    const even = toneLines(region, toneOptionsOf({...DEFAULT_SETTINGS, angle: 0}));
+    expect(drawnElements(even, 'polygon').length).toBe(drawnElements(even, 'pieces').length);
+    expect(loLines.length).toBeGreaterThan(even.length);
+    const evenAlong = toneLines(region, toneOptionsOf({...DEFAULT_SETTINGS, pattern: 'along'}));
+    expect(asPolygons.length).toBeGreaterThan(evenAlong.length);
   });
 });
 
@@ -973,8 +1086,12 @@ describe('the drawn sample', () => {
 
   it('takes the tone maths: the sample holds marks of every pattern, all inside the rectangle', () => {
     const region = sampleRegion(780);
-    for (const pattern of ['lines', 'crossed', 'dots'] as Pattern[]) {
-      const marks = toneMarks(region, {pattern, angle: 45, density: 30, size: 'medium', fade: fadeNone});
+    const cases = (['lines', 'crossed', 'dots', 'along'] as Pattern[]).flatMap(pattern =>
+      (['even', 'steady', 'loose'] as const).map(hand => ({pattern, hand, towardLight: 'breaksUp' as const})),
+    );
+    for (const {pattern, hand, towardLight} of cases) {
+      const fade: Fade = hand === 'even' ? fadeNone : {shape: 'straight', direction: 'right', toward: 'edges', to: 0};
+      const marks = toneMarks(region, {pattern, angle: 45, density: 30, size: 'medium', fade, hand, towardLight});
       expect(marks.length).toBeGreaterThan(10);
       for (const m of marks) {
         for (const end of [m.a, m.b]) {
