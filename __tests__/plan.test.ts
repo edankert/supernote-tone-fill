@@ -117,7 +117,6 @@ import {
 } from '../src/plan';
 import {BUTTON_EDGE_TONE, BUTTON_REPEAT_TONE, BUTTON_TONE_FILL} from '../src/buttons';
 import {
-  BOTH_LABEL,
   DEFAULT_EDGE_SETTINGS,
   EDGE_FADE_SHAPE,
   EDGE_MAIN_ROWS,
@@ -125,9 +124,10 @@ import {
   EDGE_ROW_DESCRIPTIONS,
   EDGE_ROW_NAMES,
   EDGE_WIDTH_CHOICES,
-  EMPTY_BAND_MESSAGE,
+  EMPTY_CAST_FRONT_MESSAGE,
+  EMPTY_CAST_MESSAGE,
+  EMPTY_FORM_MESSAGE,
   SCREEN_TITLES,
-  SIDE_PAD,
   applyEdgeStyle,
   edgeCostLine,
   edgeFoundSentence,
@@ -146,10 +146,31 @@ import {
   choiceRows,
   choicesPerRow,
   rowDescription,
-  sideWords,
   type EdgeRead,
 } from '../src/plan';
-import {EDGE_WIDTH_PX, NO_FADE, edgeLines, findEdgeBand, type EdgeBand, type EdgePattern, type OutlineStroke} from '../src/tone';
+import {
+  BOUNDARY_CHOICES,
+  CORE_CHOICES,
+  FRONT_LABEL,
+  LIGHT_DESCRIPTION,
+  LIGHT_PAD,
+  LIGHT_ROW_NAME,
+  REACH_CHOICES,
+  SHADOW_CHOICES,
+  SHADOW_PAGE_ROWS,
+  SHADOW_PAGE_TITLE,
+  SHADOW_ROW_DESCRIPTIONS,
+  SHADOW_ROW_NAMES,
+  emptyBandMessage,
+  fadePadOf,
+  fadeRowDescription,
+  fadeRowName,
+  lightWords,
+  pickLight,
+  shadowRowApplies,
+  type FadeChoice,
+} from '../src/plan';
+import {EDGE_WIDTH_PX, NO_FADE, REACH_SHARE, edgeLines, findEdgeBand, type EdgeBand, type EdgePattern, type Light, type OutlineStroke} from '../src/tone';
 import {TONE_CELL, findInside, inRegion, isBentLine, toneLines, toneMarks, type Angle, type BentLine, type Fade, type FadeDirection, type FadeShape, type Pattern, type Region} from '../src/tone';
 
 /**
@@ -172,7 +193,7 @@ describe('row texts', () => {
   it('has the texts of the task note, word for word', () => {
     expect(ROW_DESCRIPTIONS).toEqual({
       tone: 'The pattern of the tone, with its angle, density, size and shade.',
-      fade: 'An even tone, or one that fades to a side, two sides, all round or along the walls.',
+      fade: 'An even tone, a fade to a side, two sides or all round, or a form lit by the light.',
       style: 'One tap sets Pattern, Hand and Toward the light. Density, Size, Shade and Fade stay.',
       pattern: 'Lines, Crossed, Dots, Solid, Along the walls, or Layered: darker adds line angles.',
       angle: 'The direction of the lines, or of the rows of dots. Along follows the walls instead.',
@@ -256,7 +277,7 @@ describe('the choices', () => {
       ['breaksUp', 'Breaks up'],
     ]);
   });
-  it('starts on Lines, 45°, 30 %, Medium, Even, Stops, Black, no fade, gaps off, Fill, Replace and the Tone layer', () => {
+  it('starts on Lines, 45°, 30 %, Medium, Even, Stops, Black, no fade, the light top left, Soft, Half, no Core, gaps off, Fill, Replace and the Tone layer', () => {
     expect(DEFAULT_SETTINGS).toEqual({
       pattern: 'lines',
       angle: 45,
@@ -269,6 +290,10 @@ describe('the choices', () => {
       fadeDirection: 'down',
       fadeToward: 'edges',
       fadeTo: 0,
+      light: 'upLeft',
+      boundary: 'soft',
+      reach: 'half',
+      core: false,
       closeGaps: 'off',
       inner: 'fill',
       oldTone: 'replace',
@@ -281,27 +306,29 @@ describe('the choices', () => {
 describe('the Fade page', () => {
   const settings = (over: Partial<ToneSettings>): ToneSettings => ({...DEFAULT_SETTINGS, ...over});
 
-  it('has four rows, each with a name and a text of at most 85 characters', () => {
-    expect(FADE_ROWS).toEqual(['fadeShape', 'fadeDirection', 'fadeToward', 'fadeTo']);
-    expect(FADE_ROWS.map(k => FADE_ROW_NAMES[k])).toEqual(['Shape', 'Direction', 'Fades toward', 'Fade to']);
+  it('has seven rows, each with a name and a text of at most 85 characters', () => {
+    expect(FADE_ROWS).toEqual(['fadeShape', 'fadeDirection', 'fadeToward', 'fadeTo', 'boundary', 'reach', 'core']);
+    expect(FADE_ROWS.map(k => FADE_ROW_NAMES[k])).toEqual(['Shape', 'Direction', 'Fades toward', 'Fade to', 'Boundary', 'Reach', 'Core']);
     expect(FADE_ROW_DESCRIPTIONS).toEqual({
-      fadeShape: 'Straight, Mirrored, Round: across the area. Outline, Lit: along its walls.',
-      fadeDirection: "The side or corner the tone fades toward. Mirrored: both ways. Lit: the light's side.",
-      fadeToward: 'Mirrored, Round, Outline: the tone gets lighter toward the edges, or the middle.',
+      fadeShape: 'Straight, Mirrored, Round: plain fades across the area. Lit: shaded from the light.',
+      fadeDirection: 'The side or corner the tone fades toward. Mirrored: both ways.',
+      fadeToward: 'Mirrored, Round, Lit from the front: lighter toward the edges, or toward the middle.',
       fadeTo: 'The density where the fade ends. 0 % fades to nothing.',
+      boundary: 'Soft: the shadow fades out. Hard: one flat tone that stops at a clean line.',
+      reach: 'How much of the form lies in shadow, from the side away from the light.',
+      core: 'On: darkest just inside the edge of the shadow, half as dark behind it.',
     });
     for (const key of FADE_ROWS) {
       expect(FADE_ROW_DESCRIPTIONS[key].length).toBeLessThanOrEqual(ROW_DESCRIPTION_MAX);
     }
   });
 
-  it('offers six shapes and two ends', () => {
+  it('offers five shapes, without Outline, and two ends', () => {
     expect(FADE_SHAPE_CHOICES.map(c => [c.value, c.label])).toEqual([
       ['none', 'None'],
       ['straight', 'Straight'],
       ['mirrored', 'Mirrored'],
       ['round', 'Round'],
-      ['outline', 'Outline'],
       ['lit', 'Lit'],
     ]);
     expect(FADE_TOWARD_CHOICES.map(c => [c.value, c.label])).toEqual([
@@ -338,16 +365,20 @@ describe('the Fade page', () => {
     }
   });
 
-  it('greys out the rows that do nothing for the chosen shape', () => {
-    const applies = (shape: FadeShape) => FADE_ROWS.filter(row => fadeRowApplies(shape, row));
-    expect(applies('none')).toEqual(['fadeShape']);
-    expect(applies('straight')).toEqual(['fadeShape', 'fadeDirection', 'fadeTo']);
-    expect(applies('mirrored')).toEqual(['fadeShape', 'fadeDirection', 'fadeToward', 'fadeTo']);
-    expect(applies('round')).toEqual(['fadeShape', 'fadeToward', 'fadeTo']);
-    // Outline fades from the walls to the centre line, or back: no direction.
-    expect(applies('outline')).toEqual(['fadeShape', 'fadeToward', 'fadeTo']);
-    // Lit fades toward the side the light comes from: no "Fades toward".
-    expect(applies('lit')).toEqual(['fadeShape', 'fadeDirection', 'fadeTo']);
+  it('greys out the rows that do nothing for the chosen shape and light', () => {
+    const applies = (shape: FadeChoice, light: Light) => FADE_ROWS.filter(row => fadeRowApplies(shape, row, light));
+    for (const light of ['upLeft', 'front'] as Light[]) {
+      // The light matters to Lit alone.
+      expect(applies('none', light)).toEqual(['fadeShape']);
+      expect(applies('straight', light)).toEqual(['fadeShape', 'fadeDirection', 'fadeTo']);
+      expect(applies('mirrored', light)).toEqual(['fadeShape', 'fadeDirection', 'fadeToward', 'fadeTo']);
+      expect(applies('round', light)).toEqual(['fadeShape', 'fadeToward', 'fadeTo']);
+    }
+    // Lit with an arrow fades toward the light: no "Fades toward".
+    expect(applies('lit', 'upLeft')).toEqual(['fadeShape', 'fadeDirection', 'fadeTo', 'boundary', 'reach', 'core']);
+    expect(applies('lit', 'down')).toEqual(['fadeShape', 'fadeDirection', 'fadeTo', 'boundary', 'reach', 'core']);
+    // Lit with Front shades along all walls, as Outline did: "Fades toward" applies.
+    expect(applies('lit', 'front')).toEqual(['fadeShape', 'fadeDirection', 'fadeToward', 'fadeTo', 'boundary', 'reach', 'core']);
   });
 
   it('steps "Fade to" by 10 between 0 and 100 and stops at the ends', () => {
@@ -379,7 +410,7 @@ describe('the Fade page', () => {
     ]);
   });
 
-  it('shows the fade on the Fade row as named values, only those that apply to the shape', () => {
+  it('shows the fade on the Fade row as named values, only those that apply to the shape and light', () => {
     expect(fadeSummary(DEFAULT_SETTINGS)).toEqual([{name: 'Shape', value: 'None'}]);
     // The other three choices do not show while the shape is None.
     expect(fadeSummary(settings({fade: 'none', fadeDirection: 'left', fadeToward: 'middle', fadeTo: 30}))).toEqual([{name: 'Shape', value: 'None'}]);
@@ -401,20 +432,28 @@ describe('the Fade page', () => {
       {name: 'Fades toward', value: 'Middle'},
       {name: 'Fade to', value: '0 %'},
     ]);
-    expect(fadeSummary(settings({fade: 'outline', fadeDirection: 'left', fadeToward: 'middle', fadeTo: 20}))).toEqual([
-      {name: 'Shape', value: 'Outline'},
+    // Lit with Front stands where Outline stood: "Fades toward" shows.
+    expect(fadeSummary(settings({fade: 'lit', light: 'front', fadeDirection: 'left', fadeToward: 'middle', fadeTo: 20, reach: 'all'}))).toEqual([
+      {name: 'Shape', value: 'Lit'},
+      {name: 'Light', value: 'Front'},
       {name: 'Fades toward', value: 'Middle'},
       {name: 'Fade to', value: '20 %'},
+      {name: 'Reach', value: 'All'},
     ]);
-    // Lit shows its direction as Straight does: one arrow and the side in words.
-    expect(fadeSummary(settings({fade: 'lit', fadeDirection: 'upLeft', fadeToward: 'middle'}))).toEqual([
+    // Lit shows the light as Straight shows its direction: one arrow and the side in words.
+    expect(fadeSummary(settings({fade: 'lit', light: 'upLeft', fadeDirection: 'down', fadeToward: 'middle'}))).toEqual([
       {name: 'Shape', value: 'Lit'},
-      {name: 'Direction', value: '↖ Top left'},
+      {name: 'Light', value: '↖ Top left'},
       {name: 'Fade to', value: '0 %'},
+      {name: 'Reach', value: 'Half'},
     ]);
-    // Every shape shows exactly the rows the Fade page lets the user change.
+    // Every shape but Lit shows exactly the rows the Fade page lets the user change; Lit leaves out Boundary and Core
+    // while they are at their defaults.
     for (const shape of FADE_SHAPE_CHOICES.map(c => c.value)) {
-      expect(fadeSummary(settings({fade: shape})).map(v => v.name)).toEqual(FADE_ROWS.filter(row => fadeRowApplies(shape, row)).map(row => FADE_ROW_NAMES[row]));
+      for (const light of ['upLeft', 'front'] as Light[]) {
+        const shown = FADE_ROWS.filter(row => fadeRowApplies(shape, row, light) && row !== 'boundary' && row !== 'core');
+        expect(fadeSummary(settings({fade: shape, light})).map(v => v.name)).toEqual(shown.map(row => fadeRowName(row, shape)));
+      }
     }
   });
 
@@ -1062,10 +1101,10 @@ describe('the Hand and "Toward the light" rows', () => {
       hand: 'even',
       towardLight: 'stops',
     });
-    const chosen = toneOptionsOf({...DEFAULT_SETTINGS, hand: 'loose', towardLight: 'breaksUp', fade: 'lit', fadeDirection: 'upLeft'});
+    const chosen = toneOptionsOf({...DEFAULT_SETTINGS, hand: 'loose', towardLight: 'breaksUp', fade: 'lit', light: 'upLeft'});
     expect(chosen.hand).toBe('loose');
     expect(chosen.towardLight).toBe('breaksUp');
-    expect(chosen.fade).toEqual({shape: 'lit', direction: 'upLeft', toward: 'edges', to: 0});
+    expect(chosen.fade).toEqual({shape: 'lit', direction: 'upLeft', toward: 'edges', to: 0, profile: {reach: 0.5, boundary: 'soft', core: false}});
   });
 
   it('remembers both with the other choices', () => {
@@ -1476,7 +1515,7 @@ describe('the Style row', () => {
       angle: 135,
       density: 70,
       size: 'coarse',
-      fade: {shape: 'lit', direction: 'upLeft', toward: 'middle', to: 20},
+      fade: {shape: 'lit', direction: 'upLeft', toward: 'middle', to: 20, profile: {reach: 0.5, boundary: 'soft', core: false}},
       hand: 'loose',
       towardLight: 'breaksUp',
     });
@@ -1584,28 +1623,28 @@ describe('Edge tone, the third lasso item (TASK-0021)', () => {
     expect(SCREEN_TITLES).toEqual({fill: 'Tone fill', edge: 'Edge tone'});
   });
 
-  it('has the rows Tone, Side, Width, Close gaps, Old tone and Layer, and no Fade or Inner shapes row', () => {
-    expect(EDGE_MAIN_ROWS).toEqual(['tone', 'side', 'width', 'closeGaps', 'oldTone', 'layer']);
-    expect(EDGE_ROW_NAMES).toEqual({side: 'Side', width: 'Width'});
+  it('has the rows Tone, Shadow, Close gaps, Old tone and Layer, and no Fade or Inner shapes row', () => {
+    expect(EDGE_MAIN_ROWS).toEqual(['tone', 'shadow', 'closeGaps', 'oldTone', 'layer']);
+    expect(EDGE_ROW_NAMES).toEqual({shadow: 'Shadow'});
     expect(Object.keys(EDGE_ROW_DESCRIPTIONS)).not.toContain('fade');
     expect(Object.keys(EDGE_ROW_DESCRIPTIONS)).not.toContain('inner');
     // Tone fill's rows stay as they were.
     expect(MAIN_ROWS).toEqual(['tone', 'fade', 'closeGaps', 'inner', 'oldTone', 'layer']);
   });
 
-  it('offers the eight arrows of the Fade page with Both in the middle, and starts on Both', () => {
-    expect(SIDE_PAD.map(row => row.map(c => c.arrow))).toEqual([
+  it('offers the eight arrows of the Fade page with Front in the middle as the Light pad, and starts on top left', () => {
+    expect(LIGHT_PAD.map(row => row.map(c => c.arrow))).toEqual([
       ['↖', '↑', '↗'],
-      ['←', 'Both', '→'],
+      ['←', 'Front', '→'],
       ['↙', '↓', '↘'],
     ]);
-    expect(SIDE_PAD[1][1]).toEqual({value: 'both', arrow: BOTH_LABEL, label: 'Both'});
-    const arrows = SIDE_PAD.flat().filter(c => c.value !== 'both');
+    expect(LIGHT_PAD[1][1]).toEqual({value: 'front', arrow: FRONT_LABEL, label: 'Front'});
+    const arrows = LIGHT_PAD.flat().filter(c => c.value !== 'front');
     expect(arrows).toEqual(FADE_PAD.flat().filter(c => c !== null));
     expect(arrows).toHaveLength(8);
-    expect(DEFAULT_EDGE_SETTINGS.side).toBe('both');
-    expect(sideWords('both')).toBe('Both');
-    expect(sideWords('upLeft')).toBe('↖ Top left');
+    expect(DEFAULT_SETTINGS.light).toBe('upLeft');
+    expect(lightWords('front')).toBe('Front');
+    expect(lightWords('upLeft')).toBe('↖ Top left');
   });
 
   it('offers Narrow, Medium and Wide (30, 60 and 120 px), and starts on Medium', () => {
@@ -1615,20 +1654,22 @@ describe('Edge tone, the third lasso item (TASK-0021)', () => {
       {value: 'wide', label: 'Wide'},
     ]);
     expect(EDGE_WIDTH_CHOICES.map(c => EDGE_WIDTH_PX[c.value])).toEqual([30, 60, 120]);
-    expect(DEFAULT_EDGE_SETTINGS).toEqual({side: 'both', width: 'medium', strokes: false});
+    expect(DEFAULT_EDGE_SETTINGS).toEqual({shadow: 'form', width: 'medium', strokes: false});
   });
 
-  it('keeps every text within 85 characters; Side and Width say what the note says; Pattern names Strokes', () => {
+  it('keeps every text within 85 characters; Shadow and Width say what the note says; Pattern names Strokes', () => {
     for (const [row, text] of Object.entries(EDGE_ROW_DESCRIPTIONS)) {
       expect([row, text.length <= ROW_DESCRIPTION_MAX]).toEqual([row, true]);
     }
-    expect(EDGE_ROW_DESCRIPTIONS.side).toBe('The tone goes to the side of each line that the arrow points to.');
-    expect(EDGE_ROW_DESCRIPTIONS.width).toBe('How far the tone reaches from the line.');
+    expect(EDGE_ROW_DESCRIPTIONS.shadow).toBe('Where the light comes from, and the shadow it makes: on the form, or cast.');
+    expect(SHADOW_ROW_DESCRIPTIONS.width).toBe('How far the tone reaches from the line.');
     expect(EDGE_ROW_DESCRIPTIONS.pattern).toMatch(/\bStrokes\b/);
     for (const c of EDGE_PATTERN_CHOICES) {
       expect(EDGE_ROW_DESCRIPTIONS.pattern).toContain(c.label);
     }
-    expect(EMPTY_BAND_MESSAGE.length).toBeLessThanOrEqual(ROW_DESCRIPTION_MAX);
+    for (const message of [EMPTY_CAST_FRONT_MESSAGE, EMPTY_CAST_MESSAGE, EMPTY_FORM_MESSAGE]) {
+      expect(message.length).toBeLessThanOrEqual(ROW_DESCRIPTION_MAX);
+    }
     expect(EDGE_REPEAT_ROW_NAME.length).toBeLessThanOrEqual(ROW_DESCRIPTION_MAX);
     // The texts that are untrue for Edge tone differ from Tone fill's; the others are Tone fill's own.
     expect(EDGE_ROW_DESCRIPTIONS.oldTone).not.toBe(ROW_DESCRIPTIONS.oldTone);
@@ -1638,7 +1679,7 @@ describe('Edge tone, the third lasso item (TASK-0021)', () => {
     for (const row of ['tone', 'layer', 'density', 'size', 'hand', 'towardLight', 'shade'] as const) {
       expect(EDGE_ROW_DESCRIPTIONS[row]).toBe(ROW_DESCRIPTIONS[row]);
     }
-    expect(rowDescription('edge', 'side')).toBe(EDGE_ROW_DESCRIPTIONS.side);
+    expect(rowDescription('edge', 'shadow')).toBe(EDGE_ROW_DESCRIPTIONS.shadow);
     expect(rowDescription('edge', 'pattern')).toBe(EDGE_ROW_DESCRIPTIONS.pattern);
     for (const row of Object.keys(ROW_DESCRIPTIONS) as RowKey[]) {
       expect(rowDescription('fill', row)).toBe(ROW_DESCRIPTIONS[row]);
@@ -1693,20 +1734,20 @@ describe('Edge tone, the third lasso item (TASK-0021)', () => {
     expect(styleOf({pattern: 'strokes', hand: 'steady', towardLight: 'breaksUp'})).toBeNull();
   });
 
-  it('remembers Side, Width and Strokes for Edge tone alone, and counts a change as use of Edge tone', () => {
+  it('remembers Shadow, Width and Strokes for Edge tone alone, and counts a change as use of Edge tone', () => {
     jest.isolateModules(() => {
       const fresh: typeof import('../src/plan') = require('../src/plan');
       expect(fresh.recallEdgeSettings()).toEqual(fresh.DEFAULT_EDGE_SETTINGS);
       expect(fresh.lastUsedKind()).toBeNull();
-      fresh.rememberEdgeSettings({side: 'upLeft', width: 'wide', strokes: true});
-      expect(fresh.recallEdgeSettings()).toEqual({side: 'upLeft', width: 'wide', strokes: true});
+      fresh.rememberEdgeSettings({shadow: 'cast', width: 'wide', strokes: true});
+      expect(fresh.recallEdgeSettings()).toEqual({shadow: 'cast', width: 'wide', strokes: true});
       expect(fresh.lastUsedKind()).toBe('edge');
       // Tone fill's shared settings are untouched, and its pattern is never Strokes.
       expect(fresh.recallSettings()).toEqual(fresh.DEFAULT_SETTINGS);
       // A copy is handed out.
       const e = fresh.recallEdgeSettings();
-      e.side = 'down';
-      expect(fresh.recallEdgeSettings().side).toBe('upLeft');
+      e.shadow = 'form';
+      expect(fresh.recallEdgeSettings().shadow).toBe('cast');
     });
   });
 
@@ -1757,17 +1798,17 @@ describe('Edge tone, the third lasso item (TASK-0021)', () => {
     expect(fillMessage(report, 'strokes')).toMatch(/^Drew 5 strokes on the layer "Tone"\./);
   });
 
-  it('says so and keeps Fill off when no tone lands on the chosen side', () => {
-    // A level line with the arrow along it: the band is empty, not nothing (TASK-0019).
+  it('says so and keeps Fill off when no tone lands beside the lines with this light', () => {
+    // A level line with the light along it: the band is empty, not nothing (TASK-0019).
     const empty = bandOf([level], 'right');
     expect(empty.areaPx).toBe(0);
     expect(edgeLines(empty, tone('lines'))).toEqual([]);
-    expect(edgeCostLine(empty, 0, 'lines')).toEqual({text: EMPTY_BAND_MESSAGE, canFill: false});
+    expect(edgeCostLine(empty, 0, 'lines', {shadow: 'form', light: 'right'})).toEqual({text: EMPTY_FORM_MESSAGE, canFill: false});
     const below = bandOf([level], 'down');
     const count = drawnElements(edgeLines(below, tone('lines'))).length;
     expect(count).toBeGreaterThan(0);
-    expect(edgeCostLine(below, count, 'lines')).toEqual(costLine(count, 'lines'));
-    expect(edgeCostLine(below, count, 'strokes').text).toMatch(/strokes, about/);
+    expect(edgeCostLine(below, count, 'lines', {shadow: 'form', light: 'down'})).toEqual(costLine(count, 'lines'));
+    expect(edgeCostLine(below, count, 'strokes', {shadow: 'form', light: 'down'}).text).toMatch(/strokes, about/);
   });
 
   it('lets the Repeat tone page fill open lines after Edge tone, and stop with the empty-band message', () => {
@@ -1776,11 +1817,14 @@ describe('Edge tone, the third lasso item (TASK-0021)', () => {
     const open: EdgeRead = {result: findEdgeBand([sLine], PAGE, {light: 'right', shadow: 'form', width: 'medium', closeGaps: 'off'})};
     expect(repeatState({...base, inside: open, cost: {text: '59 lines, about 7 seconds', canFill: true}})).toEqual({kind: 'ready'});
     const empty = bandOf([level], 'right');
-    expect(repeatState({...base, inside: {result: {ok: true, band: empty}}, cost: edgeCostLine(empty, 0, 'lines')})).toEqual({kind: 'stopped', message: EMPTY_BAND_MESSAGE});
+    expect(repeatState({...base, inside: {result: {ok: true, band: empty}}, cost: edgeCostLine(empty, 0, 'lines', {shadow: 'form', light: 'right'})})).toEqual({
+      kind: 'stopped',
+      message: EMPTY_FORM_MESSAGE,
+    });
     expect(repeatState({...base, inside: {result: {ok: false, reason: 'nothing'}}, cost: null})).toEqual({kind: 'stopped', message: NOTHING_MESSAGE});
   });
 
-  it('shows Strokes on the Tone row without an angle, and Side and Width on the Repeat tone page', () => {
+  it('shows Strokes on the Tone row without an angle, and the light, Shadow and Width on the Repeat tone page', () => {
     const s = {...DEFAULT_SETTINGS, pattern: 'dots' as Pattern};
     expect(edgeToneSummary(s, true).map(v => [v.name, v.value])).toEqual([
       ['Pattern', 'Strokes'],
@@ -1789,15 +1833,24 @@ describe('Edge tone, the third lasso item (TASK-0021)', () => {
       ['Shade', 'Black'],
     ]);
     expect(edgeToneSummary({...s, pattern: 'lines', towardLight: 'breaksUp'}, false).map(v => v.name)).toEqual(['Pattern', 'Angle', 'Density', 'Size', 'Toward the light', 'Shade']);
-    expect(edgeSummary({side: 'upLeft', width: 'wide'})).toEqual([
-      {name: 'Side', value: '↖ Top left'},
+    expect(edgeSummary({light: 'upLeft', shadow: 'form', width: 'wide', boundary: 'soft', core: false, pattern: 'lines'})).toEqual([
+      {name: 'Light', value: '↖ Top left'},
+      {name: 'Shadow', value: 'Form'},
       {name: 'Width', value: 'Wide'},
     ]);
   });
 
   it('hands the band maths the choices: white tone stops at the ink, and the band is its own fade', () => {
-    expect(edgeOptionsOf({side: 'left', width: 'narrow', closeGaps: 'small', shade: 0})).toEqual({light: 'left', shadow: 'form', width: 'narrow', closeGaps: 'small', underInk: true});
-    expect(edgeOptionsOf({side: 'both', width: 'wide', closeGaps: 'off', shade: WHITE_SHADE}).underInk).toBe(false);
+    expect(edgeOptionsOf({light: 'left', shadow: 'form', width: 'narrow', closeGaps: 'small', shade: 0, boundary: 'soft', core: false})).toEqual({
+      light: 'left',
+      shadow: 'form',
+      width: 'narrow',
+      closeGaps: 'small',
+      underInk: true,
+      boundary: 'soft',
+      core: false,
+    });
+    expect(edgeOptionsOf({light: 'front', shadow: 'form', width: 'wide', closeGaps: 'off', shade: WHITE_SHADE, boundary: 'soft', core: false}).underInk).toBe(false);
     expect(tone('strokes')).toEqual({pattern: 'strokes', angle: 45, density: 30, size: 'medium', fade: NO_FADE, hand: 'even', towardLight: 'stops'});
   });
 
@@ -1852,11 +1905,308 @@ describe('Edge tone, the third lasso item (TASK-0021)', () => {
       ['Lines', 'Crossed', 'Dots'],
       ['Solid', 'Along', 'Layered'],
     ]);
-    for (const row of ['style', 'angle', 'size', 'hand', 'closeGaps', 'oldTone', 'side', 'width'] as const) {
+    for (const row of ['style', 'angle', 'size', 'hand', 'closeGaps', 'oldTone', 'shadow'] as const) {
       expect(choicesPerRow('edge', row)).toBe(3);
     }
     // Up to four choices always sit in one row.
     expect(choiceRows(STYLE_CHOICES.map(c => c.label), choicesPerRow('edge', 'pattern'))).toEqual([STYLE_CHOICES.map(c => c.label)]);
     expect(choiceRows(FADE_SHAPE_CHOICES.map(c => c.value))).toHaveLength(2);
+  });
+});
+
+describe('The light and the shadow rows on the screen (TASK-0024)', () => {
+  const settings = (over: Partial<ToneSettings>): ToneSettings => ({...DEFAULT_SETTINGS, ...over});
+  const PAGE = {width: 1600, height: 1600};
+  const level: OutlineStroke = {points: Array.from({length: 81}, (_, i) => ({x: 200 + 5 * i, y: 1300})), widthPx: 2};
+
+  it('starts the shared light on top left, Boundary on Soft, Reach on Half and Core off, and remembers them', () => {
+    expect([DEFAULT_SETTINGS.light, DEFAULT_SETTINGS.boundary, DEFAULT_SETTINGS.reach, DEFAULT_SETTINGS.core]).toEqual(['upLeft', 'soft', 'half', false]);
+    jest.isolateModules(() => {
+      const fresh: typeof import('../src/plan') = require('../src/plan');
+      // A change of the light on either screen is the one shared value the other screen opens with.
+      fresh.rememberSettings({...fresh.recallSettings(), light: 'front', boundary: 'hard', reach: 'most', core: true}, 'edge');
+      expect(fresh.recallSettings()).toMatchObject({light: 'front', boundary: 'hard', reach: 'most', core: true});
+      const shared = fresh.recallSettings();
+      expect(fresh.edgeOptionsOf({...shared, ...fresh.recallEdgeSettings(), shade: 0}).light).toBe('front');
+      expect(fresh.fadeOf({...shared, fade: 'lit'}).shape).toBe('outline');
+    });
+  });
+
+  it('offers Soft and Hard, A third, Half, Most and All, Off and On, and Form and Cast', () => {
+    expect(BOUNDARY_CHOICES.map(c => [c.value, c.label])).toEqual([
+      ['soft', 'Soft'],
+      ['hard', 'Hard'],
+    ]);
+    expect(REACH_CHOICES.map(c => [c.value, c.label])).toEqual([
+      ['third', 'A third'],
+      ['half', 'Half'],
+      ['most', 'Most'],
+      ['all', 'All'],
+    ]);
+    // Four Reach buttons sit in one row.
+    expect(choiceRows(REACH_CHOICES)).toHaveLength(1);
+    expect(CORE_CHOICES.map(c => [c.value, c.label])).toEqual([
+      [false, 'Off'],
+      [true, 'On'],
+    ]);
+    expect(SHADOW_CHOICES.map(c => [c.value, c.label])).toEqual([
+      ['form', 'Form'],
+      ['cast', 'Cast'],
+    ]);
+    // Five fade shapes lay out in two rows, three and two.
+    expect(choiceRows(FADE_SHAPE_CHOICES.map(c => c.label))).toEqual([
+      ['None', 'Straight', 'Mirrored'],
+      ['Round', 'Lit'],
+    ]);
+  });
+
+  it('says every place of the light in words', () => {
+    expect(LIGHT_PAD.flat().map(c => lightWords(c.value))).toEqual([
+      '↖ Top left',
+      '↑ Top',
+      '↗ Top right',
+      '← Left',
+      'Front',
+      '→ Right',
+      '↙ Bottom left',
+      '↓ Bottom',
+      '↘ Bottom right',
+    ]);
+  });
+
+  it('shows the Light pad, named Light, for Lit, and the Direction pad, named Direction, for the other shapes', () => {
+    expect(FADE_SHAPE_CHOICES.map(c => [c.value, fadePadOf(c.value), fadeRowName('fadeDirection', c.value)])).toEqual([
+      ['none', 'direction', 'Direction'],
+      ['straight', 'direction', 'Direction'],
+      ['mirrored', 'direction', 'Direction'],
+      ['round', 'direction', 'Direction'],
+      ['lit', 'light', 'Light'],
+    ]);
+    expect(LIGHT_ROW_NAME).toBe('Light');
+    expect(fadeRowDescription('fadeDirection', 'lit')).toBe('Where the light comes from: a side, a corner, or Front. Edge tone uses it too.');
+    expect(fadeRowDescription('fadeDirection', 'lit')).toBe(LIGHT_DESCRIPTION);
+    expect(fadeRowDescription('fadeDirection', 'straight')).toBe(FADE_ROW_DESCRIPTIONS.fadeDirection);
+    // The other rows keep their names and texts whatever the shape.
+    for (const row of FADE_ROWS.filter(r => r !== 'fadeDirection')) {
+      expect(fadeRowName(row, 'lit')).toBe(FADE_ROW_NAMES[row]);
+      expect(fadeRowDescription(row, 'lit')).toBe(FADE_ROW_DESCRIPTIONS[row]);
+    }
+  });
+
+  it('sets "Fades toward" to Middle when Front is picked on the Fade page, and not on the Shadow page', () => {
+    expect(pickLight('front', 'fade')).toEqual({light: 'front', fadeToward: 'middle'});
+    expect(pickLight('front', 'shadow')).toEqual({light: 'front'});
+    for (const cell of LIGHT_PAD.flat().filter(c => c.value !== 'front')) {
+      expect(pickLight(cell.value, 'fade')).toEqual({light: cell.value});
+      expect(pickLight(cell.value, 'shadow')).toEqual({light: cell.value});
+    }
+  });
+
+  it('hands Lit to the maths as the lit fade with an arrow, as the outline fade with Front, each with its profile', () => {
+    const profile = {reach: REACH_SHARE.most, boundary: 'hard', core: true};
+    const lit = settings({fade: 'lit', light: 'upRight', fadeDirection: 'down', fadeToward: 'edges', fadeTo: 10, reach: 'most', boundary: 'hard', core: true});
+    expect(fadeOf(lit)).toEqual({shape: 'lit', direction: 'upRight', toward: 'edges', to: 10, profile});
+    expect(fadeOf({...lit, light: 'front', fadeToward: 'middle'})).toEqual({shape: 'outline', direction: 'down', toward: 'middle', to: 10, profile});
+    // Straight and Mirrored take the Direction pad and no profile, whatever the light.
+    expect(fadeOf({...lit, fade: 'straight'})).toEqual({shape: 'straight', direction: 'down', toward: 'edges', to: 10});
+    expect(fadeOf({...lit, fade: 'mirrored'})).toEqual({shape: 'mirrored', direction: 'down', toward: 'edges', to: 10});
+    expect(fadeOf({...lit, fade: 'round'})).toEqual({shape: 'round', direction: 'down', toward: 'edges', to: 10});
+    expect(fadeOf({...lit, fade: 'none'})).not.toHaveProperty('profile');
+    expect(REACH_CHOICES.map(c => fadeOf({...lit, reach: c.value}).profile?.reach)).toEqual([1 / 3, 1 / 2, 2 / 3, 1]);
+  });
+
+  it('draws Lit with Reach All, Soft and no Core mark for mark as the old Lit and Outline fades', () => {
+    const region = sampleRegion(400, 240);
+    const base = {pattern: 'lines' as Pattern, angle: 45 as Angle, density: 40, size: 'medium' as const, hand: 'even' as const, towardLight: 'stops' as const};
+    const plain = settings({...base, fade: 'lit', reach: 'all', boundary: 'soft', core: false, fadeDirection: 'down', fadeTo: 0});
+    const old = (fade: Fade) => toneLines(region, {...base, fade});
+    expect(toneLines(region, toneOptionsOf({...plain, light: 'upLeft'}))).toEqual(old({shape: 'lit', direction: 'upLeft', toward: 'edges', to: 0}));
+    for (const toward of ['edges', 'middle'] as const) {
+      expect(toneLines(region, toneOptionsOf({...plain, light: 'front', fadeToward: toward}))).toEqual(old({shape: 'outline', direction: 'down', toward, to: 0}));
+    }
+  });
+
+  it('shows Lit on the Fade row with the light, "Fades toward" only with Front, and Boundary and Core only when Hard and On', () => {
+    const lit = settings({fade: 'lit', light: 'upLeft', fadeToward: 'edges', fadeTo: 20, reach: 'third'});
+    expect(fadeSummary(lit)).toEqual([
+      {name: 'Shape', value: 'Lit'},
+      {name: 'Light', value: '↖ Top left'},
+      {name: 'Fade to', value: '20 %'},
+      {name: 'Reach', value: 'A third'},
+    ]);
+    expect(fadeSummary({...lit, boundary: 'hard', core: true})).toEqual([
+      {name: 'Shape', value: 'Lit'},
+      {name: 'Light', value: '↖ Top left'},
+      {name: 'Fade to', value: '20 %'},
+      {name: 'Boundary', value: 'Hard'},
+      {name: 'Reach', value: 'A third'},
+      {name: 'Core', value: 'On'},
+    ]);
+    expect(fadeSummary({...lit, light: 'front', core: true})).toEqual([
+      {name: 'Shape', value: 'Lit'},
+      {name: 'Light', value: 'Front'},
+      {name: 'Fades toward', value: 'Edges'},
+      {name: 'Fade to', value: '20 %'},
+      {name: 'Reach', value: 'A third'},
+      {name: 'Core', value: 'On'},
+    ]);
+    expect(fadeSummary({...lit, light: 'front', boundary: 'hard'}).map(v => v.name)).toEqual(['Shape', 'Light', 'Fades toward', 'Fade to', 'Boundary', 'Reach']);
+    // The other shapes never show the light, Boundary, Reach or Core.
+    for (const fade of ['straight', 'mirrored', 'round', 'none'] as FadeChoice[]) {
+      const names = fadeSummary({...lit, fade, boundary: 'hard', core: true}).map(v => v.name);
+      expect(names).not.toContain('Light');
+      expect(names.filter(n => n === 'Boundary' || n === 'Reach' || n === 'Core')).toEqual([]);
+    }
+  });
+
+  it('greys "Toward the light" with a Hard boundary, for Lit in Tone fill and in Edge tone', () => {
+    for (const pattern of ['lines', 'crossed', 'along', 'layered'] as Pattern[]) {
+      expect(toneRowApplies(pattern, 'towardLight', 'lit', 'soft')).toBe(true);
+      expect(toneRowApplies(pattern, 'towardLight', 'lit', 'hard')).toBe(false);
+      expect(rowApplies('fill', pattern, 'towardLight', 'lit', 'hard')).toBe(false);
+      // The plain fades have no boundary.
+      for (const fade of ['straight', 'mirrored', 'round'] as FadeChoice[]) {
+        expect(rowApplies('fill', pattern, 'towardLight', fade, 'hard')).toBe(true);
+      }
+      expect(rowApplies('edge', pattern, 'towardLight', 'none', 'soft')).toBe(true);
+      expect(rowApplies('edge', pattern, 'towardLight', 'none', 'hard')).toBe(false);
+    }
+    // The other rows do not change with the boundary.
+    for (const row of TONE_PAGE_ROWS.filter(r => r !== 'towardLight')) {
+      expect(rowApplies('edge', 'lines', row, 'none', 'hard')).toBe(rowApplies('edge', 'lines', row, 'none', 'soft'));
+      expect(rowApplies('fill', 'lines', row, 'lit', 'hard')).toBe(rowApplies('fill', 'lines', row, 'lit', 'soft'));
+    }
+    // The Tone row leaves out "Toward the light" where it is greyed.
+    const breaks = settings({towardLight: 'breaksUp', fade: 'lit'});
+    expect(toneSummary(breaks).map(v => v.name)).toContain('Toward the light');
+    expect(toneSummary({...breaks, boundary: 'hard'}).map(v => v.name)).not.toContain('Toward the light');
+    expect(edgeToneSummary(breaks, false).map(v => v.name)).toContain('Toward the light');
+    expect(edgeToneSummary({...breaks, boundary: 'hard'}, false).map(v => v.name)).not.toContain('Toward the light');
+  });
+
+  it('has a Shadow page with Light, Shadow, Width, Boundary and Core', () => {
+    expect(SHADOW_PAGE_TITLE).toBe('Shadow');
+    expect(SHADOW_PAGE_ROWS.map(r => SHADOW_ROW_NAMES[r])).toEqual(['Light', 'Shadow', 'Width', 'Boundary', 'Core']);
+    expect(SHADOW_ROW_DESCRIPTIONS).toEqual({
+      light: "Where the light comes from: a side, a corner, or Front. Tone fill's Lit uses it too.",
+      shadowKind: 'Form: the shaded side of a form, inside it. Cast: the shadow a line throws.',
+      width: 'How far the tone reaches from the line.',
+      boundary: FADE_ROW_DESCRIPTIONS.boundary,
+      core: FADE_ROW_DESCRIPTIONS.core,
+    });
+  });
+
+  it('greys Core for Cast, and Boundary and Core for Solid, on the Shadow page', () => {
+    const applies = (shadow: 'form' | 'cast', pattern: EdgePattern) => SHADOW_PAGE_ROWS.filter(r => shadowRowApplies(r, shadow, pattern));
+    expect(applies('form', 'lines')).toEqual(['light', 'shadowKind', 'width', 'boundary', 'core']);
+    expect(applies('cast', 'lines')).toEqual(['light', 'shadowKind', 'width', 'boundary']);
+    expect(applies('form', 'solid')).toEqual(['light', 'shadowKind', 'width']);
+    expect(applies('cast', 'solid')).toEqual(['light', 'shadowKind', 'width']);
+    for (const pattern of EDGE_PATTERN_CHOICES.map(c => c.value).filter(p => p !== 'solid')) {
+      expect(applies('form', pattern)).toEqual(SHADOW_PAGE_ROWS);
+    }
+  });
+
+  it('shows the light, Shadow and Width on the Shadow row, and Boundary and Core only when Hard and On and where they apply', () => {
+    const base = {light: 'front' as Light, shadow: 'cast' as const, width: 'medium' as const, boundary: 'soft' as const, core: false, pattern: 'lines' as EdgePattern};
+    expect(edgeSummary(base)).toEqual([
+      {name: 'Light', value: 'Front'},
+      {name: 'Shadow', value: 'Cast'},
+      {name: 'Width', value: 'Medium'},
+    ]);
+    // Core does not apply to Cast, so it does not show.
+    expect(edgeSummary({...base, boundary: 'hard', core: true}).map(v => [v.name, v.value])).toEqual([
+      ['Light', 'Front'],
+      ['Shadow', 'Cast'],
+      ['Width', 'Medium'],
+      ['Boundary', 'Hard'],
+    ]);
+    expect(edgeSummary({...base, shadow: 'form', light: 'downRight', boundary: 'hard', core: true}).map(v => [v.name, v.value])).toEqual([
+      ['Light', '↘ Bottom right'],
+      ['Shadow', 'Form'],
+      ['Width', 'Medium'],
+      ['Boundary', 'Hard'],
+      ['Core', 'On'],
+    ]);
+    expect(edgeSummary({...base, shadow: 'form', boundary: 'hard', core: true, pattern: 'solid'}).map(v => v.name)).toEqual(['Light', 'Shadow', 'Width']);
+    // The Repeat tone page after Edge tone names the row as the main screen does.
+    expect(EDGE_REPEAT_ROW_NAME).toBe('Shadow');
+  });
+
+  it('hands the band maths the shared light, Boundary and Core and Edge tone\'s Shadow and Width', () => {
+    expect(edgeOptionsOf({light: 'downLeft', shadow: 'cast', width: 'wide', closeGaps: 'large', shade: 157, boundary: 'hard', core: true})).toEqual({
+      light: 'downLeft',
+      shadow: 'cast',
+      width: 'wide',
+      closeGaps: 'large',
+      underInk: true,
+      boundary: 'hard',
+      core: true,
+    });
+  });
+
+  it('says why the band is empty, for Cast at Front, Cast and Form, and keeps Fill off', () => {
+    expect(emptyBandMessage('cast', 'front')).toBe('With the light at Front nothing casts a shadow. Turn the light to a side.');
+    expect(emptyBandMessage('cast', 'right')).toBe('No shadow falls from these lines with this light. Turn the light.');
+    expect(emptyBandMessage('form', 'right')).toBe('No tone lands beside these lines with this light. Turn the light, or set it to Front.');
+    const cases: [Light, 'form' | 'cast', string][] = [
+      ['front', 'cast', EMPTY_CAST_FRONT_MESSAGE],
+      ['right', 'cast', EMPTY_CAST_MESSAGE],
+      ['right', 'form', EMPTY_FORM_MESSAGE],
+    ];
+    for (const [light, shadow, message] of cases) {
+      const found = findEdgeBand([level], PAGE, edgeOptionsOf({light, shadow, width: 'medium', closeGaps: 'off', shade: 0, boundary: 'soft', core: false}));
+      if (!found.ok) {
+        throw new Error('no band');
+      }
+      expect(found.band.areaPx).toBe(0);
+      const cost = edgeCostLine(found.band, 0, 'lines', {shadow, light});
+      expect(cost).toEqual({text: message, canFill: false});
+      // The Repeat tone page stops with the same words.
+      const base = {busy: false, message: '', layers: [{name: 'Tone', layerId: 1}], marksError: null, layerFound: true};
+      expect(repeatState({...base, inside: {result: found}, cost})).toEqual({kind: 'stopped', message});
+    }
+    // A Cast band that is not empty fills as usual.
+    const cast = findEdgeBand([level], PAGE, edgeOptionsOf({light: 'up', shadow: 'cast', width: 'medium', closeGaps: 'off', shade: 0, boundary: 'soft', core: false}));
+    if (!cast.ok) {
+      throw new Error('no band');
+    }
+    expect(cast.band.areaPx).toBeGreaterThan(0);
+    expect(edgeCostLine(cast.band, 12, 'lines', {shadow: 'cast', light: 'up'})).toEqual(costLine(12, 'lines'));
+  });
+
+  it('draws the sample below the line for Form and for Cast, with the chosen Boundary and Core', () => {
+    const sample = sampleRegion(780);
+    for (const shadow of ['form', 'cast'] as const) {
+      for (const width of EDGE_WIDTH_CHOICES.map(c => c.value)) {
+        const band = edgeSampleBand(sample, width, shadow, 'hard', true) as EdgeBand;
+        expect([shadow, width, band.bounds.top, band.bounds.left, band.bounds.right]).toEqual([shadow, width, 0, 0, 780]);
+        expect(band.bounds.bottom).toBeGreaterThanOrEqual(Math.min(EDGE_WIDTH_PX[width], SAMPLE_HEIGHT_PX) - 2);
+        expect(band.bounds.bottom).toBeLessThanOrEqual(Math.min(EDGE_WIDTH_PX[width] + 2, SAMPLE_HEIGHT_PX));
+        expect(band.shadow).toBe(shadow);
+        expect(band.boundary).toBe('hard');
+        // Core does not apply to Cast.
+        expect(band.core).toBe(shadow === 'form');
+        expect(edgeLines(band, edgeToneOptionsOf({pattern: 'lines', angle: 45, density: 30, size: 'medium', hand: 'even', towardLight: 'stops'})).length).toBeGreaterThan(0);
+      }
+    }
+  });
+
+  it('keeps every new or changed text within 85 characters, names no shape tool, and has the texts of the note', () => {
+    const texts = [
+      ROW_DESCRIPTIONS.fade,
+      ...Object.values(FADE_ROW_DESCRIPTIONS),
+      LIGHT_DESCRIPTION,
+      ...Object.values(SHADOW_ROW_DESCRIPTIONS),
+      EDGE_ROW_DESCRIPTIONS.shadow,
+      EMPTY_CAST_FRONT_MESSAGE,
+      EMPTY_CAST_MESSAGE,
+      EMPTY_FORM_MESSAGE,
+    ];
+    for (const text of texts) {
+      expect([text, text.length <= ROW_DESCRIPTION_MAX]).toEqual([text, true]);
+      expect(text).not.toMatch(/shape tool|outline fade/i);
+    }
+    expect(ROW_DESCRIPTIONS.fade).toBe('An even tone, a fade to a side, two sides or all round, or a form lit by the light.');
   });
 });

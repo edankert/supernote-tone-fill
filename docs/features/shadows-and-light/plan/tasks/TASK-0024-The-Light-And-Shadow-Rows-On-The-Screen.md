@@ -2,7 +2,7 @@
 type: "[[task]]"
 id: TASK-0024
 title: "The light and the shadow rows on the screen: the Light pad, the Fade page without Outline, and Edge tone's Shadow page"
-status: backlog
+status: doing
 phase:
 owner: user:edwin
 created: 2026-12-13
@@ -107,13 +107,56 @@ All in `src/plan.ts` unless said otherwise.
 - **The empty-band words** are the planner's; the brief fixed only "Turn the light to a side." for Cast at Front.
 
 ## Definition of Done
-- [ ] Unit tests in `__tests__/plan.test.ts` for everything added to `src/plan.ts`: the defaults of light, boundary, reach and core; `LIGHT_PAD` (eight arrows and Front) and `lightWords`; the five shapes; the pad row's name and pad for each shape; picking Front sets "Fades toward" to Middle on the Fade page and not on the Shadow page; `fadeRowApplies` for every shape and row, with the light at Front and at an arrow; `fadeOf` for Lit with an arrow, Lit with Front, Straight and Mirrored; `fadeSummary` for Lit with an arrow and with Front, with and without Hard and Core; "Toward the light" greyed with Hard in Tone fill and in Edge tone; `EDGE_MAIN_ROWS`; the Shadow page's rows and which are greyed (Core for Cast, Boundary and Core for Solid); the Shadow row's summary; `edgeOptionsOf`; the three empty-band messages and Fill off; Repeat tone's Shadow row; every new or changed text within `ROW_DESCRIPTION_MAX` (85 characters).
-- [ ] Existing tests that name Outline in the shape list, Side, Both, `SIDE_PAD`, "Side and width" or the old empty-band words are rewritten to the new screen; each is named in the Outcome. No other existing test changes.
+- [x] Unit tests in `__tests__/plan.test.ts` for everything added to `src/plan.ts`: the defaults of light, boundary, reach and core; `LIGHT_PAD` (eight arrows and Front) and `lightWords`; the five shapes; the pad row's name and pad for each shape; picking Front sets "Fades toward" to Middle on the Fade page and not on the Shadow page; `fadeRowApplies` for every shape and row, with the light at Front and at an arrow; `fadeOf` for Lit with an arrow, Lit with Front, Straight and Mirrored; `fadeSummary` for Lit with an arrow and with Front, with and without Hard and Core; "Toward the light" greyed with Hard in Tone fill and in Edge tone; `EDGE_MAIN_ROWS`; the Shadow page's rows and which are greyed (Core for Cast, Boundary and Core for Solid); the Shadow row's summary; `edgeOptionsOf`; the three empty-band messages and Fill off; Repeat tone's Shadow row; every new or changed text within `ROW_DESCRIPTION_MAX` (85 characters). Evidence: the describe block "The light and the shadow rows on the screen (TASK-0024)" in `__tests__/plan.test.ts`, 17 tests, all passing.
+- [x] Existing tests that name Outline in the shape list, Side, Both, `SIDE_PAD`, "Side and width" or the old empty-band words are rewritten to the new screen; each is named in the Outcome. No other existing test changes. Evidence: listed under "Existing tests rewritten" in the Outcome.
 - [ ] `App.tsx` shows the Fade page and the Shadow page as above. `App.tsx` has no automated test (the project has none for the screen); the steps of [[TST-0005-Shadows-And-The-Light-On-Device]] check it. Say so in the Outcome.
-- [ ] The page heights of step 22 are in the Outcome, and what was done if one is over 1,365.
-- [ ] Works with `BENT_LINE_AS` set to `'pieces'`.
-- [ ] `npm test`, `npx tsc --noEmit` and `npx eslint src App.tsx index.js __tests__` are clean. The Outcome gives the test count before and after.
-- [ ] The README, [[FEAT-0001-Tone-Fill-First-Version]], [[TST-0002-Tone-Fill-On-Device]], [[TST-0003-Line-Styles-On-Device]], [[TST-0004-Edge-Tone-On-Device]] and [[TST-0005-Shadows-And-The-Light-On-Device]] are as steps 24 to 27 say. The test that looks for artist names in the README passes.
+- [x] The page heights of step 22 are in the Outcome, and what was done if one is over 1,365. Evidence: "Page heights" in the Outcome; none is over 1,365.
+- [x] Works with `BENT_LINE_AS` set to `'pieces'`. Evidence: this task changes no drawing; the existing pieces test in `__tests__/plan.test.ts` passes.
+- [x] `npm test`, `npx tsc --noEmit` and `npx eslint src App.tsx index.js __tests__` are clean. The Outcome gives the test count before and after. Evidence: 451 passed of 451 (435 before); tsc and eslint exit 0, 2026-12-13.
+- [x] The README, [[FEAT-0001-Tone-Fill-First-Version]], [[TST-0002-Tone-Fill-On-Device]], [[TST-0003-Line-Styles-On-Device]], [[TST-0004-Edge-Tone-On-Device]] and [[TST-0005-Shadows-And-The-Light-On-Device]] are as steps 24 to 27 say. The test that looks for artist names in the README passes. Evidence: the notes and README parts listed in the Outcome; the README artist-name test passes.
 
 ## Outcome
-Not started.
+Built on 2026-12-13; the device run is still to come ([[TST-0005-Shadows-And-The-Light-On-Device]]).
+
+### What was built
+Tone fill's Fade page lost Outline and gained a Light pad for Lit and three rows for Lit only: Boundary, Reach and Core. Edge tone's Side and Width rows became one Shadow row, which opens a new Shadow page. The light is one setting that Tone fill's Lit and Edge tone both read. The TASK-0023 stopgap is gone: `EdgeSide`, `SIDE_PAD`, `sideWords`, `BOTH_LABEL`, the `'both'`-as-`'front'` mapping and `EMPTY_BAND_MESSAGE`. `edgeSampleBand` now passes the Shadow, Boundary and Core. `src/tone.ts` and `src/supernote.ts` are untouched.
+
+### Fade page (Tone fill)
+- **Shape:** None, Straight, Mirrored, Round, Lit, in two rows (three and two). Starts on None. Text: "Straight, Mirrored, Round: plain fades across the area. Lit: shaded from the light."
+- **Direction** (Straight, Mirrored): the eight arrows, middle empty. Starts on ↓. Text: "The side or corner the tone fades toward. Mirrored: both ways."
+- **Light** (the same row, for Lit): the eight arrows with Front in the middle. Starts on ↖. Text: "Where the light comes from: a side, a corner, or Front. Edge tone uses it too." Picking Front here sets "Fades toward" to Middle (`pickLight`).
+- **Fades toward** (Mirrored, Round, Lit with Front): Edges, Middle. Starts on Edges. Text: "Mirrored, Round, Lit from the front: lighter toward the edges, or toward the middle."
+- **Fade to:** unchanged.
+- **Boundary** (Lit): Soft, Hard. Starts on Soft. **Reach** (Lit): A third, Half, Most, All, in one row. Starts on Half. **Core** (Lit): Off, On. Starts on Off. Texts as step 8.
+- Lit with an arrow goes to the maths as the `lit` fade toward the light; Lit with Front goes as the `outline` fade with "Fades toward". Both carry the profile {Reach share, Boundary, Core}. The other shapes carry no profile, so their marks are unchanged.
+- The Fade row's summary follows the page order: Shape, Light, (Fades toward), Fade to, Reach, and Boundary and Core only when Hard and On.
+
+### Edge tone
+- **Main screen:** Tone, Shadow, Close gaps, Old tone, Layer. The Shadow row's text: "Where the light comes from, and the shadow it makes: on the form, or cast." Its summary: Light, Shadow, Width, plus Boundary when Hard and Core when On (Core only for Form; neither for Solid). Repeat tone's page shows the same values under "Shadow".
+- **Shadow page** (title "Shadow"): Sample, then Light (pad with Front, starts ↖; Front does not change "Fades toward" here), Shadow (Form, Cast; starts Form; "Form: the shaded side of a form, inside it. Cast: the shadow a line throws."), Width (Narrow, Medium, Wide; starts Medium; "How far the tone reaches from the line."), Boundary and Core (the Fade page's texts). Core is greyed for Cast; Boundary and Core are greyed for Solid.
+- **Empty band:** Cast with Front: "With the light at Front nothing casts a shadow. Turn the light to a side." Cast otherwise: "No shadow falls from these lines with this light. Turn the light." Form: "No tone lands beside these lines with this light. Turn the light, or set it to Front." Fill is off in each.
+- "Toward the light" is greyed, and left out of the Tone summaries, when Boundary is Hard: in Tone fill for Lit, and in Edge tone always.
+
+### What is remembered
+The light, Boundary, Reach and Core are in the shared tone settings, so both screens and Repeat tone read the same values until the plugin restarts. Shadow, Width and Strokes are remembered for Edge tone alone.
+
+### Readings and departures
+- **Departure:** the Shadow page's Light text is "Where the light comes from: a side, a corner, or Front. Tone fill's Lit uses it too." The note asked for the Fade page's text, but "Edge tone uses it too" is wrong on Edge tone's own page.
+- `ToneSettings.fade` is narrowed to the five screen shapes (`FadeChoice`); `'outline'` stays inside the maths only.
+- Boundary and Core are passed to the band for Solid too; the maths keeps Solid's band flat, and the rows are greyed.
+- Picking Front again on the Fade page sets Middle again.
+
+### Existing tests rewritten
+In `__tests__/plan.test.ts`: "has the texts of the task note" (the Fade text); the `DEFAULT_SETTINGS` test (four new fields); "has four rows" became "has seven rows"; "offers six shapes" became "offers five shapes, without Outline, and two ends"; the greying test (takes the light, no Outline); the `fadeSummary` test (the Outline and Lit-arrow cases); "hands both to the tone maths" (light and profile); Style "is remembered through the rows it set" (profile); Edge "has the rows Tone, Shadow, ..."; the `SIDE_PAD` test became a `LIGHT_PAD` test; the width test (`DEFAULT_EDGE_SETTINGS`); the texts test (Shadow text, the three messages); "remembers Shadow, Width and Strokes"; the empty-band test; the Repeat tone stop test; the Strokes and Repeat summary test; the `edgeOptionsOf` test; the `choicesPerRow` loop. No test in `tone.test.ts` changed; the fingerprint tests pass.
+
+### Page heights (layout units; the screen is 1,365)
+- Fade page: 72 + 124 + 146 + 218 + 5 × 124 + 76 = **1,256**; about 1,292 with a marks-error line. No tighter layout needed.
+- Shadow page: 72 + 124 + 218 + 4 × 124 + 76 = **986**.
+- Edge tone main screen: **1,054**; about 1,100 when the Shadow summary wraps (Hard and Core shown), 1,146 when the Tone row wraps too, 1,178 with the handwriting message too.
+- Tone fill main screen: about 1,178; about 1,224 when Lit's summary wraps with Hard and Core. At defaults Lit's summary fits on one line.
+
+### What only the device can show
+`App.tsx` has no automated test (the project has none for the screen); [[TST-0005-Shadows-And-The-Light-On-Device]] checks it. Only the device shows: that "Front" fits its pad cell; that the Shape row's 3 + 2 layout and the Reach row's four buttons are not cut off; that the Fade page, the Shadow page and the main screens fit without "▼ More below"; that the Shadow row wraps cleanly with Hard and Core; that the light set on one screen shows on the other; and the time to find a Cast band on a large drawing.
+
+### Checks
+`npm test`: 451 passed of 451 (435 before). `npx tsc --noEmit` exit 0. `npx eslint src App.tsx index.js __tests__` exit 0.

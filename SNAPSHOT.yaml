@@ -63,7 +63,7 @@ counters:
 focus:
   phase: ""        # Active development phase (PHASE-### note link/ID preferred)
   feature: "FEAT-0004"
-  task: "TASK-0022"
+  task: "TASK-0024"
   issue: ""
   release: ""
 
@@ -114,7 +114,7 @@ items:
       depends: ["TASK-0022"]
     TASK-0024:
       file: docs/features/shadows-and-light/plan/tasks/TASK-0024-The-Light-And-Shadow-Rows-On-The-Screen.md
-      status: backlog
+      status: doing
       parent: FEAT-0004
       depends: ["TASK-0023"]
     TASK-0019:

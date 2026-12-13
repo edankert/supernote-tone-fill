@@ -5,7 +5,7 @@ title: "Tone fill on a Supernote"
 status: draft
 owner: user:edwin
 created: 2026-12-12
-updated: 2026-12-12
+updated: 2026-12-13
 source: ["Edwin, 2026-12-12: \"I have another idea for a plugin, this would fill a selection with a colour or a gradient, similar to how manga used to be 'coloured'. Review and suggest.\"", "Edwin, 2026-12-12, cockpit card cd31f679e47e in supernote-perspective-guides: its own plugin in a new repo, \"Yes, probe first\", and on what to fill: \"Not sure, what do the original manga apps do, I assume they draw on a lower layer and then how do they enable this can you review this? Also I am not sure how to actually select a free hand outline ... will need to test? We should be able to use dots ... not sure how to handle gradients as you suggest, I like the lines and crossed lines as well but we probably need to be able to select the density? I think we need lots of options for this to be useful.\"", "Edwin, 2026-12-12: \"Create the Tone Fill project and the initial plugin. (do not use any of the Palette code!)\"", "Edwin, 2026-12-12: \"Make sure to create a project icon\""]
 scope: feature
 level: acceptance
@@ -46,7 +46,7 @@ The latest build is in `MyStyle` (`npm run install:device`) and installed under 
 11. Fill one outline twice with Old tone on Keep.
 12. Open the Layers panel: find the "Tone" layer, hide it, show it, and try to move it below the drawing.
 13. Open the plugin list and the lasso menu and look at the icon.
-14. Open the Fade page and look at it: the four rows, the eight arrows of the Direction pad, and the rows that are greyed out for each Shape. Go back and read the Fade row.
+14. Open the Fade page and look at it: the rows, the eight arrows of the Direction pad, and the rows that are greyed out for each Shape. Go back and read the Fade row.
 15. Fill with Lines at 45°, Straight, ↘. Then Dots, Straight, ↗.
 16. Fill a long outline with Dots, Mirrored, ← or →, Fades toward Edges; then Fades toward Middle.
 17. Fill a round outline with Dots, Round, Fades toward Edges; then Fades toward Middle; then Lines, Round, Edges.
@@ -61,11 +61,11 @@ The latest build is in `MyStyle` (`npm run install:device`) and installed under 
 26. Restart the Supernote. Lasso an outline and tap "Repeat tone".
 27. Lasso an open outline and tap "Repeat tone". Then tap "Settings".
 28. Draw an outline on the Main Layer. Lasso it, open Tone fill, leave Layer on "Tone" and Old tone on Replace, and Fill. Lasso the outline again and Fill with other settings. Repeat on an outline whose "Tone" layer holds tone drawn by build 0.1.4, if a note still has one.
-29. Draw a bent pipe. Fill it with Dots, Fade shape Outline, Fades toward Middle, Fade to 0 %.
-30. Fill the same pipe with Fade shape Lit and the arrow to the top left.
+29. Draw a bent pipe. Fill it with Dots, Fade shape Lit, the light at Front (the middle of the Light pad), Fades toward Middle, Fade to 0 %, Reach All.
+30. Fill the same pipe with Fade shape Lit, the light to the top left, Reach All.
 31. Do steps 29 and 30 on a ball, and on a pipe that joins a wider part. Open the Fade page and change the shape a few times.
 32. Draw a bent pipe and fill it with Pattern Along and no fade. Time the fill.
-33. Fill it again with Fade shape Lit and the arrow to the top left.
+33. Fill it again with Fade shape Lit, the light to the top left, Reach All.
 34. Use "Old tone: Replace" on the filled pipe with another pattern.
 
 ## Expect
@@ -99,7 +99,7 @@ The latest build is in `MyStyle` (`npm run install:device`) and installed under 
 28. Only the second tone is left, and the log's `replace:` line says "rule all". Tone drawn by build 0.1.4 on the "Tone" layer is removed too. In step 20, with the tone on the outline's own layer, the line says "rule tagged".
 29. The dots are large at both walls and small or absent on the middle line, round every bend.
 30. The dots are large at the walls away from the top left and absent at the walls facing it.
-31. The ball looks round; the thin and the wide part each fade over their own width. The Shape row shows six buttons in two rows of three, none cut off; with Outline the Direction row is greyed out, with Lit the "Fades toward" row. The screen stays quick when a setting changes.
+31. The ball looks round; the thin and the wide part each fade over their own width. The Shape row shows five buttons in two rows, three and two, none cut off. With Lit and the light at an arrow the "Fades toward" row is greyed out; with Lit and the light at Front it is not. The screen stays quick when a setting changes.
 32. Lines run along both walls round every bend, evenly spaced, each drawn once and not thicker than a straight tone line of the same width. The fill takes seconds, not half a minute. The log's `fill: made` and `fill: inserted` lines give the time per polygon; tell back the times.
 33. Lines run only at the walls away from the top left; their ends are clean.
 34. The bent lines are gone and the outline is kept. If a polygon looks wrong (doubled, thicker, closed where it should be open, smoothed), or the log says "the device refused the polygons", `BENT_LINE_AS` in `src/plan.ts` goes to `'pieces'` in the next build.
