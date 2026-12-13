@@ -57,8 +57,8 @@ Constraints (from [[FEAT-0002-Line-Styles]]): the build is made when the coordin
 - [x] `npm test`, `npx tsc --noEmit` and `npx eslint src App.tsx index.js __tests__` are clean.
 - [x] The README describes Each and says the plugin does not decide which areas are in shadow. [[TST-0003-Line-Styles-On-Device]] steps 11 to 13 match what was built. FEAT-0001's Inner shapes row lists Each with a link to this task.
 - [x] [[RISK-0001-A-Fill-May-Take-Too-Long]] says a whole drawing can pass 3000 marks, that the screen then refuses, and what the picture's drawing counts.
-- [ ] A change note, written at close-out.
-- [ ] A build made with `npm run build:plugin` at close-out and copied with `npm run install:device`; Edwin is told the version.
+- [x] A change note, written at close-out: [[CHG-20261213-Line-Styles-Hand-Style-Layered-And-Each]].
+- [x] A build made with `npm run build:plugin` at close-out and copied with `npm run install:device`; Edwin is told the version. Build 0.1.9 (versionCode 9) was made with `npm run build:plugin` on 2026-12-13 and holds this task. The copy with `npm run install:device` failed ("adb: error: failed to get feature set: no devices/emulators found"), so 0.1.9 is not on the Supernote; Edwin is told the version, 0.1.9.
 
 ## Outcome
 Built 2026-12-13; status left at doing for the close-out.
@@ -73,6 +73,8 @@ Built 2026-12-13; status left at doing for the close-out.
 - **Tests.** `__tests__/tone.test.ts`, "Inner shapes Each: every enclosed area shaded by itself" (10 tests): the split rectangle gives two parts and no mark of any pattern crosses the dividing line, while Fill's lines do; the tone reaches under the dividing line from both sides; Outline toward Middle, Lit from the left and a Straight fade each work per half; Along's lines each stay in one half; a level fold and a 1 px fold at 45° are walls, with Close gaps Off, Small and Large; one area with no inner lines draws with Each exactly what Fill draws (Along within about a pixel, because thinning a traced line can keep a neighbouring point); white tone stops at the edge of the ink. `__tests__/plan.test.ts`, "Inner shapes Each on the screen" (3 tests): Each is the third choice and the row text is at most 85 characters; nine squares in fine dots pass `MAX_MARKS` and `costLine` refuses them, Coarse does not; Along with Hand Loose and Lit drawn as straight pieces stays inside its own square.
 - **Not changed.** `App.tsx` needed nothing: the Inner shapes row takes its choices from `INNER_CHOICES`, and three choices fit in one row. `src/supernote.ts` needed nothing.
 - Not done here, as the note says: the change note and the build at close-out. Device steps 11 to 13 of [[TST-0003-Line-Styles-On-Device]] were adjusted to what was built.
+
+Close-out, 2026-12-13: the status stays `doing`. The task links [[TST-0003-Line-Styles-On-Device]], an acceptance check that has not been run, and the verification gate does not allow `done` until it is settled on the Supernote.
 
 ## Device steps
 [[TST-0003-Line-Styles-On-Device]], steps 11 to 13. The implementer adjusts them to what was built.

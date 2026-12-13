@@ -70,8 +70,8 @@ Constraints (from [[FEAT-0002-Line-Styles]]): the build is made when the coordin
 - [x] `npm test`, `npx tsc --noEmit` and `npx eslint src App.tsx index.js __tests__` are clean.
 - [x] The README describes the two rows. [[TST-0003-Line-Styles-On-Device]] steps 1 to 5 match what was built. FEAT-0001's Tone page table lists the two rows with a link to this task.
 - [x] [[RISK-0001-A-Fill-May-Take-Too-Long]] says Loose draws more elements than Even, with the factor measured in the picture. [[RISK-0002-Device-Calls-Not-Yet-Run]] says bowed strokes are polygons too.
-- [ ] A change note, written at close-out.
-- [ ] A build made with `npm run build:plugin` at close-out and copied with `npm run install:device`; Edwin is told the version.
+- [x] A change note, written at close-out: [[CHG-20261213-Line-Styles-Hand-Style-Layered-And-Each]].
+- [x] A build made with `npm run build:plugin` at close-out and copied with `npm run install:device`; Edwin is told the version. Build 0.1.9 (versionCode 9) was made with `npm run build:plugin` on 2026-12-13 and holds this task. The copy with `npm run install:device` failed ("adb: error: failed to get feature set: no devices/emulators found"), so 0.1.9 is not on the Supernote; Edwin is told the version, 0.1.9.
 
 ## Outcome
 Built 2026-12-13, not yet on the device. Even with Stops draws mark for mark what build 0.1.8 drew: a unit test compares fingerprints of six outlines, five patterns and six fades recorded from 0.1.8's code before the change.
@@ -99,6 +99,8 @@ The first amounts (Steady 0.12 of the gap, 1°, 3 px) could not be seen at full 
 - The fade columns of the picture use Lines at 135°. At 45°, lines lit from the top left run along the lines of equal tone, so each line is all dark or all light, and Breaks up turns whole light lines into dashes and dots instead of breaking up their ends. That follows from the design; the README says so.
 - `toneRowApplies` gained a third argument, the fade shape, because "Toward the light" depends on it. `toneOptionsOf(settings)` is new: the screen and the sample both use it, so they hand the same options to the tone maths.
 - `src/supernote.ts` needed no change: it draws bent lines as polygons or pieces already.
+
+Close-out, 2026-12-13: the status stays `doing`. The task links [[TST-0003-Line-Styles-On-Device]], an acceptance check that has not been run, and the verification gate does not allow `done` until it is settled on the Supernote.
 
 ## Device steps
 [[TST-0003-Line-Styles-On-Device]], steps 1 to 5. The implementer adjusts them to what was built.

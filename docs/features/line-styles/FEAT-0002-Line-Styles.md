@@ -58,7 +58,7 @@ Artist names appear only here, in notes under `docs/`. They never appear in the 
 | Plain | Today's exact lines, ending where the tone gets too light. | Printed screentone. |
 | Clean lines | Lines at one angle, slightly uneven, breaking into dashes and dots toward the light. | Moebius (Jean Giraud): even, open hatching that thins into broken lines and dots. |
 | Etching | Layered crossed hatching, slightly uneven: darker tone has more directions. | Rembrandt's etchings: tone built up by laying set after set of crossing lines. |
-| Loose pen | Lines that follow the walls, drawn loosely with lifted pen and bowed strokes, breaking up toward the light. | Heinrich Kley: quick pen lines that follow the form. |
+| Loose pen | Lines that follow the walls, drawn loosely with lifted pen, breaking up toward the light. | Heinrich Kley: quick pen lines that follow the form. |
 
 ## Acceptance
 - [ ] The Tone page has a Hand row with Even, Steady and Loose. With Even the fill is exactly what build 0.1.8 draws. With Steady and Loose the lines are visibly uneven, and no mark lies outside the outline.
@@ -96,7 +96,7 @@ Recorded where Edwin's words leave a choice open. Each is the reading his words 
 2026-12-13. There are no `REQ-*` or `ADR-*` notes in this project, so no requirement can conflict. Checked against [[FEAT-0001-Tone-Fill-First-Version]], which owns the same screen and files:
 - **The same screen.** The Tone page gains rows (Hand, Toward the light, perhaps Style) and the Pattern row a sixth choice. FEAT-0001's "Agreed design" tables describe that page, and the Inner shapes row on the main screen. Each task updates those tables to what it built, with a link to itself. Screen height is the one shared limit (see Constraints).
 - **Time per fill.** Loose draws one line as several strokes, Layered adds sets of lines, and Each can fill a whole drawing. All three add elements, at about 0.064 s each. That cost goes on [[RISK-0001-A-Fill-May-Take-Too-Long]].
-- **Old tone: Replace.** Bowed strokes are bent lines, drawn as polygons. Replace already removes tagged polygons inside the area ([[TASK-0013-Lines-That-Run-Along-The-Walls]]), so it needs no new rule.
+- **Old tone: Replace.** The strokes of Loose are straight for Lines, Crossed and Layered; only Along draws bent lines, as polygons. Replace already removes tagged polygons inside the area ([[TASK-0013-Lines-That-Run-Along-The-Walls]]), so it needs no new rule.
 - **Unproven polygons.** Hand Loose adds more polygons to a build whose polygons have not run on the device ([[RISK-0002-Device-Calls-Not-Yet-Run]]). The fallback to straight pieces covers it.
 
 No conflict needs Edwin's decision.

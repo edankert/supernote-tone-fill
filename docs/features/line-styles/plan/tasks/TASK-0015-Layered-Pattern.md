@@ -50,8 +50,8 @@ Constraints (from [[FEAT-0002-Line-Styles]]): the build is made when the coordin
 - [x] `npm test`, `npx tsc --noEmit` and `npx eslint src App.tsx index.js __tests__` are clean.
 - [x] The README describes the pattern. [[TST-0003-Line-Styles-On-Device]] steps 6 to 8 match what was built. FEAT-0001's Pattern list names Layered with a link to this task.
 - [x] [[RISK-0001-A-Fill-May-Take-Too-Long]] gives the number of marks of Layered at 90 % against Crossed at 90 % on the same area.
-- [ ] A change note, written at close-out.
-- [ ] A build made with `npm run build:plugin` at close-out and copied with `npm run install:device`; Edwin is told the version.
+- [x] A change note, written at close-out: [[CHG-20261213-Line-Styles-Hand-Style-Layered-And-Each]].
+- [x] A build made with `npm run build:plugin` at close-out and copied with `npm run install:device`; Edwin is told the version. Build 0.1.9 (versionCode 9) was made with `npm run build:plugin` on 2026-12-13 and holds this task. The copy with `npm run install:device` failed ("adb: error: failed to get feature set: no devices/emulators found"), so 0.1.9 is not on the Supernote; Edwin is told the version, 0.1.9.
 
 ## Outcome
 2026-12-13, implementer. Pattern has a sixth choice, Layered, and the six choices sit in two rows of three as before, so the Tone page is no taller. Nothing has run on the Supernote yet.
@@ -64,6 +64,8 @@ Constraints (from [[FEAT-0002-Line-Styles]]): the build is made when the coordin
 - **On the screen**: `toneRowApplies` needed no change: every row applies to Layered, "Toward the light" only with a fade. The Pattern text is "Lines, Crossed, Dots, Solid, Along the walls, or Layered: darker adds line angles." (82 characters). `App.tsx` needed no change: the sample and the fill take the pattern from `toneOptionsOf`.
 - **The picture** is `docs/images/layered.png`. Its third row shows Etching as the Style row sets it (Layered, Hand Steady, Stops) on a square with a Straight fade, on the ball lit from the top left and on the bent pipe with an Outline fade: the sets end along ragged borders and overlap a little, and the one, two, three and four directions still read as zones. At the same ink, Steady's shifted lines bunch in pairs and leave larger white gaps than Even, so Etching looks a little lighter and more open than Even at a glance. Two more things to look at on the device: with an Outline fade the edges between the zones of a ball are eight-sided, not round, because they follow the Outline fade's own measure of the ball's width; and with Hand Loose at 90 % the lines of a set are 4.6 px apart, so Loose's shift of up to 0.35 of that gap lets neighbours nearly touch, and the dark part reads as a tangle.
 - **Marks**: on [[RISK-0001-A-Fill-May-Take-Too-Long]], Layered at 90 % draws 1.1 to 1.3 times as many marks as Crossed at 90 % on the same five shapes.
+
+Close-out, 2026-12-13: the status stays `doing`. The task links [[TST-0003-Line-Styles-On-Device]], an acceptance check that has not been run, and the verification gate does not allow `done` until it is settled on the Supernote.
 
 ## Device steps
 [[TST-0003-Line-Styles-On-Device]], steps 6 to 8. The implementer adjusts them to what was built.

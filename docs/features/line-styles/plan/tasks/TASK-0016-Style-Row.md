@@ -53,8 +53,8 @@ Constraints (from [[FEAT-0002-Line-Styles]]): the build is made when the coordin
 - [x] The row's place is decided and explained in the Outcome; the screen it is on fits without scrolling, with its height in layout units.
 - [x] `npm test`, `npx tsc --noEmit` and `npx eslint src App.tsx index.js __tests__` are clean.
 - [x] The README describes the row by what each style does. [[TST-0003-Line-Styles-On-Device]] steps 9 and 10 match what was built. FEAT-0001's screen tables show the row with a link to this task.
-- [ ] A change note, written at close-out.
-- [ ] A build made with `npm run build:plugin` at close-out and copied with `npm run install:device`; Edwin is told the version.
+- [x] A change note, written at close-out: [[CHG-20261213-Line-Styles-Hand-Style-Layered-And-Each]].
+- [x] A build made with `npm run build:plugin` at close-out and copied with `npm run install:device`; Edwin is told the version. Build 0.1.9 (versionCode 9) was made with `npm run build:plugin` on 2026-12-13 and holds this task. The copy with `npm run install:device` failed ("adb: error: failed to get feature set: no devices/emulators found"), so 0.1.9 is not on the Supernote; Edwin is told the version, 0.1.9.
 
 ## Outcome
 2026-12-13, implementer. The Tone page has a Style row at the top, under the Sample: Plain, Clean lines, Etching and Loose pen, four buttons side by side. Nothing has run on the Supernote yet.
@@ -67,6 +67,8 @@ Constraints (from [[FEAT-0002-Line-Styles]]): the build is made when the coordin
 - **Artist names.** A test reads the "Modelled on" column of the table on [[FEAT-0002-Line-Styles]], takes the capitalised words before the colon (skipping Plain's row), and finds none of them in `src`, `App.tsx`, `index.js` or the README. So the names are written only in that table, not in the test either.
 - **`BENT_LINE_AS`.** The row only sets settings; it draws nothing of its own. With `'pieces'` the styles draw what their Pattern, Hand and "Toward the light" draw, which TASK-0014 and TASK-0015 already cover.
 - **Tests.** Eight tests under "the Style row" in `__tests__/plan.test.ts`; three existing tests now count Style among the Tone page's rows.
+
+Close-out, 2026-12-13: the status stays `doing`. The task links [[TST-0003-Line-Styles-On-Device]], an acceptance check that has not been run, and the verification gate does not allow `done` until it is settled on the Supernote.
 
 ## Device steps
 [[TST-0003-Line-Styles-On-Device]], steps 9 and 10, adjusted to what was built.
