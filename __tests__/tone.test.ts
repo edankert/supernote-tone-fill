@@ -4,6 +4,10 @@
  */
 import {
   CLOSE_GAP_CELLS,
+  CORE_DARK_FROM,
+  CORE_HALF_SHARE,
+  CORE_HALF_TO,
+  CORE_SOFT_END,
   DOT_LENGTH_PX,
   DOT_PITCH_PX,
   EDGE_MIN_MARK_PX,
@@ -11,6 +15,8 @@ import {
   FREE_END_PX,
   LINE_WIDTH_PX,
   NO_FADE,
+  PLAIN_PROFILE,
+  REACH_SHARE,
   SOLID_LINE_PX,
   SOLID_PITCH_PX,
   HAND_AMOUNTS,
@@ -32,11 +38,13 @@ import {
   inRegion,
   isBentLine,
   piecesOf,
+  profileShare,
   thinPath,
   toneLines,
   toneMarks,
   type Angle,
   type BentLine,
+  type Boundary,
   type EdgeBand,
   type EdgeOptions,
   type EdgeSide,
@@ -48,6 +56,7 @@ import {
   type CloseGaps,
   type OutlineStroke,
   type Region,
+  type ShadowProfile,
   type ToneLine,
   type ToneMark,
   type ToneOptions,
@@ -2891,6 +2900,427 @@ describe('Edge tone: Strokes, short strokes off the line (TASK-0020)', () => {
     expect(marks.length).toBeGreaterThan(0);
     const patterns: ToneOptions['pattern'][] = ['lines', 'crossed', 'dots', 'solid', 'along', 'layered'];
     expect(patterns).not.toContain('strokes');
+  });
+});
+
+describe("The shadow's profile: Reach, a hard or soft boundary, and a core shadow (TASK-0022)", () => {
+  const SOFT: ShadowProfile = {reach: 1 / 2, boundary: 'soft', core: false};
+  const HARD: ShadowProfile = {reach: 1 / 2, boundary: 'hard', core: false};
+  const SOFT_CORE: ShadowProfile = {reach: 1 / 2, boundary: 'soft', core: true};
+  const HARD_CORE: ShadowProfile = {reach: 1 / 2, boundary: 'hard', core: true};
+  const CASES: [string, Boundary, boolean][] = [
+    ['Soft', 'soft', false],
+    ['Hard', 'hard', false],
+    ['Soft with Core', 'soft', true],
+    ['Hard with Core', 'hard', true],
+  ];
+  const lit = (profile?: ShadowProfile, to = 0): Fade => ({shape: 'lit', direction: 'upLeft', toward: 'edges', to, ...(profile ? {profile} : {})});
+  const outline = (toward: FadeToward, profile?: ShadowProfile): Fade => ({shape: 'outline', direction: 'down', toward, to: 0, ...(profile ? {profile} : {})});
+  const polygon = (corners: [number, number][]): OutlineStroke => ({points: [...corners, corners[0]].map(([x, y]) => ({x, y})), widthPx: 2});
+  const BALL = regionOf([circleLoop(300, 300, 150)]);
+  const BENT = regionOf([
+    polygon([
+      [100, 100],
+      [400, 100],
+      [400, 500],
+      [340, 500],
+      [340, 160],
+      [100, 160],
+    ]),
+  ]);
+  /** 600 x 100 px: a straight pipe, 50 px from each wall to the middle line. */
+  const LONG = regionOf([squareLoop(100, 100, 700, 200)]);
+  function shareOfFade(region: Region, fade: Fade): (p: Point) => number {
+    const share = fadeShare(region, fade);
+    if (!share) {
+      throw new Error('expected a fade');
+    }
+    return share;
+  }
+  const line = (points: [number, number][], widthPx = 2): OutlineStroke => ({points: points.map(([x, y]) => ({x, y})), widthPx});
+  const VERTICAL = line([
+    [300, 200],
+    [300, 600],
+  ]);
+  /** A closed circle and an S-line beside it, as in the Edge tone tests. */
+  const DRAWING: OutlineStroke[] = (() => {
+    const circle: [number, number][] = [];
+    for (let k = 0; k <= 72; k++) {
+      circle.push([400 + 150 * Math.cos((k * Math.PI) / 36), 400 + 150 * Math.sin((k * Math.PI) / 36)]);
+    }
+    const s: [number, number][] = [];
+    for (let k = 0; k <= 60; k++) {
+      s.push([700 + 60 * Math.sin((k / 60) * 2 * Math.PI), 250 + 5 * k]);
+    }
+    return [line(circle, 3), line(s, 3)];
+  })();
+  function profileBandOf(strokes: OutlineStroke[], side: EdgeSide, more: Partial<EdgeOptions> = {}): EdgeBand {
+    const found = findEdgeBand(strokes, PAGE, {side, width: 'medium', closeGaps: 'off', ...more});
+    if (!found.ok) {
+      throw new Error('expected a band');
+    }
+    return found.band;
+  }
+  const W = EDGE_WIDTH_PX.medium;
+
+  it('profileShare gives the four cases, with the worked values of step 4 (r = 0.5)', () => {
+    expect(profileShare(0.25, SOFT)).toBeCloseTo(0.5, 12);
+    expect(profileShare(0.5, SOFT)).toBe(0);
+    expect(profileShare(0.7, SOFT)).toBe(0);
+    expect(profileShare(0.49, HARD)).toBe(1);
+    expect(profileShare(0.5, HARD)).toBe(0);
+    expect(profileShare(0.3, HARD_CORE)).toBe(0.5);
+    expect(profileShare(0.4, HARD_CORE)).toBe(1);
+    expect(profileShare(0.5, HARD_CORE)).toBe(0);
+    expect(profileShare(0.1, SOFT_CORE)).toBe(0.5);
+    expect(profileShare(0.29, SOFT_CORE)).toBeCloseTo(0.75, 12);
+    expect(profileShare(0.4, SOFT_CORE)).toBe(1);
+    expect(profileShare(0.5, SOFT_CORE)).toBe(1);
+    expect(profileShare(0.5625, SOFT_CORE)).toBeCloseTo(0.5, 12);
+    expect(profileShare(0.625, SOFT_CORE)).toBe(0);
+    expect(profileShare(0.9, SOFT_CORE)).toBe(0);
+    // The edges of each piece, by the named constants.
+    expect(profileShare(CORE_HALF_TO * 0.5, SOFT_CORE)).toBe(CORE_HALF_SHARE);
+    expect(profileShare(CORE_DARK_FROM * 0.5, HARD_CORE)).toBe(CORE_HALF_SHARE);
+    expect(profileShare(CORE_SOFT_END * 0.5, SOFT_CORE)).toBe(0);
+    // With PLAIN_PROFILE it is 1 − s.
+    for (const s of [0, 0.1, 0.37, 0.8, 1]) {
+      expect(profileShare(s, PLAIN_PROFILE)).toBe(1 - s);
+    }
+    expect(REACH_SHARE).toEqual({third: 1 / 3, half: 1 / 2, most: 2 / 3, all: 1});
+  });
+
+  it.each([
+    ['ball', BALL],
+    ['bent pipe', BENT],
+  ] as [string, Region][])('Lit from the top left on the %s: share = profileShare(min(1, n / 2w)) at every Reach and profile, also just either side of r', (_name, region) => {
+    // Without a profile the share is 1 − s, so s is read from it.
+    const plain = shareOfFade(region, lit());
+    const spots: Point[] = [];
+    const {bounds} = region;
+    for (let y = bounds.top + 3; y < bounds.bottom; y += 7) {
+      for (let x = bounds.left + 3; x < bounds.right; x += 7) {
+        if (inRegion(region, {x, y})) {
+          spots.push({x, y});
+        }
+      }
+    }
+    expect(spots.length).toBeGreaterThan(300);
+    for (const reach of Object.values(REACH_SHARE)) {
+      for (const [, boundary, core] of CASES) {
+        const profile: ShadowProfile = {reach, boundary, core};
+        const share = shareOfFade(region, lit(profile));
+        for (const p of spots) {
+          expect(share(p)).toBeCloseTo(profileShare(1 - plain(p), profile), 9);
+        }
+      }
+      if (reach < 1) {
+        // A spot with s just under r and one just over it.
+        const under = spots.find(p => 1 - plain(p) > reach - 0.03 && 1 - plain(p) < reach - 0.005);
+        const over = spots.find(p => 1 - plain(p) > reach + 0.005 && 1 - plain(p) < reach + 0.03);
+        expect(under && over).toBeTruthy();
+        const hard = shareOfFade(region, lit({reach, boundary: 'hard', core: false}));
+        const soft = shareOfFade(region, lit({reach, boundary: 'soft', core: false}));
+        expect(hard(under as Point)).toBe(1);
+        expect(hard(over as Point)).toBe(0);
+        expect(soft(under as Point)).toBeGreaterThan(0);
+        expect(soft(over as Point)).toBe(0);
+        expect(shareOfFade(region, lit({reach, boundary: 'hard', core: true}))(under as Point)).toBe(1);
+        expect(shareOfFade(region, lit({reach, boundary: 'soft', core: true}))(over as Point)).toBeGreaterThan(0);
+      }
+    }
+  });
+
+  it('Lit with Reach Half on the ball: tone on the half away from the light, none on the half toward it', () => {
+    for (const profile of [SOFT, HARD, SOFT_CORE, HARD_CORE]) {
+      const share = shareOfFade(BALL, lit(profile));
+      // Along the diagonal from the top left: the wall nearest the light, then the middle, then the far wall.
+      expect(share({x: 300 - 80, y: 300 - 80})).toBe(0);
+      expect(share({x: 300 + 90, y: 300 + 90})).toBeGreaterThan(0.4);
+    }
+  });
+
+  it('Outline toward Middle, Reach Half, Soft: the tone lies in the outer half of each half-width', () => {
+    const share = shareOfFade(LONG, outline('middle', SOFT));
+    expect(share({x: 400, y: 101})).toBeGreaterThan(0.9);
+    expect(share({x: 400, y: 199})).toBeGreaterThan(0.9);
+    // 12.5 px of the 50 from the wall: s = 0.25, halfway through the tone.
+    expect(share({x: 400, y: 112.5})).toBeCloseTo(0.5, 1);
+    expect(share({x: 400, y: 187.5})).toBeCloseTo(0.5, 1);
+    for (const y of [127, 140, 150, 160, 173]) {
+      expect(share({x: 400, y})).toBe(0);
+    }
+  });
+
+  it('Outline toward Edges, Reach Half, Soft: the tone lies in the middle half of the width, darkest on the middle line', () => {
+    const share = shareOfFade(LONG, outline('edges', SOFT));
+    expect(share({x: 400, y: 150})).toBeGreaterThan(0.95);
+    expect(share({x: 400, y: 137.5})).toBeCloseTo(0.5, 1);
+    expect(share({x: 400, y: 162.5})).toBeCloseTo(0.5, 1);
+    for (const y of [101, 110, 123, 177, 190, 199]) {
+      expect(share({x: 400, y})).toBe(0);
+    }
+  });
+
+  it('Outline with each profile: share = profileShare(d / w) toward Middle and profileShare(1 − d / w) toward Edges', () => {
+    const middle = shareOfFade(LONG, outline('middle'));
+    const edges = shareOfFade(LONG, outline('edges'));
+    for (const [, boundary, core] of CASES) {
+      const profile: ShadowProfile = {reach: 1 / 2, boundary, core};
+      const m = shareOfFade(LONG, outline('middle', profile));
+      const e = shareOfFade(LONG, outline('edges', profile));
+      for (let y = 101; y < 200; y += 3) {
+        const p = {x: 400, y};
+        // Without a profile Middle's share is 1 − d / w and Edges' is d / w.
+        expect(m(p)).toBeCloseTo(profileShare(1 - middle(p), profile), 9);
+        expect(e(p)).toBeCloseTo(profileShare(1 - edges(p), profile), 9);
+      }
+    }
+  });
+
+  it('Straight, Mirrored and Round ignore the profile', () => {
+    for (const shape of ['straight', 'mirrored', 'round'] as const) {
+      const fade: Fade = {shape, direction: 'upLeft', toward: 'middle', to: 0};
+      const o = opts({density: 40, fade});
+      expect(toneLines(BALL, {...o, fade: {...fade, profile: HARD_CORE}})).toEqual(toneLines(BALL, o));
+    }
+  });
+
+  it('Inner shapes Each: every area gets the same profile, measured against its own walls', () => {
+    const halves = regionOf(
+      [
+        squareLoop(100, 100, 500, 300),
+        line([
+          [300, 100],
+          [300, 300],
+        ]),
+      ],
+      'off',
+      'each',
+    );
+    expect(halves.parts?.length).toBe(2);
+    const share = shareOfFade(halves, outline('middle', HARD));
+    // Each half is 200 x 200 px with a half-width of about 100 px: hard tone up to 50 px from its own walls.
+    for (const x of [140, 260, 340, 460]) {
+      expect(share({x, y: 200})).toBe(1);
+    }
+    for (const x of [200, 400]) {
+      expect(share({x, y: 200})).toBe(0);
+    }
+  });
+
+  it('with PLAIN_PROFILE, or Soft and no Core in Edge tone, draws mark for mark what it draws without a profile', () => {
+    const shapes = [BALL, BENT, LONG];
+    const patterns: Partial<ToneOptions>[] = [
+      {pattern: 'lines', angle: 135, density: 40},
+      {pattern: 'crossed', angle: 45, density: 50},
+      {pattern: 'dots', angle: 45, density: 60, size: 'fine'},
+      {pattern: 'along', density: 40},
+      {pattern: 'layered', angle: 45, density: 60},
+    ];
+    const fades: Fade[] = [lit(), outline('middle'), outline('edges'), {...lit(), to: 20}];
+    for (const region of shapes) {
+      for (const p of patterns) {
+        for (const fade of fades) {
+          for (const style of [{}, {towardLight: 'breaksUp' as const}, {hand: 'loose' as const, towardLight: 'breaksUp' as const}]) {
+            const o = opts({...p, ...style, fade});
+            expect(toneLines(region, {...o, fade: {...fade, profile: PLAIN_PROFILE}})).toEqual(toneLines(region, o));
+          }
+        }
+      }
+    }
+    const before = profileBandOf(DRAWING, 'upLeft');
+    const after = profileBandOf(DRAWING, 'upLeft', {boundary: 'soft', core: false});
+    expect(Array.from(after.cells)).toEqual(Array.from(before.cells));
+    for (const pattern of ['lines', 'crossed', 'dots', 'solid', 'along', 'layered', 'strokes'] as const) {
+      for (const style of [{}, {towardLight: 'breaksUp' as const, hand: 'steady' as const}]) {
+        const o: EdgeToneOptions = {pattern, angle: 45, density: 40, size: 'medium', fade: NO_FADE, ...style};
+        expect(edgeLines(after, o)).toEqual(edgeLines(before, o));
+      }
+    }
+  });
+
+  it('Edge tone, Hard: the band is as wide as with Soft and flat, share 1 everywhere in it', () => {
+    const soft = profileBandOf([VERTICAL], 'right');
+    const hard = profileBandOf([VERTICAL], 'right', {boundary: 'hard'});
+    expect(hard.boundary).toBe('hard');
+    expect(Array.from(hard.cells)).toEqual(Array.from(soft.cells));
+    expect(hard.areaPx).toBe(soft.areaPx);
+    for (const x of [303, 310, 330, 350, 358]) {
+      expect(hard.share(x, 400)).toBe(1);
+    }
+    expect(hard.share(362, 400)).toBe(0);
+    expect(soft.share(330, 400)).toBeCloseTo(0.5, 2);
+  });
+
+  it('Edge tone, Soft with Core: half tone at the line, darkest in the outer part, and the tone ends at the Width (coordinator, 2026-12-13)', () => {
+    const soft = profileBandOf([VERTICAL], 'right');
+    const band = profileBandOf([VERTICAL], 'right', {core: true});
+    expect(band.core).toBe(true);
+    // The band is the band of Soft without Core: it ends at W, not at 1.25 × W.
+    expect(Array.from(band.cells)).toEqual(Array.from(soft.cells));
+    expect(band.share(302, 400)).toBe(CORE_HALF_SHARE);
+    expect(band.share(310, 400)).toBe(CORE_HALF_SHARE);
+    // The core: s from 0.544 to 0.8 of W (CORE_HALF_TO … 1 squeezed by CORE_SOFT_END).
+    expect(band.share(300 + 0.6 * W, 400)).toBe(1);
+    expect(band.share(300 + 0.75 * W, 400)).toBe(1);
+    // Then falling to 0 at W: halfway at 0.9 W.
+    expect(band.share(300 + 0.9 * W, 400)).toBeCloseTo(0.5, 6);
+    expect(band.share(300 + W - 1, 400)).toBeGreaterThan(0);
+    expect(band.share(300 + W + 1, 400)).toBe(0);
+    // Hard with Core: half tone up to 0.68 W, then 1 up to W.
+    const hardCore = profileBandOf([VERTICAL], 'right', {boundary: 'hard', core: true});
+    expect(hardCore.share(310, 400)).toBe(CORE_HALF_SHARE);
+    expect(hardCore.share(300 + 0.7 * W, 400)).toBe(1);
+    expect(hardCore.share(300 + W - 1, 400)).toBe(1);
+    expect(hardCore.share(300 + W + 1, 400)).toBe(0);
+  });
+
+  it('Hard with "Toward the light" Breaks up draws the same marks as with Stops: Lines, Crossed, Along and Layered', () => {
+    const band = profileBandOf(DRAWING, 'upLeft', {boundary: 'hard'});
+    for (const pattern of ['lines', 'crossed', 'along', 'layered'] as const) {
+      for (const hand of ['even', 'loose'] as const) {
+        for (const reach of [1 / 2, 1]) {
+          const fade = lit({reach, boundary: 'hard', core: false}, 10);
+          const stops = toneLines(BALL, opts({pattern, density: 60, hand, fade}));
+          expect(toneLines(BALL, opts({pattern, density: 60, hand, fade, towardLight: 'breaksUp'}))).toEqual(stops);
+        }
+        const o: EdgeToneOptions = {pattern, angle: 45, density: 60, size: 'medium', fade: NO_FADE, hand};
+        expect(edgeLines(band, {...o, towardLight: 'breaksUp'})).toEqual(edgeLines(band, o));
+      }
+    }
+  });
+
+  it('Core with Breaks up draws no dash or dot on the flat half tone (Lines on the ball)', () => {
+    for (const profile of [SOFT_CORE, {...SOFT_CORE, reach: 1}]) {
+      const fade = lit(profile);
+      const share = shareOfFade(BALL, fade);
+      // 40 %: the line thresholds are (k + 0.5) / 8 of 40 %. The half tone is 20 %, so the lines at 22.5 % and 27.5 %
+      // lie just above it, and their zone of breaking up (10 % below) takes in the half tone.
+      const o = opts({pattern: 'lines', angle: 45, density: 40, size: 'fine', fade});
+      const stops = toneLines(BALL, o) as ToneMark[];
+      const breaks = toneLines(BALL, {...o, towardLight: 'breaksUp'}) as ToneMark[];
+      const kept = new Set(stops.map(m => JSON.stringify(m)));
+      const added = breaks.filter(m => !kept.has(JSON.stringify(m)));
+      // Breaks up keeps the lines of Stops and adds dashes and dots where the share changes.
+      expect(breaks.length - added.length).toBe(stops.length);
+      expect(added.length).toBeGreaterThan(10);
+      const onFlatHalf = added.filter(m => share({x: (m.a.x + m.b.x) / 2, y: (m.a.y + m.b.y) / 2}) === CORE_HALF_SHARE);
+      expect(onFlatHalf).toEqual([]);
+      // The flat half tone is there, and lines run across it whole.
+      expect(stops.some(m => share({x: (m.a.x + m.b.x) / 2, y: (m.a.y + m.b.y) / 2}) === CORE_HALF_SHARE)).toBe(true);
+    }
+  });
+
+  it('Core with Breaks up in Edge tone and in Along draws no dash on the flat half tone either', () => {
+    const band = profileBandOf(DRAWING, 'upLeft', {core: true});
+    const o: EdgeToneOptions = {pattern: 'lines', angle: 45, density: 40, size: 'fine', fade: NO_FADE};
+    const stops = edgeLines(band, o) as ToneMark[];
+    const kept = new Set(stops.map(m => JSON.stringify(m)));
+    const added = (edgeLines(band, {...o, towardLight: 'breaksUp'}) as ToneMark[]).filter(m => !kept.has(JSON.stringify(m)));
+    expect(added.length).toBeGreaterThan(0);
+    expect(added.filter(m => band.share((m.a.x + m.b.x) / 2, (m.a.y + m.b.y) / 2) === CORE_HALF_SHARE)).toEqual([]);
+    const fade = lit(SOFT_CORE);
+    const share = shareOfFade(BENT, fade);
+    const along = toneLines(BENT, opts({pattern: 'along', density: 60, size: 'fine', fade, towardLight: 'breaksUp'}));
+    const dashes = along.filter(l => !isBentLine(l)) as ToneMark[];
+    expect(dashes.filter(m => share({x: (m.a.x + m.b.x) / 2, y: (m.a.y + m.b.y) / 2}) === CORE_HALF_SHARE)).toEqual([]);
+  });
+
+  it('Strokes with Hard run to the edge of the band', () => {
+    const band = profileBandOf([VERTICAL], 'right', {boundary: 'hard'});
+    const marks = edgeLines(band, {pattern: 'strokes', angle: 45, density: 30, size: 'medium', fade: NO_FADE}) as ToneMark[];
+    expect(marks.length).toBeGreaterThan(50);
+    // Away from the ends of the line, where the band is cut square.
+    for (const m of marks.filter(s => s.a.y > 260 && s.a.y < 540)) {
+      // The stroke ends where the share falls to 0, at W from the line, within a step.
+      expect(m.b.x).toBeGreaterThan(300 + W - 2);
+      expect(m.b.x).toBeLessThan(300 + W + 0.5);
+    }
+  });
+
+  it.each([
+    ['Soft', 'soft'],
+    ['Hard', 'hard'],
+  ] as [string, Boundary][])('Strokes with %s and Core: more strokes cross the core band than the half tone near the line, none shorter than 4 px', (_name, boundary) => {
+    const band = profileBandOf([VERTICAL], 'right', {boundary, core: true});
+    const marks = edgeLines(band, {pattern: 'strokes', angle: 45, density: 30, size: 'medium', fade: NO_FADE}) as ToneMark[];
+    const crossing = (x: number) => marks.filter(m => Math.min(m.a.x, m.b.x) <= x && Math.max(m.a.x, m.b.x) >= x).length;
+    const half = crossing(300 + 0.2 * W);
+    const coreBand = crossing(300 + (boundary === 'soft' ? 0.7 : 0.85) * W);
+    expect(half).toBeGreaterThan(20);
+    expect(coreBand).toBeGreaterThan(1.5 * half);
+    // Some start out in the band, where the share reaches their threshold; the rest at the ink.
+    expect(marks.some(m => m.a.x > 300 + 0.3 * W)).toBe(true);
+    expect(marks.some(m => m.a.x < 303)).toBe(true);
+    for (const m of marks) {
+      expect(length(m)).toBeGreaterThanOrEqual(EDGE_MIN_MARK_PX - 1e-9);
+      expect(band.share(m.a.x, m.a.y)).toBeGreaterThan(0);
+    }
+  });
+
+  it('Solid in Edge tone fills the same band with any Boundary and Core', () => {
+    const plain = edgeLines(profileBandOf(DRAWING, 'upLeft'), {pattern: 'solid', angle: 45, density: 40, size: 'medium', fade: NO_FADE});
+    expect(plain.length).toBeGreaterThan(50);
+    for (const [, boundary, core] of CASES) {
+      const band = profileBandOf(DRAWING, 'upLeft', {boundary, core});
+      expect(edgeLines(band, {pattern: 'solid', angle: 45, density: 40, size: 'medium', fade: NO_FADE})).toEqual(plain);
+    }
+  });
+
+  it('Hard and Core shape every pattern: full density up to the boundary, the half tone behind the core', () => {
+    // Dots keep their full size up to the boundary with Hard.
+    const fade = lit(HARD);
+    const share = shareOfFade(BALL, fade);
+    const dots = toneMarks(BALL, opts({pattern: 'dots', density: 60, size: 'fine', fade})).filter(m => share({x: m.a.x + 0.5, y: m.a.y}) === 1);
+    expect(dots.length).toBeGreaterThan(50);
+    const sizes = new Set(dots.map(m => m.widthPx.toFixed(6)));
+    // Only the dots next to the wall are made smaller to fit.
+    const largest = Math.max(...dots.map(m => m.widthPx));
+    expect(dots.filter(m => m.widthPx === largest).length).toBeGreaterThan(0.8 * dots.length);
+    expect(sizes.size).toBeLessThanOrEqual(3);
+    // Layered with Core: behind the core only the sets the half tone reaches (60 % / 2 = 30 %: one set), in the core three.
+    const core = lit(HARD_CORE);
+    const coreShare = shareOfFade(BALL, core);
+    const layered = toneMarks(BALL, opts({pattern: 'layered', angle: 0, density: 60, fade: core}));
+    const angleOf = (m: ToneMark) => Math.round((Math.atan2(m.b.y - m.a.y, m.b.x - m.a.x) * 180) / Math.PI + 180) % 180;
+    // A mark of the second set lies in the core band, so its middle never lies on the half tone.
+    const middleOnHalf = new Set(layered.filter(m => coreShare({x: (m.a.x + m.b.x) / 2, y: (m.a.y + m.b.y) / 2}) === CORE_HALF_SHARE).map(angleOf));
+    const inCore = new Set(layered.filter(m => pointsAlong(m).some(p => coreShare(p) === 1)).map(angleOf));
+    expect(middleOnHalf.size).toBe(1);
+    expect(inCore.size).toBe(2);
+  });
+
+  it("draws Along with Hard and with Core as polygons or as straight pieces (BENT_LINE_AS 'pieces'), in Tone fill and Edge tone", () => {
+    for (const profile of [HARD, SOFT_CORE, HARD_CORE]) {
+      const fillLines = toneLines(BENT, opts({pattern: 'along', density: 60, fade: lit(profile)}));
+      const band = profileBandOf(DRAWING, 'upLeft', {boundary: profile.boundary, core: profile.core});
+      const edge = edgeLines(band, {pattern: 'along', angle: 45, density: 60, size: 'medium', fade: NO_FADE});
+      for (const [region, lines] of [
+        [BENT, fillLines],
+        [band, edge],
+      ] as [Region, ToneLine[]][]) {
+        const bent = lines.filter(isBentLine);
+        expect(bent.length).toBeGreaterThan(0);
+        const polygons = drawnElements(lines, 'polygon');
+        const pieces = drawnElements(lines, 'pieces');
+        expect(polygons.filter(e => e.kind === 'polygon').length).toBe(bent.length);
+        expect(pieces.every(e => e.kind === 'line')).toBe(true);
+        expect(pieces.length).toBe(bent.reduce((n, l) => n + piecesOf(l).length, 0) + lines.length - bent.length);
+        for (const e of pieces) {
+          if (e.kind === 'line') {
+            expect(pointsAlong(e).every(p => nearRegion(region, p))).toBe(true);
+          }
+        }
+      }
+    }
+  });
+
+  it('gives the same marks for the same input twice', () => {
+    const o = opts({pattern: 'lines', density: 40, fade: lit(SOFT_CORE), towardLight: 'breaksUp', hand: 'loose'});
+    expect(toneLines(BALL, o)).toEqual(toneLines(BALL, o));
+    const e: EdgeToneOptions = {pattern: 'strokes', angle: 45, density: 30, size: 'medium', fade: NO_FADE};
+    expect(edgeLines(profileBandOf(DRAWING, 'upLeft', {core: true}), e)).toEqual(edgeLines(profileBandOf(DRAWING, 'upLeft', {core: true}), e));
   });
 });
 

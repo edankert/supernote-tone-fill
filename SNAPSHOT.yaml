@@ -105,7 +105,7 @@ items:
   tasks:
     TASK-0022:
       file: docs/features/shadows-and-light/plan/tasks/TASK-0022-Shadow-Profile-Reach-Boundary-And-Core.md
-      status: backlog
+      status: doing
       parent: FEAT-0004
     TASK-0023:
       file: docs/features/shadows-and-light/plan/tasks/TASK-0023-Edge-Tone-Reads-The-Light-Form-And-Cast.md

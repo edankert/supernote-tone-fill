@@ -506,8 +506,84 @@ export type FadeToward = 'edges' | 'middle';
  * A fade: the tone has the chosen density at one end and the density `to` (in percent, 0 to 100) at the other.
  * 'straight' and 'lit' end at the side `direction` names. 'mirrored', 'round' and 'outline' end where `toward` says.
  * `direction` is not used by 'round' and 'outline'; `toward` is not used by 'straight' and 'lit'.
+ * `profile` shapes the shadow of 'lit' and 'outline' (profileShare); left out it is PLAIN_PROFILE, the fade as it
+ * always was. The other shapes ignore it.
  */
-export type Fade = {shape: FadeShape; direction: FadeDirection; toward: FadeToward; to: number};
+export type Fade = {shape: FadeShape; direction: FadeDirection; toward: FadeToward; to: number; profile?: ShadowProfile};
+// ---- The shadow's profile (FEAT-0004, TASK-0022) ----------------------------------------------------------------------
+// s is where a spot lies across the shadow: 0 where it is darkest without a profile, 1 at the far end. The profile turns
+// s into the share. How each fade measures s is in wallField and findEdgeBand.
+
+/** Where the shadow stops: 'soft' fades out, 'hard' stops at a clean line. */
+export type Boundary = 'soft' | 'hard';
+/**
+ * The shadow's profile. `reach` (r, 0 to 1) is how much of s lies in shadow. `boundary` is soft or hard. `core` puts
+ * the darkest tone in a band just inside the boundary and half the tone behind it.
+ */
+export type ShadowProfile = {reach: number; boundary: Boundary; core: boolean};
+/** The profile every fade had before shadows came in: share = 1 − s. */
+export const PLAIN_PROFILE: ShadowProfile = {reach: 1, boundary: 'soft', core: false};
+/** The Reach row's choices: a third, half, most or all of the form in shadow. */
+export type Reach = 'third' | 'half' | 'most' | 'all';
+/** Each Reach as r. */
+export const REACH_SHARE: Record<Reach, number> = {third: 1 / 3, half: 1 / 2, most: 2 / 3, all: 1};
+/** Core: the darkest band starts at this share of r and runs to r. */
+export const CORE_DARK_FROM = 0.68;
+/** Core, Soft: the half tone runs from s = 0 to this share of r, then rises in a straight line to the full tone at CORE_DARK_FROM. */
+export const CORE_HALF_TO = 0.48;
+/** Core: the share behind the dark band. */
+export const CORE_HALF_SHARE = 0.5;
+/** Core, Soft: past r the tone falls in a straight line to 0 at this many times r. */
+export const CORE_SOFT_END = 1.25;
+
+/** True for a profile that gives the fade as it always was (Reach All, Soft, no Core). */
+export function isPlainProfile(profile: ShadowProfile | undefined): boolean {
+  return !profile || (!(profile.reach < 1) && profile.boundary !== 'hard' && !profile.core);
+}
+
+/**
+ * The share at s for this profile, r being the reach:
+ * - Soft: 1 − s / r, and 0 from r on.
+ * - Hard: 1 where s < r, else 0.
+ * - Hard with Core: CORE_HALF_SHARE up to CORE_DARK_FROM × r, 1 from there to r, 0 from r on.
+ * - Soft with Core: CORE_HALF_SHARE up to CORE_HALF_TO × r, rising in a straight line to 1 at CORE_DARK_FROM × r, 1 up
+ *   to r, falling in a straight line to 0 at CORE_SOFT_END × r, 0 beyond.
+ * An s under 0 counts as 0; a reach that is not a number above 0 counts as 1.
+ */
+export function profileShare(s: number, profile: ShadowProfile): number {
+  const r = Number.isFinite(profile.reach) && profile.reach > 0 ? profile.reach : 1;
+  const at = s > 0 ? s : 0;
+  if (!profile.core) {
+    if (profile.boundary === 'hard') {
+      return at < r ? 1 : 0;
+    }
+    const share = 1 - at / r;
+    return share > 0 ? share : 0;
+  }
+  if (profile.boundary === 'hard') {
+    return at >= r ? 0 : at > CORE_DARK_FROM * r ? 1 : CORE_HALF_SHARE;
+  }
+  if (at <= CORE_HALF_TO * r) {
+    return CORE_HALF_SHARE;
+  }
+  if (at < CORE_DARK_FROM * r) {
+    return CORE_HALF_SHARE + ((1 - CORE_HALF_SHARE) * (at - CORE_HALF_TO * r)) / ((CORE_DARK_FROM - CORE_HALF_TO) * r);
+  }
+  if (at <= r) {
+    return 1;
+  }
+  const share = (CORE_SOFT_END * r - at) / ((CORE_SOFT_END - 1) * r);
+  return share > 0 ? share : 0;
+}
+
+/**
+ * The shares on which a profile stays the same while s changes: 0 past the boundary, 1 in a hard shadow or a core band,
+ * CORE_HALF_SHARE behind a core. A line of "Toward the light" Breaks up does not break up there (TASK-0022, step 16).
+ */
+function flatSharesOf(profile: ShadowProfile): readonly number[] {
+  return profile.core ? [0, CORE_HALF_SHARE, 1] : [0, 1];
+}
+
 /** An even tone. */
 export const NO_FADE: Fade = {shape: 'none', direction: 'down', toward: 'edges', to: 0};
 /**
@@ -687,13 +763,25 @@ export function toneMarks(region: Region, options: ToneOptions): ToneMark[] {
  * How Hand and "Toward the light" change the marks, or null when they change nothing: Hand Even, and Stops or no fade.
  * `random` gives the unevenness, seeded from the region.
  */
-type Style = {hand: HandAmounts | null; breaks: boolean; random: () => number; minMark?: number};
+type Style = {hand: HandAmounts | null; breaks: boolean; random: () => number; minMark?: number; flat?: (x: number, y: number) => boolean};
 
+/**
+ * With a Hard boundary "Toward the light" changes nothing: the share jumps from 1 to 0, so no line ends gradually.
+ * `flat` is true where the share lies on a flat part of the shadow's profile; no line breaks up there.
+ */
 function styleOf(region: Region, options: ToneOptions, field: FadeField | null): Style | null {
   const handName = options.hand ?? 'even';
   const hand = handName === 'steady' || handName === 'loose' ? HAND_AMOUNTS[handName] : null;
-  const breaks = options.towardLight === 'breaksUp' && field !== null;
-  return hand || breaks ? {hand, breaks, random: seededRandom(handSeed(region))} : null;
+  const breaks = options.towardLight === 'breaksUp' && field !== null && !field.hard;
+  if (!hand && !breaks) {
+    return null;
+  }
+  const style: Style = {hand, breaks, random: seededRandom(handSeed(region))};
+  const flats = field?.flatShares;
+  if (breaks && field && flats) {
+    style.flat = (x, y) => flats.includes(field.share(x, y));
+  }
+  return style;
 }
 
 /**
@@ -921,8 +1009,10 @@ const FADE_AXIS: Record<FadeDirection, Point> = {
  * A straight or mirrored fade changes along `axis` only. `pieces` are the stretches along that axis, as values of
  * (point · axis), on which the share only rises or only falls: one for a straight fade, two for a mirrored one.
  * A round, outline or lit fade has no axis and no pieces.
+ * `hard` is true for a shadow with a Hard boundary. `flatShares` are the shares on which the shadow's profile is
+ * flat; they are left out for a fade without a profile, or with PLAIN_PROFILE.
  */
-type FadeField = {share: (x: number, y: number) => number; axis: Point | null; pieces: [number, number][]};
+type FadeField = {share: (x: number, y: number) => number; axis: Point | null; pieces: [number, number][]; hard?: boolean; flatShares?: readonly number[]};
 
 /** The outermost filled cells of each row, as page x values, with the row's top and bottom: enough to measure the filled area. */
 function forEachRowSpan(region: Region, visit: (left: number, right: number, top: number, bottom: number) => void): void {
@@ -1203,8 +1293,17 @@ function wallField(region: Region, fade: Fade): FadeField {
     return max(halfCell, valueAt(measures.halfWidth, c, r) - halfCell);
   };
 
+  // The shadow's profile. Without one, or with PLAIN_PROFILE, the shares are those the fades always had.
+  const profile = isPlainProfile(fade.profile) ? null : (fade.profile as ShadowProfile);
+  const profiled = (share: (x: number, y: number) => number): FadeField =>
+    profile ? {share, axis: null, pieces: [], hard: profile.boundary === 'hard', flatShares: flatSharesOf(profile)} : {share, axis: null, pieces: []};
+
   if (fade.shape === 'outline') {
     const fromWall = (x: number, y: number) => min(1, toWallAt(x, y) / halfWidthAt(x, y));
+    if (profile) {
+      // Middle: s runs from 0 at the wall to 1 on the middle line. Edges: the other way, from the middle line.
+      return profiled(fade.toward === 'middle' ? (x, y) => profileShare(fromWall(x, y), profile) : (x, y) => profileShare(1 - fromWall(x, y), profile));
+    }
     return {share: fade.toward === 'middle' ? (x, y) => 1 - fromWall(x, y) : fromWall, axis: null, pieces: []};
   }
 
@@ -1224,9 +1323,11 @@ function wallField(region: Region, fade: Fade): FadeField {
     const cx = origin.x + (c + 0.5) * cell;
     const cy = origin.y + (r + 0.5) * cell;
     const n = max(0, valueAt(ahead, c, r) + (cx - x) * v.x + (cy - y) * v.y);
-    return 1 - min(1, n / (2 * halfWidthAt(x, y)));
+    // s = min(1, n / (2w)): 0 at the wall away from the light, 1 at the wall nearest it.
+    const s = min(1, n / (2 * halfWidthAt(x, y)));
+    return profile ? profileShare(s, profile) : 1 - s;
   };
-  return {share, axis: null, pieces: []};
+  return profiled(share);
 }
 
 /**
@@ -1491,7 +1592,7 @@ function walkStyledLines(
       const ink = inkOf(x, y);
       if (ink >= cut) {
         state[i] = SOLID;
-      } else if (style.breaks && lineZone > 0 && ink >= cut - lineZone) {
+      } else if (style.breaks && lineZone > 0 && ink >= cut - lineZone && !style.flat?.(x, y)) {
         state[i] = BREAKING;
         depth[i] = (cut - ink) / lineZone;
       }
@@ -1879,7 +1980,7 @@ function styledAlongPath(
     const ink = inkOf(points[i]);
     if (ink >= threshold) {
       kinds[i] = SOLID;
-    } else if (style.breaks && zone > 0 && ink >= threshold - zone) {
+    } else if (style.breaks && zone > 0 && ink >= threshold - zone && !style.flat?.(points[i].x, points[i].y)) {
       kinds[i] = BREAKING;
       depth[i] = (threshold - ink) / zone;
     }
@@ -2320,8 +2421,11 @@ const EDGE_SLANT = 0.8;
 /** At a free end, another part of the same line counts only from this many times the free-end distance along the line. */
 const FREE_END_ALONG = 3;
 
-/** `underInk` as in findInside: false for white tone, which then stops at the edge of the ink. */
-export type EdgeOptions = {side: EdgeSide; width: EdgeWidth; closeGaps: CloseGaps; underInk?: boolean};
+/**
+ * `underInk` as in findInside: false for white tone, which then stops at the edge of the ink. `boundary` and `core`
+ * shape the shadow (profileShare, with r = 1); left out they are Soft and no Core, the band as it always was.
+ */
+export type EdgeOptions = {side: EdgeSide; width: EdgeWidth; closeGaps: CloseGaps; underInk?: boolean; boundary?: Boundary; core?: boolean};
 
 /**
  * The band of edge tone: the cells that get any tone, as a Region, so the cost line and Replace use it as they use Tone
@@ -2329,10 +2433,13 @@ export type EdgeOptions = {side: EdgeSide; width: EdgeWidth; closeGaps: CloseGap
  * - `side`, `widthPx` (W) and `lines`, the strokes the band was found for (those with two usable points);
  * - `toLine`: per cell, row by row as `cells`, the distance in pixels from the cell's centre to the nearest line;
  * - `share(x, y)`: the share at a page point, from 1 at the line to 0 at the band's edge, and 0 outside the band;
- * - `distance(x, y)`: the distance from a page point to the centre of the nearest line (Infinity off the band's grid).
+ * - `distance(x, y)`: the distance from a page point to the centre of the nearest line (Infinity off the band's grid);
+ * - `boundary` and `core`: the shadow's profile the share was found with.
  */
 export type EdgeBand = Region & {
   side: EdgeSide;
+  boundary: Boundary;
+  core: boolean;
   widthPx: number;
   lines: OutlineStroke[];
   toLine: Float64Array;
@@ -2347,6 +2454,9 @@ export type EdgeResult = {ok: true; band: EdgeBand} | {ok: false; reason: 'nothi
  * Finds the band of edge tone beside the lines, and the share at every spot.
  * - For a spot p, q is the nearest point on the centre of the nearest line, d = |p − q|, and f the cosine of the angle
  *   between the Side arrow and the way from q to p (1 with Both). The share is 1 − d / (W × f^0.8), and 0 where f ≤ 0.
+ * - With a Boundary or Core (TASK-0022), s = d / (W × f^0.8) and the share is profileShare(s) with r = 1. Soft with Core
+ *   is squeezed into the band (s × CORE_SOFT_END), so the tone ends at the Width as it does without Core.
+ * - The band's cells, and the edge Solid reaches, are those of Soft without Core, whatever the profile.
  * - A spot whose q is a free end of a line (FREE_END_PX) gets no tone.
  * - The lines' enclosed areas are found as findInside finds them, with Close gaps and inner shapes counted as inside.
  *   A spot outside every enclosed area gets no tone when its line borders an enclosed area at q: within half the
@@ -2641,18 +2751,19 @@ export function findEdgeBand(strokes: OutlineStroke[], page: Size, opts: EdgeOpt
     const r = floor((y - origin.y) / cell);
     return c >= 0 && r >= 0 && c < cols && r < rows ? r * cols + c : -1;
   };
-  const ruleShare = (x: number, y: number): number => {
+  /** s for the nearest point found last: d / (W × f^0.8), or Infinity where the spot gets no tone. */
+  const ruleS = (x: number, y: number): number => {
     const s = hitSeg;
     const k = lineOf[s];
     if ((hitT <= 0 && s === lineFirst[k] && startFree[k] === 1) || (hitT >= 1 && s === lineLast[k] && endFree[k] === 1)) {
-      return 0;
+      return Infinity;
     }
     const grown = borders[k];
     if (grown) {
       const at = cellAt(x, y);
       const q = cellAt(hitQx, hitQy);
       if ((at < 0 || enclosed[at] === 0) && q >= 0 && grown[q] === 1) {
-        return 0;
+        return Infinity;
       }
     }
     const d = sqrt(hitD2);
@@ -2660,12 +2771,22 @@ export function findEdgeBand(strokes: OutlineStroke[], page: Size, opts: EdgeOpt
     if (axis && d > 1e-9) {
       f = ((x - hitQx) * axis.x + (y - hitQy) * axis.y) / d;
       if (f <= 0) {
-        return 0;
+        return Infinity;
       }
     }
-    const share = 1 - d / (W * pow(f, EDGE_SLANT));
+    return d / (W * pow(f, EDGE_SLANT));
+  };
+  /** The share of Soft without Core at s: 1 − s, and 0 from s = 1 on. It decides which cells are in the band. */
+  const plainShare = (s: number): number => {
+    const share = 1 - s;
     return share > 0 ? share : 0;
   };
+  const boundary: Boundary = opts.boundary === 'hard' ? 'hard' : 'soft';
+  const core = opts.core === true;
+  const profile: ShadowProfile = {reach: 1, boundary, core};
+  const squeeze = core && boundary === 'soft' ? CORE_SOFT_END : 1;
+  const profiled = isPlainProfile(profile) ? plainShare : (s: number) => profileShare(s * squeeze, profile);
+  const ruleShare = (x: number, y: number): number => profiled(ruleS(x, y));
   /** Finds the nearest point to (x, y) among the pieces kept by its cell and the eight round it; false off the grid. */
   const nearestAt = (x: number, y: number): boolean => {
     hitSeg = -1;
@@ -2706,8 +2827,9 @@ export function findEdgeBand(strokes: OutlineStroke[], page: Size, opts: EdgeOpt
       }
       hitD2 = Infinity;
       take(near[i], centreX(c), centreY(r));
-      centreShare[i] = ruleShare(centreX(c), centreY(r));
-      if (centreShare[i] > 0 && (underInk || ink[i] === 0) && onPage(c, r)) {
+      const s = ruleS(centreX(c), centreY(r));
+      centreShare[i] = profiled(s);
+      if (plainShare(s) > 0 && (underInk || ink[i] === 0) && onPage(c, r)) {
         cells[i] = 1;
       }
     }
@@ -2723,15 +2845,17 @@ export function findEdgeBand(strokes: OutlineStroke[], page: Size, opts: EdgeOpt
           continue;
         }
         let most = 0;
+        let next = false;
         for (let rr = max(0, r - 1); rr <= min(rows - 1, r + 1); rr++) {
           for (let cc = max(0, c - 1); cc <= min(cols - 1, c + 1); cc++) {
             const j = rr * cols + cc;
             if (cells[j] === 1) {
               most = max(most, centreShare[j]);
+              next = true;
             }
           }
         }
-        if (most > 0) {
+        if (next) {
           under[i] = most;
           underCells.push(i);
         }
@@ -2775,9 +2899,10 @@ export function findEdgeBand(strokes: OutlineStroke[], page: Size, opts: EdgeOpt
     return nearestAt(x, y) ? ruleShare(x, y) : 0;
   };
   const distance = (x: number, y: number): number => (nearestAt(x, y) ? sqrt(hitD2) : Infinity);
-  const band: EdgeBand = {cols, rows, cell, origin, cells, bounds, areaPx: count * cell * cell, areas, side, widthPx: W, lines: used, toLine, share, distance};
+  const band: EdgeBand = {cols, rows, cell, origin, cells, bounds, areaPx: count * cell * cell, areas, side, boundary, core, widthPx: W, lines: used, toLine, share, distance};
   edgeInsides.set(band, {
-    rawShare: (x, y) => (nearestAt(x, y) ? ruleShare(x, y) : 0),
+    // Solid fills the band of Soft without Core, whatever the profile.
+    rawShare: (x, y) => (nearestAt(x, y) ? plainShare(ruleS(x, y)) : 0),
     open: (x, y) => {
       const at = cellAt(x, y);
       return at >= 0 && ink[at] === 0 && onPage(at % cols, floor(at / cols));
@@ -2881,7 +3006,7 @@ export function edgeShare(band: EdgeBand): (p: Point) => number {
 /**
  * What fills the band with the chosen tone, as toneLines fills a region. The share is the fade and the tone fades to
  * paper, so the Fade of `options` is not used. Lines, Crossed, Dots and Layered fade with the share; Solid fills the band
- * evenly, its lines ending where the share reaches 0 (addEdgeSolid). Along draws lines at 1, 2, 3 ... gaps from the lines, each ending where the share runs out. A straight mark
+ * evenly, its lines ending where the share reaches 0 (addEdgeSolid), whatever the band's Boundary and Core. Along draws lines at 1, 2, 3 ... gaps from the lines, each ending where the share runs out. A straight mark
  * shorter than EDGE_MIN_MARK_PX is not drawn; the dots of Dots, and the dashes and dots of Breaks up, are kept.
  * Strokes, Edge tone's own pattern, draws short strokes off the lines (addEdgeStrokes); Angle and "Toward the light"
  * do not apply to it.
@@ -2893,7 +3018,10 @@ export function edgeLines(band: EdgeBand, edgeOptions: EdgeToneOptions): ToneLin
     return strokes;
   }
   const options: ToneOptions = {...edgeOptions, pattern: edgeOptions.pattern};
-  const field: FadeField = {share: band.share, axis: null, pieces: []};
+  const profile: ShadowProfile = {reach: 1, boundary: band.boundary, core: band.core};
+  const field: FadeField = isPlainProfile(profile)
+    ? {share: band.share, axis: null, pieces: []}
+    : {share: band.share, axis: null, pieces: [], hard: band.boundary === 'hard', flatShares: flatSharesOf(profile)};
   if (options.pattern === 'along') {
     const density = Number.isFinite(options.density) ? options.density : 0;
     const coverage = Math.min(1, Math.max(0.1, density / 100));
@@ -2908,7 +3036,7 @@ export function edgeLines(band: EdgeBand, edgeOptions: EdgeToneOptions): ToneLin
     return solid;
   }
   const lines = straightMarks(band, options, {field, minMark: EDGE_MIN_MARK_PX});
-  if (options.pattern === 'dots' || options.towardLight === 'breaksUp') {
+  if (options.pattern === 'dots' || (options.towardLight === 'breaksUp' && !field.hard)) {
     // Dots have no length; with Breaks up the short runs were left out as the lines were made, and the dashes stay.
     return lines;
   }
@@ -2977,6 +3105,8 @@ function segmentDistance2(p: Point, a: Point, b: Point): number {
  *   nearer, so the strokes on the inside of a bend stop before they close up into a fan.
  * - Hand Steady and Loose move each station along the line, turn the stroke and stop it short, as for Lines.
  * - A stroke shorter than EDGE_MIN_MARK_PX is not drawn.
+ * - With Core the share at the line is the half tone. A stroke whose threshold lies above it starts where the share
+ *   first reaches its threshold, walking out from the line, and ends where it falls under it again (TASK-0022, step 17).
  */
 function addEdgeStrokes(band: EdgeBand, options: EdgeToneOptions, out: ToneMark[]): void {
   const {PI, abs, atan2, cos, floor, hypot, max, min, round, sin} = Math;
@@ -3161,6 +3291,29 @@ function addEdgeStrokes(band: EdgeBand, options: EdgeToneOptions, out: ToneMark[
     const angle = atan2(ny, nx) - turnOf + st.turn;
     const ux = cos(angle);
     const uy = sin(angle);
+    if (band.core && band.share(start.x, start.y) < st.threshold) {
+      // Core: the share at the line is the half tone. A stroke whose threshold lies above it starts where the share first
+      // reaches its threshold, walking out from the line, as long as the distance to the lines keeps growing.
+      let found: Point | null = null;
+      let was = band.distance(start.x, start.y);
+      for (let k = 1; k <= maxSteps; k++) {
+        const p = {x: start.x + ux * k * STROKE_STEP_PX, y: start.y + uy * k * STROKE_STEP_PX};
+        const share = band.share(p.x, p.y);
+        const d = band.distance(p.x, p.y);
+        if (!(share > 0) || d < was + STROKE_MIN_GROWTH * STROKE_STEP_PX) {
+          break;
+        }
+        if (share >= st.threshold) {
+          found = p;
+          break;
+        }
+        was = d;
+      }
+      if (!found) {
+        continue;
+      }
+      start = found;
+    }
     if (crowded(st, start, start, true)) {
       continue;
     }

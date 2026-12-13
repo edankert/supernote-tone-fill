@@ -2,7 +2,7 @@
 type: "[[task]]"
 id: TASK-0022
 title: "The shadow's profile in the tone maths: Reach, a hard or soft boundary, and a core shadow"
-status: backlog
+status: doing
 phase:
 owner: user:edwin
 created: 2026-12-13
@@ -60,7 +60,7 @@ Terms, as on [[FEAT-0004-Shadows-And-The-Light]]: **s** is where a spot lies acr
 
 ### Edge tone's Form shadow
 11. `EdgeOptions` gets optional `boundary?: Boundary` and `core?: boolean`; left out, Soft and Off. In `ruleShare`, s = d / (W × f^0.8) and share = `profileShare(s, {reach: 1, boundary, core})`.
-12. The band is the cells whose centre has share > 0, as today. So with Soft and Core on the band reaches 1.25 × W × f^0.8 (an assumption on [[FEAT-0004-Shadows-And-The-Light]], open question 1). The cells under the ink take the largest share of their neighbours, as today.
+12. The band is the cells whose centre has share > 0 under the rule of Soft without Core, as today, whatever Boundary and Core say. With Soft and Core on, the profile is squeezed into the band so the tone ends at W × f^0.8: share = `profileShare(s × 1.25, {reach: 1, boundary: 'soft', core: true})`, the same as r = 0.8 (coordinator, 2026-12-13; it answers open question 1 of [[FEAT-0004-Shadows-And-The-Light]]). Hard with Core keeps r = 1. The cells under the ink take the largest share of their neighbours, as today.
 13. The free-end rule and the rule for enclosed areas of [[TASK-0019-Edge-Tone-Band-And-Its-Fade]] are unchanged.
 
 ### Every pattern on the profile
@@ -81,23 +81,74 @@ Terms, as on [[FEAT-0004-Shadows-And-The-Light]]: **s** is where a spot lies acr
 ## Assumptions
 - **s stays capped at 1 for Lit with an arrow**, as today (min(1, n / (2w))). So with Reach All and Core on, the darkest band lies just inside the wall nearest the light.
 - **Hard's boundary is s < r with and without Core** (on [[FEAT-0004-Shadows-And-The-Light]], Assumptions).
-- **With Soft and Core on, Edge tone's band reaches 1.25 × W** where a line faces the light squarely (on [[FEAT-0004-Shadows-And-The-Light]], open question 1).
+- **With Soft and Core on, Edge tone's tone ends at the Width**, not at 1.25 × W: the soft Core profile is squeezed into the band (coordinator, 2026-12-13, step 12).
 - **Strokes with Core start where the share reaches their threshold.** The brief named Strokes among the patterns but did not say how a stroke meets a half tone at the line.
 
 ## Definition of Done
-- [ ] `profileShare` (or the name the implementer chooses) gives the four cases of step 2, and the worked values of step 4 are unit tests.
-- [ ] `fadeShare` with a Lit fade (arrow ↖) on a ball and on a bent pipe, at each Reach and each of the four profile cases, gives the shares of steps 6 and 2: tested at a few spots, among them a spot at s just under and just over r.
-- [ ] The same for the Outline maths with Middle and with Edges (steps 7 and 8), Reach Half, Soft: the tone lies in the outer half of each half-width with Middle, in the middle half of the width with Edges.
-- [ ] Edge tone's band with Hard is flat (share 1 everywhere in it) and as wide as with Soft; with Soft and Core on it reaches 1.25 × W beside a straight line facing the light squarely, and the share at the line is 0.5.
-- [ ] With `PLAIN_PROFILE` and with the profile left out, every share and every mark is as before: the tests "draws mark for mark what build 0.1.8 drew …" and every existing test pass untouched.
-- [ ] Hard with "Toward the light" Breaks up draws the same marks as with Stops, for Lines, Crossed, Along and Layered.
-- [ ] Core with Breaks up draws no dash or dot on the flat half tone: a unit test on a ball, Lines, a line whose threshold lies just above the half tone.
-- [ ] Strokes with Hard run to the band's edge; with Core more strokes start in the core band than in the half tone, and none is shorter than 4 px.
-- [ ] Solid in Edge tone fills the same band with any Boundary and Core.
-- [ ] Works with `BENT_LINE_AS` set to `'pieces'`: Along with Hard and with Core, through `drawnElements` both ways.
-- [ ] Pictures made with the real code, in the manner of `docs/images/outline-fades.png`, looked at before reporting, and what looks wrong said in the Outcome. One picture per pattern: `docs/images/shadow-profile-lines.png` (Lines 45°), `docs/images/shadow-profile-layered.png` (Layered, 60 %) and `docs/images/shadow-profile-dots.png` (Dots, Fine, 60 %). In each, four rows: Soft, Hard, Soft with Core, Hard with Core. Five columns: a ball lit from the top left at Reach Half; the same ball at Reach Most; a bent pipe lit from the top left at Reach Half; the same pipe with the light at Front (Outline maths, Middle) at Reach Half; and the cloud of `docs/images/edge-tone-band.png` in Edge tone, Side to the top left, Width Medium.
-- [ ] The mark counts of step 20 are in the Outcome, and [[RISK-0001-A-Fill-May-Take-Too-Long]] has a line only as step 20 says.
-- [ ] `npm test`, `npx tsc --noEmit` and `npx eslint src App.tsx index.js __tests__` are clean. The Outcome gives the test count before and after.
+- [x] `profileShare` (or the name the implementer chooses) gives the four cases of step 2, and the worked values of step 4 are unit tests. Evidence: test "profileShare gives the four cases, with the worked values of step 4".
+- [x] `fadeShare` with a Lit fade (arrow ↖) on a ball and on a bent pipe, at each Reach and each of the four profile cases, gives the shares of steps 6 and 2: tested at a few spots, among them a spot at s just under and just over r. Evidence: tests "Lit from the top left on the ball / bent pipe: share = profileShare(min(1, n / 2w)) …", every spot 7 px apart, every Reach and profile.
+- [x] The same for the Outline maths with Middle and with Edges (steps 7 and 8), Reach Half, Soft: the tone lies in the outer half of each half-width with Middle, in the middle half of the width with Edges. Evidence: tests "Outline toward Middle, Reach Half, Soft …", "Outline toward Edges, Reach Half, Soft …" and "Outline with each profile …".
+- [x] Edge tone's band with Hard is flat (share 1 everywhere in it) and as wide as with Soft; with Soft and Core on it ends at W beside a straight line facing the light squarely (coordinator, 2026-12-13, step 12), and the share at the line is 0.5. Evidence: tests "Edge tone, Hard: the band is as wide as with Soft and flat …" and "Edge tone, Soft with Core: … the tone ends at the Width".
+- [x] With `PLAIN_PROFILE` and with the profile left out, every share and every mark is as before: the tests "draws mark for mark what build 0.1.8 drew …" and every existing test pass untouched. Evidence: 398 existing tests pass untouched; test "with PLAIN_PROFILE, or Soft and no Core in Edge tone, draws mark for mark what it draws without a profile".
+- [x] Hard with "Toward the light" Breaks up draws the same marks as with Stops, for Lines, Crossed, Along and Layered. Evidence: test "Hard with "Toward the light" Breaks up draws the same marks as with Stops …", Tone fill and Edge tone, Even and Loose.
+- [x] Core with Breaks up draws no dash or dot on the flat half tone: a unit test on a ball, Lines, a line whose threshold lies just above the half tone. Evidence: tests "Core with Breaks up draws no dash or dot on the flat half tone (Lines on the ball)" (40 %: lines at 22.5 % and 27.5 % over a 20 % half tone) and "… in Edge tone and in Along …".
+- [x] Strokes with Hard run to the band's edge; with Core more strokes start in the core band than in the half tone, and none is shorter than 4 px. Evidence: tests "Strokes with Hard run to the edge of the band" and "Strokes with Soft / Hard and Core: more strokes cross the core band than the half tone near the line, none shorter than 4 px" (over 1.5 times as many).
+- [x] Solid in Edge tone fills the same band with any Boundary and Core. Evidence: test "Solid in Edge tone fills the same band with any Boundary and Core".
+- [x] Works with `BENT_LINE_AS` set to `'pieces'`: Along with Hard and with Core, through `drawnElements` both ways. Evidence: test "draws Along with Hard and with Core as polygons or as straight pieces (BENT_LINE_AS 'pieces') …".
+- [x] Pictures made with the real code, in the manner of `docs/images/outline-fades.png`, looked at before reporting, and what looks wrong said in the Outcome. One picture per pattern: `docs/images/shadow-profile-lines.png` (Lines 45°), `docs/images/shadow-profile-layered.png` (Layered, 60 %) and `docs/images/shadow-profile-dots.png` (Dots, Fine, 60 %). In each, four rows: Soft, Hard, Soft with Core, Hard with Core. Five columns: a ball lit from the top left at Reach Half; the same ball at Reach Most; a bent pipe lit from the top left at Reach Half; the same pipe with the light at Front (Outline maths, Middle) at Reach Half; and the cloud of `docs/images/edge-tone-band.png` in Edge tone, Side to the top left, Width Medium. Evidence: the three pictures, looked at; see the Outcome.
+- [x] The mark counts of step 20 are in the Outcome, and [[RISK-0001-A-Fill-May-Take-Too-Long]] has a line only as step 20 says. Evidence: the Outcome's table; no fill above 1.32 times Soft, so no line was added.
+- [x] `npm test`, `npx tsc --noEmit` and `npx eslint src App.tsx index.js __tests__` are clean. The Outcome gives the test count before and after. Evidence: 420 passed (398 before); tsc and eslint exit 0.
 
 ## Outcome
-Not started.
+Built on 2026-12-13; not yet built into a plugin or run on the Supernote. Nothing on the screen changed.
+
+**What was built.** The tone maths in `src/tone.ts` now shapes a shadow by three new settings: Reach, Boundary (Soft or Hard) and Core. Tone fill's Lit and Outline fades read them from a new optional `profile` field of the fade. Edge tone reads Boundary and Core from two new optional fields of its options. Left out, both give exactly the shares and marks of before. Every pattern reads the new share through the code it had; only "Toward the light" and Strokes needed changes (steps 15 to 17).
+
+**Exports and option fields for [[TASK-0023-Edge-Tone-Reads-The-Light-Form-And-Cast]] and [[TASK-0024-The-Light-And-Shadow-Rows-On-The-Screen]].**
+- `type Boundary = 'soft' | 'hard'`.
+- `type ShadowProfile = {reach: number; boundary: Boundary; core: boolean}` and `PLAIN_PROFILE = {reach: 1, boundary: 'soft', core: false}`.
+- `type Reach = 'third' | 'half' | 'most' | 'all'` and `REACH_SHARE: Record<Reach, number>` (1/3, 1/2, 2/3, 1). The screen turns its Reach choice into `reach` with it.
+- `profileShare(s: number, profile: ShadowProfile): number`, the four cases of step 2.
+- `isPlainProfile(profile: ShadowProfile | undefined): boolean`: true for a profile left out or equal to Reach All, Soft, no Core.
+- The constants `CORE_DARK_FROM` (0.68), `CORE_HALF_TO` (0.48), `CORE_HALF_SHARE` (0.5) and `CORE_SOFT_END` (1.25).
+- `Fade` has the optional field `profile?: ShadowProfile`. Only the shapes `'lit'` and `'outline'` read it.
+- `EdgeOptions` has the optional fields `boundary?: Boundary` and `core?: boolean` (Soft and no Core when left out).
+- `EdgeBand` has two new fields, `boundary: Boundary` and `core: boolean`: the profile its share was found with. `edgeLines` reads them.
+
+**Edge tone with Soft and Core ends at the Width (coordinator, 2026-12-13).** The note's step 12 had the band reach 1.25 × W. The coordinator decided the tone must end at the Width, so the Width row's text stays true. The soft Core profile is squeezed into the band: the share is `profileShare(s × CORE_SOFT_END, {reach: 1, boundary: 'soft', core: true})`. That is the same as r = 0.8. The half tone then runs to 0.384 W, the darkest band lies from 0.544 W to 0.8 W, and the tone falls to 0 at W. Hard with Core keeps r = 1 (half tone to 0.68 W, darkest from there to W). Lit keeps the profile as step 2 states it. Step 12 and the Definition of Done are updated to match. FEAT-0004's open question 1 asked the same thing; the coordinator's answer is this.
+
+Departures from the note, and readings of points it left open:
+- **The coordinator's squeeze multiplies s by 1.25.** The brief said "divide s by 1.25 before applying it, or an equal way". Dividing would stretch the tone out to 1.5625 W, the opposite of the aim. Multiplying is what makes it end at W, so that was built.
+- **The band's cells never depend on the profile.** Which cells are in the band, which cells under the ink join it, and where Solid's lines end are all decided by the rule of Soft without Core. With Hard and with the squeezed Core that rule gives the same cells anyway; deciding it once keeps the band the same to the cell for every Boundary and Core, so Solid draws the same marks (step 18) and the cost line does not change.
+- **No line breaks up on any flat part of a profile**, not only on the half tone. That includes the paper-or-"Fade to" part beyond the reach. Reason: with a "Fade to" above 0, a line whose threshold lies just above that density would otherwise turn into dashes across the whole lit part of the form. With `PLAIN_PROFILE` nothing changes, so the marks of build 0.1.8 stay.
+- **Edge tone with Hard and Breaks up now drops the short marks as Stops does.** `edgeLines` used to keep every short mark with Breaks up, because the dashes are short on purpose. With Hard nothing breaks up, so that exception would have left short marks that Stops drops. They are now dropped, and Hard with Breaks up draws what Stops draws (step 15).
+- **Strokes with Core look for their start along the stroke's own slant**, from the edge of the ink, a pixel at a time. The search gives up where the distance to the lines stops growing or the band ends, and the station then gets no stroke. It runs only with Core on, so Strokes without Core are drawn as before.
+- **The picture's Lines are at 40 %, size Medium**; the note named only "Lines 45°". Layered is at 45°, size Medium. Lit uses "Fade to" 0.
+
+**Pictures.** `docs/images/shadow-profile-lines.png` (Lines 45°, 40 %), `docs/images/shadow-profile-layered.png` (Layered 45°, 60 %) and `docs/images/shadow-profile-dots.png` (Dots Fine, 60 %). Each picture has four rows (Soft, Hard, Soft with Core, Hard with Core) and five columns: a ball of radius 160 px lit from the top left at Reach Half; the same at Reach Most; an L-shaped pipe 90 px wide lit from the top left at Reach Half; the same pipe with the Outline maths toward Middle (the light at Front) at Reach Half; the cloud of `docs/images/edge-tone-band.png` in Edge tone, Side top left, Width Medium. They were drawn by a temporary script outside the repo that imports `src/tone.ts` and writes an SVG, converted with `rsvg-convert`.
+
+What looks wrong in the pictures:
+- On the pipe lit from the top left, the shadow of the level arm stops short of the corner with a slanted end. It does not join the shadow of the upright arm. At the corner the pipe is wider, so the same Reach covers less of it. Hard makes this gap easy to see; with Soft it was there before, but faint.
+- At the pipe's bottom end, the end wall faces away from the light, so a small triangle of shadow sits there. It is correct by the rule, but it looks like a stray patch.
+- In Edge tone with Core on the cloud, the darkest band lies in the outer part of the band, away from the line. Near the line there is only the half tone. On the cloud's inner arcs this reads as a dark patch floating in the middle of the cloud, not as a shadow along the arc. With Lines it looks busy: the half-tone lines, the core's extra lines and the soft fall-off make three sorts of line ends close together.
+- Layered with Soft at Reach Half already looks nearly hard: its second set ends at one share for the whole set, so the boundary between one and two sets is a clean line.
+- With Dots, Hard with Core and Hard alone draw the same number of dots. The dots behind the core are smaller, not fewer: the half tone at 60 % is 30 %, and such a dot is still larger than the smallest dot drawn.
+- With Soft and Core, the Lines picture shows a ragged outer edge where the tone falls from 1 to 0 over a quarter of the reach. That is what a soft edge looks like with lines that each end at their own threshold.
+
+**Mark counts** (step 20), as straight marks or dots, for the shapes of the pictures:
+
+| Shape | Pattern | Soft | Hard | Soft with Core | Hard with Core |
+|---|---|---|---|---|---|
+| Ball, Lit ↖, Reach Half | Lines 45°, 40 % | 59 | 64 | 54 | 53 |
+| Ball, Lit ↖, Reach Half | Layered 45°, 60 % | 119 | 118 | 117 | 113 |
+| Ball, Lit ↖, Reach Half | Dots Fine, 60 % | 463 | 474 | 579 | 474 |
+| Pipe, Lit ↖, Reach Half | Lines 45°, 40 % | 81 | 99 | 93 | 91 |
+| Pipe, Lit ↖, Reach Half | Layered 45°, 60 % | 180 | 185 | 182 | 177 |
+| Pipe, Lit ↖, Reach Half | Dots Fine, 60 % | 197 | 210 | 260 | 210 |
+| Cloud, Edge tone ↖, Medium | Lines 45°, 40 % | 121 | 146 | 125 | 110 |
+| Cloud, Edge tone ↖, Medium | Layered 45°, 60 % | 268 | 306 | 251 | 209 |
+| Cloud, Edge tone ↖, Medium | Dots Fine, 60 % | 308 | 291 | 300 | 297 |
+
+No Hard or Core fill draws more than twice the marks of Soft with the same reach. The largest rise is Dots with Soft and Core on the pipe, 260 against 197 (1.32 times). So [[RISK-0001-A-Fill-May-Take-Too-Long]] gets no new line.
+
+**Tests.** `npm test`: 398 passed before, 420 passed after (22 new, in the block "The shadow's profile" of `__tests__/tone.test.ts`). No existing test was changed; the fingerprint tests of build 0.1.8 pass untouched. `npx tsc --noEmit` and `npx eslint src App.tsx index.js __tests__` are clean.
