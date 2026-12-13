@@ -144,7 +144,7 @@ Recorded where Edwin's words leave a choice open. Each is the reading his words 
 No conflict needs Edwin's decision.
 
 ## Risks
-Risk scan, 2026-12-13: no new dependency, permission, setting outside the screen, environment variable or path. The mark counts and the fill time are covered by [[RISK-0001-A-Fill-May-Take-Too-Long]]; edge tone puts marks only in a band, so it should draw fewer marks than a fill of the same drawing, which is not measured yet. [[TASK-0019-Edge-Tone-Band-And-Its-Fade]] measures it and writes it there.
+Risk scan, 2026-12-13: no new dependency, permission, setting outside the screen, environment variable or path. The mark counts and the fill time are covered by [[RISK-0001-A-Fill-May-Take-Too-Long]]; edge tone puts marks only in a band, but it does not always draw fewer marks than a fill of the same drawing. [[TASK-0019-Edge-Tone-Band-And-Its-Fade]] measured it and wrote it there: on the picture's cloud Lines at 45 degrees draw 79 marks against 63, and Solid 219 against 110, because the band cuts each line and each row into pieces; Dots draw fewer (116 against 317).
 
 ## Links
 - Plan: `docs/features/edge-tone/plan/PLAN.md`
