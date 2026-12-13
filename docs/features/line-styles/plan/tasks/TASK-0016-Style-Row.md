@@ -2,7 +2,7 @@
 type: "[[task]]"
 id: TASK-0016
 title: "A Style row that sets several rows at once"
-status: backlog
+status: doing
 phase:
 owner: user:edwin
 created: 2026-12-13

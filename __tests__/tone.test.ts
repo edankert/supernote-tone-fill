@@ -11,6 +11,8 @@ import {
   SOLID_LINE_PX,
   SOLID_PITCH_PX,
   HAND_AMOUNTS,
+  LAYER_FROM,
+  LAYER_TURNS,
   STROKE_LENGTH_PX,
   THIN_TOLERANCE_PX,
   TONE_CELL,
@@ -1673,7 +1675,7 @@ describe('Hand and "Toward the light"', () => {
 
   it('gives the same marks for the same area and settings twice, also for an outline found again', () => {
     for (const hand of ['steady', 'loose'] as const) {
-      for (const pattern of ['lines', 'crossed', 'dots', 'along'] as const) {
+      for (const pattern of ['lines', 'crossed', 'dots', 'along', 'layered'] as const) {
         const o = optionsFor({pattern, hand, towardLight: 'breaksUp'}, pattern === 'along' ? outlineFade : lit);
         const first = regionFrom([ringStroke(300, 300, 150)]);
         const again = regionFrom([ringStroke(300, 300, 150)]);
@@ -1696,9 +1698,11 @@ describe('Hand and "Toward the light"', () => {
   it.each(Object.keys(BASELINE_SHAPES))('Steady and Loose: no mark in the %s has a point outside the area', shape => {
     const region = BASELINE_SHAPES[shape];
     for (const hand of ['steady', 'loose'] as const) {
-      for (const pattern of ['lines', 'crossed', 'dots', 'along'] as const) {
+      for (const pattern of ['lines', 'crossed', 'dots', 'along', 'layered'] as const) {
         for (const fade of [NO_FADE, lit]) {
-          const lines = toneLines(region, optionsFor({pattern, hand, towardLight: 'breaksUp', size: 'fine'}, fade));
+          // Layered at 90 %, so all four of its sets are drawn.
+          const density = pattern === 'layered' ? 90 : 30;
+          const lines = toneLines(region, optionsFor({pattern, hand, towardLight: 'breaksUp', size: 'fine', density}, fade));
           expect(lines.length).toBeGreaterThan(0);
           for (const line of lines) {
             const ends = isBentLine(line) ? line.points : [line.a, line.b];
@@ -1815,5 +1819,155 @@ describe('Hand and "Toward the light"', () => {
     // Level lines across a fade toward the bottom: each line has one density all along, so none ends inside the area.
     const fade = straight('down');
     expect(toneLines(SQUARE, opts({angle: 0, fade, towardLight: 'breaksUp'}))).toEqual(toneLines(SQUARE, opts({angle: 0, fade})));
+  });
+});
+
+describe('toneLines: Layered, crossed lines built up in sets', () => {
+  const layered = (over: Partial<ToneOptions> = {}) => opts({pattern: 'layered', ...over});
+  const allAngles: Angle[] = [0, 45, 90, 135];
+  const sorted = (xs: number[]) => [...xs].sort((a, b) => a - b);
+  const directions = (marks: ToneMark[]) => sorted([...new Set(marks.map(directionOf))]);
+  /** The distance between the lines of every set, when the darkest density is `darkest` (a share from 0 to 1). */
+  const gapFor = (darkest: number, width: number = LINE_WIDTH_PX.medium) => {
+    const sets = LAYER_FROM.filter(from => from <= darkest + 1e-9).length;
+    return width / (1 - Math.pow(1 - darkest, 1 / sets));
+  };
+  /** Where each line of these marks lies across its direction (degrees, y up), without repeats, smallest first. */
+  const offsetsOf = (marks: ToneMark[], angle: number) => {
+    const t = (angle * Math.PI) / 180;
+    return sorted([...new Set(marks.map(m => Math.round((m.a.x * Math.sin(t) + m.a.y * Math.cos(t)) * 1000) / 1000))]);
+  };
+  const steps = (xs: number[]) => xs.slice(1).map((x, k) => x - xs[k]);
+  const key = (m: ToneMark) => [m.a.x, m.a.y, m.b.x, m.b.y, m.widthPx].map(v => v.toFixed(6)).join(',');
+  const middle = (m: ToneMark): Point => ({x: (m.a.x + m.b.x) / 2, y: (m.a.y + m.b.y) / 2});
+
+  it('names its angles and thresholds: the chosen angle, across it, then the two diagonals', () => {
+    expect(LAYER_TURNS).toEqual([0, 90, 45, 135]);
+    expect(LAYER_FROM).toEqual([0.05, 0.4, 0.65, 0.85]);
+  });
+
+  it.each(allAngles)('at %i degrees without a fade: one direction at a low density, four at a high one', angle => {
+    const at = (density: number) => directions(toneMarks(SQUARE, layered({angle, density})));
+    const set = (k: number) => (angle + LAYER_TURNS[k]) % 180;
+    for (const density of [10, 20, 30]) {
+      expect(at(density)).toEqual([angle]);
+    }
+    for (const density of [40, 50, 60]) {
+      expect(at(density)).toEqual(sorted([set(0), set(1)]));
+    }
+    for (const density of [70, 80]) {
+      expect(at(density)).toEqual(sorted([set(0), set(1), set(2)]));
+    }
+    for (const density of [90, 100]) {
+      expect(at(density)).toEqual([0, 45, 90, 135]);
+    }
+  });
+
+  it('without a fade: the sets together cover about the density, each with the same distance between its lines', () => {
+    for (const density of [30, 60, 90]) {
+      const marks = toneMarks(SQUARE, layered({angle: 45, density}));
+      const dirs = directions(marks);
+      // n sets that each cover e of the area cover 1 - (1 - e)^n of it, counting the crossings once.
+      const each = LINE_WIDTH_PX.medium / gapFor(density / 100);
+      expect(1 - Math.pow(1 - each, dirs.length)).toBeCloseTo(density / 100, 9);
+      for (const dir of dirs) {
+        const ofSet = marks.filter(m => directionOf(m) === dir);
+        expect(Math.abs(lineInk(ofSet) / SQUARE.areaPx - each) / each).toBeLessThan(0.15);
+        for (const step of steps(offsetsOf(ofSet, dir))) {
+          expect(step).toBeCloseTo(gapFor(density / 100), 2);
+        }
+      }
+    }
+  });
+
+  it('with a Straight fade: more directions at the dark end than at the light end, and each set keeps its spacing', () => {
+    const fade = straight('right');
+    const share = fadeShare(SQUARE, fade) as (p: Point) => number;
+    const marks = toneMarks(SQUARE, layered({angle: 45, density: 90, fade}));
+    const reaching = (test: (s: number) => boolean) => marks.filter(m => pointsAlong(m).some(p => test(share(p))));
+    // The tone is 90 % at the left and 0 % at the right.
+    expect(directions(reaching(s => s > 0.97))).toEqual([0, 45, 90, 135]);
+    expect(directions(reaching(s => s < 0.4))).toEqual([45]);
+    expect(reaching(s => s < 0.05 / 0.9 - 0.01)).toEqual([]);
+    // Each set, at the dark end and at its own light end, where the tone is just above its threshold: the same distance between lines.
+    const gap = gapFor(0.9);
+    for (let k = 0; k < 4; k++) {
+      const dir = (45 + LAYER_TURNS[k]) % 180;
+      const ofSet = marks.filter(m => directionOf(m) === dir);
+      const lightEnd = LAYER_FROM[k] / 0.9;
+      const dark = ofSet.filter(m => pointsAlong(m).some(p => share(p) > 0.97));
+      const light = ofSet.filter(m => pointsAlong(m).some(p => share(p) >= lightEnd && share(p) < lightEnd + 0.15));
+      for (const lines of [dark, light]) {
+        expect(lines.length).toBeGreaterThan(1);
+        for (const step of steps(offsetsOf(lines, dir))) {
+          expect(step).toBeCloseTo(gap, 2);
+        }
+      }
+      // Where the set is drawn the tone reaches its threshold, give or take the length of a pen end.
+      expect(ofSet.every(m => share(middle(m)) * 0.9 >= LAYER_FROM[k] - 0.01)).toBe(true);
+    }
+  });
+
+  it('with an Outline fade: the middle of a ball, light, has fewer directions than its walls', () => {
+    const ball = regionOf([
+      {
+        points: Array.from({length: 73}, (_, k) => ({x: 300 + 150 * Math.cos((k * Math.PI) / 36), y: 300 + 150 * Math.sin((k * Math.PI) / 36)})),
+        widthPx: 2,
+      },
+    ]);
+    const fade: Fade = {shape: 'outline', direction: 'down', toward: 'middle', to: 0};
+    const marks = toneMarks(ball, layered({density: 90, fade}));
+    const near = (p: Point, r: number) => Math.hypot(p.x - 300, p.y - 300) < r;
+    expect(directions(marks.filter(m => pointsAlong(m).some(p => !near(p, 140))))).toEqual([0, 45, 90, 135]);
+    expect(directions(marks.filter(m => pointsAlong(m).some(p => near(p, 40)))).length).toBeLessThan(2);
+  });
+
+  it('Hand changes Layered as it changes Lines: Steady moves and turns the lines, Loose splits them into straight strokes', () => {
+    const even = toneLines(SQUARE, layered({angle: 0, density: 90})) as ToneMark[];
+    const steady = toneLines(SQUARE, layered({angle: 0, density: 90, hand: 'steady'}));
+    const loose = toneLines(SQUARE, layered({angle: 0, density: 90, hand: 'loose'}));
+    expect([...steady, ...loose].every(l => !isBentLine(l))).toBe(true);
+    expect(Math.abs(steady.length - even.length)).toBeLessThan(even.length * 0.05);
+    const evenKeys = new Set(even.map(key));
+    expect((steady as ToneMark[]).filter(m => evenKeys.has(key(m))).length).toBeLessThan(even.length * 0.05);
+    expect(loose.length).toBeGreaterThan(steady.length * 1.5);
+    // Every set is uneven: none keeps the exact angle of Even in all of its lines.
+    expect(new Set((steady as ToneMark[]).map(m => Math.atan2(m.b.y - m.a.y, m.b.x - m.a.x).toFixed(4))).size).toBeGreaterThan(20);
+  });
+
+  it('"Toward the light" changes Layered as it changes Lines: Breaks up keeps the lines of Stops and adds dashes and dots', () => {
+    const fade = straight('right');
+    const share = fadeShare(SQUARE, fade) as (p: Point) => number;
+    const stops = toneMarks(SQUARE, layered({angle: 45, density: 90, fade}));
+    const breaks = toneMarks(SQUARE, layered({angle: 45, density: 90, fade, towardLight: 'breaksUp'}));
+    const all = new Set(breaks.map(key));
+    expect(stops.filter(m => !all.has(key(m)))).toEqual([]);
+    const before = new Set(stops.map(key));
+    const added = breaks.filter(m => !before.has(key(m)));
+    expect(added.length).toBeGreaterThan(50);
+    expect(added.every(m => length(m) <= dashLongest(LINE_WIDTH_PX.medium) + 1e-9)).toBe(true);
+    // Every set breaks up, each just past where it ends under Stops: where the tone is under its threshold.
+    expect(directions(added)).toEqual([0, 45, 90, 135]);
+    for (let k = 0; k < 4; k++) {
+      const ofSet = added.filter(m => directionOf(m) === (45 + LAYER_TURNS[k]) % 180);
+      expect(ofSet.every(m => share(middle(m)) * 0.9 < LAYER_FROM[k] + 0.01)).toBe(true);
+    }
+    expect(added.some(m => Math.abs(length(m) - DOT_LENGTH_PX) < 1e-9)).toBe(true);
+    // Without a fade there is nothing to break up.
+    expect(toneLines(SQUARE, layered({density: 90, towardLight: 'breaksUp'}))).toEqual(toneLines(SQUARE, layered({density: 90})));
+  });
+
+  it('no mark leaves the area, with any fade, hand and "Toward the light"', () => {
+    const fades: Fade[] = [NO_FADE, straight('upLeft'), {shape: 'outline', direction: 'down', toward: 'middle', to: 0}, {shape: 'lit', direction: 'upLeft', toward: 'edges', to: 0}];
+    for (const hand of ['even', 'steady', 'loose'] as const) {
+      for (const fade of fades) {
+        for (const angle of [0, 45] as Angle[]) {
+          const marks = toneMarks(SQUARE, layered({angle, density: 90, size: 'fine', fade, hand, towardLight: 'breaksUp'}));
+          expect(marks.length).toBeGreaterThan(0);
+          expect(marks.every(m => inRegion(SQUARE, m.a) && inRegion(SQUARE, m.b))).toBe(true);
+          expect(marks.filter(m => !pointsAlong(m).every(p => nearRegion(SQUARE, p)))).toEqual([]);
+        }
+      }
+    }
   });
 });

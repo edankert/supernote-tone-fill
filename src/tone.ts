@@ -286,8 +286,9 @@ export function inRegion(region: Region, p: Point): boolean {
 /**
  * 'solid' covers the area evenly: angle, density, size and fade do not apply to it. 'along' draws lines that run
  * parallel to the walls of the area, at every distance from the wall a gap apart, so they turn with a bent area.
+ * 'layered' is crossed lines built up in sets: darker tone has more directions of lines (LAYER_TURNS, LAYER_FROM).
  */
-export type Pattern = 'lines' | 'crossed' | 'dots' | 'solid' | 'along';
+export type Pattern = 'lines' | 'crossed' | 'dots' | 'solid' | 'along' | 'layered';
 /** Degrees anticlockwise from level, as seen on the page: 45 is "/", 135 is "\\". */
 export type Angle = 0 | 45 | 90 | 135;
 export type ToneSize = 'fine' | 'medium' | 'coarse';
@@ -372,6 +373,18 @@ export function dashLongest(widthPx: number): number {
 
 /** Line width in page pixels for each size. */
 export const LINE_WIDTH_PX: Record<ToneSize, number> = {fine: 1, medium: 2, coarse: 4};
+/**
+ * Layered: up to four sets of straight lines. Set k runs at the chosen angle turned by LAYER_TURNS[k] degrees: first the
+ * chosen angle, then across it, then the two diagonals between those two.
+ */
+export const LAYER_TURNS: readonly number[] = [0, 90, 45, 135];
+/**
+ * Layered: set k is drawn where the tone there asks for at least LAYER_FROM[k] of the area in ink. With a fade, a set
+ * ends where the tone gets lighter than that. Without a fade the density decides it for the whole area: 10 to 30 % has
+ * one set, 40 to 60 % two, 70 and 80 % three, 90 and 100 % four.
+ */
+export const LAYER_FROM: readonly number[] = [0.05, 0.4, 0.65, 0.85];
+
 /** Distance between dot centres in page pixels for each size. */
 export const DOT_PITCH_PX: Record<ToneSize, number> = {fine: 10, medium: 16, coarse: 24};
 
@@ -500,6 +513,10 @@ function straightMarks(region: Region, options: ToneOptions): ToneLine[] {
     const each = (share: number) => 1 - Math.sqrt(1 - share);
     addLineSet(region, options.angle, each(coverage), each(to), width, field, marks, style);
     addLineSet(region, ((options.angle + 90) % 180) as Angle, each(coverage), each(to), width, field, marks, style);
+    return marks;
+  }
+  if (options.pattern === 'layered') {
+    addLayers(region, options.angle, coverage, to, width, field, marks, style);
     return marks;
   }
   addLineSet(region, options.angle, coverage, to, width, field, marks, style);
@@ -1119,6 +1136,40 @@ function addLineSet(region: Region, angle: Angle, coverage: number, to: number, 
     style,
     out,
   );
+}
+
+/**
+ * The Layered pattern: up to four sets of parallel lines at the angles of LAYER_TURNS. The sets that the darkest tone
+ * gets (LAYER_FROM) cover the darkest density together, so with n of them each set covers 1 − (1 − darkest)^(1/n) of
+ * the area. That share, and so the distance between the lines of a set, is the same everywhere: a lighter tone has
+ * fewer sets, not thinner ones. With a fade, set k ends where the tone falls under LAYER_FROM[k], as a line of the
+ * Lines pattern ends; "Toward the light" decides whether it stops or breaks up.
+ */
+function addLayers(region: Region, angle: Angle, coverage: number, to: number, width: number, field: FadeField | null, out: ToneLine[], style: Style | null): void {
+  const darkest = Math.max(coverage, to);
+  // A small allowance, so that a density of exactly a threshold (0.4 from 40 / 100) counts as reaching it.
+  const sets = LAYER_FROM.filter(from => from <= darkest + 1e-9).length;
+  if (sets === 0) {
+    return;
+  }
+  const each = 1 - Math.pow(1 - darkest, 1 / sets);
+  const gap = width / each;
+  const inkOf = field ? (x: number, y: number) => to + (coverage - to) * field.share(x, y) : null;
+  for (let k = 0; k < sets; k++) {
+    const d = DIRECTION[((angle + LAYER_TURNS[k]) % 180) as Angle];
+    const across = spanAlong(region.bounds, {x: -d.y, y: d.x}, 0, 0);
+    const offsets: number[] = [];
+    for (let j = 0; across.min + gap * (j + 0.5) <= across.max; j++) {
+      offsets.push(across.min + gap * (j + 0.5));
+    }
+    // Without a fade a set is drawn everywhere (0); with one, it is drawn where the tone reaches its threshold.
+    const from = inkOf ? LAYER_FROM[k] : 0;
+    if (!style) {
+      walkLines(region, d, offsets, width, inkOf ? (_line, x, y) => inkOf(x, y) >= from : () => true, out);
+    } else {
+      walkStyledLines(region, d, offsets, offsets.map(() => from), {width, gap, zone: BREAK_ZONE * darkest}, inkOf, style, out);
+    }
+  }
 }
 
 /** What a point of a tone line is: inside the region and dark enough for the line, or breaking up. 0: not drawn. */

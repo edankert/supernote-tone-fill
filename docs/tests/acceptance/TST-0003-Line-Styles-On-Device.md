@@ -42,9 +42,9 @@ The latest build is in `MyStyle` (`npm run install:device`) and installed under 
 3. Lasso the pipe again and Fill with the same Loose settings once more.
 4. Fill the ball with Lines at Angle 135°, Fade shape Lit and the arrow to the top left, "Toward the light" on Stops. Then again with Breaks up, and read the count on the screen before the fill.
 5. Fill the ball with Dots and Hand Loose. Fill the pipe with Along and Hand Loose. Then choose Solid and look at the Tone page; then Lines with Fade shape None.
-6. Fill the pipe with Pattern Layered, no fade, at Density 30 %, then 60 %, then 90 %.
-7. Fill the ball with Layered and Fade shape Lit, arrow to the top left.
-8. Fill the ball with Layered, Hand Loose and "Toward the light" Breaks up.
+6. On the Tone page choose Pattern Layered, Angle 45°, Size Medium, no fade. Look at the sample at Density 30 %, 60 % and 90 %. Fill the pipe at each of the three, lassoing it again each time.
+7. Fill the ball with Layered at 90 %, Fade shape Lit and the arrow to the top left, "Toward the light" on Stops.
+8. Lasso the ball again. Set Hand Loose and "Toward the light" Breaks up, keep the rest of step 7, read the count on the screen, and Fill. Time the fill.
 9. On the Tone page tap each style in turn (Plain, Clean lines, Etching, Loose pen) and watch the other rows and the sample. Change Hand by hand after a tap.
 10. Fill the pipe with Loose pen. Lasso the ball and tap "Repeat tone".
 11. Draw a figure of several closed areas: a head, a body, two arms, and a fold line inside the body. Lasso all of it, set Inner shapes to Each, Pattern Dots, Fade shape Outline toward Middle, and Fill.
@@ -57,9 +57,9 @@ The latest build is in `MyStyle` (`npm run install:device`) and installed under 
 3. Replace removes the first Loose fill, and the second draws the same marks as the first.
 4. With Stops the lines end cleanly toward the top left. With Breaks up the same lines are there where the ball is dark, and toward the top left they turn into dashes, then dots, before they end. The count is larger than with Stops (on the Mac, about four to five times for a ball).
 5. The dots are shifted a little off their grid and vary a little in size, and none leaves the ball. Along's lines are split into strokes with small gaps and stay inside the pipe. With Solid, Hand and "Toward the light" are greyed out; with Dots, and with Lines and no fade, only "Toward the light" is.
-6. 30 % has one direction of lines, 90 % four; each step adds a direction.
-7. Toward the top left the ball loses whole directions of lines, down to one set and then none.
-8. The layered lines are uneven and break up toward the light.
+6. The Pattern row shows six choices in two rows of three, and the page still fits the screen without scrolling. 30 % has one direction of lines (45°), 60 % two (45° and 135°), 90 % four (also 0° and 90°). The sample shows the same directions as the fill. Within one direction the lines lie the same distance apart all over the pipe.
+7. Toward the top left the ball loses whole directions of lines: four sets at the dark side, then three, two, one, and bare paper at the lightest edge. The lines of a set that remains do not move further apart toward the light; each set ends along a clean edge.
+8. The layered lines are uneven and drawn as straight strokes, and every set turns into dashes and then dots where it ends. No stroke crosses the outline. The count is about four to five times that of step 7 (on the Mac, 1109 against 225 for a ball 260 px across), and the time is close to the estimate.
 9. Each style sets Pattern, Hand and "Toward the light" and leaves Density, Size, Shade and the Fade as they were. The tapped style shows as chosen; after Hand is changed by hand, no style shows as chosen. The page fits the screen without scrolling. No button or text names an artist.
 10. "Repeat tone" fills the ball with the Loose pen settings.
 11. The screen says how many areas it found. Every area is filled, and each area is light along its own middle line. No tone crosses a line of the drawing, and the fold line is a wall.

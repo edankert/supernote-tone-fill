@@ -133,7 +133,7 @@ describe('row texts', () => {
     expect(ROW_DESCRIPTIONS).toEqual({
       tone: 'The pattern of the tone, with its angle, density, size and shade.',
       fade: 'An even tone, or one that fades to a side, two sides, all round or along the walls.',
-      pattern: 'Lines, crossed lines, dots as in manga tone, Solid, or Along: lines along the walls.',
+      pattern: 'Lines, Crossed, Dots, Solid, Along the walls, or Layered: darker adds line angles.',
       angle: 'The direction of the lines, or of the rows of dots. Along follows the walls instead.',
       density: 'How much of the area is covered with ink. A higher number gives a darker tone.',
       size: 'Fine: thin lines or small dots, close together. Coarse: bold ones, further apart.',
@@ -180,6 +180,7 @@ describe('the choices', () => {
       ['dots', 'Dots'],
       ['solid', 'Solid'],
       ['along', 'Along'],
+      ['layered', 'Layered'],
     ]);
     expect(ANGLE_CHOICES).toEqual([
       {value: 0, label: '0°'},
@@ -959,7 +960,7 @@ describe('rows that do not apply to a solid tone', () => {
   it('greys out Angle, Density, Size, Hand and "Toward the light" with Solid, and nothing else with Lines and Crossed', () => {
     for (const row of TONE_PAGE_ROWS) {
       expect(toneRowApplies('solid', row, 'straight')).toBe(row === 'pattern' || row === 'shade');
-      for (const pattern of ['lines', 'crossed'] as const) {
+      for (const pattern of ['lines', 'crossed', 'layered'] as const) {
         expect(toneRowApplies(pattern, row, 'straight')).toBe(true);
       }
       expect(toneRowApplies('dots', row, 'straight')).toBe(row !== 'towardLight');
@@ -988,7 +989,7 @@ describe('the Hand and "Toward the light" rows', () => {
   it('greys out "Toward the light" without a fade, with Dots and with Solid', () => {
     for (const fade of FADE_SHAPE_CHOICES.map(c => c.value)) {
       for (const pattern of PATTERN_CHOICES.map(c => c.value)) {
-        const lines = pattern === 'lines' || pattern === 'crossed' || pattern === 'along';
+        const lines = pattern === 'lines' || pattern === 'crossed' || pattern === 'along' || pattern === 'layered';
         expect(toneRowApplies(pattern, 'towardLight', fade)).toBe(lines && fade !== 'none');
       }
     }
@@ -1044,6 +1045,45 @@ describe('the Hand and "Toward the light" rows', () => {
     expect(loLines.length).toBeGreaterThan(even.length);
     const evenAlong = toneLines(region, toneOptionsOf({...DEFAULT_SETTINGS, pattern: 'along'}));
     expect(asPolygons.length).toBeGreaterThan(evenAlong.length);
+  });
+});
+
+describe('the Layered pattern on the screen', () => {
+  it('is the sixth choice of the Pattern row, which then lays its choices out in two rows of three', () => {
+    expect(PATTERN_CHOICES.length).toBe(6);
+    expect(PATTERN_CHOICES[5]).toEqual({value: 'layered', label: 'Layered'});
+    expect(ROW_DESCRIPTIONS.pattern).toMatch(/Layered/);
+    expect(ROW_DESCRIPTIONS.pattern.length).toBeLessThanOrEqual(ROW_DESCRIPTION_MAX);
+  });
+
+  it('uses every row of the Tone page, as Crossed does; "Toward the light" only with a fade', () => {
+    for (const fade of FADE_SHAPE_CHOICES.map(c => c.value)) {
+      for (const row of [...TONE_PAGE_ROWS, ...MAIN_ROWS]) {
+        expect(toneRowApplies('layered', row, fade)).toBe(toneRowApplies('crossed', row, fade));
+        expect(toneRowApplies('layered', row, fade)).toBe(row !== 'towardLight' || fade !== 'none');
+      }
+    }
+    expect(fadeApplies('layered')).toBe(true);
+    expect(toneSummary({pattern: 'layered', angle: 45, density: 90, size: 'fine', shade: 0})).toEqual([
+      {name: 'Pattern', value: 'Layered'},
+      {name: 'Angle', value: '45°'},
+      {name: 'Density', value: '90 %'},
+      {name: 'Size', value: 'Fine'},
+      {name: 'Shade', value: 'Black'},
+    ]);
+  });
+
+  it("draws Layered with Hand Loose as straight lines only, so BENT_LINE_AS 'pieces' draws the same elements as 'polygon'", () => {
+    const region = sampleRegion(600, 200);
+    const settings = {...DEFAULT_SETTINGS, pattern: 'layered' as const, density: 90, hand: 'loose' as const, towardLight: 'breaksUp' as const, fade: 'lit' as const, fadeDirection: 'upLeft' as const};
+    const lines = toneLines(region, toneOptionsOf(settings));
+    expect(lines.length).toBeGreaterThan(100);
+    expect(lines.some(isBentLine)).toBe(false);
+    const asPieces = drawnElements(lines, 'pieces');
+    expect(asPieces).toEqual(drawnElements(lines, 'polygon'));
+    expect(asPieces.every(e => e.kind === 'line')).toBe(true);
+    expect(asPieces.length).toBe(lines.length);
+    expect(costLine(asPieces.length, 'layered').text).toBe(`${asPieces.length} lines, ${aboutTime(fillSeconds(asPieces.length))}`);
   });
 });
 

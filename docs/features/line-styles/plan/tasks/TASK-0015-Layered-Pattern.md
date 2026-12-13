@@ -42,16 +42,27 @@ Constraints (from [[FEAT-0002-Line-Styles]]): the build is made when the coordin
 - The Pattern text names Layered within 85 characters.
 
 ## Definition of Done
-- [ ] `src/tone.ts` makes the Layered marks with and without a fade; the angles and thresholds are named constants.
-- [ ] Unit tests in `__tests__/tone.test.ts`: with no fade, a low density gives one direction of lines and a high density four; with a Straight fade, the dark end has more directions than the light end, and each set's line spacing is the same at both ends; Hand and "Toward the light" change Layered as they change Lines; no mark leaves the area.
-- [ ] Unit tests in `__tests__/plan.test.ts`: six pattern choices, `toneRowApplies` for Layered, the Pattern text within 85 characters.
-- [ ] A picture made with the real code, `docs/images/layered.png`: Layered at 30 %, 60 % and 90 % with no fade, and with a Straight fade and an Outline fade, with the angles and thresholds written beside it. Looked at before reporting.
-- [ ] Works with `BENT_LINE_AS` set to `'pieces'` (a unit test with Hand Loose).
-- [ ] `npm test`, `npx tsc --noEmit` and `npx eslint src App.tsx index.js __tests__` are clean.
-- [ ] The README describes the pattern. [[TST-0003-Line-Styles-On-Device]] steps 6 to 8 match what was built. FEAT-0001's Pattern list names Layered with a link to this task.
-- [ ] [[RISK-0001-A-Fill-May-Take-Too-Long]] gives the number of marks of Layered at 90 % against Crossed at 90 % on the same area.
+- [x] `src/tone.ts` makes the Layered marks with and without a fade; the angles and thresholds are named constants.
+- [x] Unit tests in `__tests__/tone.test.ts`: with no fade, a low density gives one direction of lines and a high density four; with a Straight fade, the dark end has more directions than the light end, and each set's line spacing is the same at both ends; Hand and "Toward the light" change Layered as they change Lines; no mark leaves the area.
+- [x] Unit tests in `__tests__/plan.test.ts`: six pattern choices, `toneRowApplies` for Layered, the Pattern text within 85 characters.
+- [x] A picture made with the real code, `docs/images/layered.png`: Layered at 30 %, 60 % and 90 % with no fade, and with a Straight fade and an Outline fade, with the angles and thresholds written beside it. Looked at before reporting.
+- [x] Works with `BENT_LINE_AS` set to `'pieces'` (a unit test with Hand Loose).
+- [x] `npm test`, `npx tsc --noEmit` and `npx eslint src App.tsx index.js __tests__` are clean.
+- [x] The README describes the pattern. [[TST-0003-Line-Styles-On-Device]] steps 6 to 8 match what was built. FEAT-0001's Pattern list names Layered with a link to this task.
+- [x] [[RISK-0001-A-Fill-May-Take-Too-Long]] gives the number of marks of Layered at 90 % against Crossed at 90 % on the same area.
 - [ ] A change note, written at close-out.
 - [ ] A build made with `npm run build:plugin` at close-out and copied with `npm run install:device`; Edwin is told the version.
+
+## Outcome
+2026-12-13, implementer. Pattern has a sixth choice, Layered, and the six choices sit in two rows of three as before, so the Tone page is no taller. Nothing has run on the Supernote yet.
+
+- **Angles** (`LAYER_TURNS` in `src/tone.ts`): set 1 at the chosen angle, set 2 at +90°, set 3 at +45°, set 4 at −45° (written +135°, the same line).
+- **Thresholds** (`LAYER_FROM`): a set is drawn where the tone asks for at least 5 %, 40 %, 65 % and 85 % ink. Without a fade, 10 to 30 % gives one set, 40 to 60 % two, 70 and 80 % three, 90 and 100 % four. Set 1 starts at 5 %, not 10 %, so that a fade from 10 % still draws half its length.
+- **Spacing within a set**: the sets the darkest tone gets cover the darkest density together, so with n sets each covers 1 − (1 − darkest)^(1/n) of the area. That gives one distance between the lines of a set, the same everywhere in the fill. At Medium 90 % the lines of each set are 4.6 px apart; at 30 % 6.7 px, as for Lines.
+- **With a fade** each set ends where the tone falls under its threshold, through the code Lines uses for a line that ends: `walkLines` for Even and Stops, `walkStyledLines` for Hand and Breaks up.
+- **On the screen**: `toneRowApplies` needed no change: every row applies to Layered, "Toward the light" only with a fade. The Pattern text is "Lines, Crossed, Dots, Solid, Along the walls, or Layered: darker adds line angles." (82 characters). `App.tsx` needed no change: the sample and the fill take the pattern from `toneOptionsOf`.
+- **The picture** is `docs/images/layered.png`. Two things to look at on the device: with an Outline fade the edges between the zones of a ball are eight-sided, not round, because they follow the Outline fade's own measure of the ball's width; and with Hand Loose at 90 % the lines of a set are 4.6 px apart, so Loose's shift of up to 0.35 of that gap lets neighbours nearly touch, and the dark part reads as a tangle.
+- **Marks**: on [[RISK-0001-A-Fill-May-Take-Too-Long]], Layered at 90 % draws 1.1 to 1.3 times as many marks as Crossed at 90 % on the same five shapes.
 
 ## Device steps
 [[TST-0003-Line-Styles-On-Device]], steps 6 to 8. The implementer adjusts them to what was built.

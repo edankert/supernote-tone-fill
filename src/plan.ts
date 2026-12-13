@@ -18,6 +18,7 @@ export const PATTERN_CHOICES: Choice<Pattern>[] = [
   {value: 'dots', label: 'Dots'},
   {value: 'solid', label: 'Solid'},
   {value: 'along', label: 'Along'},
+  {value: 'layered', label: 'Layered'},
 ];
 
 export const ANGLE_CHOICES: Choice<Angle>[] = [
@@ -267,7 +268,7 @@ export const ROW_DESCRIPTION_MAX = 85;
 export const ROW_DESCRIPTIONS: Record<RowKey, string> = {
   tone: 'The pattern of the tone, with its angle, density, size and shade.',
   fade: 'An even tone, or one that fades to a side, two sides, all round or along the walls.',
-  pattern: 'Lines, crossed lines, dots as in manga tone, Solid, or Along: lines along the walls.',
+  pattern: 'Lines, Crossed, Dots, Solid, Along the walls, or Layered: darker adds line angles.',
   angle: 'The direction of the lines, or of the rows of dots. Along follows the walls instead.',
   density: 'How much of the area is covered with ink. A higher number gives a darker tone.',
   size: 'Fine: thin lines or small dots, close together. Coarse: bold ones, further apart.',
@@ -291,7 +292,7 @@ export function layerDescription(shade: number): string {
 /**
  * Whether a row of the Tone page does anything for this pattern and fade shape. A row that does not is greyed out.
  * A solid tone has no angle, density, size or hand. Along has no angle: its lines follow the walls. "Toward the light"
- * is for lines (Lines, Crossed, Along) with a fade.
+ * is for lines (Lines, Crossed, Along, Layered) with a fade. Every row applies to Layered, as to Crossed.
  */
 export function toneRowApplies(pattern: Pattern, row: RowKey, fade: FadeShape = 'none'): boolean {
   if (row === 'towardLight') {

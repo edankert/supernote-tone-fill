@@ -86,7 +86,7 @@ While a fill runs, the screen names the step and shows one bar of 20 squares for
 
 | Row on the Tone page | Choices | Starts on |
 | --- | --- | --- |
-| Pattern | Lines, Crossed, Dots, Solid | Lines |
+| Pattern | Lines, Crossed, Dots, Solid, Along ([[TASK-0013-Lines-That-Run-Along-The-Walls]]), Layered ([[TASK-0015-Layered-Pattern]]), in two rows of three | Lines |
 | Angle | 0°, 45°, 90°, 135° | 45° |
 | Density | 10 % to 100 % in steps of 10, with − and + | 30 % |
 | Size | Fine, Medium, Coarse | Medium |
