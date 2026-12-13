@@ -17,6 +17,7 @@ import {
   LAYER_FROM,
   LAYER_TURNS,
   STROKE_LENGTH_PX,
+  STROKE_SLANT_DEGREES,
   THIN_TOLERANCE_PX,
   TONE_CELL,
   dashLongest,
@@ -39,6 +40,7 @@ import {
   type EdgeBand,
   type EdgeOptions,
   type EdgeSide,
+  type EdgeToneOptions,
   type Fade,
   type FadeDirection,
   type FadeToward,
@@ -2658,3 +2660,251 @@ describe('Edge tone: findEdgeBand and edgeLines (TASK-0019)', () => {
     expect(Date.now() - started).toBeLessThan(1000);
   });
 });
+
+describe('Edge tone: Strokes, short strokes off the line (TASK-0020)', () => {
+  const W = EDGE_WIDTH_PX.medium;
+  const GAP = LINE_WIDTH_PX.medium / 0.3;
+  const line = (points: [number, number][], widthPx = 2): OutlineStroke => ({points: points.map(([x, y]) => ({x, y})), widthPx});
+  const VERTICAL = line([
+    [300, 200],
+    [300, 600],
+  ]);
+  function strokeBandOf(drawing: OutlineStroke[], side: EdgeSide): EdgeBand {
+    const found = findEdgeBand(drawing, PAGE, {side, width: 'medium', closeGaps: 'off'});
+    if (!found.ok) {
+      throw new Error('expected a band, got ' + found.reason);
+    }
+    return found.band;
+  }
+  function strokes(band: EdgeBand, over: Partial<EdgeToneOptions> = {}): ToneMark[] {
+    const lines = edgeLines(band, {pattern: 'strokes', angle: 45, density: 30, size: 'medium', fade: NO_FADE, ...over});
+    expect(lines.every(l => !isBentLine(l))).toBe(true);
+    return lines as ToneMark[];
+  }
+  const arcOf = (cx: number, cy: number, radius: number, from: number, to: number, steps: number): [number, number][] => {
+    const pts: [number, number][] = [];
+    for (let k = 0; k <= steps; k++) {
+      const a = from + ((to - from) * k) / steps;
+      pts.push([cx + radius * Math.cos(a), cy + radius * Math.sin(a)]);
+    }
+    return pts;
+  };
+  /** Two bumps of a cloud, drawn as two strokes that meet in an inward corner at (380, 400), with the tone below them. */
+  const BUMPS: OutlineStroke[] = [line(arcOf(300, 400, 80, Math.PI, 2 * Math.PI, 40), 3), line(arcOf(460, 400, 80, Math.PI, 2 * Math.PI, 40), 3)];
+  /** A cloud: a closed outline of five bumps, each its own stroke, and an arc inside it. */
+  const CLOUD: OutlineStroke[] = (() => {
+    const centre = {x: 500, y: 500};
+    const corners: [number, number][] = [];
+    for (let k = 0; k < 5; k++) {
+      const a = (2 * Math.PI * k) / 5;
+      corners.push([centre.x + 120 * Math.cos(a), centre.y + 120 * Math.sin(a)]);
+    }
+    const bumps = corners.map((p, k) => {
+      const q = corners[(k + 1) % 5];
+      const mx = (p[0] + q[0]) / 2;
+      const my = (p[1] + q[1]) / 2;
+      const half = Math.hypot(q[0] - p[0], q[1] - p[1]) / 2;
+      const start = Math.atan2(p[1] - my, p[0] - mx);
+      // The half circle that bulges away from the centre.
+      const out = Math.atan2(my - centre.y, mx - centre.x);
+      const turn = Math.cos(start + Math.PI / 2 - out) > 0 ? Math.PI : -Math.PI;
+      return line(arcOf(mx, my, half, start, start + turn, 30), 3);
+    });
+    return [...bumps, line(arcOf(500, 540, 50, Math.PI, 2 * Math.PI, 20))];
+  })();
+  const sideOf = (m: ToneMark) => Math.sign(m.b.x - m.a.x);
+
+  it('starts every stroke at the edge of the ink, a gap apart along a straight line, turned 25° anticlockwise', () => {
+    const band = strokeBandOf([VERTICAL], 'right');
+    const marks = strokes(band);
+    expect(marks.length).toBeGreaterThan(30);
+    for (const m of marks) {
+      // On the tone side, within one cell of the ink (the line is 2 px wide, its edge at x = 301).
+      expect(m.a.x).toBeGreaterThanOrEqual(300);
+      expect(m.a.x).toBeLessThanOrEqual(301 + TONE_CELL);
+      // Straight away from the line is +x; anticlockwise on the page is toward the top (y runs down).
+      const degrees = (Math.atan2(-(m.b.y - m.a.y), m.b.x - m.a.x) * 180) / Math.PI;
+      expect(degrees).toBeCloseTo(STROKE_SLANT_DEGREES, 3);
+      expect(band.share(m.a.x, m.a.y)).toBeGreaterThan(0);
+      expect(band.share(m.b.x, m.b.y)).toBeGreaterThan(0);
+      expect(pointsAlong(m).every(p => nearRegion(band, p))).toBe(true);
+    }
+    const starts = marks.map(m => m.a.y).sort((a, b) => a - b);
+    let ones = 0;
+    for (let i = 1; i < starts.length; i++) {
+      // A gap apart, or a whole number of gaps where a stroke too short to draw was left out.
+      const steps = (starts[i] - starts[i - 1]) / GAP;
+      expect(Math.abs(steps - Math.round(steps))).toBeLessThan(0.01);
+      expect(Math.round(steps)).toBeGreaterThanOrEqual(1);
+      ones += Math.round(steps) === 1 ? 1 : 0;
+    }
+    expect(ones).toBeGreaterThan(starts.length / 2);
+  });
+
+  it('gives the strokes different lengths, none under 4 px, the longest reaching about the width of the band', () => {
+    const marks = strokes(strokeBandOf([VERTICAL], 'right'));
+    const lengths = marks.map(length);
+    expect(Math.min(...lengths)).toBeGreaterThanOrEqual(EDGE_MIN_MARK_PX);
+    expect(new Set(lengths.map(l => Math.round(l))).size).toBeGreaterThan(10);
+    const reach = Math.max(...marks.map(m => m.b.x - 300));
+    expect(reach).toBeGreaterThan(0.85 * W);
+    expect(reach).toBeLessThanOrEqual(W);
+    // Fewer strokes reach further from the line.
+    const reaching = (d: number) => marks.filter(m => m.b.x - 300 >= d).length;
+    expect(reaching(10)).toBeGreaterThan(reaching(30));
+    expect(reaching(30)).toBeGreaterThan(reaching(50));
+  });
+
+  it('keeps strokes in an inward corner from crossing or closing up: none nearer than half a gap away from the line', () => {
+    for (const [drawing, side] of [
+      [BUMPS, 'down'],
+      [BUMPS, 'both'],
+      [CLOUD, 'upLeft'],
+      [CLOUD, 'both'],
+    ] as [OutlineStroke[], EdgeSide][]) {
+      const band = strokeBandOf(drawing, side);
+      for (const density of [30, 60]) {
+        const marks = strokes(band, {density});
+        expect(marks.length).toBeGreaterThan(20);
+        const gap = LINE_WIDTH_PX.medium / (density / 100);
+        // Points of each stroke further from the lines than its start zone: the ink edge (1.5 px) plus half a gap.
+        const away = marks.map(m => pointsAlong(m).filter(p => band.distance(p.x, p.y) > 1.5 + gap / 2 + 1));
+        const parts = away.map(points => (points.length > 0 ? {a: points[0], b: points[points.length - 1], widthPx: 0} : null));
+        for (let i = 0; i < marks.length; i++) {
+          for (let j = i + 1; j < marks.length; j++) {
+            const [p, q] = [marks[i], marks[j]];
+            if (Math.min(p.a.x, p.b.x) > Math.max(q.a.x, q.b.x) + gap || Math.min(q.a.x, q.b.x) > Math.max(p.a.x, p.b.x) + gap || Math.min(p.a.y, p.b.y) > Math.max(q.a.y, q.b.y) + gap || Math.min(q.a.y, q.b.y) > Math.max(p.a.y, p.b.y) + gap) {
+              continue;
+            }
+            expect(crosses(p, q)).toBe(false);
+            const other = parts[j];
+            if (!other || away[i].length === 0) {
+              continue;
+            }
+            const nearest = Math.min(...away[i].map(point => distanceToMark(point, other)));
+            expect(nearest).toBeGreaterThan(gap / 2 - 0.05);
+          }
+        }
+      }
+    }
+  });
+
+  it('starts each stroke in the inward corner at the edge of its own ink, and none where the other bump is nearer', () => {
+    const band = strokeBandOf(BUMPS, 'down');
+    const marks = strokes(band);
+    expect(marks.length).toBeGreaterThan(20);
+    for (const m of marks) {
+      // 1.5 px from the centre of its own line (half of 3 px); a start nearer another line is left out.
+      expect(band.distance(m.a.x, m.a.y)).toBeGreaterThan(1.5 - 0.76);
+      expect(band.distance(m.a.x, m.a.y)).toBeLessThanOrEqual(1.5 + TONE_CELL);
+    }
+  });
+
+  it('puts strokes on both sides of a line with Side Both, and on one side only otherwise', () => {
+    const both = strokes(strokeBandOf([VERTICAL], 'both'));
+    expect(both.filter(m => sideOf(m) > 0).length).toBeGreaterThan(20);
+    expect(both.filter(m => sideOf(m) < 0).length).toBeGreaterThan(20);
+    for (const m of both) {
+      expect(Math.abs(m.a.x - 300)).toBeLessThanOrEqual(1 + TONE_CELL);
+      expect(Math.sign(m.a.x - 300)).toBe(sideOf(m));
+    }
+    expect(strokes(strokeBandOf([VERTICAL], 'left')).every(m => sideOf(m) < 0)).toBe(true);
+    // A level line with the arrow along it has no band, so no strokes.
+    expect(
+      strokes(
+        strokeBandOf(
+          [
+            line([
+              [200, 300],
+              [600, 300],
+            ]),
+          ],
+          'right',
+        ),
+      ),
+    ).toEqual([]);
+  });
+
+  it('draws Strokes on the cloud only inside it, every stroke starting within one cell of the ink', () => {
+    const band = strokeBandOf(CLOUD, 'upLeft');
+    const marks = strokes(band);
+    expect(marks.length).toBeGreaterThan(30);
+    expect(band.areas).toBe(1);
+    for (const m of marks) {
+      expect(band.distance(m.a.x, m.a.y)).toBeLessThanOrEqual(1.5 + TONE_CELL);
+      expect(Math.hypot(m.b.x - 500, m.b.y - 500)).toBeLessThan(200);
+      expect(pointsAlong(m).every(p => nearRegion(band, p))).toBe(true);
+      expect(length(m)).toBeGreaterThanOrEqual(EDGE_MIN_MARK_PX);
+    }
+  });
+
+  it('gives the same strokes for the same input twice', () => {
+    for (const hand of ['even', 'loose'] as const) {
+      expect(strokes(strokeBandOf(CLOUD, 'upLeft'), {hand})).toEqual(strokes(strokeBandOf(CLOUD, 'upLeft'), {hand}));
+    }
+  });
+
+  it('moves, turns and shortens the strokes a little with Hand Steady and Loose, and keeps them in the band', () => {
+    const band = strokeBandOf([VERTICAL], 'right');
+    const even = strokes(band);
+    for (const hand of ['steady', 'loose'] as const) {
+      const moved = strokes(band, {hand});
+      expect(moved).not.toEqual(even);
+      const amounts = HAND_AMOUNTS[hand];
+      const turns = moved.map(m => (Math.atan2(-(m.b.y - m.a.y), m.b.x - m.a.x) * 180) / Math.PI - STROKE_SLANT_DEGREES);
+      expect(Math.max(...turns.map(Math.abs))).toBeGreaterThan(0.1);
+      expect(Math.max(...turns.map(Math.abs))).toBeLessThanOrEqual(amounts.turnDegrees + 1e-6);
+      const starts = moved.map(m => m.a.y).sort((a, b) => a - b);
+      // Each start moves by up to shift x gap along the line, so two neighbours are a gap apart give or take twice that.
+      const diffs = starts.slice(1).map((y, i) => y - starts[i]);
+      expect(Math.min(...diffs)).toBeGreaterThan(GAP * (1 - 2 * amounts.shift) - 1e-6);
+      for (const m of moved) {
+        expect(m.a.x).toBeLessThanOrEqual(301 + TONE_CELL);
+        expect(band.share(m.a.x, m.a.y)).toBeGreaterThan(0);
+        expect(band.share(m.b.x, m.b.y)).toBeGreaterThan(0);
+        expect(pointsAlong(m).every(p => nearRegion(band, p))).toBe(true);
+        expect(length(m)).toBeGreaterThanOrEqual(EDGE_MIN_MARK_PX);
+      }
+    }
+  });
+
+  it('ignores Angle and "Toward the light"', () => {
+    const band = strokeBandOf(CLOUD, 'upLeft');
+    const plain = strokes(band);
+    expect(strokes(band, {angle: 90})).toEqual(plain);
+    expect(strokes(band, {towardLight: 'breaksUp'})).toEqual(plain);
+  });
+
+  it("draws the same elements with BENT_LINE_AS 'polygon' and 'pieces': every stroke is one straight line", () => {
+    const lines = edgeLines(strokeBandOf(CLOUD, 'both'), {pattern: 'strokes', angle: 45, density: 50, size: 'fine', fade: NO_FADE, hand: 'loose'});
+    expect(lines.length).toBeGreaterThan(0);
+    const polygons = drawnElements(lines, 'polygon');
+    const pieces = drawnElements(lines, 'pieces');
+    expect(polygons.length).toBe(lines.length);
+    expect(pieces).toEqual(polygons);
+    expect(pieces.every(e => e.kind === 'line')).toBe(true);
+  });
+
+  it('is not a pattern of Tone fill: toneLines draws only its own six patterns', () => {
+    // Tone fill's Pattern type has no 'strokes'; the six patterns draw as they did, and Strokes needs a band.
+    const marks = toneMarks(SQUARE, opts({pattern: 'lines'}));
+    expect(marks.length).toBeGreaterThan(0);
+    const patterns: ToneOptions['pattern'][] = ['lines', 'crossed', 'dots', 'solid', 'along', 'layered'];
+    expect(patterns).not.toContain('strokes');
+  });
+});
+
+/** The distance from p to the straight mark m. */
+function distanceToMark(p: Point, m: ToneMark): number {
+  const vx = m.b.x - m.a.x;
+  const vy = m.b.y - m.a.y;
+  const l2 = vx * vx + vy * vy;
+  const t = l2 > 0 ? Math.max(0, Math.min(1, ((p.x - m.a.x) * vx + (p.y - m.a.y) * vy) / l2)) : 0;
+  return Math.hypot(p.x - m.a.x - t * vx, p.y - m.a.y - t * vy);
+}
+
+/** Whether two straight marks cross: each one's ends lie on opposite sides of the other. */
+function crosses(p: ToneMark, q: ToneMark): boolean {
+  const side = (a: Point, b: Point, c: Point) => Math.sign((b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x));
+  return side(p.a, p.b, q.a) * side(p.a, p.b, q.b) < 0 && side(q.a, q.b, p.a) * side(q.a, q.b, p.b) < 0;
+}

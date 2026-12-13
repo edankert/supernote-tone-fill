@@ -107,6 +107,7 @@ import {
   replaceRule,
   toneOptionsOf,
   toneRowApplies,
+  EDGE_PATTERN_CHOICES,
   toneSummary,
   wasPicked,
   type FillReport,
@@ -1476,5 +1477,23 @@ describe('the Style row', () => {
       }
     }
     expect(found).toEqual([]);
+  });
+});
+
+describe('Strokes, the seventh pattern of Edge tone (TASK-0020)', () => {
+  it('offers Strokes in the Edge tone list after the six of Tone fill, and not in PATTERN_CHOICES', () => {
+    expect(EDGE_PATTERN_CHOICES.map(c => [c.value, c.label])).toEqual([...PATTERN_CHOICES.map(c => [c.value, c.label]), ['strokes', 'Strokes']]);
+    expect(PATTERN_CHOICES.map(c => c.value)).not.toContain('strokes');
+    expect(PATTERN_CHOICES).toHaveLength(6);
+  });
+
+  it('greys out Angle and "Toward the light" for Strokes; Density, Size, Hand and Shade apply', () => {
+    for (const fade of ['none', 'straight', 'outline'] as FadeShape[]) {
+      expect(toneRowApplies('strokes', 'angle', fade)).toBe(false);
+      expect(toneRowApplies('strokes', 'towardLight', fade)).toBe(false);
+      for (const row of ['style', 'pattern', 'density', 'size', 'hand', 'shade'] as const) {
+        expect(toneRowApplies('strokes', row, fade)).toBe(true);
+      }
+    }
   });
 });

@@ -101,7 +101,7 @@ items:
       parent: FEAT-0003
     TASK-0020:
       file: docs/features/edge-tone/plan/tasks/TASK-0020-Strokes-Pattern.md
-      status: backlog
+      status: doing
       parent: FEAT-0003
       depends: ["TASK-0019"]
     TASK-0021:

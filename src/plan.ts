@@ -6,7 +6,7 @@ import {BUTTON_REPEAT_TONE, BUTTON_TONE_FILL} from './buttons';
 import type {Point} from './geometry';
 import {PEN_UNITS_PER_PX} from './outline';
 import {TONE_CELL, isBentLine, piecesOf} from './tone';
-import type {Angle, BentLine, CloseGaps, Fade, FadeDirection, FadeShape, FadeToward, Hand, InnerShapes, InsideResult, Pattern, Region, ToneLine, ToneMark, ToneOptions, ToneSize, TowardLight} from './tone';
+import type {Angle, BentLine, CloseGaps, EdgePattern, Fade, FadeDirection, FadeShape, FadeToward, Hand, InnerShapes, InsideResult, Pattern, Region, ToneLine, ToneMark, ToneOptions, ToneSize, TowardLight} from './tone';
 
 // ---- The choices ------------------------------------------------------------------------------------------------------
 
@@ -20,6 +20,12 @@ export const PATTERN_CHOICES: Choice<Pattern>[] = [
   {value: 'along', label: 'Along'},
   {value: 'layered', label: 'Layered'},
 ];
+
+/**
+ * The patterns of Edge tone: the six of Tone fill and Strokes, short strokes off the line. Tone fill never offers
+ * Strokes; how the screen keeps it apart from the shared Pattern is TASK-0021's.
+ */
+export const EDGE_PATTERN_CHOICES: Choice<EdgePattern>[] = [...PATTERN_CHOICES, {value: 'strokes', label: 'Strokes'}];
 
 export const ANGLE_CHOICES: Choice<Angle>[] = [
   {value: 0, label: '0°'},
@@ -336,9 +342,13 @@ export function layerDescription(shade: number): string {
  * Whether a row of the Tone page does anything for this pattern and fade shape. A row that does not is greyed out.
  * A solid tone has no angle, density, size or hand. Along has no angle: its lines follow the walls. "Toward the light"
  * is for lines (Lines, Crossed, Along, Layered) with a fade. Every row applies to Layered, as to Crossed. Style always
- * applies: it sets other rows and has no effect of its own.
+ * applies: it sets other rows and has no effect of its own. Strokes (Edge tone only) has no angle and no "Toward the
+ * light": each stroke runs away from the line and ends at its own length.
  */
-export function toneRowApplies(pattern: Pattern, row: RowKey, fade: FadeShape = 'none'): boolean {
+export function toneRowApplies(pattern: EdgePattern, row: RowKey, fade: FadeShape = 'none'): boolean {
+  if (pattern === 'strokes') {
+    return row !== 'angle' && row !== 'towardLight';
+  }
   if (row === 'towardLight') {
     return pattern !== 'dots' && pattern !== 'solid' && fade !== 'none';
   }

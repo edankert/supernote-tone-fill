@@ -2883,8 +2883,16 @@ export function edgeShare(band: EdgeBand): (p: Point) => number {
  * paper, so the Fade of `options` is not used. Lines, Crossed, Dots and Layered fade with the share; Solid fills the band
  * evenly, its lines ending where the share reaches 0 (addEdgeSolid). Along draws lines at 1, 2, 3 ... gaps from the lines, each ending where the share runs out. A straight mark
  * shorter than EDGE_MIN_MARK_PX is not drawn; the dots of Dots, and the dashes and dots of Breaks up, are kept.
+ * Strokes, Edge tone's own pattern, draws short strokes off the lines (addEdgeStrokes); Angle and "Toward the light"
+ * do not apply to it.
  */
-export function edgeLines(band: EdgeBand, options: ToneOptions): ToneLine[] {
+export function edgeLines(band: EdgeBand, edgeOptions: EdgeToneOptions): ToneLine[] {
+  if (edgeOptions.pattern === 'strokes') {
+    const strokes: ToneMark[] = [];
+    addEdgeStrokes(band, edgeOptions, strokes);
+    return strokes;
+  }
+  const options: ToneOptions = {...edgeOptions, pattern: edgeOptions.pattern};
   const field: FadeField = {share: band.share, axis: null, pieces: []};
   if (options.pattern === 'along') {
     const density = Number.isFinite(options.density) ? options.density : 0;
@@ -2910,8 +2918,276 @@ export function edgeLines(band: EdgeBand, options: ToneOptions): ToneLine[] {
 }
 
 /** The marks of edgeLines, every one straight: a bent line of Along comes as its straight pieces. */
-export function edgeMarks(band: EdgeBand, options: ToneOptions): ToneMark[] {
+export function edgeMarks(band: EdgeBand, options: EdgeToneOptions): ToneMark[] {
   return edgeLines(band, options).flatMap(line => (isBentLine(line) ? piecesOf(line) : [line]));
+}
+
+// ---- Strokes: short strokes off the line (Edge tone only) -------------------------------------------------------------
+// The rule is in TASK-0020, "The behaviour". Tone fill never draws Strokes: its Pattern type does not include it.
+
+/** The patterns of Edge tone: the six of Tone fill and 'strokes', short straight strokes off the line. */
+export type EdgePattern = Pattern | 'strokes';
+/** The options of edgeLines: those of Tone fill, with Strokes as a seventh pattern. */
+export type EdgeToneOptions = Omit<ToneOptions, 'pattern'> & {pattern: EdgePattern};
+/** Strokes: each stroke is turned this many degrees anticlockwise on the page from straight away from the line. */
+export const STROKE_SLANT_DEGREES = 25;
+/** Strokes: a stroke is walked out from the line in steps of this many pixels. */
+const STROKE_STEP_PX = 1;
+/** Strokes: a stroke ends where a step adds less than this share of the step to the distance from the line. */
+const STROKE_MIN_GROWTH = 0.25;
+/** Strokes: the direction away from the line is taken over this many pixels of the line each way, at least and at most. */
+const STROKE_WINDOW_PX: [number, number] = [6, 12];
+/** Strokes: a stroke starts only where the side has tone this many pixels past the edge of the ink. */
+const STROKE_PROBE_PX = 3;
+/** Strokes: neighbours along a line, up to this many gaps apart, may close up to STROKE_CONVERGE of their distance at the start. */
+const STROKE_NEIGHBOURS = 3.5;
+const STROKE_CONVERGE = 0.7;
+/** Strokes: a stroke is left out when another line lies this many pixels nearer to its start than its own line. */
+const STROKE_OTHER_LINE_PX = 0.75;
+
+/** One place a stroke may start: a line, a side of it, how far along it, and the share under which the stroke ends. */
+type StrokeStation = {line: number; side: 1 | -1; along: number; threshold: number; shift: number; turn: number; short: number};
+/** A stroke already placed, with the station it came from. */
+type PlacedStroke = {a: Point; b: Point; line: number; side: 1 | -1; along: number};
+
+/** The squared distance from p to the segment from a to b. */
+function segmentDistance2(p: Point, a: Point, b: Point): number {
+  const vx = b.x - a.x;
+  const vy = b.y - a.y;
+  const l2 = vx * vx + vy * vy;
+  let t = l2 > 0 ? ((p.x - a.x) * vx + (p.y - a.y) * vy) / l2 : 0;
+  t = t < 0 ? 0 : t > 1 ? 1 : t;
+  const dx = p.x - a.x - t * vx;
+  const dy = p.y - a.y - t * vy;
+  return dx * dx + dy * dy;
+}
+
+/**
+ * Strokes in a band: one straight mark per stroke, from the edge of the ink away from the line on the tone side.
+ * - Stations lie one gap apart along each lassoed line, on each side of it; the gap is the gap between lines of the
+ *   Lines pattern (line width / density). A side gets a stroke where the band has tone just past the ink.
+ * - The direction away from the line is the normal of the line's direction taken over a few pixels each way, so the
+ *   jitter of a hand-drawn line does not turn the strokes. Each stroke is turned STROKE_SLANT_DEGREES anticlockwise from it.
+ * - Each stroke has a threshold between 0 and 1: in each run of 8 stations of a side, the eighths in a seeded order,
+ *   each moved at random within its eighth. A stroke ends where the share falls below its threshold, or where the
+ *   distance to the lines stops growing (the middle between two lines), or where it would come within half a gap of a
+ *   stroke from another part of the lines.
+ * - Strokes are placed longest first (lowest threshold first), so in an inward corner the short ones give way.
+ * - Neighbours along the same side of a line may close up to STROKE_CONVERGE of their distance at the start, no
+ *   nearer, so the strokes on the inside of a bend stop before they close up into a fan.
+ * - Hand Steady and Loose move each station along the line, turn the stroke and stop it short, as for Lines.
+ * - A stroke shorter than EDGE_MIN_MARK_PX is not drawn.
+ */
+function addEdgeStrokes(band: EdgeBand, options: EdgeToneOptions, out: ToneMark[]): void {
+  const {PI, abs, atan2, cos, floor, hypot, max, min, round, sin} = Math;
+  const density = Number.isFinite(options.density) ? options.density : 0;
+  const coverage = min(1, max(0.1, density / 100));
+  const width = LINE_WIDTH_PX[options.size] ?? LINE_WIDTH_PX.medium;
+  const gap = width / coverage;
+  const halfGap = gap / 2;
+  const handName = options.hand ?? 'even';
+  const hand = handName === 'steady' || handName === 'loose' ? HAND_AMOUNTS[handName] : null;
+  const seed = handSeed(band);
+  const order = seededRandom(seed);
+  const jitter = seededRandom(seed + 0x9e37);
+  const span = min(STROKE_WINDOW_PX[1], max(STROKE_WINDOW_PX[0], gap));
+
+  // Each line by its length along it: cumulative lengths, and whether it closes on itself.
+  const paths = band.lines.map(line => {
+    const pts = line.points;
+    const cum = [0];
+    for (let i = 1; i < pts.length; i++) {
+      cum.push(cum[i - 1] + hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y));
+    }
+    const length = cum[cum.length - 1];
+    const closed = pts.length > 2 && hypot(pts[0].x - pts[pts.length - 1].x, pts[0].y - pts[pts.length - 1].y) < 1;
+    return {pts, cum, length, closed, half: line.widthPx / 2};
+  });
+  const pointAt = (k: number, along: number): Point => {
+    const {pts, cum, length, closed} = paths[k];
+    let s = along;
+    if (closed && length > 0) {
+      s = ((s % length) + length) % length;
+    }
+    s = min(length, max(0, s));
+    let lo = 0;
+    let hi = cum.length - 1;
+    while (hi - lo > 1) {
+      const mid = floor((lo + hi) / 2);
+      if (cum[mid] <= s) {
+        lo = mid;
+      } else {
+        hi = mid;
+      }
+    }
+    const piece = cum[hi] - cum[lo];
+    const t = piece > 0 ? (s - cum[lo]) / piece : 0;
+    return {x: pts[lo].x + (pts[hi].x - pts[lo].x) * t, y: pts[lo].y + (pts[hi].y - pts[lo].y) * t};
+  };
+
+  // The stations, and each one's threshold and hand.
+  const stations: StrokeStation[] = [];
+  paths.forEach((path, k) => {
+    if (!(path.length > 0)) {
+      return;
+    }
+    const alongs: number[] = [];
+    if (path.closed) {
+      const n = max(1, round(path.length / gap));
+      for (let j = 0; j < n; j++) {
+        alongs.push((path.length * j) / n);
+      }
+    } else {
+      const n = floor(path.length / gap) + 1;
+      const first = (path.length - (n - 1) * gap) / 2;
+      for (let j = 0; j < n; j++) {
+        alongs.push(first + j * gap);
+      }
+    }
+    for (const side of [1, -1] as const) {
+      // The second side's stations sit half a gap further on, so with Both a stroke does not continue one across the line.
+      const offset = side === 1 ? 0 : path.closed || alongs.length === 1 ? gap / 2 : alongs[0] > gap / 2 ? -gap / 2 : gap / 2;
+      let eighths: number[] = [];
+      alongs.forEach((at, j) => {
+        const along = at + offset;
+        if (!path.closed && (along < 0 || along > path.length)) {
+          return;
+        }
+        if (j % 8 === 0) {
+          eighths = [0, 1, 2, 3, 4, 5, 6, 7];
+          for (let i = 7; i > 0; i--) {
+            const swap = floor(order() * (i + 1));
+            [eighths[i], eighths[swap]] = [eighths[swap], eighths[i]];
+          }
+        }
+        const threshold = (eighths[j % 8] + order()) / 8;
+        const shift = (2 * jitter() - 1) * (hand ? hand.shift * gap : 0);
+        const turn = (2 * jitter() - 1) * (hand ? (hand.turnDegrees * PI) / 180 : 0);
+        const short = jitter() * (hand ? hand.shortPx : 0);
+        stations.push({line: k, side, along, threshold, shift, turn, short});
+      });
+    }
+  });
+  // Longest first: a lower threshold lets a stroke run further.
+  stations.sort((p, q) => p.threshold - q.threshold);
+
+  // The strokes placed so far, in buckets of the page, each stroke in every bucket within half a gap of it.
+  const BUCKET = 16;
+  const buckets = new Map<number, PlacedStroke[]>();
+  const keyOf = (c: number, r: number) => r * 100003 + c;
+  const place = (stroke: PlacedStroke) => {
+    const reach = max(halfGap, width);
+    const c0 = floor((min(stroke.a.x, stroke.b.x) - reach) / BUCKET);
+    const c1 = floor((max(stroke.a.x, stroke.b.x) + reach) / BUCKET);
+    const r0 = floor((min(stroke.a.y, stroke.b.y) - reach) / BUCKET);
+    const r1 = floor((max(stroke.a.y, stroke.b.y) + reach) / BUCKET);
+    for (let r = r0; r <= r1; r++) {
+      for (let c = c0; c <= c1; c++) {
+        const key = keyOf(c, r);
+        const list = buckets.get(key);
+        if (list) {
+          list.push(stroke);
+        } else {
+          buckets.set(key, [stroke]);
+        }
+      }
+    }
+  };
+  /**
+   * Whether a stroke from this station, at p, comes too near a stroke already placed. A neighbour along the same side of
+   * the same line may not come nearer than STROKE_CONVERGE of the distance between the two at this stroke's start, so
+   * strokes on the inside of a bend do not close up into a fan. Any other stroke may not come within half a gap, except
+   * near this stroke's start (`nearStart`), where it only has to keep clear of the other's ink. The stroke straight
+   * across the line is not checked: the line keeps the two apart.
+   */
+  const crowded = (st: StrokeStation, start: Point, p: Point, nearStart: boolean): boolean => {
+    const list = buckets.get(keyOf(floor(p.x / BUCKET), floor(p.y / BUCKET)));
+    if (!list) {
+      return false;
+    }
+    for (const other of list) {
+      const near = other.line === st.line && abs(other.along - st.along) <= STROKE_NEIGHBOURS * gap;
+      if (near && other.side !== st.side) {
+        continue;
+      }
+      const d2 = segmentDistance2(p, other.a, other.b);
+      if (near) {
+        const atStart = segmentDistance2(start, other.a, other.b);
+        if (d2 < STROKE_CONVERGE * STROKE_CONVERGE * atStart) {
+          return true;
+        }
+        continue;
+      }
+      const limit = nearStart ? width / 2 : halfGap;
+      if (d2 < limit * limit) {
+        return true;
+      }
+    }
+    return false;
+  };
+
+  const turnOf = (STROKE_SLANT_DEGREES * PI) / 180;
+  const maxSteps = Math.ceil((2 * band.widthPx) / STROKE_STEP_PX) + 4;
+  for (const st of stations) {
+    const path = paths[st.line];
+    const along = path.closed ? st.along + st.shift : min(path.length, max(0, st.along + st.shift));
+    const q = pointAt(st.line, along);
+    const before = pointAt(st.line, path.closed ? along - span : max(0, along - span));
+    const after = pointAt(st.line, path.closed ? along + span : min(path.length, along + span));
+    const tx = after.x - before.x;
+    const ty = after.y - before.y;
+    const tl = hypot(tx, ty);
+    if (!(tl > 1e-9)) {
+      continue;
+    }
+    // Straight away from the line on this side.
+    const nx = (st.side * -ty) / tl;
+    const ny = (st.side * tx) / tl;
+    const probe = {x: q.x + nx * (path.half + STROKE_PROBE_PX), y: q.y + ny * (path.half + STROKE_PROBE_PX)};
+    if (!(band.share(probe.x, probe.y) > 0)) {
+      continue;
+    }
+    // The start: the edge of the ink, or the first spot past it with tone (white tone stops at the ink).
+    let from = path.half;
+    let start = {x: q.x + nx * from, y: q.y + ny * from};
+    while (!(band.share(start.x, start.y) > 0) && from < path.half + TONE_CELL + 1) {
+      from += 0.5;
+      start = {x: q.x + nx * from, y: q.y + ny * from};
+    }
+    if (!(band.share(start.x, start.y) > 0) || band.distance(start.x, start.y) < from - STROKE_OTHER_LINE_PX) {
+      continue;
+    }
+    // The page's y runs down, so subtracting turns anticlockwise as seen on the page.
+    const angle = atan2(ny, nx) - turnOf + st.turn;
+    const ux = cos(angle);
+    const uy = sin(angle);
+    if (crowded(st, start, start, true)) {
+      continue;
+    }
+    let end = start;
+    let last = band.distance(start.x, start.y);
+    for (let k = 1; k <= maxSteps; k++) {
+      const p = {x: start.x + ux * k * STROKE_STEP_PX, y: start.y + uy * k * STROKE_STEP_PX};
+      const share = band.share(p.x, p.y);
+      if (!(share > 0) || share < st.threshold) {
+        break;
+      }
+      const d = band.distance(p.x, p.y);
+      if (d < last + STROKE_MIN_GROWTH * STROKE_STEP_PX || crowded(st, start, p, k * STROKE_STEP_PX < halfGap)) {
+        break;
+      }
+      end = p;
+      last = d;
+    }
+    const full = hypot(end.x - start.x, end.y - start.y);
+    const length = full - min(st.short, full / 4);
+    if (length < EDGE_MIN_MARK_PX) {
+      continue;
+    }
+    const b = {x: start.x + ux * length, y: start.y + uy * length};
+    out.push({a: start, b, widthPx: width});
+    place({a: start, b, line: st.line, side: st.side, along: st.along});
+  }
 }
 
 /**
