@@ -1,6 +1,6 @@
 # <img src="assets/icon.svg" alt="" width="40" height="40"> Tone Fill for Supernote
 
-Tone Fill is a plugin for Supernote tablets that fills an area of your drawing with tone, the way manga pages are shaded. You draw a closed outline, select it with the lasso, and tap "Tone fill". The plugin then fills the inside with lines, crossed lines, dots, a solid tone, lines that run along the walls of the area, or crossed lines built up in layers, in the shade and density you choose, on a layer of its own.
+Tone Fill is a plugin for Supernote tablets that fills an area of your drawing with tone, the way manga pages are shaded. You draw a closed outline, select it with the lasso, and tap "Tone fill". The plugin then fills the inside with lines, crossed lines, dots, a solid tone, lines that run along the walls of the area, or crossed lines built up in layers, in the shade and density you choose, on a layer of its own. A second item, "Edge tone", puts tone beside the lines you select instead, on the side you pick, fading to paper away from the line; the lines need not be closed.
 
 ![Nine example fills: lines, crossed lines and dots at several densities and sizes, three of them fading to one side, and one with two inner shapes left empty](docs/images/patterns.png)
 
@@ -15,7 +15,7 @@ A Supernote page has no fill and only four pen shades: black, dark grey, light g
 ## Fill an outline
 
 1. Draw the outline of the area: freehand, or with straight lines. It must be closed.
-2. Select the outline with the lasso. The lasso menu has a "Tone fill" item and a "Repeat tone" item (in the "⋯" list when the menu is full).
+2. Select the outline with the lasso. The lasso menu has three items of this plugin: "Tone fill", "Repeat tone" and "Edge tone" (in the "⋯" list when the menu is full).
 3. Tap "Tone fill". The screen opens and says what it found, for example "Found 1 closed area, 312 × 280 px."
 4. Choose the settings (see below), then tap "Fill".
 5. The screen closes and the tone is on the page. If something failed, the screen stays open and says what.
@@ -24,10 +24,30 @@ Lines inside the outline count too. A closed shape inside the outline, such as a
 
 ## Fill another outline with the same tone
 
-The second lasso menu item, "Repeat tone", fills the lassoed outline with the tone you picked last, without showing the settings. It uses everything the settings screen would open with: the tone, the fade, the layer, Old tone, Close gaps and Inner shapes. Instead, a page with only the tone and a bar of squares shows while it draws, and it closes by itself when the fill is done.
+The second lasso menu item, "Repeat tone", repeats "Tone fill" or "Edge tone", whichever you used last, on the lines you lasso now, without showing the settings. A change on a screen or a fill counts as use. After Tone fill it uses everything the Tone fill screen would open with: the tone, the fade, the layer, Old tone, Close gaps and Inner shapes. After Edge tone it uses the tone, Side, Width, Close gaps, Old tone and the layer, and it fills open lines too. Instead of the settings, a page with only the tone and a bar of squares shows while it draws, and it closes by itself when the fill is done.
 
-- The plugin forgets the last tone when the Supernote restarts it. Until you change a setting or fill once, Repeat tone opens the settings screen instead, with a line that says so.
-- If the outline has a gap or the fill cannot be made, the page says why and stays open. "Settings" opens the settings screen with the same outline; ✕ leaves without drawing.
+- The plugin forgets the last tone when the Supernote restarts it. Until you change a setting or fill once, Repeat tone opens the Tone fill settings screen instead, with a line that says so.
+- If the outline has a gap or the fill cannot be made, the page says why and stays open. "Settings" opens the settings screen of the same item with the same lines; ✕ leaves without drawing.
+
+## Tone beside a line: Edge tone
+
+"Edge tone" puts tone in a band beside the lines you lasso, on the side of each line that an arrow points to. The tone is darkest at the line and fades to paper away from it. The lines can be open: a fold in a curtain or a single S-shaped line gets tone too.
+
+1. Draw the lines: freehand, or with Smart Straight Line.
+2. Select them with the lasso and tap "Edge tone". The screen says what it found, for example "Found 3 lines and 1 closed area, 420 × 300 px."
+3. Choose the settings, then tap "Fill".
+
+The Edge tone screen has six rows: Tone, Side, Width, Close gaps, Old tone and Layer. It has no Fade row, because the band is its own fade, and no Inner shapes row, because lines inside a closed outline always count as inside it.
+
+- **Tone.** Opens the same Tone page as Tone fill, with a seventh pattern, Strokes. The tone settings are shared: a change in Edge tone shows in Tone fill and the other way round. "Toward the light" applies to Lines, Crossed, Along and Layered, because the band always fades.
+- **Strokes.** Short straight strokes that start at the edge of the line's ink and run away from it, slanted a little. Each stroke ends at a length of its own, so they read as hand-drawn hatching beside the line. Density and Size set how close together the strokes are; Hand moves and turns them a little. Angle and "Toward the light" do nothing and are greyed out. Strokes is offered in Edge tone only. Picking it there does not change the pattern Tone fill opens with, and picking another pattern, or a style that sets one, leaves Strokes.
+- **Side.** A pad of eight arrows with "Both" in the middle. The tone goes to the side of each line that the arrow points to, so a line that runs the same way as the arrow gets little or no tone. Both puts tone on both sides. It starts on Both. For a form such as a cloud, point the arrow to the light; for a fold, point it to the side in shadow.
+- **Width.** Narrow, Medium or Wide: the tone reaches about 30, 60 or 120 pixels from the line where the line faces the arrow squarely. It starts on Medium.
+- **Close gaps.** As in Tone fill. Here it decides whether a nearly closed outline counts as closed, so it gets tone inside only.
+- **Old tone.** Replace first removes old tone on the tone's layer where the new tone goes, with the same rules as Tone fill. Keep adds the new tone.
+- **Layer.** As in Tone fill.
+
+The sample shows the tone beside a level line along its top, on the side below it, at the chosen width, whatever the Side. If no tone lands on the chosen side, as for a level line with the arrow pointing along it, the screen says "No tone lands on that side of the lines. Turn the arrow, or choose Both." and Fill is off. Side, Width and Strokes are remembered for Edge tone alone; everything else is shared with Tone fill.
 
 ## The settings
 
@@ -89,6 +109,8 @@ On the main screen:
 ## Limits
 
 - Notes only. Tone in PDFs and documents is not in this version.
+- Edge tone puts no tone outside a closed outline: a closed outline gets tone only inside, so it cannot cast a shadow. An open line lassoed with it still gets tone on its own side.
+- Edge tone needs a line where the tone belongs. A cloud drawn with an open bottom gets no tone along the missing bottom.
 - A fill of more than 3000 marks is refused; choose a coarser Size or a lower Density.
 - Outline and Lit treat every edge of the area as a wall, the closed end of a pipe too, so the shading turns round that end. Lit is also darker behind a hole or a bend, as a cast shadow with a straight edge, because it measures straight away from the light.
 - With Inner shapes Each, the tone stops at the edge of a loose line inside an area, such as a fold, so a sliver of paper up to about 3 pixels wide can show beside it. A line has to stay untoned to keep the two sides apart. At a line between two areas the tone reaches under the line from both sides, as at the outline.

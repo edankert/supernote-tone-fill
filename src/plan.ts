@@ -2,11 +2,36 @@
  * The screen's rules: the choices, the row texts, the sentences the screen shows, and which old tone is removed.
  * Pure: nothing here imports sn-plugin-lib, so all of it is unit-tested with `npm test`.
  */
-import {BUTTON_REPEAT_TONE, BUTTON_TONE_FILL} from './buttons';
+import {BUTTON_EDGE_TONE, BUTTON_REPEAT_TONE, BUTTON_TONE_FILL} from './buttons';
 import type {Point} from './geometry';
 import {PEN_UNITS_PER_PX} from './outline';
-import {TONE_CELL, isBentLine, piecesOf} from './tone';
-import type {Angle, BentLine, CloseGaps, EdgePattern, Fade, FadeDirection, FadeShape, FadeToward, Hand, InnerShapes, InsideResult, Pattern, Region, ToneLine, ToneMark, ToneOptions, ToneSize, TowardLight} from './tone';
+import {NO_FADE, TONE_CELL, findEdgeBand, isBentLine, piecesOf} from './tone';
+import type {
+  Angle,
+  BentLine,
+  CloseGaps,
+  EdgeBand,
+  EdgeOptions,
+  EdgePattern,
+  EdgeResult,
+  EdgeSide,
+  EdgeToneOptions,
+  EdgeWidth,
+  Fade,
+  FadeDirection,
+  FadeShape,
+  FadeToward,
+  Hand,
+  InnerShapes,
+  InsideResult,
+  Pattern,
+  Region,
+  ToneLine,
+  ToneMark,
+  ToneOptions,
+  ToneSize,
+  TowardLight,
+} from './tone';
 
 // ---- The choices ------------------------------------------------------------------------------------------------------
 
@@ -240,7 +265,7 @@ export function applyStyle<S extends StyledRows>(settings: S, style: Style): S {
  * Pattern, Hand and "Toward the light" equal its values; Plain matches any pattern with Even and Stops. No two styles
  * match the same settings.
  */
-export function styleOf(settings: StyledRows): Style | null {
+export function styleOf(settings: Omit<StyledRows, 'pattern'> & {pattern: EdgePattern}): Style | null {
   const found = STYLE_CHOICES.find(
     s => (s.pattern === null || s.pattern === settings.pattern) && s.hand === settings.hand && s.towardLight === settings.towardLight,
   );
@@ -260,27 +285,38 @@ export function recallSettings(): ToneSettings {
   return {...rememberedSettings};
 }
 
-/** Keeps the choices for the next opening of the screen. A change on the screen also counts as picking a tone. */
-export function rememberSettings(settings: ToneSettings): void {
+/**
+ * Keeps the choices for the next opening of the screen. A change on the screen also counts as picking a tone, on the
+ * screen `kind` names: Tone fill, or Edge tone, which shares these choices.
+ */
+export function rememberSettings(settings: ToneSettings, kind: ScreenKind = 'fill'): void {
   rememberedSettings = {...settings};
-  markPicked();
+  markPicked(kind);
 }
 
 /**
- * Whether a tone was picked since the plugin started: false at the start, true after any change on the screen or any
- * fill. "Repeat tone" fills only when it is true; before that it opens the settings. Like the choices, it is lost when
- * the Supernote restarts the plugin.
+ * Which screen was used last since the plugin started, Tone fill or Edge tone, or null when no tone was picked yet.
+ * A change on a screen or a fill counts as use. "Repeat tone" repeats this screen's fill; before any use it opens the
+ * Tone fill settings. Like the choices, it is lost when the Supernote restarts the plugin.
  */
-let toneWasPicked = false;
+let lastUsed: ScreenKind | null = null;
 
-/** Notes that a tone was picked: called by every change on the screen (through rememberSettings) and by every fill. */
-export function markPicked(): void {
-  toneWasPicked = true;
+/**
+ * Notes that a tone was picked on this screen: called by every change on the screen (through rememberSettings and
+ * rememberEdgeSettings) and by every fill.
+ */
+export function markPicked(kind: ScreenKind = 'fill'): void {
+  lastUsed = kind;
 }
 
 /** True once a tone was picked since the plugin started. */
 export function wasPicked(): boolean {
-  return toneWasPicked;
+  return lastUsed !== null;
+}
+
+/** The screen used last, Tone fill or Edge tone, or null when no tone was picked since the plugin started. */
+export function lastUsedKind(): ScreenKind | null {
+  return lastUsed;
 }
 
 // ---- The row texts ----------------------------------------------------------------------------------------------------
@@ -433,12 +469,12 @@ const labelOf = <T>(choices: Choice<T>[], value: T): string => choices.find(c =>
  * show only when they are not at their defaults (Even, Stops), so the row stays one line long.
  */
 export function toneSummary(
-  settings: Pick<ToneSettings, 'pattern' | 'angle' | 'density' | 'size' | 'shade'> & Partial<Pick<ToneSettings, 'hand' | 'towardLight' | 'fade'>>,
+  settings: Pick<ToneSettings, 'angle' | 'density' | 'size' | 'shade'> & Partial<Pick<ToneSettings, 'hand' | 'towardLight' | 'fade'>> & {pattern: EdgePattern},
 ): NamedValue[] {
   const hand = settings.hand ?? DEFAULT_SETTINGS.hand;
   const towardLight = settings.towardLight ?? DEFAULT_SETTINGS.towardLight;
   const all: [RowKey, string][] = [
-    ['pattern', labelOf(PATTERN_CHOICES, settings.pattern)],
+    ['pattern', labelOf(EDGE_PATTERN_CHOICES, settings.pattern)],
     ['angle', labelOf(ANGLE_CHOICES, settings.angle)],
     ['density', `${settings.density} %`],
     ['size', labelOf(SIZE_CHOICES, settings.size)],
@@ -586,8 +622,11 @@ export function fillSeconds(count: number): number {
 /** The most marks one fill may draw. */
 export const MAX_MARKS = 3000;
 
-/** "45 lines" or "312 dots": dots for the Dots pattern, lines for the others. */
-function countOf(count: number, pattern: Pattern): string {
+/** "45 lines", "312 dots" or "131 strokes": dots for Dots, strokes for Strokes (Edge tone), lines for the others. */
+function countOf(count: number, pattern: EdgePattern): string {
+  if (pattern === 'strokes') {
+    return plural(count, 'stroke', 'strokes');
+  }
   return pattern === 'dots' ? plural(count, 'dot', 'dots') : plural(count, 'line', 'lines');
 }
 
@@ -606,7 +645,7 @@ export function aboutTime(seconds: number): string {
  * The line above the Fill button, and whether Fill is on. For example "45 lines, about 6 seconds".
  * Over MAX_MARKS the fill is refused. With no marks at all there is nothing to draw, so Fill is off too.
  */
-export function costLine(count: number, pattern: Pattern): {text: string; canFill: boolean} {
+export function costLine(count: number, pattern: EdgePattern): {text: string; canFill: boolean} {
   if (count > MAX_MARKS) {
     return {text: `Too many marks (${count}). Choose a coarser Size or a lower Density.`, canFill: false};
   }
@@ -788,7 +827,7 @@ export function closesAfterFill(report: FillReport): boolean {
 }
 
 /** The sentence the screen shows when a fill leaves it open: what failed, and what was drawn anyway. */
-export function fillMessage(report: FillReport, pattern: Pattern): string {
+export function fillMessage(report: FillReport, pattern: EdgePattern): string {
   if (report.error !== null || report.drawn === 0) {
     return `The tone was not drawn. ${report.error ?? ''}`.trim();
   }
@@ -815,19 +854,26 @@ export const REPEAT_NO_LAYER_MESSAGE = 'Could not find the layer to fill on. Cho
 
 /** The settings screen, or the Repeat tone page, which fills by itself. */
 export type ScreenMode = 'settings' | 'repeat';
-/** What a button press opens: the screen, and a line for under the "Found ..." line, or null for none. */
-export type Opening = {mode: ScreenMode; note: string | null};
+/**
+ * What a button press opens: which screen (Tone fill or Edge tone), its settings or the Repeat tone page, and a line for
+ * under the "Found ..." line, or null for none.
+ */
+export type Opening = {kind: ScreenKind; mode: ScreenMode; note: string | null};
 
 /**
- * What a press of a lasso button opens. "Tone fill" opens the settings. "Repeat tone" opens the Repeat tone page when a
- * tone was picked since the plugin started, and else the settings with NOT_PICKED_NOTE. Any other id opens nothing (null).
+ * What a press of a lasso button opens. "Tone fill" and "Edge tone" open their settings. "Repeat tone" opens the Repeat
+ * tone page of the screen used last (`usedLast`, from lastUsedKind), and before any use the Tone fill settings with
+ * NOT_PICKED_NOTE. Any other id opens nothing (null).
  */
-export function openingFor(buttonId: number, picked: boolean): Opening | null {
+export function openingFor(buttonId: number, usedLast: ScreenKind | null): Opening | null {
   if (buttonId === BUTTON_TONE_FILL) {
-    return {mode: 'settings', note: null};
+    return {kind: 'fill', mode: 'settings', note: null};
+  }
+  if (buttonId === BUTTON_EDGE_TONE) {
+    return {kind: 'edge', mode: 'settings', note: null};
   }
   if (buttonId === BUTTON_REPEAT_TONE) {
-    return picked ? {mode: 'repeat', note: null} : {mode: 'settings', note: NOT_PICKED_NOTE};
+    return usedLast !== null ? {kind: usedLast, mode: 'repeat', note: null} : {kind: 'fill', mode: 'settings', note: NOT_PICKED_NOTE};
   }
   return null;
 }
@@ -836,7 +882,7 @@ export function openingFor(buttonId: number, picked: boolean): Opening | null {
 export type InsideRead = {result: InsideResult} | {error: string};
 
 /**
- * Where the Repeat tone page stands. `reading`: the outline, the layers or the marks are not known yet. `ready`: the
+ * Where the Repeat tone page stands, after Tone fill or after Edge tone. `reading`: the outline, the layers or the marks are not known yet. `ready`: the
  * fill can start, and the page starts it. `filling`: a fill runs. `stopped`: the fill cannot start or has failed, and
  * `message` says why, in the words the settings screen uses.
  */
@@ -850,7 +896,7 @@ export type RepeatState = {kind: 'reading'} | {kind: 'ready'} | {kind: 'filling'
 export function repeatState(input: {
   busy: boolean;
   message: string;
-  inside: InsideRead | null;
+  inside: InsideRead | EdgeRead | null;
   layers: Layer[] | null;
   marksError: string | null;
   cost: {text: string; canFill: boolean} | null;
@@ -869,8 +915,9 @@ export function repeatState(input: {
   if ('error' in input.inside) {
     return stop(input.inside.error);
   }
-  if (!input.inside.result.ok) {
-    return stop(foundSentence(input.inside.result));
+  const found = input.inside.result;
+  if (!found.ok) {
+    return stop(foundSentence(found));
   }
   if (input.layers === null) {
     return {kind: 'reading'};
@@ -892,6 +939,258 @@ export function repeatState(input: {
     return stop(REPEAT_NO_LAYER_MESSAGE);
   }
   return {kind: 'ready'};
+}
+
+// ---- Edge tone --------------------------------------------------------------------------------------------------------
+// The third lasso item, "Edge tone": tone in a band beside the lassoed lines, on the side the arrow points to. The rules
+// of its screen are in TASK-0021; the design is on FEAT-0003. The band and its marks are made in src/tone.ts.
+
+/** Which screen a lasso button opens: Tone fill fills the inside of an outline; Edge tone puts tone beside lines. */
+export type ScreenKind = 'fill' | 'edge';
+
+/** The title of each screen's main page. */
+export const SCREEN_TITLES: Record<ScreenKind, string> = {fill: 'Tone fill', edge: 'Edge tone'};
+
+/** The rows of the Edge tone main screen that Tone fill does not have. */
+export type EdgeOnlyRow = 'side' | 'width';
+/** Every row Edge tone shows: its main screen and the Tone page. It has no Fade row and no Inner shapes row. */
+export type EdgeRowKey = Exclude<RowKey, 'fade' | 'inner'> | EdgeOnlyRow;
+/** The rows of the Edge tone main screen, top to bottom. */
+export const EDGE_MAIN_ROWS: EdgeRowKey[] = ['tone', 'side', 'width', 'closeGaps', 'oldTone', 'layer'];
+export const EDGE_ROW_NAMES: Record<EdgeOnlyRow, string> = {side: 'Side', width: 'Width'};
+
+/**
+ * The one line under each row in Edge tone. Most are Tone fill's own. Five differ: Side and Width are new; Style, Pattern
+ * and Angle would name the Fade, leave out Strokes, or speak of walls; Close gaps and Old tone would speak of filling an
+ * outline.
+ */
+export const EDGE_ROW_DESCRIPTIONS: Record<EdgeRowKey, string> = {
+  tone: ROW_DESCRIPTIONS.tone,
+  side: 'The tone goes to the side of each line that the arrow points to.',
+  width: 'How far the tone reaches from the line.',
+  closeGaps: 'Bridges small gaps, so a nearly closed outline gets its tone inside only.',
+  oldTone: 'Replace: old tone where the new tone goes is removed. Keep: the new tone is added.',
+  layer: ROW_DESCRIPTIONS.layer,
+  style: 'One tap sets Pattern, Hand and Toward the light. Density, Size and Shade stay.',
+  pattern: 'Lines, Crossed, Dots, Solid, Along, Layered, or Strokes: short strokes off the line.',
+  angle: 'The direction of the lines, or of the rows of dots. Along follows your lines instead.',
+  density: ROW_DESCRIPTIONS.density,
+  size: ROW_DESCRIPTIONS.size,
+  hand: ROW_DESCRIPTIONS.hand,
+  towardLight: ROW_DESCRIPTIONS.towardLight,
+  shade: ROW_DESCRIPTIONS.shade,
+};
+
+/** The line under a row on this screen: Edge tone's own text where it has one, else Tone fill's. */
+export function rowDescription(kind: ScreenKind, row: RowKey | EdgeOnlyRow): string {
+  if (kind === 'edge' && row in EDGE_ROW_DESCRIPTIONS) {
+    return EDGE_ROW_DESCRIPTIONS[row as EdgeRowKey];
+  }
+  return ROW_DESCRIPTIONS[row as RowKey];
+}
+
+/** The word in the middle of the Side pad. */
+export const BOTH_LABEL = 'Both';
+
+/** One cell of the Side pad: the side, what the cell shows, and the side or corner in words. */
+export type SideCell = {value: EdgeSide; arrow: string; label: string};
+
+/** The Side pad, row by row as on the screen: the eight arrows of the Fade page's pad, with "Both" in the middle. */
+export const SIDE_PAD: SideCell[][] = FADE_PAD.map(row => row.map(cell => cell ?? {value: 'both', arrow: BOTH_LABEL, label: BOTH_LABEL}));
+
+/** A side in words, as the Repeat tone page shows it: "Both", or the arrow and the side, "↖ Top left". */
+export function sideWords(side: EdgeSide): string {
+  if (side === 'both') {
+    return BOTH_LABEL;
+  }
+  const cell = padCellOf(side);
+  return `${cell.arrow} ${cell.label}`;
+}
+
+/** The Width row: how far the tone reaches from the line (EDGE_WIDTH_PX: 30, 60 and 120 px). */
+export const EDGE_WIDTH_CHOICES: Choice<EdgeWidth>[] = [
+  {value: 'narrow', label: 'Narrow'},
+  {value: 'medium', label: 'Medium'},
+  {value: 'wide', label: 'Wide'},
+];
+
+/**
+ * Edge tone's own choices; every other choice is shared with Tone fill (ToneSettings). `strokes` is true when Strokes
+ * was picked in Edge tone: Tone fill has no Strokes, so it is kept here and the shared Pattern keeps its value.
+ */
+export type EdgeSettings = {side: EdgeSide; width: EdgeWidth; strokes: boolean};
+
+/** What Edge tone's own rows start on: Side Both, Width Medium, and the shared Pattern rather than Strokes. */
+export const DEFAULT_EDGE_SETTINGS: EdgeSettings = {side: 'both', width: 'medium', strokes: false};
+
+/** Edge tone's own choices, kept while the plugin runs, as the shared ones are. */
+let rememberedEdge: EdgeSettings = {...DEFAULT_EDGE_SETTINGS};
+
+/** Edge tone's own choices the screen opens with: the last ones made, or the defaults. */
+export function recallEdgeSettings(): EdgeSettings {
+  return {...rememberedEdge};
+}
+
+/** Keeps Edge tone's own choices for the next opening. A change counts as use of Edge tone (markPicked). */
+export function rememberEdgeSettings(edge: EdgeSettings): void {
+  rememberedEdge = {...edge};
+  markPicked('edge');
+}
+
+/** The pattern Edge tone draws: Strokes when it was picked there, else the shared Pattern. */
+export function edgePatternOf(pattern: Pattern, strokes: boolean): EdgePattern {
+  return strokes ? 'strokes' : pattern;
+}
+
+/**
+ * What a tap on a pattern in Edge tone changes. Strokes sets only Edge tone's own `strokes`, so the shared Pattern keeps
+ * its value and Tone fill never opens on a pattern it does not offer. Any other pattern sets the shared Pattern and
+ * leaves Strokes.
+ */
+export function pickEdgePattern(picked: EdgePattern): {settings: Partial<Pick<ToneSettings, 'pattern'>>; strokes: boolean} {
+  return picked === 'strokes' ? {settings: {}, strokes: true} : {settings: {pattern: picked}, strokes: false};
+}
+
+/**
+ * A tap on a style in Edge tone: the style's rows, as applyStyle sets them, and whether Strokes stays. A style that sets
+ * a pattern (Clean lines, Etching, Loose pen) leaves Strokes; Plain keeps the pattern, Strokes included.
+ */
+export function applyEdgeStyle<S extends StyledRows>(settings: S, strokes: boolean, style: Style): {settings: S; strokes: boolean} {
+  const recipe = STYLE_CHOICES.find(s => s.value === style) as StyleRecipe;
+  return {settings: applyStyle(settings, style), strokes: strokes && recipe.pattern === null};
+}
+
+/** The fade shape the Tone page's rows are judged with in Edge tone: the band always fades to paper. */
+export const EDGE_FADE_SHAPE: FadeShape = 'straight';
+
+/**
+ * Whether a row of the Tone page applies on this screen. Tone fill: toneRowApplies with its own fade. Edge tone: as
+ * Tone fill with a fade on, because the band always fades; for Strokes, Angle and "Toward the light" do not apply.
+ */
+export function rowApplies(kind: ScreenKind, pattern: EdgePattern, row: RowKey, fade: FadeShape = 'none'): boolean {
+  return toneRowApplies(pattern, row, kind === 'edge' ? EDGE_FADE_SHAPE : fade);
+}
+
+/** The Tone row of Edge tone: as Tone fill's, with Strokes when it was picked and the rows judged with a fade on. */
+export function edgeToneSummary(settings: Pick<ToneSettings, 'pattern' | 'angle' | 'density' | 'size' | 'shade' | 'hand' | 'towardLight'>, strokes: boolean): NamedValue[] {
+  return toneSummary({...settings, pattern: edgePatternOf(settings.pattern, strokes), fade: EDGE_FADE_SHAPE});
+}
+
+/** Side and Width as named values, for the Repeat tone page after Edge tone. */
+export const EDGE_REPEAT_ROW_NAME = 'Side and width';
+export function edgeSummary(edge: Pick<EdgeSettings, 'side' | 'width'>): NamedValue[] {
+  return [
+    {name: EDGE_ROW_NAMES.side, value: sideWords(edge.side)},
+    {name: EDGE_ROW_NAMES.width, value: labelOf(EDGE_WIDTH_CHOICES, edge.width)},
+  ];
+}
+
+/** What findEdgeBand takes, from the choices. White tone stops at the edge of the ink, as in Tone fill. */
+export function edgeOptionsOf(choices: {side: EdgeSide; width: EdgeWidth; closeGaps: CloseGaps; shade: number}): EdgeOptions {
+  return {side: choices.side, width: choices.width, closeGaps: choices.closeGaps, underInk: choices.shade !== WHITE_SHADE};
+}
+
+/** What edgeLines takes, from the shared choices and the Edge tone pattern. The band is its own fade, so there is none. */
+export function edgeToneOptionsOf(choices: Pick<ToneSettings, 'angle' | 'density' | 'size' | 'hand' | 'towardLight'> & {pattern: EdgePattern}): EdgeToneOptions {
+  const {pattern, angle, density, size, hand, towardLight} = choices;
+  return {pattern, angle, density, size, fade: NO_FADE, hand, towardLight};
+}
+
+/** What the Edge tone screen found in the selection: the band, or why it could not look. */
+export type EdgeRead = {result: EdgeResult} | {error: string};
+
+/**
+ * The first line of the Edge tone screen: the lines found, the areas they close in, and the size of the lines, for
+ * example "Found 3 lines and 1 closed area, 420 × 300 px." Open lines are never an error. Nothing lassoed gives
+ * NOTHING_MESSAGE.
+ */
+export function edgeFoundSentence(result: EdgeResult): string {
+  if (!result.ok) {
+    return NOTHING_MESSAGE;
+  }
+  const {lines, areas} = result.band;
+  let left = Infinity;
+  let top = Infinity;
+  let right = -Infinity;
+  let bottom = -Infinity;
+  for (const line of lines) {
+    for (const p of line.points) {
+      left = Math.min(left, p.x);
+      top = Math.min(top, p.y);
+      right = Math.max(right, p.x);
+      bottom = Math.max(bottom, p.y);
+    }
+  }
+  const size = lines.length > 0 ? `, ${Math.round(right - left)} × ${Math.round(bottom - top)} px` : '';
+  const enclosed = areas > 0 ? ` and ${plural(areas, 'closed area', 'closed areas')}` : '';
+  return `Found ${plural(lines.length, 'line', 'lines')}${enclosed}${size}.`;
+}
+
+/** The first line of either screen, from what it found or why it could not look. */
+export function foundLine(read: InsideRead | EdgeRead): string {
+  if ('error' in read) {
+    return read.error;
+  }
+  return 'band' in read.result ? edgeFoundSentence(read.result) : foundSentence(read.result);
+}
+
+/** What the Edge tone screen says in place of the cost line when the band has no cells, and the Repeat tone page stops with. */
+export const EMPTY_BAND_MESSAGE = 'No tone lands on that side of the lines. Turn the arrow, or choose Both.';
+
+/**
+ * The cost line of Edge tone, and whether Fill is on. A band with no cells, such as a level line with the arrow along
+ * it, gives EMPTY_BAND_MESSAGE and Fill off. Else as costLine, Strokes counted as strokes.
+ */
+export function edgeCostLine(band: Pick<Region, 'areaPx'>, count: number, pattern: EdgePattern): {text: string; canFill: boolean} {
+  if (!(band.areaPx > 0)) {
+    return {text: EMPTY_BAND_MESSAGE, canFill: false};
+  }
+  return costLine(count, pattern);
+}
+
+/** The width of the line along the top of Edge tone's sample, in page pixels. The sample's frame draws it. */
+export const EDGE_SAMPLE_LINE_PX = 4;
+
+/**
+ * The band of Edge tone's sample: tone beside a level line along the top of the sample, on the side below it, at the
+ * chosen width, cut to the sample's height. The sample's rectangle is `sample` (sampleRegion). Null if no band is found.
+ */
+export function edgeSampleBand(sample: Pick<Region, 'bounds'>, width: EdgeWidth): EdgeBand | null {
+  const right = sample.bounds.right;
+  const bottom = sample.bounds.bottom;
+  const line = {points: [{x: 0, y: 0}, {x: right, y: 0}], widthPx: EDGE_SAMPLE_LINE_PX};
+  const found = findEdgeBand([line], {width: right, height: bottom}, {side: 'down', width, closeGaps: 'off'});
+  return found.ok ? found.band : null;
+}
+
+// ---- How a row's choice buttons are laid out --------------------------------------------------------------------------
+
+/** Up to this many choice buttons sit side by side in the control column (420 layout units wide). */
+export const MAX_CHOICES_IN_ONE_ROW = 4;
+/** A group of more choices is laid out in rows of this many, each row as wide as the column. */
+export const CHOICES_PER_ROW = 3;
+/**
+ * Edge tone's seven patterns go four to a row (Lines, Crossed, Dots, Solid / Along, Layered, Strokes). Two rows of
+ * buttons, as in Tone fill, keep its Tone page about as high as Tone fill's; three rows of three would leave only about
+ * 19 of 1,365 layout units spare (TASK-0021).
+ */
+export const EDGE_PATTERN_PER_ROW = 4;
+
+/** How many choice buttons a row of this screen puts side by side once its choices need more than one row. */
+export function choicesPerRow(kind: ScreenKind, row: RowKey | EdgeOnlyRow): number {
+  return kind === 'edge' && row === 'pattern' ? EDGE_PATTERN_PER_ROW : CHOICES_PER_ROW;
+}
+
+/** The choices split into the rows the screen shows: one row for up to MAX_CHOICES_IN_ONE_ROW, else rows of `perRow`. */
+export function choiceRows<T>(choices: T[], perRow: number = CHOICES_PER_ROW): T[][] {
+  if (choices.length <= MAX_CHOICES_IN_ONE_ROW) {
+    return [choices];
+  }
+  const rows: T[][] = [];
+  for (let k = 0; k < choices.length; k += perRow) {
+    rows.push(choices.slice(k, k + perRow));
+  }
+  return rows;
 }
 
 // ---- What "Old tone: Replace" removes ---------------------------------------------------------------------------------

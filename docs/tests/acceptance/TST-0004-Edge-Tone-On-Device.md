@@ -31,14 +31,15 @@ after: ["[[TST-0002-Tone-Fill-On-Device]]"]
 ## Purpose
 Edge tone of [[FEAT-0003-Edge-Tone]] draws on Edwin's Supernote as it does in the pictures made on the Mac: tone beside lassoed lines on the side the arrow points to, fading to paper within the chosen width, and inside a closed outline only.
 
-This check is a draft. Each task adjusts its own steps to what it built: steps 2 to 5 and 7 belong to [[TASK-0019-Edge-Tone-Band-And-Its-Fade]], step 6 to [[TASK-0020-Strokes-Pattern]], and every step to [[TASK-0021-Edge-Tone-Lasso-Item-And-Screen]], which adds the screen. Nothing can be run before [[TASK-0021-Edge-Tone-Lasso-Item-And-Screen]] is built.
+Steps 2 to 5 and 7 check [[TASK-0019-Edge-Tone-Band-And-Its-Fade]], step 6 checks [[TASK-0020-Strokes-Pattern]], and every step checks the screen of [[TASK-0021-Edge-Tone-Lasso-Item-And-Screen]]. The steps match the screen as that task built it.
 
 ## Setup
 The latest build is in `MyStyle` (`npm run install:device`) and installed under Settings → Apps → Plugins. A note is open. The Supernote is connected by USB, so the times can be read from its log. On one page draw:
 - an S-shaped open line about a third of the page high;
 - a cloud of six or more bumps, closed, about a third of the page wide, with three arcs inside it as in `docs/images/edge-tone-clouds.png`;
 - a straight open line beside the cloud, not touching it;
-- a second S-shaped line elsewhere on the page.
+- a second S-shaped line elsewhere on the page;
+- a level straight line, drawn with Smart Straight Line, away from the rest.
 
 ## Steps
 1. Lasso the first S-line and open the lasso menu. Tap "Edge tone". Look at the main screen, then open the Tone page and look at it. Go back.
@@ -51,18 +52,20 @@ The latest build is in `MyStyle` (`npm run install:device`) and installed under 
 8. Lasso the second S-line and tap "Repeat tone". Then lasso the cloud, tap "Tone fill" and Fill with Lines; lasso the first S-line and tap "Repeat tone" again.
 9. Lasso the cloud, tap "Edge tone", set Old tone Keep and Pattern Dots, and Fill. Then set Old tone Replace and Pattern Lines, and Fill again.
 10. Lasso the cloud, tap "Edge tone", pick Pattern Strokes and go back. Then tap "Tone fill" and open its Tone page.
+11. Lasso the level straight line and tap "Edge tone". Set Side to the right arrow (→) and read the line above Fill. Then set Side to the bottom arrow (↓). Then set Side back to →, close the screen with ✕ and tap "Repeat tone" on the same line.
 
 ## Expect
-1. The lasso menu shows "Tone fill", "Repeat tone" and "Edge tone". The Edge tone screen has the rows Tone, Side, Width, Close gaps, Old tone and Layer, and no Fade or Inner shapes row. Side shows eight arrows with "Both" in the middle. The "Found ..." line names the lines found and shows no gap message. The Tone page shows seven patterns, Strokes last, and fits the screen without scrolling; the main screen does too. No text names another plugin or an artist.
+1. The lasso menu shows "Tone fill", "Repeat tone" and "Edge tone". The screen's title is "Edge tone". Under the Sample row it has the rows Tone, Side, Width, Close gaps, Old tone and Layer, and no Fade or Inner shapes row. Side shows eight arrows with "Both" in the middle, and Both is chosen; Width shows Narrow, Medium and Wide, and Medium is chosen. The "Found ..." line names the strokes found and their size, for example "Found 1 line, W × H px.", and shows no gap message. The Sample shows tone below its top edge, fading downward. The Tone page shows seven patterns four to a row (Lines, Crossed, Dots, Solid, then Along, Layered, Strokes) and fits the screen without scrolling; the main screen does too, with no "▼ More below". No text names another plugin or an artist.
 2. Tone lies only on the right of the S-line, dark at the line and fading to paper about 60 px from it. Where the line runs left to right the band narrows to nothing. The tone reaches under the ink, with no paper between the tone and the line. At each end of the line the tone stops square across the line, with no blob of tone beyond the end. No stray specks.
 3. The tone from step 2 is gone; the line has tone on both sides, about 60 px wide on each side all along it.
 4. Narrow gives a band of about 30 px, Wide of about 120 px, where the line faces the arrow squarely.
-5. The "Found ..." line names the lines and one closed area. Inside the cloud, tone lies on the top-left side of the bottom outline and of each inner arc; there is no tone outside the cloud's outline. Where two bumps drawn as separate strokes meet, the tone runs on with no gap of paper. The straight line beside the cloud has tone on its top-left side, outside the cloud, and none beyond its two ends.
+5. The "Found ..." line reads "Found N lines and 1 closed area, W × H px.", N being the strokes the cloud and the straight line were drawn with. Inside the cloud, tone lies on the top-left side of the bottom outline and of each inner arc; there is no tone outside the cloud's outline. Where two bumps drawn as separate strokes meet, the tone runs on with no gap of paper. The straight line beside the cloud has tone on its top-left side, outside the cloud, and none beyond its two ends.
 6. On the Tone page, Angle and "Toward the light" are greyed out for Strokes; Density, Size, Hand and Shade are not. Short straight strokes start at the edge of the ink of the outline and of the arcs, about 7 px apart along them, and run away from them on the top-left side. Each is turned about 25° anticlockwise from straight away from its line, so along the bottom of the cloud they lean up and to the left. They have different lengths; the longest reach about 60 px from the line, and fewer strokes reach far. No stroke is shorter than about 4 px. There is no tone outside the cloud. Where two bumps meet, no stroke crosses another and the strokes do not bunch into a fan; inside each bump they stop before they close up. With Hand Loose the strokes are a little moved, turned and shortened, and still inside the cloud. With Side Both the S-line has strokes on both sides, none crossing the line.
 7. Every pattern lies in the band inside the cloud: Crossed and Layered fade like Lines; Dots thin out away from the line; Solid fills the band evenly with no fade; Along draws lines that follow the outline and the arcs, ending where the tone runs out. Each fill replaces the one before. The time is close to the estimate. If Along's lines look doubled, thicker or filled, or the log says "the device refused the polygons", `BENT_LINE_AS` in `src/plan.ts` goes to `'pieces'` in the next build.
-8. "Repeat tone" on the second S-line draws Edge tone with the settings of step 7, without a gap message. After the Tone fill of the cloud, "Repeat tone" on the open S-line repeats Tone fill and shows Tone fill's gap message, because Tone fill was used last.
+8. "Repeat tone" on the second S-line shows its page with the rows Tone and "Side and width" (↖ Top left, Medium) and draws Edge tone with the settings of step 7, without a gap message. After the Tone fill of the cloud, "Repeat tone" on the open S-line repeats Tone fill and shows Tone fill's gap message, because Tone fill was used last.
 9. With Keep the dots are added to the lines already there. With Replace both are removed and only the new lines remain. The outline and arcs are never removed.
 10. Tone fill's Tone page shows its six patterns, without Strokes, and its Pattern is the one it had before step 10. Edge tone opened again still shows Strokes.
+11. With Side → the line above Fill reads "No tone lands on that side of the lines. Turn the arrow, or choose Both." and Fill is greyed out. With Side ↓ it shows a count and a time, and Fill is on. "Repeat tone" on the line with Side → stops with the same message and offers "Settings"; nothing is drawn.
 
 Tell back the counts and times of step 7.
 

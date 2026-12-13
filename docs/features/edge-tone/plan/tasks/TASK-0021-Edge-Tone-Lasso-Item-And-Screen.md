@@ -2,7 +2,7 @@
 type: "[[task]]"
 id: TASK-0021
 title: "The Edge tone lasso item and its screen"
-status: backlog
+status: doing
 phase:
 owner: user:edwin
 created: 2026-12-13
@@ -41,12 +41,13 @@ Constraints (from [[FEAT-0003-Edge-Tone]]): the build is made when the coordinat
 7. **Close gaps, Old tone, Layer** as in Tone fill, with the same texts unless a text says something untrue for Edge tone; then an Edge tone text within 85 characters.
 8. The "Found ..." line names the lines and the enclosed areas, for example "Found 3 lines and 1 closed area, 420 × 300 px." (wording the implementer's). With nothing lassoed it shows `NOTHING_MESSAGE`. Open lines are never an error, and `OPEN_MESSAGE` never shows in Edge tone.
 9. The cost line above Fill counts the edge marks, with `costLine` and `MAX_MARKS` unchanged; "strokes" counts as strokes.
+9a. **No tone on the chosen side** (coordinator, 2026-12-13). `findEdgeBand` can return a band with no cells, for example a level line with the arrow pointing along it. The screen then shows "No tone lands on that side of the lines. Turn the arrow, or choose Both." in place of the cost line, and Fill is off. The text lives in `src/plan.ts` and is unit-tested.
 10. Every row text, the Edge tone Pattern text included (it must name Strokes), stays within `ROW_DESCRIPTION_MAX` (85 characters).
 
 ### The Tone page in Edge tone
 11. The rows greyed out follow `toneRowApplies` as for Tone fill with a fade on, because the band always fades: "Toward the light" applies to Lines, Crossed, Along and Layered. For Strokes, Angle and "Toward the light" are greyed.
 12. The Sample shows the tone beside a level line along the top of the sample, on the side below it, at the chosen width cut to the sample's height (assumption).
-13. **The page fits without scrolling.** With seven patterns in rows of three the Pattern row takes three rows. Measure the page's height in layout units as [[TASK-0016-Style-Row]] did (about 1,286 of 1,365 today). If seven buttons in rows of three do not fit, lay the Pattern row out four to a row in Edge tone; give the number in the Outcome. Tone fill's page stays as it is.
+13. **The page fits without scrolling.** In Edge tone the Pattern row lays its seven buttons out four to a row (Lines, Crossed, Dots, Solid / Along, Layered, Strokes), so it takes two rows of buttons as in Tone fill (coordinator, 2026-12-13: rows of three left only about 19 of 1,365 layout units). The rule is in `src/plan.ts` with a unit test. Measure the page's height in layout units as [[TASK-0016-Style-Row]] did and give the number in the Outcome. Tone fill's page stays as it is, three to a row.
 
 ### What is remembered
 14. Edge tone has its own remembered Side and Width. Pattern, Angle, Density, Size, Hand, "Toward the light" and Shade are shared with Tone fill. Close gaps, Old tone and Layer are shared too (assumption).
@@ -54,7 +55,7 @@ Constraints (from [[FEAT-0003-Edge-Tone]]): the build is made when the coordinat
 16. Like every setting, these are kept until the Supernote restarts the plugin.
 
 ### "Repeat tone"
-17. "Repeat tone" repeats whichever of Tone fill and Edge tone was used last: a change on its screen or a fill counts as use, as `markPicked` counts today. After Edge tone it reads the lassoed lines, finds the band with the remembered Side and Width, and fills, on open lines too. Before any tone was picked it opens the Tone fill settings with `NOT_PICKED_NOTE`, as today.
+17. "Repeat tone" repeats whichever of Tone fill and Edge tone was used last: a change on its screen or a fill counts as use, as `markPicked` counts today. After Edge tone it reads the lassoed lines, finds the band with the remembered Side and Width, and fills, on open lines too. When the band has no cells, the Repeat tone page stops with the message of 9a. Before any tone was picked it opens the Tone fill settings with `NOT_PICKED_NOTE`, as today.
 
 ### Drawing and Replace
 18. The marks go to the device as Tone fill's do (`drawTone` in `src/supernote.ts`), tagged `tone-fill`, on the chosen layer, with bent lines by `BENT_LINE_AS`.
@@ -68,19 +69,71 @@ Constraints (from [[FEAT-0003-Edge-Tone]]): the build is made when the coordinat
 - **"Used last"** means the last screen changed or the last fill, whichever came later.
 
 ## Open question for Edwin (does not block)
-Replace removes old tone inside the new band. After a fill with Side Right, a second fill of the same line with Side Left leaves the first tone on the right. Should Replace instead clear both sides of the lines within the width? That would also remove Tone fill's tone near the line inside a closed outline. Built as stated until Edwin answers.
+Replace removes old tone inside the new band. After a fill with Side Right, a second fill of the same line with Side Left leaves the first tone on the right. Should Replace instead clear both sides of the lines within the width? That would also remove Tone fill's tone near the line inside a closed outline. Built as stated until Edwin answers. The coordinator decided on 2026-12-13 to keep it so in this task: Replace is not widened.
 
 ## Definition of Done
 - [ ] Three lasso items show: Tone fill (100), Repeat tone (101), Edge tone (102).
-- [ ] The Edge tone screen has the rows above, the Side pad with Both, the Width row, the "Found ..." line, the cost line and Fill; it fills by the band of [[TASK-0019-Edge-Tone-Band-And-Its-Fade]] with every pattern, Strokes included.
-- [ ] Unit tests in `__tests__/plan.test.ts` for everything added to `src/plan.ts`: `openingFor` for 100, 101 and 102, and for Repeat after Tone fill and after Edge tone; the Edge tone rows and their order; the Side choices (eight arrows and Both) and the Width choices and defaults; every new text within 85 characters, the Edge tone Pattern text naming Strokes; `toneRowApplies` in Edge tone, Strokes included; Strokes kept apart from the shared Pattern (picking Strokes leaves the shared Pattern, picking Lines leaves Strokes, a Style that sets a pattern leaves Strokes); the remembered Side and Width; the "Found ..." line for open lines, for a closed cloud and for nothing; the cost line with strokes; the old tone to remove with the band as the region.
-- [ ] `App.tsx` has no automated test (the project has none for the screen); the device steps of [[TST-0004-Edge-Tone-On-Device]] check it. Say so in the Outcome.
+- [x] The Edge tone screen has the rows above, the Side pad with Both, the Width row, the "Found ..." line, the cost line and Fill; it fills by the band of [[TASK-0019-Edge-Tone-Band-And-Its-Fade]] with every pattern, Strokes included.
+- [x] Unit tests in `__tests__/plan.test.ts` for everything added to `src/plan.ts`: `openingFor` for 100, 101 and 102, and for Repeat after Tone fill and after Edge tone; the Edge tone rows and their order; the Side choices (eight arrows and Both) and the Width choices and defaults; every new text within 85 characters, the Edge tone Pattern text naming Strokes; `toneRowApplies` in Edge tone, Strokes included; Strokes kept apart from the shared Pattern (picking Strokes leaves the shared Pattern, picking Lines leaves Strokes, a Style that sets a pattern leaves Strokes); the remembered Side and Width; the "Found ..." line for open lines, for a closed cloud and for nothing; the cost line with strokes; the old tone to remove with the band as the region.
+- [x] `App.tsx` has no automated test (the project has none for the screen); the device steps of [[TST-0004-Edge-Tone-On-Device]] check it. Say so in the Outcome.
 - [ ] The Tone page fits without scrolling in Edge tone and in Tone fill; the Edge tone main screen fits too. Both heights in layout units are in the Outcome.
-- [ ] Works with `BENT_LINE_AS` set to `'pieces'`.
-- [ ] `npm test`, `npx tsc --noEmit` and `npx eslint src App.tsx index.js __tests__` are clean.
-- [ ] The README describes Edge tone, its rows, Strokes and what "Repeat tone" repeats, and the known limits (a cloud with an open bottom gets no tone there; no tone outside a closed outline). No other plugin or artist is named; "Smart Straight Line" is the only name for the Supernote's straight lines.
-- [ ] [[FEAT-0001-Tone-Fill-First-Version]] mentions the third lasso item and that "Repeat tone" may repeat Edge tone, with a link to this task.
-- [ ] Every step of [[TST-0004-Edge-Tone-On-Device]] matches what was built.
+- [x] Works with `BENT_LINE_AS` set to `'pieces'`.
+- [x] `npm test`, `npx tsc --noEmit` and `npx eslint src App.tsx index.js __tests__` are clean.
+- [x] The README describes Edge tone, its rows, Strokes and what "Repeat tone" repeats, and the known limits (a cloud with an open bottom gets no tone there; no tone outside a closed outline). No other plugin or artist is named; "Smart Straight Line" is the only name for the Supernote's straight lines.
+- [x] [[FEAT-0001-Tone-Fill-First-Version]] mentions the third lasso item and that "Repeat tone" may repeat Edge tone, with a link to this task.
+- [x] Every step of [[TST-0004-Edge-Tone-On-Device]] matches what was built.
+
+## Outcome
+Built on 2026-12-13; not yet built into a plugin or run on the Supernote.
+
+**What was built.**
+- **The lasso item.** `src/buttons.ts` has `BUTTON_EDGE_TONE = 102`. `index.js` registers "Edge tone" as the third item, with the same icon, `editDataTypes: [0, 5]`, `showType: 1`, in notes only.
+- **Which screen opens.** `Opening` has a field `kind: 'fill' | 'edge'`. `openingFor(buttonId, usedLast)` now takes the screen used last (`lastUsedKind()`) instead of a yes or no: 100 opens Tone fill, 102 opens Edge tone, and 101 opens the Repeat tone page of the screen used last, or the Tone fill settings with `NOT_PICKED_NOTE` before any use. `markPicked(kind)` records the screen; `rememberSettings(settings, kind)`, `rememberEdgeSettings` and every fill call it. `wasPicked()` stays.
+- **Edge tone's own choices.** `EdgeSettings` is `{side, width, strokes}`, starting on Both, Medium and `false`, kept by `recallEdgeSettings` and `rememberEdgeSettings` until the plugin restarts. Everything else is the shared `ToneSettings`, Close gaps, Old tone and Layer included.
+- **Strokes kept apart.** `pickEdgePattern` sets only `strokes` for Strokes and the shared Pattern for the other six. `applyEdgeStyle` leaves Strokes for Clean lines, Etching and Loose pen, and keeps it for Plain. `edgePatternOf` gives the pattern Edge tone draws. `styleOf` now accepts `'strokes'`, so the Style row shows Plain for Strokes with Hand Even and Stops.
+- **The rest of the screen's rules, all in `src/plan.ts`:** `EDGE_MAIN_ROWS`, `EDGE_ROW_NAMES`, `EDGE_ROW_DESCRIPTIONS` with `rowDescription(kind, row)`, `SIDE_PAD` and `sideWords`, `EDGE_WIDTH_CHOICES`, `rowApplies(kind, pattern, row, fade)` (Edge tone judges the rows with `EDGE_FADE_SHAPE`, a fade that is always on), `edgeToneSummary`, `edgeSummary`, `edgeOptionsOf`, `edgeToneOptionsOf`, `edgeFoundSentence` and `foundLine`, `EMPTY_BAND_MESSAGE` with `edgeCostLine`, and `edgeSampleBand`. `costLine`, `fillMessage` and `toneSummary` accept Strokes and count it as "strokes". `repeatState` accepts Edge tone's band as well as Tone fill's area.
+- **`App.tsx`** only wires these in: it keeps the Edge tone choices in state, finds the band with `findEdgeBand` when the screen is Edge tone, draws with `edgeLines`, and shows the Edge tone rows. Tone fill's path is the same code as before.
+
+**The Edge tone screen as built.** Title "Edge tone". Under it the "Found ..." line, for example "Found 3 lines and 1 closed area, 420 × 300 px." or "Found 1 line, 120 × 300 px.", then the Sample row, then these rows:
+- **Tone**: the "Change" button with the tone's values; text as Tone fill's.
+- **Side**: the eight arrows of the Fade page's pad with "Both" in the middle, in a smaller font so the word fits the cell. Text: "The tone goes to the side of each line that the arrow points to."
+- **Width**: Narrow, Medium, Wide. Text: "How far the tone reaches from the line."
+- **Close gaps**: Off, Small, Large. Text: "Bridges small gaps, so a nearly closed outline gets its tone inside only."
+- **Old tone**: Replace, Keep. Text: "Replace: old tone where the new tone goes is removed. Keep: the new tone is added."
+- **Layer**: as in Tone fill, with Tone fill's texts.
+- Then the cost line, for example "131 strokes, about 12 seconds", or "No tone lands on that side of the lines. Turn the arrow, or choose Both." with Fill off, and Fill.
+
+On the Tone page in Edge tone, three texts differ from Tone fill's. Style: "One tap sets Pattern, Hand and Toward the light. Density, Size and Shade stay." Pattern: "Lines, Crossed, Dots, Solid, Along, Layered, or Strokes: short strokes off the line." Angle: "The direction of the lines, or of the rows of dots. Along follows your lines instead." The Pattern row lays its seven buttons out four to a row: Lines, Crossed, Dots, Solid, then Along, Layered, Strokes. Tone fill's Pattern row stays three to a row. The rule is `choicesPerRow` and `choiceRows` in `src/plan.ts`, moved there from `App.tsx`. The Repeat tone page after Edge tone shows the Tone row and a row "Side and width" (for example "↖ Top left", "Medium") in place of the Fade row.
+
+**Page heights**, by the sum of the styles' sizes as [[TASK-0016-Style-Row]] did, not measured on the device. The screen is 1,365 layout units high.
+- **Tone page in Edge tone: about 1,286**, the same as Tone fill's. Title bar 72 + Sample 124 + Style 124 + Pattern 146 (two rows of buttons: 2 × 52 + 8, plus 34 of padding and line) + six rows of 124 + cost line and footer 76. Rows of three would have taken three rows of buttons and about 1,346, leaving 19 units for an estimate nobody has checked; the coordinator chose four to a row on 2026-12-13. Four buttons fit the control column: the Style row already shows four with two-word labels.
+- **Tone page in Tone fill: about 1,286**, unchanged.
+- **Edge tone main screen: about 1,260.** Title bar 72 + "Found ..." band 54 + Sample 124 + Tone 136 + Side 218 (3 × 56 + 2 × 8 + 34) + Width, Close gaps, Old tone and Layer 4 × 124 + footer with the cost line and Fill 160. About 1,306 when the Tone row's values wrap to a second line, about 1,338 with the handwriting message as well. The same sum gives Tone fill's main screen about 1,178 (TASK-0016 said about 1,170).
+
+**`src/supernote.ts` did not change.** `drawTone` takes any `Region`, and the band is one. So the marks go in as Tone fill's do, tagged `tone-fill`, on the chosen layer, with bent lines by `BENT_LINE_AS`. Replace runs `toneElementsToRemove` with the band as the region, `REMOVE_SLACK_CELLS` and `replaceRule` unchanged.
+
+**Readings and departures.**
+- The two additions of the coordinator are in the note: item 9a (no tone on the chosen side) and the decision on Replace under the open question.
+- The size in the "Found ..." line is the extent of the lines' centre points, not of the band. The count is of strokes as drawn, so a cloud drawn as ten strokes reads "10 lines".
+- Five texts differ in Edge tone, as item 7 allows: Close gaps and Old tone spoke of filling an outline, Style named the Fade, Pattern left out Strokes, and Angle spoke of walls. The others are Tone fill's own.
+- The sample's line is the top edge of its frame. The band is found for a line 4 px wide along the sample's top. At 120 px, Wide fits inside the 140 px sample, so the cut to the sample's height never applies with today's widths.
+- The empty-band message also stands on the Tone page, under its rows, where that page shows the cost line.
+- "Settings" on the Repeat tone page opens the settings of the screen it was repeating.
+- `openingFor` changed its second parameter from a yes or no to the screen used last, so its four existing tests were rewritten. No other existing test changed.
+
+**Not checked without the device.** Whether the three items show in the lasso menu. The page heights above, and whether "Both", "Narrow" and the four pattern buttons in a row look right. How long `findEdgeBand` takes on the Supernote when Side, Width or Close gaps is tapped (17 to 56 ms on the Mac, [[TASK-0019-Edge-Tone-Band-And-Its-Fade]]); the screen finds the band again on each of those taps. Whether Replace removes the old edge tone on the device. Polygons for Along ([[RISK-0002-Device-Calls-Not-Yet-Run]]). All of these are steps of [[TST-0004-Edge-Tone-On-Device]].
+
+**Evidence for the ticked boxes.**
+- The screen's rows, Side pad, Width row, "Found ..." line, cost line and Fill are in `App.tsx`, from `EDGE_MAIN_ROWS`, `SIDE_PAD` and `EDGE_WIDTH_CHOICES`. The unit test "draws every pattern in the band" fills a cloud's band with all seven patterns.
+- Unit tests: 21 new in `__tests__/plan.test.ts`, in the block "Edge tone, the third lasso item (TASK-0021)" and in "Repeat tone", one for each item of the box.
+- `App.tsx` has no automated test; [[TST-0004-Edge-Tone-On-Device]] checks it.
+- `'pieces'`: the same test draws every pattern with `drawnElements(lines, 'pieces')` and finds straight lines only.
+- `npm test`: 398 passed, 0 failed, 4 suites (377 before). `npx tsc --noEmit` and `npx eslint src App.tsx index.js __tests__` exit 0. The fingerprint test of build 0.1.8 passes untouched.
+- README: the section "Tone beside a line: Edge tone", the Repeat tone section and two limits. The test that looks for artist names in the README passes.
+- [[FEAT-0001-Tone-Fill-First-Version]]: "The screen" and "Repeat tone" name the third item and link this task.
+- [[TST-0004-Edge-Tone-On-Device]]: steps 1, 5 and 8 name what the screen shows; a level line drawn with Smart Straight Line is added to the setup, with step 11 for the empty band.
+
+The box "Three lasso items show" and the box on page heights stay open until the device run.
 
 ## Device steps
 [[TST-0004-Edge-Tone-On-Device]], all steps. The implementer adjusts them to what was built.

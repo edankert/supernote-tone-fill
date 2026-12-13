@@ -57,7 +57,7 @@ Not in this version: tone in PDFs and documents (notes only), solid tone as one 
 "Agreed" covers Edwin's choices on the card: its own plugin, the inside of a lassoed outline, lines, crossed lines and dots, a density setting, and many options. The numbers and the exact rules below are my choices, listed under "Assumptions"; Edwin tunes them on the device.
 
 ### The screen
-The lasso menu gets two items when the selection holds handwriting or straight lines. "Tone fill" opens the screen. "Repeat tone" fills with the last picked tone without showing the settings ([[TASK-0010-Repeat-Tone-Menu-Item]], below). Its layout is from [[TASK-0006-Tone-Page-And-Named-Values]] and [[TASK-0007-Tidy-The-Main-Screen]].
+The lasso menu gets this plugin's items when the selection holds handwriting or straight lines. "Tone fill" opens the screen. "Repeat tone" fills with the last picked tone without showing the settings ([[TASK-0010-Repeat-Tone-Menu-Item]], below). A third item, "Edge tone", belongs to [[FEAT-0003-Edge-Tone]]: it puts tone beside lassoed lines and shares this screen's tone settings ([[TASK-0021-Edge-Tone-Lasso-Item-And-Screen]]). Its layout is from [[TASK-0006-Tone-Page-And-Named-Values]] and [[TASK-0007-Tidy-The-Main-Screen]].
 
 From top to bottom the main screen has:
 
@@ -109,7 +109,7 @@ On the Fade page, a row that does nothing for the chosen shape is greyed out.
 The choices are remembered until the Supernote restarts the plugin, so a second fill starts where the first ended.
 
 ### Repeat tone
-"Repeat tone" ([[TASK-0010-Repeat-Tone-Menu-Item]]) fills the lassoed outline with the settings the main screen would open with, including the layer, Old tone, Close gaps and Inner shapes. It shows no settings. Instead it shows one small page: the title "Repeat tone" with ✕, the tone as named values, the "Found ..." line, the cost line and the progress bar. The fill starts by itself and the page closes when it is done. The SDK has no small dialog, only no screen or a full screen, and a fill takes half a minute, so a page with the progress bar is shown.
+"Repeat tone" ([[TASK-0010-Repeat-Tone-Menu-Item]]) fills the lassoed outline with the settings the main screen would open with, including the layer, Old tone, Close gaps and Inner shapes. When "Edge tone" was used last instead (a change on its screen or a fill), Repeat tone repeats Edge tone with its remembered settings, on open lines too, and its page shows Side and Width in place of the fade ([[TASK-0021-Edge-Tone-Lasso-Item-And-Screen]]). It shows no settings. Instead it shows one small page: the title "Repeat tone" with ✕, the tone as named values, the "Found ..." line, the cost line and the progress bar. The fill starts by itself and the page closes when it is done. The SDK has no small dialog, only no screen or a full screen, and a fill takes half a minute, so a page with the progress bar is shown.
 
 When no tone was picked since the plugin started, Repeat tone opens the main screen instead, with a line saying so. When the fill cannot start or fails, the page shows the main screen's message, a "Settings" button and ✕. One message is only for this page: "Could not find the layer to fill on. Choose one in Settings."
 

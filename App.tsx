@@ -1,7 +1,8 @@
 /**
- * The Tone Fill screen, opened from the "Tone fill" and "Repeat tone" items in the lasso menu.
- * It reads the lassoed outline. "Tone fill" shows one row per setting and fills the inside of the outline on "Fill".
- * "Repeat tone" shows a small page with the progress bar and fills by itself with the last picked tone.
+ * The Tone Fill screen, opened from the "Tone fill", "Repeat tone" and "Edge tone" items in the lasso menu.
+ * It reads the lassoed lines. "Tone fill" shows one row per setting and fills the inside of the outline on "Fill".
+ * "Edge tone" shows its own rows (Side and Width; no Fade or Inner shapes) and puts tone in a band beside the lines.
+ * "Repeat tone" shows a small page with the progress bar and repeats the screen used last with its last picked tone.
  * @format
  */
 
@@ -12,6 +13,10 @@ import {
   ANGLE_CHOICES,
   CLOSE_GAPS_CHOICES,
   DENSITY_MAX,
+  EDGE_PATTERN_CHOICES,
+  EDGE_REPEAT_ROW_NAME,
+  EDGE_ROW_NAMES,
+  EDGE_WIDTH_CHOICES,
   DENSITY_MIN,
   FADE_PAD,
   FADE_ROW_DESCRIPTIONS,
@@ -30,6 +35,8 @@ import {
   REPEAT_TITLE,
   ROW_NAMES,
   SAMPLE_DESCRIPTION,
+  SCREEN_TITLES,
+  SIDE_PAD,
   SAMPLE_NAME,
   SETTINGS_LABEL,
   SHADE_CHOICES,
@@ -38,9 +45,19 @@ import {
   STYLE_CHOICES,
   TOWARD_LIGHT_CHOICES,
   WHITE_SHADE,
+  applyEdgeStyle,
   applyStyle,
+  choiceRows,
+  choicesPerRow,
   closesAfterFill,
   costLine,
+  edgeCostLine,
+  edgeOptionsOf,
+  edgePatternOf,
+  edgeSampleBand,
+  edgeSummary,
+  edgeToneOptionsOf,
+  edgeToneSummary,
   drawShareAfter,
   drawnElements,
   fadeApplies,
@@ -48,8 +65,9 @@ import {
   fadeSummary,
   fillMessage,
   fillProgress,
-  foundSentence,
+  foundLine,
   freshLayerName,
+  lastUsedKind,
   padArrowOn,
   layerChoiceFor,
   layerDescription,
@@ -57,11 +75,16 @@ import {
   layersVerdict,
   markPicked,
   openingFor,
+  pickEdgePattern,
   progressBar,
+  recallEdgeSettings,
   recallSettings,
+  rememberEdgeSettings,
   rememberSettings,
   repeatState,
   resolveLayerChoice,
+  rowApplies,
+  rowDescription,
   sampleBar,
   sampleGround,
   sampleRegion,
@@ -71,10 +94,10 @@ import {
   styleOf,
   subPageCost,
   toneOptionsOf,
-  toneRowApplies,
   toneSummary,
-  wasPicked,
   type Choice,
+  type EdgeRead,
+  type EdgeSettings,
   type FadeRowKey,
   type FillStage,
   type InsideRead,
@@ -86,16 +109,14 @@ import {
   type ToneSettings,
 } from './src/plan';
 import {closeScreen, drawTone, readCurrentPage, readLassoOutline, readLayers, setProgressListener, type LassoOutline, type PageInfo} from './src/supernote';
-import {findInside, toneLines, toneMarks, type ToneLine, type ToneMark} from './src/tone';
+import {edgeLines, edgeMarks, findEdgeBand, findInside, toneLines, toneMarks, type EdgePattern, type Region, type ToneLine, type ToneMark} from './src/tone';
 
 /**
  * The width of the control column at the right of every row, so every description wraps at the same place.
- * It is wide enough for four buttons of eight letters side by side; the Fade page's six shapes take two rows of three.
+ * It is wide enough for four buttons of eight letters side by side; how a longer group is split is `choiceRows` in
+ * src/plan.ts.
  */
 const CONTROL_WIDTH = 420;
-/** A group of more choices than this is laid out in rows of CHOICES_PER_ROW: six buttons side by side do not fit in CONTROL_WIDTH. */
-const MAX_CHOICES_IN_ONE_ROW = 4;
-const CHOICES_PER_ROW = 3;
 
 /**
  * The black bar across the top of every screen, with the title centred. The main screen has ✕, which closes the plugin.
@@ -312,7 +333,9 @@ function timedSync<T>(label: string, run: () => T): T {
 function App(): React.JSX.Element {
   const [subPage, setSubPage] = useState<'main' | 'tone' | 'fade' | 'layer'>('main');
   /** What the last button press opened: the settings, with a note or without, or the Repeat tone page. */
-  const [opening, setOpening] = useState<Opening>({mode: 'settings', note: null});
+  const [opening, setOpening] = useState<Opening>({kind: 'fill', mode: 'settings', note: null});
+  /** Which screen is open: Tone fill or Edge tone. The Repeat tone page repeats one of the two. */
+  const kind = opening.kind;
   /** Set when Repeat tone starts its fill and cleared by every button press, so one press starts at most one fill. */
   const autoStarted = useRef(false);
   /** True while a fill runs. A ref, not state, so two starts in the same moment cannot both get through. */
@@ -321,6 +344,8 @@ function App(): React.JSX.Element {
   const [outline, setOutline] = useState<LassoOutline | null>(null);
   const [layers, setLayers] = useState<Layer[] | null>(null);
   const [settings, setSettings] = useState<ToneSettings>(recallSettings);
+  /** Edge tone's own choices: Side, Width, and whether Strokes was picked there. */
+  const [edge, setEdge] = useState<EdgeSettings>(recallEdgeSettings);
   /** The layer row: the id of a layer the page has, or 'new' with the name typed in `newName`. */
   const [layerPick, setLayerPick] = useState<number | 'new'>('new');
   const [newName, setNewName] = useState('');
@@ -333,11 +358,23 @@ function App(): React.JSX.Element {
     fraction?: number;
   } | null>(null);
 
-  /** Changes some choices, and keeps them for the next opening of the screen. */
-  const change = useCallback((patch: Partial<ToneSettings>) => {
-    setSettings(prev => {
+  /** Changes some shared choices, and keeps them for the next opening; the change counts as use of this screen. */
+  const change = useCallback(
+    (patch: Partial<ToneSettings>) => {
+      setSettings(prev => {
+        const next = {...prev, ...patch};
+        rememberSettings(next, kind);
+        return next;
+      });
+    },
+    [kind],
+  );
+
+  /** Changes some of Edge tone's own choices, and keeps them for the next opening. */
+  const changeEdge = useCallback((patch: Partial<EdgeSettings>) => {
+    setEdge(prev => {
       const next = {...prev, ...patch};
-      rememberSettings(next);
+      rememberEdgeSettings(next);
       return next;
     });
   }, []);
@@ -364,7 +401,7 @@ function App(): React.JSX.Element {
   useEffect(() => {
     const sub = PluginManager.registerButtonListener({
       onButtonPress: (event: {id: number}) => {
-        const opened = openingFor(event.id, wasPicked());
+        const opened = openingFor(event.id, lastUsedKind());
         if (!opened) {
           return;
         }
@@ -378,6 +415,7 @@ function App(): React.JSX.Element {
         setOutline(null);
         setLayers(null);
         setSettings(start);
+        setEdge(recallEdgeSettings());
         setLayerPick('new');
         setNewName(start.layerName);
         // One after the other, not together: both ask for the read permission, and two requests at once could show the
@@ -410,7 +448,7 @@ function App(): React.JSX.Element {
   // The inside of the outline, found again whenever "Close gaps" or "Inner shapes" changes, or the shade changes to or
   // from White.
   const inside: InsideRead | null = useMemo(() => {
-    if (!page || !outline) {
+    if (kind !== 'fill' || !page || !outline) {
       return null;
     }
     try {
@@ -428,17 +466,44 @@ function App(): React.JSX.Element {
         error: 'Could not look for the area inside the outline. ' + (e as Error).message,
       };
     }
-  }, [page, outline, settings.closeGaps, settings.inner, underInk]);
-  const region = inside && 'result' in inside && inside.result.ok ? inside.result.region : null;
+  }, [kind, page, outline, settings.closeGaps, settings.inner, underInk]);
+  // Edge tone: the band beside the lines, found again whenever Side, Width or Close gaps changes, or the shade changes
+  // to or from White.
+  const {closeGaps, shade} = settings;
+  const edgeRead: EdgeRead | null = useMemo(() => {
+    if (kind !== 'edge' || !page || !outline) {
+      return null;
+    }
+    try {
+      return {
+        result: timedSync('screen: findEdgeBand', () => findEdgeBand(outline.strokes, page.size, edgeOptionsOf({side: edge.side, width: edge.width, closeGaps, shade}))),
+      };
+    } catch (e) {
+      return {
+        error: 'Could not look for the lines. ' + (e as Error).message,
+      };
+    }
+  }, [kind, page, outline, edge.side, edge.width, closeGaps, shade]);
+  /** What this screen found: Tone fill's area or Edge tone's band. */
+  const read = kind === 'edge' ? edgeRead : inside;
+  const band = edgeRead && 'result' in edgeRead && edgeRead.result.ok ? edgeRead.result.band : null;
+  const region: Region | null = kind === 'edge' ? band : inside && 'result' in inside && inside.result.ok ? inside.result.region : null;
 
   // The marks, made again whenever a setting that shapes them changes, so the cost line is right. Along and Hand Loose
   // give bent lines. Hand's unevenness is seeded from the area, so the same area gives the same marks every time.
   const {pattern, angle, density, size, hand, towardLight, fade, fadeDirection, fadeToward, fadeTo} = settings;
+  /** The pattern this screen draws: in Edge tone, Strokes when it was picked there. */
+  const shownPattern: EdgePattern = kind === 'edge' ? edgePatternOf(pattern, edge.strokes) : pattern;
   const marks: {marks: ToneLine[]} | {error: string} | null = useMemo(() => {
     if (!region) {
       return null;
     }
     try {
+      if (band) {
+        return {
+          marks: timedSync('screen: edgeLines', () => edgeLines(band, edgeToneOptionsOf({pattern: shownPattern, angle, density, size, hand, towardLight}))),
+        };
+      }
       return {
         marks: timedSync('screen: toneLines', () => toneLines(region, toneOptionsOf({pattern, angle, density, size, hand, towardLight, fade, fadeDirection, fadeToward, fadeTo}))),
       };
@@ -447,7 +512,7 @@ function App(): React.JSX.Element {
         error: 'Could not work out the tone. ' + (e as Error).message,
       };
     }
-  }, [region, pattern, angle, density, size, hand, towardLight, fade, fadeDirection, fadeToward, fadeTo]);
+  }, [region, band, shownPattern, pattern, angle, density, size, hand, towardLight, fade, fadeDirection, fadeToward, fadeTo]);
   const markList = marks && 'marks' in marks ? marks.marks : null;
   // The elements the fill will really draw: a bent line counts as one polygon or as its straight pieces (BENT_LINE_AS).
   const elementCount = useMemo(() => (markList ? drawnElements(markList).length : 0), [markList]);
@@ -455,13 +520,19 @@ function App(): React.JSX.Element {
   // The marks of the sample: the same tone on a small rectangle, made again with every change on the Tone or Fade page.
   // A bent line comes as its straight pieces, so the sample draws it as a row of short boxes. The sample's unevenness is
   // seeded from its own rectangle by the same rule as the fill's.
+  // In Edge tone the sample is the band beside a level line along its top, on the side below it, at the chosen width;
+  // the sample's frame draws the line.
+  const edgeSample = useMemo(() => (kind === 'edge' ? edgeSampleBand(SAMPLE_REGION, edge.width) : null), [kind, edge.width]);
   const sampleMarks: ToneMark[] = useMemo(() => {
     try {
+      if (edgeSample) {
+        return timedSync('screen: edge sample', () => edgeMarks(edgeSample, edgeToneOptionsOf({pattern: shownPattern, angle, density, size, hand, towardLight})));
+      }
       return timedSync('screen: sample', () => toneMarks(SAMPLE_REGION, toneOptionsOf({pattern, angle, density, size, hand, towardLight, fade, fadeDirection, fadeToward, fadeTo})));
     } catch (e) {
       return [];
     }
-  }, [pattern, angle, density, size, hand, towardLight, fade, fadeDirection, fadeToward, fadeTo]);
+  }, [edgeSample, shownPattern, pattern, angle, density, size, hand, towardLight, fade, fadeDirection, fadeToward, fadeTo]);
   const shadeColour = SHADE_CHOICES.find(c => c.value === settings.shade)?.swatch ?? '#000000';
 
   /** The layer the tone goes on, as chosen in the layer row. */
@@ -469,7 +540,7 @@ function App(): React.JSX.Element {
   const layerTarget = layers ? resolveLayerChoice(layers, layerChoice) : null;
   const verdict = layersVerdict(layers);
   const noLayers = layers !== null && !verdict.canFill;
-  const cost = markList ? costLine(elementCount, pattern) : null;
+  const cost = markList ? (band ? edgeCostLine(band, elementCount, shownPattern) : costLine(elementCount, pattern)) : null;
   const canFill = !!page && !busy && !!region && !!markList && !!cost?.canFill && verdict.canFill && layerTarget !== null;
 
   /** Picks a layer in the layer row, and keeps its name for the next opening. */
@@ -492,7 +563,7 @@ function App(): React.JSX.Element {
       return;
     }
     filling.current = true;
-    markPicked();
+    markPicked(kind);
     setBusy(true);
     setMessage('');
     try {
@@ -507,7 +578,7 @@ function App(): React.JSX.Element {
         closeScreen();
         return;
       }
-      setMessage(fillMessage(report, settings.pattern));
+      setMessage(fillMessage(report, shownPattern));
     } catch (e) {
       setMessage('The tone was not drawn. ' + (e as Error).message);
     } finally {
@@ -515,13 +586,13 @@ function App(): React.JSX.Element {
       setBusy(false);
       setStep(null);
     }
-  }, [page, region, markList, settings, layerChoice, outline]);
+  }, [kind, page, region, markList, settings, shownPattern, layerChoice, outline]);
 
   // Repeat tone: where its page stands, and the fill it starts by itself, once per button press, when the area, the
   // marks and the layer are known. It never starts while a fill runs: `ready` is never true then.
   const repeat =
     opening.mode === 'repeat'
-      ? repeatState({busy, message, inside, layers, marksError: marks && 'error' in marks ? marks.error : null, cost, layerFound: layerTarget !== null})
+      ? repeatState({busy, message, inside: read, layers, marksError: marks && 'error' in marks ? marks.error : null, cost, layerFound: layerTarget !== null})
       : null;
   const repeatReady = repeat?.kind === 'ready';
   useEffect(() => {
@@ -540,17 +611,14 @@ function App(): React.JSX.Element {
 
   /**
    * A group of choice buttons, one per choice, the chosen one in black. Up to four sit side by side; more do not fit in
-   * the buttons column, so they are laid out in rows of three, each row as wide as the column. A `value` of null shows
-   * no choice as chosen, as the Style row does when the settings match no style.
+   * the buttons column, so they are laid out in rows of `perRow` (choiceRows), each row as wide as the column. A
+   * `value` of null shows no choice as chosen, as the Style row does when the settings match no style.
    */
-  const choiceGroup = <T extends string | number>(choices: Choice<T>[], value: T | null, onPick: (v: T) => void) => {
+  const choiceGroup = <T extends string | number>(choices: Choice<T>[], value: T | null, onPick: (v: T) => void, perRow?: number) => {
     const buttons = (some: Choice<T>[]) => some.map(c => choiceButton(String(c.value), c.label, c.value === value, () => onPick(c.value)));
-    if (choices.length <= MAX_CHOICES_IN_ONE_ROW) {
+    const rows = choiceRows(choices, perRow);
+    if (rows.length === 1) {
       return <View style={styles.choiceGroup}>{buttons(choices)}</View>;
-    }
-    const rows: Choice<T>[][] = [];
-    for (let k = 0; k < choices.length; k += CHOICES_PER_ROW) {
-      rows.push(choices.slice(k, k + CHOICES_PER_ROW));
     }
     return (
       <View style={styles.choiceRows}>
@@ -565,8 +633,8 @@ function App(): React.JSX.Element {
 
   /** A row with a group of choice buttons. On the Tone page a row that does nothing for the pattern is greyed out. */
   const choiceRow = <T extends string | number>(key: RowKey, choices: Choice<T>[], value: T | null, onPick: (v: T) => void) => (
-    <SettingRow key={key} name={ROW_NAMES[key]} description={ROW_DESCRIPTIONS[key]} dim={!toneRowApplies(pattern, key, fade)}>
-      {choiceGroup(choices, value, onPick)}
+    <SettingRow key={key} name={ROW_NAMES[key]} description={rowDescription(kind, key)} dim={!rowApplies(kind, shownPattern, key, fade)}>
+      {choiceGroup(choices, value, onPick, choicesPerRow(kind, key))}
     </SettingRow>
   );
 
@@ -584,7 +652,7 @@ function App(): React.JSX.Element {
   );
 
   const densityRow = (
-    <SettingRow key="density" name={ROW_NAMES.density} description={ROW_DESCRIPTIONS.density} dim={!toneRowApplies(pattern, 'density')}>
+    <SettingRow key="density" name={ROW_NAMES.density} description={rowDescription(kind, 'density')} dim={!rowApplies(kind, shownPattern, 'density')}>
       {stepper('density', density, DENSITY_MIN, DENSITY_MAX, direction => change({density: stepDensity(density, direction)}))}
     </SettingRow>
   );
@@ -593,7 +661,8 @@ function App(): React.JSX.Element {
    * The Tone and Fade rows of the main screen: a button, the settings of the page under it, and a tap opens the page.
    * Not while a fill runs. With a solid tone the Fade row is greyed out and says why; the fade settings are kept.
    */
-  const toneRow = <SummaryRow key="tone" name={ROW_NAMES.tone} description={ROW_DESCRIPTIONS.tone} values={toneSummary(settings)} onPress={busy ? undefined : () => setSubPage('tone')} />;
+  const toneValues = kind === 'edge' ? edgeToneSummary(settings, edge.strokes) : toneSummary(settings);
+  const toneRow = <SummaryRow key="tone" name={ROW_NAMES.tone} description={rowDescription(kind, 'tone')} values={toneValues} onPress={busy ? undefined : () => setSubPage('tone')} />;
   const fadeOn = fadeApplies(pattern);
   const fadeRow = (
     <SummaryRow
@@ -635,8 +704,35 @@ function App(): React.JSX.Element {
     </View>
   );
 
+  /** Edge tone's Side row: the eight arrows of the Fade page's pad, with "Both" in the middle. */
+  const sideRow = (
+    <SettingRow key="side" name={EDGE_ROW_NAMES.side} description={rowDescription('edge', 'side')}>
+      <View style={styles.pad}>
+        {SIDE_PAD.map((row, r) => (
+          <View key={r} style={styles.padRow}>
+            {row.map(cell => {
+              const on = cell.value === edge.side;
+              return (
+                <Pressable key={cell.value} accessibilityLabel={cell.label} style={[styles.padCell, on && styles.choiceOn]} onPress={() => changeEdge({side: cell.value})}>
+                  <Text style={[cell.value === 'both' ? styles.padWord : styles.padText, on && styles.choiceOnText]}>{cell.arrow}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        ))}
+      </View>
+    </SettingRow>
+  );
+
+  /** Edge tone's Width row: Narrow, Medium or Wide. */
+  const widthRow = (
+    <SettingRow key="width" name={EDGE_ROW_NAMES.width} description={rowDescription('edge', 'width')}>
+      {choiceGroup(EDGE_WIDTH_CHOICES, edge.width, v => changeEdge({width: v}))}
+    </SettingRow>
+  );
+
   const shadeRow = (
-    <SettingRow key="shade" name={ROW_NAMES.shade} description={ROW_DESCRIPTIONS.shade}>
+    <SettingRow key="shade" name={ROW_NAMES.shade} description={rowDescription(kind, 'shade')}>
       <View style={styles.swatches}>
         {SHADE_CHOICES.map(c => (
           <Pressable key={c.label} accessibilityLabel={c.label} style={[styles.swatchFrame, c.value === settings.shade && styles.swatchFrameOn]} onPress={() => change({shade: c.value})}>
@@ -657,14 +753,14 @@ function App(): React.JSX.Element {
     </SettingRow>
   );
 
-  /** The settings show once the outline and the layers are read, unless the note has no layers to fill on. */
-  const settingsShown = !!inside && layers !== null && !noLayers;
+  /** The settings show once the lines and the layers are read, unless the note has no layers to fill on. */
+  const settingsShown = !!read && layers !== null && !noLayers;
 
   const firstLine = (() => {
-    if (!inside) {
+    if (!read) {
       return message !== '' && !busy ? '' : 'Reading the selection…';
     }
-    return 'error' in inside ? inside.error : foundSentence(inside.result);
+    return foundLine(read);
   })();
 
   /**
@@ -730,16 +826,22 @@ function App(): React.JSX.Element {
           </View>
         )}
         <SettingRow name={ROW_NAMES.tone}>
-          <NamedValues values={toneSummary(settings)} />
+          <NamedValues values={toneValues} />
         </SettingRow>
-        <SettingRow name={ROW_NAMES.fade}>{fadeOn ? <NamedValues values={fadeSummary(settings)} /> : <Text style={styles.summaryNote}>{NO_FADE_NOTE}</Text>}</SettingRow>
+        {kind === 'edge' ? (
+          <SettingRow name={EDGE_REPEAT_ROW_NAME}>
+            <NamedValues values={edgeSummary(edge)} />
+          </SettingRow>
+        ) : (
+          <SettingRow name={ROW_NAMES.fade}>{fadeOn ? <NamedValues values={fadeSummary(settings)} /> : <Text style={styles.summaryNote}>{NO_FADE_NOTE}</Text>}</SettingRow>
+        )}
         <View style={styles.scroll} />
         <View style={styles.footer}>
           {cost && cost.text !== stopped && <Text style={styles.footerMessage}>{cost.text}</Text>}
           {stopped !== null ? (
             <>
               <Text style={styles.footerMessage}>{stopped}</Text>
-              <Pressable style={styles.fillButton} onPress={() => setOpening({mode: 'settings', note: null})}>
+              <Pressable style={styles.fillButton} onPress={() => setOpening({kind, mode: 'settings', note: null})}>
                 <Text style={styles.fillButtonText}>{SETTINGS_LABEL}</Text>
               </Pressable>
             </>
@@ -757,8 +859,20 @@ function App(): React.JSX.Element {
         <TitleBar title="Tone" onBack={() => setSubPage('main')} />
         {sampleRow}
         <ListWindow>
-          {choiceRow('style', STYLE_CHOICES, styleOf(settings), v => change(applyStyle({pattern, hand, towardLight}, v)))}
-          {choiceRow('pattern', PATTERN_CHOICES, settings.pattern, v => change({pattern: v}))}
+          {kind === 'edge'
+            ? choiceRow('style', STYLE_CHOICES, styleOf({pattern: shownPattern, hand, towardLight}), v => {
+                const styled = applyEdgeStyle({pattern, hand, towardLight}, edge.strokes, v);
+                change(styled.settings);
+                changeEdge({strokes: styled.strokes});
+              })
+            : choiceRow('style', STYLE_CHOICES, styleOf(settings), v => change(applyStyle({pattern, hand, towardLight}, v)))}
+          {kind === 'edge'
+            ? choiceRow('pattern', EDGE_PATTERN_CHOICES, shownPattern, v => {
+                const picked = pickEdgePattern(v);
+                change(picked.settings);
+                changeEdge({strokes: picked.strokes});
+              })
+            : choiceRow('pattern', PATTERN_CHOICES, settings.pattern, v => change({pattern: v}))}
           {choiceRow('angle', ANGLE_CHOICES, settings.angle, v => change({angle: v}))}
           {densityRow}
           {choiceRow('size', SIZE_CHOICES, settings.size, v => change({size: v}))}
@@ -828,7 +942,7 @@ function App(): React.JSX.Element {
 
   return (
     <View style={styles.container}>
-      <TitleBar title="Tone fill" />
+      <TitleBar title={SCREEN_TITLES[kind]} />
       {(firstLine !== '' || outline?.shapesOnly || noLayers || opening.note !== null) && (
         <View style={styles.foundBand}>
           {firstLine !== '' && <Text style={styles.found}>{firstLine}</Text>}
@@ -839,7 +953,17 @@ function App(): React.JSX.Element {
       )}
       {settingsShown && sampleRow}
       <ListWindow>
-        {settingsShown && (
+        {settingsShown && kind === 'edge' && (
+          <>
+            {toneRow}
+            {sideRow}
+            {widthRow}
+            {choiceRow('closeGaps', CLOSE_GAPS_CHOICES, settings.closeGaps, v => change({closeGaps: v}))}
+            {choiceRow('oldTone', OLD_TONE_CHOICES, settings.oldTone, v => change({oldTone: v}))}
+            {layerRow}
+          </>
+        )}
+        {settingsShown && kind === 'fill' && (
           <>
             {toneRow}
             {fadeRow}
@@ -985,6 +1109,8 @@ const styles = StyleSheet.create({
   },
   padGap: {width: 72, height: 56},
   padText: {fontSize: 30, color: '#000000'},
+  // "Both" in the middle of the Side pad: a word, smaller than the arrows, so it fits the cell.
+  padWord: {fontSize: 20, color: '#000000'},
   chevron: {fontSize: 40, color: '#000000', marginTop: -6},
   stepButton: {
     width: 60,

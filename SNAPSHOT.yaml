@@ -106,7 +106,7 @@ items:
       depends: ["TASK-0019"]
     TASK-0021:
       file: docs/features/edge-tone/plan/tasks/TASK-0021-Edge-Tone-Lasso-Item-And-Screen.md
-      status: backlog
+      status: doing
       parent: FEAT-0003
       depends: ["TASK-0020"]
     TASK-0018:

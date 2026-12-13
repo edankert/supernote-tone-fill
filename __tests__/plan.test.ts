@@ -115,7 +115,41 @@ import {
   type RowKey,
   type ToneSettings,
 } from '../src/plan';
-import {BUTTON_REPEAT_TONE, BUTTON_TONE_FILL} from '../src/buttons';
+import {BUTTON_EDGE_TONE, BUTTON_REPEAT_TONE, BUTTON_TONE_FILL} from '../src/buttons';
+import {
+  BOTH_LABEL,
+  DEFAULT_EDGE_SETTINGS,
+  EDGE_FADE_SHAPE,
+  EDGE_MAIN_ROWS,
+  EDGE_REPEAT_ROW_NAME,
+  EDGE_ROW_DESCRIPTIONS,
+  EDGE_ROW_NAMES,
+  EDGE_WIDTH_CHOICES,
+  EMPTY_BAND_MESSAGE,
+  SCREEN_TITLES,
+  SIDE_PAD,
+  applyEdgeStyle,
+  edgeCostLine,
+  edgeFoundSentence,
+  edgeOptionsOf,
+  edgePatternOf,
+  edgeSampleBand,
+  edgeSummary,
+  edgeToneOptionsOf,
+  edgeToneSummary,
+  foundLine,
+  pickEdgePattern,
+  rowApplies,
+  CHOICES_PER_ROW,
+  EDGE_PATTERN_PER_ROW,
+  MAX_CHOICES_IN_ONE_ROW,
+  choiceRows,
+  choicesPerRow,
+  rowDescription,
+  sideWords,
+  type EdgeRead,
+} from '../src/plan';
+import {EDGE_WIDTH_PX, NO_FADE, edgeLines, findEdgeBand, type EdgeBand, type EdgePattern, type OutlineStroke} from '../src/tone';
 import {TONE_CELL, findInside, inRegion, isBentLine, toneLines, toneMarks, type Angle, type BentLine, type Fade, type FadeDirection, type FadeShape, type Pattern, type Region} from '../src/tone';
 
 /**
@@ -450,15 +484,24 @@ describe('Repeat tone', () => {
     expect(BUTTON_REPEAT_TONE).toBe(101);
   });
   it('Tone fill always opens the settings, with no note', () => {
-    expect(openingFor(BUTTON_TONE_FILL, false)).toEqual({mode: 'settings', note: null});
-    expect(openingFor(BUTTON_TONE_FILL, true)).toEqual({mode: 'settings', note: null});
+    expect(openingFor(BUTTON_TONE_FILL, null)).toEqual({kind: 'fill', mode: 'settings', note: null});
+    expect(openingFor(BUTTON_TONE_FILL, 'fill')).toEqual({kind: 'fill', mode: 'settings', note: null});
+    expect(openingFor(BUTTON_TONE_FILL, 'edge')).toEqual({kind: 'fill', mode: 'settings', note: null});
   });
-  it('Repeat tone opens its page once a tone was picked, and else the settings with a note', () => {
-    expect(openingFor(BUTTON_REPEAT_TONE, true)).toEqual({mode: 'repeat', note: null});
-    expect(openingFor(BUTTON_REPEAT_TONE, false)).toEqual({mode: 'settings', note: NOT_PICKED_NOTE});
+  it('Repeat tone opens its page once a tone was picked, and else the Tone fill settings with a note', () => {
+    expect(openingFor(BUTTON_REPEAT_TONE, 'fill')).toEqual({kind: 'fill', mode: 'repeat', note: null});
+    expect(openingFor(BUTTON_REPEAT_TONE, null)).toEqual({kind: 'fill', mode: 'settings', note: NOT_PICKED_NOTE});
+  });
+  it('Repeat tone repeats Edge tone when Edge tone was used last', () => {
+    expect(openingFor(BUTTON_REPEAT_TONE, 'edge')).toEqual({kind: 'edge', mode: 'repeat', note: null});
+  });
+  it('Edge tone always opens its own settings, with no note', () => {
+    expect(openingFor(BUTTON_EDGE_TONE, null)).toEqual({kind: 'edge', mode: 'settings', note: null});
+    expect(openingFor(BUTTON_EDGE_TONE, 'fill')).toEqual({kind: 'edge', mode: 'settings', note: null});
+    expect(openingFor(BUTTON_EDGE_TONE, 'edge')).toEqual({kind: 'edge', mode: 'settings', note: null});
   });
   it('ignores any other button', () => {
-    expect(openingFor(7, true)).toBeNull();
+    expect(openingFor(7, 'fill')).toBeNull();
   });
   it('says its texts in plain words', () => {
     expect(REPEAT_TITLE).toBe('Repeat tone');
@@ -1495,5 +1538,325 @@ describe('Strokes, the seventh pattern of Edge tone (TASK-0020)', () => {
         expect(toneRowApplies('strokes', row, fade)).toBe(true);
       }
     }
+  });
+});
+
+describe('Edge tone, the third lasso item (TASK-0021)', () => {
+  const PAGE = {width: 1600, height: 1600};
+  /** A line drawn with a point every 5 px, 2 px wide, from a to b. */
+  const line = (a: {x: number; y: number}, b: {x: number; y: number}): OutlineStroke => {
+    const n = Math.max(1, Math.round(Math.hypot(b.x - a.x, b.y - a.y) / 5));
+    return {points: Array.from({length: n + 1}, (_, i) => ({x: a.x + ((b.x - a.x) * i) / n, y: a.y + ((b.y - a.y) * i) / n})), widthPx: 2};
+  };
+  /** An S-shaped open line about 300 px high, as in step 1 of TST-0004. */
+  const sLine: OutlineStroke = {
+    points: Array.from({length: 61}, (_, i) => ({x: 400 + 60 * Math.sin((i / 60) * 2 * Math.PI), y: 200 + 5 * i})),
+    widthPx: 2,
+  };
+  /** A closed cloud: a circle of radius 150 with ten bumps, drawn as one stroke that ends where it starts. */
+  const cloud: OutlineStroke = {
+    points: Array.from({length: 241}, (_, i) => {
+      const t = (i / 240) * 2 * Math.PI;
+      const r = 150 + 15 * Math.abs(Math.sin(5 * t));
+      return {x: 900 + r * Math.cos(t), y: 900 + r * Math.sin(t)};
+    }),
+    widthPx: 2,
+  };
+  const level = line({x: 200, y: 1300}, {x: 600, y: 1300});
+  const bandOf = (strokes: OutlineStroke[], side: EdgeBand['side'], width: 'narrow' | 'medium' | 'wide' = 'medium'): EdgeBand => {
+    const found = findEdgeBand(strokes, PAGE, {side, width, closeGaps: 'off'});
+    if (!found.ok) {
+      throw new Error('no band');
+    }
+    return found.band;
+  };
+  const tone = (pattern: EdgePattern) => edgeToneOptionsOf({pattern, angle: 45, density: 30, size: 'medium', hand: 'even', towardLight: 'stops'});
+
+  it('has button id 102, and index.js registers three items in notes: Tone fill, Repeat tone, Edge tone', () => {
+    expect(BUTTON_EDGE_TONE).toBe(102);
+    const index = readFileSync(join(__dirname, '..', 'index.js'), 'utf8');
+    const items = [...index.matchAll(/registerButton\(2, \['NOTE'\], \{\s*id: (\w+),\s*name: '([^']+)',\s*icon,\s*editDataTypes: \[0, 5\],\s*showType: 1,/g)].map(m => [m[1], m[2]]);
+    expect(items).toEqual([
+      ['BUTTON_TONE_FILL', 'Tone fill'],
+      ['BUTTON_REPEAT_TONE', 'Repeat tone'],
+      ['BUTTON_EDGE_TONE', 'Edge tone'],
+    ]);
+    expect(SCREEN_TITLES).toEqual({fill: 'Tone fill', edge: 'Edge tone'});
+  });
+
+  it('has the rows Tone, Side, Width, Close gaps, Old tone and Layer, and no Fade or Inner shapes row', () => {
+    expect(EDGE_MAIN_ROWS).toEqual(['tone', 'side', 'width', 'closeGaps', 'oldTone', 'layer']);
+    expect(EDGE_ROW_NAMES).toEqual({side: 'Side', width: 'Width'});
+    expect(Object.keys(EDGE_ROW_DESCRIPTIONS)).not.toContain('fade');
+    expect(Object.keys(EDGE_ROW_DESCRIPTIONS)).not.toContain('inner');
+    // Tone fill's rows stay as they were.
+    expect(MAIN_ROWS).toEqual(['tone', 'fade', 'closeGaps', 'inner', 'oldTone', 'layer']);
+  });
+
+  it('offers the eight arrows of the Fade page with Both in the middle, and starts on Both', () => {
+    expect(SIDE_PAD.map(row => row.map(c => c.arrow))).toEqual([
+      ['↖', '↑', '↗'],
+      ['←', 'Both', '→'],
+      ['↙', '↓', '↘'],
+    ]);
+    expect(SIDE_PAD[1][1]).toEqual({value: 'both', arrow: BOTH_LABEL, label: 'Both'});
+    const arrows = SIDE_PAD.flat().filter(c => c.value !== 'both');
+    expect(arrows).toEqual(FADE_PAD.flat().filter(c => c !== null));
+    expect(arrows).toHaveLength(8);
+    expect(DEFAULT_EDGE_SETTINGS.side).toBe('both');
+    expect(sideWords('both')).toBe('Both');
+    expect(sideWords('upLeft')).toBe('↖ Top left');
+  });
+
+  it('offers Narrow, Medium and Wide (30, 60 and 120 px), and starts on Medium', () => {
+    expect(EDGE_WIDTH_CHOICES).toEqual([
+      {value: 'narrow', label: 'Narrow'},
+      {value: 'medium', label: 'Medium'},
+      {value: 'wide', label: 'Wide'},
+    ]);
+    expect(EDGE_WIDTH_CHOICES.map(c => EDGE_WIDTH_PX[c.value])).toEqual([30, 60, 120]);
+    expect(DEFAULT_EDGE_SETTINGS).toEqual({side: 'both', width: 'medium', strokes: false});
+  });
+
+  it('keeps every text within 85 characters; Side and Width say what the note says; Pattern names Strokes', () => {
+    for (const [row, text] of Object.entries(EDGE_ROW_DESCRIPTIONS)) {
+      expect([row, text.length <= ROW_DESCRIPTION_MAX]).toEqual([row, true]);
+    }
+    expect(EDGE_ROW_DESCRIPTIONS.side).toBe('The tone goes to the side of each line that the arrow points to.');
+    expect(EDGE_ROW_DESCRIPTIONS.width).toBe('How far the tone reaches from the line.');
+    expect(EDGE_ROW_DESCRIPTIONS.pattern).toMatch(/\bStrokes\b/);
+    for (const c of EDGE_PATTERN_CHOICES) {
+      expect(EDGE_ROW_DESCRIPTIONS.pattern).toContain(c.label);
+    }
+    expect(EMPTY_BAND_MESSAGE.length).toBeLessThanOrEqual(ROW_DESCRIPTION_MAX);
+    expect(EDGE_REPEAT_ROW_NAME.length).toBeLessThanOrEqual(ROW_DESCRIPTION_MAX);
+    // The texts that are untrue for Edge tone differ from Tone fill's; the others are Tone fill's own.
+    expect(EDGE_ROW_DESCRIPTIONS.oldTone).not.toBe(ROW_DESCRIPTIONS.oldTone);
+    expect(EDGE_ROW_DESCRIPTIONS.closeGaps).not.toBe(ROW_DESCRIPTIONS.closeGaps);
+    expect(EDGE_ROW_DESCRIPTIONS.style).not.toMatch(/Fade/);
+    expect(EDGE_ROW_DESCRIPTIONS.angle).not.toMatch(/walls/);
+    for (const row of ['tone', 'layer', 'density', 'size', 'hand', 'towardLight', 'shade'] as const) {
+      expect(EDGE_ROW_DESCRIPTIONS[row]).toBe(ROW_DESCRIPTIONS[row]);
+    }
+    expect(rowDescription('edge', 'side')).toBe(EDGE_ROW_DESCRIPTIONS.side);
+    expect(rowDescription('edge', 'pattern')).toBe(EDGE_ROW_DESCRIPTIONS.pattern);
+    for (const row of Object.keys(ROW_DESCRIPTIONS) as RowKey[]) {
+      expect(rowDescription('fill', row)).toBe(ROW_DESCRIPTIONS[row]);
+    }
+  });
+
+  it('greys the Tone page rows as Tone fill does with a fade on; for Strokes, Angle and "Toward the light"', () => {
+    const rows: RowKey[] = ['style', 'pattern', 'angle', 'density', 'size', 'hand', 'towardLight', 'shade'];
+    for (const pattern of EDGE_PATTERN_CHOICES.map(c => c.value)) {
+      for (const row of rows) {
+        expect(rowApplies('edge', pattern, row, 'none')).toBe(toneRowApplies(pattern, row, EDGE_FADE_SHAPE));
+      }
+    }
+    const towardLight = EDGE_PATTERN_CHOICES.map(c => c.value).filter(p => rowApplies('edge', p, 'towardLight'));
+    expect(towardLight).toEqual(['lines', 'crossed', 'along', 'layered']);
+    expect(rowApplies('edge', 'strokes', 'angle')).toBe(false);
+    expect(rowApplies('edge', 'strokes', 'towardLight')).toBe(false);
+    for (const row of ['style', 'pattern', 'density', 'size', 'hand', 'shade'] as const) {
+      expect(rowApplies('edge', 'strokes', row)).toBe(true);
+    }
+    // Tone fill keeps its own rule, with its own fade.
+    for (const pattern of PATTERN_CHOICES.map(c => c.value)) {
+      for (const fade of FADE_SHAPE_CHOICES.map(c => c.value)) {
+        for (const row of rows) {
+          expect(rowApplies('fill', pattern, row, fade)).toBe(toneRowApplies(pattern, row, fade));
+        }
+      }
+    }
+  });
+
+  it('keeps Strokes apart from the shared Pattern', () => {
+    // Picking Strokes sets only Edge tone's own choice; the shared Pattern keeps its value.
+    const strokes = pickEdgePattern('strokes');
+    expect(strokes).toEqual({settings: {}, strokes: true});
+    const shared = {...DEFAULT_SETTINGS, pattern: 'dots' as Pattern, ...strokes.settings};
+    expect(shared.pattern).toBe('dots');
+    expect(edgePatternOf(shared.pattern, strokes.strokes)).toBe('strokes');
+    // Picking any other pattern sets the shared Pattern and leaves Strokes.
+    for (const pattern of PATTERN_CHOICES.map(c => c.value)) {
+      expect(pickEdgePattern(pattern)).toEqual({settings: {pattern}, strokes: false});
+      expect(edgePatternOf(pattern, false)).toBe(pattern);
+    }
+    // A style that sets a pattern leaves Strokes; Plain keeps it.
+    const rows = {pattern: 'lines' as Pattern, hand: 'loose' as const, towardLight: 'breaksUp' as const};
+    expect(applyEdgeStyle(rows, true, 'cleanLines')).toEqual({settings: {pattern: 'lines', hand: 'steady', towardLight: 'breaksUp'}, strokes: false});
+    expect(applyEdgeStyle(rows, true, 'etching')).toEqual({settings: {pattern: 'layered', hand: 'steady', towardLight: 'stops'}, strokes: false});
+    expect(applyEdgeStyle(rows, true, 'loosePen')).toEqual({settings: {pattern: 'along', hand: 'loose', towardLight: 'breaksUp'}, strokes: false});
+    expect(applyEdgeStyle(rows, true, 'plain')).toEqual({settings: {pattern: 'lines', hand: 'even', towardLight: 'stops'}, strokes: true});
+    expect(applyEdgeStyle(rows, false, 'plain').strokes).toBe(false);
+    // The Style row shows Plain for Strokes with Hand Even and Stops, and no style otherwise.
+    expect(styleOf({pattern: 'strokes', hand: 'even', towardLight: 'stops'})).toBe('plain');
+    expect(styleOf({pattern: 'strokes', hand: 'steady', towardLight: 'breaksUp'})).toBeNull();
+  });
+
+  it('remembers Side, Width and Strokes for Edge tone alone, and counts a change as use of Edge tone', () => {
+    jest.isolateModules(() => {
+      const fresh: typeof import('../src/plan') = require('../src/plan');
+      expect(fresh.recallEdgeSettings()).toEqual(fresh.DEFAULT_EDGE_SETTINGS);
+      expect(fresh.lastUsedKind()).toBeNull();
+      fresh.rememberEdgeSettings({side: 'upLeft', width: 'wide', strokes: true});
+      expect(fresh.recallEdgeSettings()).toEqual({side: 'upLeft', width: 'wide', strokes: true});
+      expect(fresh.lastUsedKind()).toBe('edge');
+      // Tone fill's shared settings are untouched, and its pattern is never Strokes.
+      expect(fresh.recallSettings()).toEqual(fresh.DEFAULT_SETTINGS);
+      // A copy is handed out.
+      const e = fresh.recallEdgeSettings();
+      e.side = 'down';
+      expect(fresh.recallEdgeSettings().side).toBe('upLeft');
+    });
+  });
+
+  it('repeats the screen used last: a change on a screen or a fill counts', () => {
+    jest.isolateModules(() => {
+      const fresh: typeof import('../src/plan') = require('../src/plan');
+      const repeat = () => fresh.openingFor(BUTTON_REPEAT_TONE, fresh.lastUsedKind());
+      expect(repeat()).toEqual({kind: 'fill', mode: 'settings', note: NOT_PICKED_NOTE});
+      // A shared setting changed on the Edge tone screen.
+      fresh.rememberSettings({...fresh.DEFAULT_SETTINGS, density: 50}, 'edge');
+      expect(repeat()).toEqual({kind: 'edge', mode: 'repeat', note: null});
+      // A fill with Tone fill.
+      fresh.markPicked('fill');
+      expect(repeat()).toEqual({kind: 'fill', mode: 'repeat', note: null});
+      // Edge tone's own setting.
+      fresh.rememberEdgeSettings(fresh.DEFAULT_EDGE_SETTINGS);
+      expect(repeat()).toEqual({kind: 'edge', mode: 'repeat', note: null});
+      // A change on the Tone fill screen.
+      fresh.rememberSettings(fresh.DEFAULT_SETTINGS);
+      expect(repeat()).toEqual({kind: 'fill', mode: 'repeat', note: null});
+      expect(fresh.wasPicked()).toBe(true);
+    });
+  });
+
+  it('says what it found: the lines, the closed areas and their size; open lines are never an error', () => {
+    const open = findEdgeBand([sLine, level], PAGE, {side: 'right', width: 'medium', closeGaps: 'off'});
+    expect(edgeFoundSentence(open)).toBe('Found 2 lines, 400 × 1100 px.');
+    expect(edgeFoundSentence(findEdgeBand([sLine], PAGE, {side: 'right', width: 'medium', closeGaps: 'off'}))).toBe('Found 1 line, 120 × 300 px.');
+    const closed = findEdgeBand([cloud], PAGE, {side: 'upLeft', width: 'medium', closeGaps: 'off'});
+    expect(edgeFoundSentence(closed)).toMatch(/^Found 1 line and 1 closed area, \d+ × \d+ px\.$/);
+    const both = findEdgeBand([cloud, line({x: 1200, y: 700}, {x: 1200, y: 1100})], PAGE, {side: 'upLeft', width: 'medium', closeGaps: 'off'});
+    expect(edgeFoundSentence(both)).toMatch(/^Found 2 lines and 1 closed area, /);
+    expect(edgeFoundSentence(findEdgeBand([], PAGE, {side: 'both', width: 'medium', closeGaps: 'off'}))).toBe(NOTHING_MESSAGE);
+    for (const sentence of [open, closed, both].map(edgeFoundSentence)) {
+      expect(sentence).not.toBe(OPEN_MESSAGE);
+    }
+    // foundLine picks the sentence of either screen.
+    expect(foundLine({result: open})).toBe(edgeFoundSentence(open));
+    expect(foundLine({error: 'Could not look.'})).toBe('Could not look.');
+    expect(foundLine({result: {ok: false, reason: 'open'}})).toBe(OPEN_MESSAGE);
+  });
+
+  it('counts strokes as strokes in the cost line and in the message after a fill', () => {
+    expect(costLine(131, 'strokes')).toEqual({text: '131 strokes, about 12 seconds', canFill: true});
+    expect(costLine(1, 'strokes').text).toMatch(/^1 stroke, /);
+    expect(costLine(MAX_MARKS + 1, 'strokes').canFill).toBe(false);
+    const report: FillReport = {requested: 5, drawn: 5, removed: 0, removeFailed: null, reloaded: false, layerName: 'Tone', layerCreated: false, makeMs: 0, insertMs: 0, totalMs: 0, error: null};
+    expect(fillMessage(report, 'strokes')).toMatch(/^Drew 5 strokes on the layer "Tone"\./);
+  });
+
+  it('says so and keeps Fill off when no tone lands on the chosen side', () => {
+    // A level line with the arrow along it: the band is empty, not nothing (TASK-0019).
+    const empty = bandOf([level], 'right');
+    expect(empty.areaPx).toBe(0);
+    expect(edgeLines(empty, tone('lines'))).toEqual([]);
+    expect(edgeCostLine(empty, 0, 'lines')).toEqual({text: EMPTY_BAND_MESSAGE, canFill: false});
+    const below = bandOf([level], 'down');
+    const count = drawnElements(edgeLines(below, tone('lines'))).length;
+    expect(count).toBeGreaterThan(0);
+    expect(edgeCostLine(below, count, 'lines')).toEqual(costLine(count, 'lines'));
+    expect(edgeCostLine(below, count, 'strokes').text).toMatch(/strokes, about/);
+  });
+
+  it('lets the Repeat tone page fill open lines after Edge tone, and stop with the empty-band message', () => {
+    const layers = [{name: 'Tone', layerId: 1}];
+    const base = {busy: false, message: '', layers, marksError: null, layerFound: true};
+    const open: EdgeRead = {result: findEdgeBand([sLine], PAGE, {side: 'right', width: 'medium', closeGaps: 'off'})};
+    expect(repeatState({...base, inside: open, cost: {text: '59 lines, about 7 seconds', canFill: true}})).toEqual({kind: 'ready'});
+    const empty = bandOf([level], 'right');
+    expect(repeatState({...base, inside: {result: {ok: true, band: empty}}, cost: edgeCostLine(empty, 0, 'lines')})).toEqual({kind: 'stopped', message: EMPTY_BAND_MESSAGE});
+    expect(repeatState({...base, inside: {result: {ok: false, reason: 'nothing'}}, cost: null})).toEqual({kind: 'stopped', message: NOTHING_MESSAGE});
+  });
+
+  it('shows Strokes on the Tone row without an angle, and Side and Width on the Repeat tone page', () => {
+    const s = {...DEFAULT_SETTINGS, pattern: 'dots' as Pattern};
+    expect(edgeToneSummary(s, true).map(v => [v.name, v.value])).toEqual([
+      ['Pattern', 'Strokes'],
+      ['Density', '30 %'],
+      ['Size', 'Medium'],
+      ['Shade', 'Black'],
+    ]);
+    expect(edgeToneSummary({...s, pattern: 'lines', towardLight: 'breaksUp'}, false).map(v => v.name)).toEqual(['Pattern', 'Angle', 'Density', 'Size', 'Toward the light', 'Shade']);
+    expect(edgeSummary({side: 'upLeft', width: 'wide'})).toEqual([
+      {name: 'Side', value: '↖ Top left'},
+      {name: 'Width', value: 'Wide'},
+    ]);
+  });
+
+  it('hands the band maths the choices: white tone stops at the ink, and the band is its own fade', () => {
+    expect(edgeOptionsOf({side: 'left', width: 'narrow', closeGaps: 'small', shade: 0})).toEqual({side: 'left', width: 'narrow', closeGaps: 'small', underInk: true});
+    expect(edgeOptionsOf({side: 'both', width: 'wide', closeGaps: 'off', shade: WHITE_SHADE}).underInk).toBe(false);
+    expect(tone('strokes')).toEqual({pattern: 'strokes', angle: 45, density: 30, size: 'medium', fade: NO_FADE, hand: 'even', towardLight: 'stops'});
+  });
+
+  it('draws the sample beside a level line along its top, below it, at the chosen width cut to the sample', () => {
+    const sample = sampleRegion(780);
+    for (const width of EDGE_WIDTH_CHOICES.map(c => c.value)) {
+      const band = edgeSampleBand(sample, width) as EdgeBand;
+      expect(band.bounds.top).toBe(0);
+      expect(band.bounds.left).toBe(0);
+      expect(band.bounds.right).toBe(780);
+      expect(band.bounds.bottom).toBe(Math.min(EDGE_WIDTH_PX[width], SAMPLE_HEIGHT_PX));
+      expect(edgeLines(band, tone('strokes')).length).toBeGreaterThan(0);
+    }
+  });
+
+  it('removes old tone near the band with Replace, with the same slack and rule as Tone fill', () => {
+    // The S-line with the arrow right: old tone on its right is removed, tone on its left stays, the line itself stays.
+    const band = bandOf([sLine], 'right');
+    const tagged = (n: number, a: {x: number; y: number}, b: {x: number; y: number}) => ({type: 700, layerNum: 1, numInPage: n, userData: TONE_TAG, geometry: {type: 'straightLine', points: [a, b]}});
+    // At the top of the S the line runs straight down at x = 400, so the right side is x > 400.
+    const right = tagged(1, {x: 410, y: 205}, {x: 430, y: 205});
+    const left = tagged(2, {x: 370, y: 205}, {x: 390, y: 205});
+    const userLine = {type: 700, layerNum: 1, numInPage: 3, geometry: {type: 'straightLine', points: [{x: 410, y: 206}, {x: 430, y: 206}]}};
+    expect(toneElementsToRemove([right, left, userLine], 1, band, replaceRule([0], 1))).toEqual([1, 3]);
+    expect(toneElementsToRemove([right, left, userLine], 1, band, replaceRule([1], 1))).toEqual([1]);
+    // The slack is REMOVE_SLACK_CELLS cells past the band's edge, as for Tone fill's region.
+    const edgeX = band.bounds.right;
+    expect(nearRegion(band, {x: edgeX + 200, y: 205})).toBe(false);
+  });
+
+  it('draws every pattern in the band with bent lines as polygons or as straight pieces', () => {
+    const band = bandOf([cloud], 'upLeft');
+    for (const pattern of EDGE_PATTERN_CHOICES.map(c => c.value)) {
+      const lines = edgeLines(band, tone(pattern));
+      expect([pattern, lines.length > 0]).toEqual([pattern, true]);
+      const pieces = drawnElements(lines, 'pieces');
+      expect(pieces.every(el => el.kind === 'line')).toBe(true);
+      expect(pieces.length).toBeGreaterThanOrEqual(drawnElements(lines, 'polygon').length);
+    }
+  });
+
+  it('lays its seven patterns out four to a row, so its Tone page has two rows of pattern buttons as Tone fill has', () => {
+    expect([MAX_CHOICES_IN_ONE_ROW, CHOICES_PER_ROW, EDGE_PATTERN_PER_ROW]).toEqual([4, 3, 4]);
+    expect(choicesPerRow('edge', 'pattern')).toBe(4);
+    expect(choiceRows(EDGE_PATTERN_CHOICES.map(c => c.label), choicesPerRow('edge', 'pattern'))).toEqual([
+      ['Lines', 'Crossed', 'Dots', 'Solid'],
+      ['Along', 'Layered', 'Strokes'],
+    ]);
+    // Tone fill's Pattern row stays three to a row, and every other row of both screens too.
+    expect(choicesPerRow('fill', 'pattern')).toBe(3);
+    expect(choiceRows(PATTERN_CHOICES.map(c => c.label), choicesPerRow('fill', 'pattern'))).toEqual([
+      ['Lines', 'Crossed', 'Dots'],
+      ['Solid', 'Along', 'Layered'],
+    ]);
+    for (const row of ['style', 'angle', 'size', 'hand', 'closeGaps', 'oldTone', 'side', 'width'] as const) {
+      expect(choicesPerRow('edge', row)).toBe(3);
+    }
+    // Up to four choices always sit in one row.
+    expect(choiceRows(STYLE_CHOICES.map(c => c.label), choicesPerRow('edge', 'pattern'))).toEqual([STYLE_CHOICES.map(c => c.label)]);
+    expect(choiceRows(FADE_SHAPE_CHOICES.map(c => c.value))).toHaveLength(2);
   });
 });
