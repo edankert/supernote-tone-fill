@@ -1,3 +1,5 @@
+import {readFileSync, readdirSync} from 'fs';
+import {join} from 'path';
 import {
   ANGLE_CHOICES,
   BACKGROUND_LAYER_ID,
@@ -49,12 +51,14 @@ import {
   STAGE_SHARES,
   SHADE_CHOICES,
   SIZE_CHOICES,
+  STYLE_CHOICES,
   TONE_LAYER_NAME,
   TONE_PAGE_ROWS,
   TONE_TAG,
   TOWARD_LIGHT_CHOICES,
   WHITE_SHADE,
   aboutTime,
+  applyStyle,
   directionWords,
   drawShareAfter,
   drawnElements,
@@ -96,6 +100,7 @@ import {
   stepDensity,
   stepFadeTo,
   stepLabel,
+  styleOf,
   subPageCost,
   toneElementsToRemove,
   outlineLayersOf,
@@ -133,6 +138,7 @@ describe('row texts', () => {
     expect(ROW_DESCRIPTIONS).toEqual({
       tone: 'The pattern of the tone, with its angle, density, size and shade.',
       fade: 'An even tone, or one that fades to a side, two sides, all round or along the walls.',
+      style: 'One tap sets Pattern, Hand and Toward the light. Density, Size, Shade and Fade stay.',
       pattern: 'Lines, Crossed, Dots, Solid, Along the walls, or Layered: darker adds line angles.',
       angle: 'The direction of the lines, or of the rows of dots. Along follows the walls instead.',
       density: 'How much of the area is covered with ink. A higher number gives a darker tone.',
@@ -165,8 +171,8 @@ describe('row texts', () => {
   it('lists the six rows of the main screen and the seven rows of the Tone page, each with a name and a text', () => {
     expect(MAIN_ROWS).toEqual(['tone', 'fade', 'closeGaps', 'inner', 'oldTone', 'layer']);
     expect(MAIN_ROWS.map(k => ROW_NAMES[k])).toEqual(['Tone', 'Fade', 'Close gaps', 'Inner shapes', 'Old tone', 'Layer']);
-    expect(TONE_PAGE_ROWS).toEqual(['pattern', 'angle', 'density', 'size', 'hand', 'towardLight', 'shade']);
-    expect(TONE_PAGE_ROWS.map(k => ROW_NAMES[k])).toEqual(['Pattern', 'Angle', 'Density', 'Size', 'Hand', 'Toward the light', 'Shade']);
+    expect(TONE_PAGE_ROWS).toEqual(['style', 'pattern', 'angle', 'density', 'size', 'hand', 'towardLight', 'shade']);
+    expect(TONE_PAGE_ROWS.map(k => ROW_NAMES[k])).toEqual(['Style', 'Pattern', 'Angle', 'Density', 'Size', 'Hand', 'Toward the light', 'Shade']);
     expect(Object.keys(ROW_DESCRIPTIONS).sort()).toEqual([...MAIN_ROWS, ...TONE_PAGE_ROWS].sort() as RowKey[]);
     expect(Object.keys(ROW_NAMES).sort()).toEqual([...MAIN_ROWS, ...TONE_PAGE_ROWS].sort() as RowKey[]);
   });
@@ -926,7 +932,8 @@ describe('the Tone row', () => {
       ['Toward the light', 'Breaks up'],
       ['Shade', 'Black'],
     ]);
-    expect(toneSummary({...lit, hand: 'steady', towardLight: 'breaksUp'}).map(v => v.name)).toEqual(TONE_PAGE_ROWS.map(k => ROW_NAMES[k]));
+    // The Style row holds no setting of its own, so the Tone row has nothing to show for it.
+    expect(toneSummary({...lit, hand: 'steady', towardLight: 'breaksUp'}).map(v => v.name)).toEqual(TONE_PAGE_ROWS.filter(k => k !== 'style').map(k => ROW_NAMES[k]));
     // Breaks up does nothing without a fade, or with dots, so the row does not show it then.
     expect(toneSummary({...DEFAULT_SETTINGS, towardLight: 'breaksUp'}).map(v => v.name)).not.toContain('Toward the light');
     expect(toneSummary({...lit, pattern: 'dots', towardLight: 'breaksUp'}).map(v => v.name)).not.toContain('Toward the light');
@@ -959,7 +966,7 @@ describe('rows that do not apply to Along', () => {
 describe('rows that do not apply to a solid tone', () => {
   it('greys out Angle, Density, Size, Hand and "Toward the light" with Solid, and nothing else with Lines and Crossed', () => {
     for (const row of TONE_PAGE_ROWS) {
-      expect(toneRowApplies('solid', row, 'straight')).toBe(row === 'pattern' || row === 'shade');
+      expect(toneRowApplies('solid', row, 'straight')).toBe(row === 'style' || row === 'pattern' || row === 'shade');
       for (const pattern of ['lines', 'crossed', 'layered'] as const) {
         expect(toneRowApplies(pattern, row, 'straight')).toBe(true);
       }
@@ -1267,5 +1274,155 @@ describe('how a bent line is drawn', () => {
         expect(end.y).toBeLessThan(140);
       }
     }
+  });
+});
+
+describe('the Style row', () => {
+  const recipes = {
+    plain: {hand: 'even', towardLight: 'stops'},
+    cleanLines: {pattern: 'lines', hand: 'steady', towardLight: 'breaksUp'},
+    etching: {pattern: 'layered', hand: 'steady', towardLight: 'stops'},
+    loosePen: {pattern: 'along', hand: 'loose', towardLight: 'breaksUp'},
+  } as const;
+  /** Settings far from every default, so a row a style should not touch shows if it was touched. */
+  const busy: ToneSettings = {
+    ...DEFAULT_SETTINGS,
+    pattern: 'dots',
+    angle: 135,
+    density: 70,
+    size: 'coarse',
+    hand: 'loose',
+    towardLight: 'breaksUp',
+    shade: 157,
+    fade: 'lit',
+    fadeDirection: 'upLeft',
+    fadeToward: 'middle',
+    fadeTo: 20,
+    closeGaps: 'small',
+    inner: 'skip',
+    oldTone: 'keep',
+    layerName: 'Shading',
+  };
+
+  it('offers Plain, Clean lines, Etching and Loose pen, at the top of the Tone page', () => {
+    expect(STYLE_CHOICES.map(c => c.label)).toEqual(['Plain', 'Clean lines', 'Etching', 'Loose pen']);
+    expect(TONE_PAGE_ROWS[0]).toBe('style');
+    expect(ROW_NAMES.style).toBe('Style');
+    expect(ROW_DESCRIPTIONS.style.length).toBeLessThanOrEqual(ROW_DESCRIPTION_MAX);
+  });
+
+  it('sets exactly Pattern, Hand and "Toward the light", and leaves every other setting as it was', () => {
+    for (const choice of STYLE_CHOICES) {
+      const after = applyStyle(busy, choice.value);
+      const recipe = recipes[choice.value];
+      expect(after).toEqual({...busy, pattern: 'pattern' in recipe ? recipe.pattern : busy.pattern, hand: recipe.hand, towardLight: recipe.towardLight});
+      expect(after).toMatchObject({density: 70, size: 'coarse', shade: 157, fade: 'lit', fadeDirection: 'upLeft', fadeToward: 'middle', fadeTo: 20, angle: 135});
+    }
+  });
+
+  it('keeps the pattern with Plain, whatever it is', () => {
+    for (const pattern of PATTERN_CHOICES.map(c => c.value)) {
+      expect(applyStyle({...busy, pattern}, 'plain')).toEqual({...busy, pattern, hand: 'even', towardLight: 'stops'});
+    }
+  });
+
+  it('shows the style the settings match, and none once one of its rows changes', () => {
+    for (const choice of STYLE_CHOICES) {
+      const after = applyStyle(busy, choice.value);
+      expect(styleOf(after)).toBe(choice.value);
+      expect(styleOf({...after, hand: after.hand === 'steady' ? 'loose' : 'steady'})).toBeNull();
+      expect(styleOf({...after, towardLight: after.towardLight === 'stops' ? 'breaksUp' : 'stops'})).toBeNull();
+      if (choice.value !== 'plain') {
+        expect(styleOf({...after, pattern: 'crossed'})).toBeNull();
+      }
+    }
+    // Hand back to Even after Clean lines: Lines with Breaks up, which no style is. After Etching, Even and Stops is Plain.
+    expect(styleOf({...applyStyle(busy, 'cleanLines'), hand: 'even'})).toBeNull();
+    expect(styleOf({...applyStyle(busy, 'etching'), hand: 'even'})).toBe('plain');
+    // The defaults are Plain, and so is any pattern with Even and Stops.
+    expect(styleOf(DEFAULT_SETTINGS)).toBe('plain');
+    for (const pattern of PATTERN_CHOICES.map(c => c.value)) {
+      expect(styleOf({pattern, hand: 'even', towardLight: 'stops'})).toBe('plain');
+    }
+    expect(styleOf(busy)).toBeNull();
+  });
+
+  it('never shows two styles as chosen', () => {
+    for (const pattern of PATTERN_CHOICES.map(c => c.value)) {
+      for (const hand of HAND_CHOICES.map(c => c.value)) {
+        for (const towardLight of TOWARD_LIGHT_CHOICES.map(c => c.value)) {
+          const matches = STYLE_CHOICES.filter(s => styleOf(applyStyle({pattern, hand, towardLight}, s.value)) === s.value);
+          expect(matches).toHaveLength(4);
+          const shown = STYLE_CHOICES.filter(s => (s.pattern === null || s.pattern === pattern) && s.hand === hand && s.towardLight === towardLight);
+          expect(shown.length).toBeLessThanOrEqual(1);
+        }
+      }
+    }
+  });
+
+  it('is always tappable: it applies to every pattern, with or without a fade', () => {
+    for (const pattern of PATTERN_CHOICES.map(c => c.value)) {
+      for (const fade of FADE_SHAPE_CHOICES.map(c => c.value)) {
+        expect(toneRowApplies(pattern, 'style', fade)).toBe(true);
+      }
+    }
+  });
+
+  it('is remembered through the rows it set, so Repeat tone fills with them', () => {
+    const before = recallSettings();
+    rememberSettings(busy);
+    rememberSettings(applyStyle(recallSettings(), 'loosePen'));
+    const recalled = recallSettings();
+    expect(recalled).toEqual({...busy, pattern: 'along', hand: 'loose', towardLight: 'breaksUp'});
+    expect(wasPicked()).toBe(true);
+    expect(toneOptionsOf(recalled)).toEqual({
+      pattern: 'along',
+      angle: 135,
+      density: 70,
+      size: 'coarse',
+      fade: {shape: 'lit', direction: 'upLeft', toward: 'middle', to: 20},
+      hand: 'loose',
+      towardLight: 'breaksUp',
+    });
+    rememberSettings(before);
+  });
+
+  it('names no artist in the code, its comments, the screen texts or the README', () => {
+    const root = join(__dirname, '..');
+    // The names are read from the table on FEAT-0002, "What the styles are modelled on", so they appear only there.
+    const feature = readFileSync(join(root, 'docs/features/line-styles/FEAT-0002-Line-Styles.md'), 'utf8');
+    const section = feature.split('## What the styles are modelled on')[1].split('\n## ')[0];
+    const rows = section
+      .split('\n')
+      .filter(line => line.startsWith('|') && !line.startsWith('| ---'))
+      .slice(1)
+      .map(line => line.split('|').slice(1, -1).map(cell => cell.trim()));
+    expect(rows.map(r => r[0])).toEqual(STYLE_CHOICES.map(c => c.label));
+    const names = new Set<string>();
+    for (const [style, , modelledOn] of rows) {
+      if (style === 'Plain') {
+        continue; // Modelled on printed screentone, not on an artist.
+      }
+      for (const word of modelledOn.split(':')[0].match(/\b[A-Z][a-z]+/g) ?? []) {
+        names.add(word);
+      }
+    }
+    expect(names.size).toBeGreaterThanOrEqual(3);
+    const files = [
+      ...readdirSync(join(root, 'src')).map(f => join(root, 'src', f)),
+      join(root, 'App.tsx'),
+      join(root, 'index.js'),
+      join(root, 'README.md'),
+    ];
+    const found: string[] = [];
+    for (const path of files) {
+      const text = readFileSync(path, 'utf8');
+      for (const name of names) {
+        if (new RegExp(`\\b${name}\\b`, 'i').test(text)) {
+          found.push(`${name} in ${path}`);
+        }
+      }
+    }
+    expect(found).toEqual([]);
   });
 });

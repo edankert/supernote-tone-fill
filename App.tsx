@@ -35,8 +35,10 @@ import {
   SHADE_CHOICES,
   SHAPES_ONLY_MESSAGE,
   SIZE_CHOICES,
+  STYLE_CHOICES,
   TOWARD_LIGHT_CHOICES,
   WHITE_SHADE,
+  applyStyle,
   closesAfterFill,
   costLine,
   drawShareAfter,
@@ -66,6 +68,7 @@ import {
   showsMoreBelow,
   stepDensity,
   stepFadeTo,
+  styleOf,
   subPageCost,
   toneOptionsOf,
   toneRowApplies,
@@ -537,9 +540,10 @@ function App(): React.JSX.Element {
 
   /**
    * A group of choice buttons, one per choice, the chosen one in black. Up to four sit side by side; more do not fit in
-   * the buttons column, so they are laid out in rows of three, each row as wide as the column.
+   * the buttons column, so they are laid out in rows of three, each row as wide as the column. A `value` of null shows
+   * no choice as chosen, as the Style row does when the settings match no style.
    */
-  const choiceGroup = <T extends string | number>(choices: Choice<T>[], value: T, onPick: (v: T) => void) => {
+  const choiceGroup = <T extends string | number>(choices: Choice<T>[], value: T | null, onPick: (v: T) => void) => {
     const buttons = (some: Choice<T>[]) => some.map(c => choiceButton(String(c.value), c.label, c.value === value, () => onPick(c.value)));
     if (choices.length <= MAX_CHOICES_IN_ONE_ROW) {
       return <View style={styles.choiceGroup}>{buttons(choices)}</View>;
@@ -560,7 +564,7 @@ function App(): React.JSX.Element {
   };
 
   /** A row with a group of choice buttons. On the Tone page a row that does nothing for the pattern is greyed out. */
-  const choiceRow = <T extends string | number>(key: RowKey, choices: Choice<T>[], value: T, onPick: (v: T) => void) => (
+  const choiceRow = <T extends string | number>(key: RowKey, choices: Choice<T>[], value: T | null, onPick: (v: T) => void) => (
     <SettingRow key={key} name={ROW_NAMES[key]} description={ROW_DESCRIPTIONS[key]} dim={!toneRowApplies(pattern, key, fade)}>
       {choiceGroup(choices, value, onPick)}
     </SettingRow>
@@ -753,6 +757,7 @@ function App(): React.JSX.Element {
         <TitleBar title="Tone" onBack={() => setSubPage('main')} />
         {sampleRow}
         <ListWindow>
+          {choiceRow('style', STYLE_CHOICES, styleOf(settings), v => change(applyStyle({pattern, hand, towardLight}, v)))}
           {choiceRow('pattern', PATTERN_CHOICES, settings.pattern, v => change({pattern: v}))}
           {choiceRow('angle', ANGLE_CHOICES, settings.angle, v => change({angle: v}))}
           {densityRow}

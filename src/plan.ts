@@ -56,6 +56,20 @@ export const TOWARD_LIGHT_CHOICES: Choice<TowardLight>[] = [
   {value: 'breaksUp', label: 'Breaks up'},
 ];
 
+/** The line styles of the Style row. A style is not a setting: a tap on one sets three other rows at once. */
+export type Style = 'plain' | 'cleanLines' | 'etching' | 'loosePen';
+
+/** What a style sets: Hand, "Toward the light", and the pattern, or null when the style keeps the pattern (Plain). */
+export type StyleRecipe = {pattern: Pattern | null; hand: Hand; towardLight: TowardLight};
+
+/** The four styles, in the order of the Style row, each with the three rows it sets. The table is on TASK-0016. */
+export const STYLE_CHOICES: (Choice<Style> & StyleRecipe)[] = [
+  {value: 'plain', label: 'Plain', pattern: null, hand: 'even', towardLight: 'stops'},
+  {value: 'cleanLines', label: 'Clean lines', pattern: 'lines', hand: 'steady', towardLight: 'breaksUp'},
+  {value: 'etching', label: 'Etching', pattern: 'layered', hand: 'steady', towardLight: 'stops'},
+  {value: 'loosePen', label: 'Loose pen', pattern: 'along', hand: 'loose', towardLight: 'breaksUp'},
+];
+
 /** The SDK's pen colour for white (0xFE). White ink covers what is under it. */
 export const WHITE_SHADE = 254;
 
@@ -200,6 +214,32 @@ export const DEFAULT_SETTINGS: ToneSettings = {
   layerName: TONE_LAYER_NAME,
 };
 
+// ---- The Style row ---------------------------------------------------------------------------------------------------
+
+/** The three rows a style sets. */
+type StyledRows = Pick<ToneSettings, 'pattern' | 'hand' | 'towardLight'>;
+
+/**
+ * The settings after a tap on a style: its Pattern, Hand and "Toward the light", every other setting as it was.
+ * Plain keeps the pattern.
+ */
+export function applyStyle<S extends StyledRows>(settings: S, style: Style): S {
+  const recipe = STYLE_CHOICES.find(s => s.value === style) as StyleRecipe;
+  return {...settings, pattern: recipe.pattern ?? settings.pattern, hand: recipe.hand, towardLight: recipe.towardLight};
+}
+
+/**
+ * The style the settings match, which the Style row shows as chosen, or null when they match none. A style matches when
+ * Pattern, Hand and "Toward the light" equal its values; Plain matches any pattern with Even and Stops. No two styles
+ * match the same settings.
+ */
+export function styleOf(settings: StyledRows): Style | null {
+  const found = STYLE_CHOICES.find(
+    s => (s.pattern === null || s.pattern === settings.pattern) && s.hand === settings.hand && s.towardLight === settings.towardLight,
+  );
+  return found ? found.value : null;
+}
+
 // ---- What is remembered between openings ------------------------------------------------------------------------------
 
 /**
@@ -239,14 +279,15 @@ export function wasPicked(): boolean {
 // ---- The row texts ----------------------------------------------------------------------------------------------------
 
 /** Every row with a name: the rows of the main screen and the rows of the Tone page. */
-export type RowKey = 'tone' | 'fade' | 'closeGaps' | 'inner' | 'oldTone' | 'layer' | 'pattern' | 'angle' | 'density' | 'size' | 'hand' | 'towardLight' | 'shade';
+export type RowKey = 'tone' | 'fade' | 'closeGaps' | 'inner' | 'oldTone' | 'layer' | 'style' | 'pattern' | 'angle' | 'density' | 'size' | 'hand' | 'towardLight' | 'shade';
 /** The rows of the main screen, top to bottom. The Tone, Fade and Layer rows each open a page of their own. */
 export const MAIN_ROWS: RowKey[] = ['tone', 'fade', 'closeGaps', 'inner', 'oldTone', 'layer'];
 /** The rows of the Tone page, top to bottom. */
-export const TONE_PAGE_ROWS: RowKey[] = ['pattern', 'angle', 'density', 'size', 'hand', 'towardLight', 'shade'];
+export const TONE_PAGE_ROWS: RowKey[] = ['style', 'pattern', 'angle', 'density', 'size', 'hand', 'towardLight', 'shade'];
 
 export const ROW_NAMES: Record<RowKey, string> = {
   tone: 'Tone',
+  style: 'Style',
   pattern: 'Pattern',
   angle: 'Angle',
   density: 'Density',
@@ -268,6 +309,7 @@ export const ROW_DESCRIPTION_MAX = 85;
 export const ROW_DESCRIPTIONS: Record<RowKey, string> = {
   tone: 'The pattern of the tone, with its angle, density, size and shade.',
   fade: 'An even tone, or one that fades to a side, two sides, all round or along the walls.',
+  style: 'One tap sets Pattern, Hand and Toward the light. Density, Size, Shade and Fade stay.',
   pattern: 'Lines, Crossed, Dots, Solid, Along the walls, or Layered: darker adds line angles.',
   angle: 'The direction of the lines, or of the rows of dots. Along follows the walls instead.',
   density: 'How much of the area is covered with ink. A higher number gives a darker tone.',
@@ -292,7 +334,8 @@ export function layerDescription(shade: number): string {
 /**
  * Whether a row of the Tone page does anything for this pattern and fade shape. A row that does not is greyed out.
  * A solid tone has no angle, density, size or hand. Along has no angle: its lines follow the walls. "Toward the light"
- * is for lines (Lines, Crossed, Along, Layered) with a fade. Every row applies to Layered, as to Crossed.
+ * is for lines (Lines, Crossed, Along, Layered) with a fade. Every row applies to Layered, as to Crossed. Style always
+ * applies: it sets other rows and has no effect of its own.
  */
 export function toneRowApplies(pattern: Pattern, row: RowKey, fade: FadeShape = 'none'): boolean {
   if (row === 'towardLight') {
