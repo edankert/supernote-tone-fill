@@ -6,6 +6,9 @@ import {
   CLOSE_GAP_CELLS,
   DOT_LENGTH_PX,
   DOT_PITCH_PX,
+  EDGE_MIN_MARK_PX,
+  EDGE_WIDTH_PX,
+  FREE_END_PX,
   LINE_WIDTH_PX,
   NO_FADE,
   SOLID_LINE_PX,
@@ -17,7 +20,11 @@ import {
   THIN_TOLERANCE_PX,
   TONE_CELL,
   dashLongest,
+  edgeLines,
+  edgeMarks,
+  edgeShare,
   fadeShare,
+  findEdgeBand,
   findInside,
   wallMeasuresFor,
   handSeed,
@@ -29,6 +36,9 @@ import {
   toneMarks,
   type Angle,
   type BentLine,
+  type EdgeBand,
+  type EdgeOptions,
+  type EdgeSide,
   type Fade,
   type FadeDirection,
   type FadeToward,
@@ -41,6 +51,7 @@ import {
   type ToneOptions,
 } from '../src/tone';
 import type {Point} from '../src/geometry';
+import {drawnElements} from '../src/plan';
 
 const PAGE = {width: 1404, height: 1872};
 
@@ -2222,5 +2233,428 @@ describe('Inner shapes Each: every enclosed area shaded by itself', () => {
       expect(inRegion(white.region, {x: 300, y: 200})).toBe(false);
     }
     expect(inRegion(EACH, {x: 300, y: 200})).toBe(true);
+  });
+});
+
+
+describe('Edge tone: findEdgeBand and edgeLines (TASK-0019)', () => {
+  const W = EDGE_WIDTH_PX.medium;
+  const line = (points: [number, number][], widthPx = 2): OutlineStroke => ({points: points.map(([x, y]) => ({x, y})), widthPx});
+  const VERTICAL = line([
+    [300, 200],
+    [300, 600],
+  ]);
+  function edgeBandOf(strokes: OutlineStroke[], side: EdgeSide, more: Partial<EdgeOptions> = {}): EdgeBand {
+    const found = findEdgeBand(strokes, PAGE, {side, width: 'medium', closeGaps: 'off', ...more});
+    if (!found.ok) {
+      throw new Error('expected a band, got ' + found.reason);
+    }
+    return found.band;
+  }
+  /** A cloud-like drawing: a closed circle drawn as three strokes that meet end to end, an arc inside it, and an S-line beside it. */
+  const DRAWING: OutlineStroke[] = (() => {
+    const arcOf = (cx: number, cy: number, radius: number, from: number, to: number, steps: number): [number, number][] => {
+      const pts: [number, number][] = [];
+      for (let k = 0; k <= steps; k++) {
+        const a = from + ((to - from) * k) / steps;
+        pts.push([cx + radius * Math.cos(a), cy + radius * Math.sin(a)]);
+      }
+      return pts;
+    };
+    const third = (2 * Math.PI) / 3;
+    const s: [number, number][] = [];
+    for (let k = 0; k <= 60; k++) {
+      s.push([700 + 60 * Math.sin((k / 60) * 2 * Math.PI), 250 + 5 * k]);
+    }
+    return [
+      line(arcOf(400, 400, 150, 0, third, 24), 3),
+      line(arcOf(400, 400, 150, third, 2 * third, 24), 3),
+      line(arcOf(400, 400, 150, 2 * third, 3 * third, 24), 3),
+      line(arcOf(400, 470, 70, Math.PI, 2 * Math.PI, 20)),
+      line(s, 3),
+    ];
+  })();
+  const PATTERNS: ToneOptions['pattern'][] = ['lines', 'crossed', 'dots', 'solid', 'along', 'layered'];
+
+  it('puts tone only on the right of a vertical line with the arrow right: 0.5 at 30 px, none from 60 px', () => {
+    const band = edgeBandOf([VERTICAL], 'right');
+    const share = edgeShare(band);
+    expect(share({x: 330, y: 400})).toBeCloseTo(0.5, 2);
+    expect(share({x: 315, y: 400})).toBeCloseTo(0.75, 2);
+    for (const x of [200, 250, 280, 296, 361, 362, 380, 450]) {
+      expect([x, share({x, y: 400})]).toEqual([x, 0]);
+    }
+    expect(band.areas).toBe(0);
+    for (const p of cellCentres(band)) {
+      expect(p.x).toBeGreaterThan(297); // one cell under the ink at most
+      expect(p.x).toBeLessThan(W + 302);
+    }
+  });
+
+  it('gives a level line no tone with the arrow right or left, and a vertical line none with the arrow up', () => {
+    const level = line([
+      [200, 300],
+      [600, 300],
+    ]);
+    for (const side of ['right', 'left'] as EdgeSide[]) {
+      const band = edgeBandOf([level], side);
+      expect(band.areaPx).toBe(0);
+      expect(edgeLines(band, opts({pattern: 'lines'}))).toEqual([]);
+    }
+    expect(edgeBandOf([VERTICAL], 'up').areaPx).toBe(0);
+  });
+
+  it('gives no tone round a free end of a line, so the band ends square there', () => {
+    const share = edgeShare(edgeBandOf([VERTICAL], 'right'));
+    // Without the rule these spots, whose nearest point is the top or bottom end, would have tone.
+    expect(share({x: 310, y: 190})).toBe(0);
+    expect(share({x: 330, y: 615})).toBe(0);
+    expect(share({x: 310, y: 205})).toBeGreaterThan(0.8);
+  });
+
+  it('counts an end as joined when another line comes within FREE_END_PX, so strokes that meet end to end leave no gap', () => {
+    const upper = line([
+      [300, 200],
+      [300, 400],
+    ]);
+    const near = line([
+      [300, 400 + FREE_END_PX - 2],
+      [300, 600],
+    ]);
+    const far = line([
+      [300, 420],
+      [300, 600],
+    ]);
+    // Opposite the 4 px gap the tone goes on; opposite the 20 px gap there is none.
+    expect(edgeShare(edgeBandOf([upper, near], 'right'))({x: 320, y: 402})).toBeCloseTo(1 - 20 / W, 1);
+    expect(edgeShare(edgeBandOf([upper, far], 'right'))({x: 320, y: 410})).toBe(0);
+    // A roof drawn as one stroke or as two strokes that meet at the top gets the same tone above its top.
+    const one = edgeBandOf([
+      line([
+        [100, 300],
+        [200, 200],
+        [300, 300],
+      ]),
+    ], 'up');
+    const two = edgeBandOf([
+      line([
+        [100, 300],
+        [200, 200],
+      ]),
+      line([
+        [200, 200],
+        [300, 300],
+      ]),
+    ], 'up');
+    expect(edgeShare(two)({x: 200, y: 180})).toBeCloseTo(1 - 20 / W, 2);
+    expect(edgeShare(two)({x: 200, y: 180})).toBe(edgeShare(one)({x: 200, y: 180}));
+    expect(two.areaPx).toBe(one.areaPx);
+  });
+
+  it('puts tone on both sides with Both, as wide on each', () => {
+    const band = edgeBandOf([VERTICAL], 'both');
+    const share = edgeShare(band);
+    expect(share({x: 330, y: 400})).toBeCloseTo(0.5, 2);
+    expect(share({x: 270, y: 400})).toBeCloseTo(0.5, 2);
+    expect(share({x: 239, y: 400})).toBe(0);
+    expect(share({x: 361, y: 400})).toBe(0);
+  });
+
+  it('narrows the band where the line turns toward the arrow: about 46 px at 45° with Medium (60 × 0.707^0.8)', () => {
+    const band = edgeBandOf(
+      [
+        line([
+          [200, 500],
+          [500, 200],
+        ]),
+      ],
+      'right',
+    );
+    const expected = W * Math.pow(Math.SQRT1_2, 0.8);
+    let widest = -Infinity;
+    let least = Infinity;
+    for (const p of cellCentres(band)) {
+      const across = (p.x - 350 + (p.y - 350)) * Math.SQRT1_2;
+      const along = (p.x - 350 - (p.y - 350)) * Math.SQRT1_2;
+      if (Math.abs(along) < 100) {
+        widest = Math.max(widest, across);
+        least = Math.min(least, across);
+      }
+    }
+    expect(Math.abs(widest - expected)).toBeLessThan(2);
+    expect(least).toBeGreaterThan(-3);
+    expect(edgeShare(band)({x: 350 + (expected / 2) * Math.SQRT1_2, y: 350 + (expected / 2) * Math.SQRT1_2})).toBeCloseTo(0.5, 2);
+    expect(Object.values(EDGE_WIDTH_PX)).toEqual([30, 60, 120]);
+  });
+
+  it('keeps the share smooth along a straight line drawn with many points: at most 0.05 apart at the same distance', () => {
+    const points: [number, number][] = [];
+    for (let k = 0; k <= 150; k++) {
+      points.push([200 + 3 * k * Math.cos(Math.PI / 6), 600 - 3 * k * Math.sin(Math.PI / 6)]);
+    }
+    const band = edgeBandOf([line(points)], 'down');
+    const share = edgeShare(band);
+    const n = {x: Math.sin(Math.PI / 6), y: Math.cos(Math.PI / 6)};
+    for (const distance of [3, 20, 35]) {
+      const shares: number[] = [];
+      for (let u = 100; u <= 350; u += 0.5) {
+        const x = 200 + u * Math.cos(Math.PI / 6) + distance * n.x;
+        const y = 600 - u * Math.sin(Math.PI / 6) + distance * n.y;
+        shares.push(share({x, y}));
+      }
+      expect(Math.max(...shares) - Math.min(...shares)).toBeLessThanOrEqual(0.05);
+      expect(mean(shares)).toBeCloseTo(1 - distance / (W * Math.pow(n.y, 0.8)), 2);
+    }
+  });
+
+  it('gives a closed circle tone only inside, and an open line beside it tone outside the circle', () => {
+    const circle = circleLoop(400, 400, 150);
+    const inside = edgeBandOf([circle], 'right');
+    expect(inside.areas).toBe(1);
+    for (const p of cellCentres(inside)) {
+      expect(Math.hypot(p.x - 400, p.y - 400)).toBeLessThan(153);
+    }
+    const share = edgeShare(inside);
+    expect(share({x: 260, y: 400})).toBeCloseTo(1 - 10 / W, 1);
+    expect(share({x: 540, y: 400})).toBe(0);
+    expect(share({x: 570, y: 400})).toBe(0);
+    const beside = line([
+      [620, 250],
+      [620, 550],
+    ]);
+    const both = edgeShare(edgeBandOf([circle, beside], 'left'));
+    expect(both({x: 600, y: 400})).toBeCloseTo(1 - 20 / W, 2);
+    expect(both({x: 560, y: 400})).toBe(0); // its nearest line is the circle
+    expect(both({x: 270, y: 400})).toBe(0);
+    expect(both({x: 530, y: 400})).toBeCloseTo(1 - 20 / W, 1);
+  });
+
+  it('gives tone outside along a tail that runs on from a closed outline, and none outside the outline itself', () => {
+    const tail = line([
+      [400, 250],
+      [560, 250],
+    ]);
+    const band = edgeBandOf([squareLoop(100, 100, 400, 400), tail], 'down');
+    const share = edgeShare(band);
+    expect(band.areas).toBe(1);
+    expect(share({x: 500, y: 270})).toBeCloseTo(1 - 20 / W, 2);
+    expect(share({x: 250, y: 420})).toBe(0);
+    expect(share({x: 250, y: 120})).toBeCloseTo(1 - 20 / W, 2);
+    expect(share({x: 500, y: 230})).toBe(0);
+  });
+
+  it('counts an outline with a 6 px gap as closed with Close gaps Small, and as open with Off', () => {
+    const gapped: OutlineStroke[] = [
+      line([
+        [100, 100],
+        [247, 100],
+      ]),
+      line([
+        [253, 100],
+        [400, 100],
+        [400, 400],
+        [100, 400],
+        [100, 100],
+      ]),
+    ];
+    const off = edgeBandOf(gapped, 'both');
+    const small = edgeBandOf(gapped, 'both', {closeGaps: 'small'});
+    expect([off.areas, small.areas]).toEqual([0, 1]);
+    expect(edgeShare(off)({x: 80, y: 250})).toBeCloseTo(1 - 20 / W, 2);
+    expect(edgeShare(small)({x: 80, y: 250})).toBe(0);
+    expect(edgeShare(small)({x: 120, y: 250})).toBeCloseTo(1 - 20 / W, 2);
+    // Beside the gap, inside the outline, the tone goes on: the two ends there count as joined.
+    expect(edgeShare(small)({x: 250, y: 115})).toBeGreaterThan(0.7);
+  });
+
+  it('draws every pattern inside the band, with no straight mark shorter than EDGE_MIN_MARK_PX but dots', () => {
+    for (const side of ['upLeft', 'right', 'both'] as EdgeSide[]) {
+      const band = edgeBandOf(DRAWING, side);
+      expect(band.areas).toBe(1);
+      for (const pattern of PATTERNS) {
+        for (const hand of ['even', 'loose'] as const) {
+          for (const angle of [0, 45] as Angle[]) {
+            const lines = edgeLines(band, opts({pattern, hand, angle}));
+            expect([side, pattern, hand, lines.length > 0]).toEqual([side, pattern, hand, true]);
+            for (const m of lines.flatMap(l => (isBentLine(l) ? piecesOf(l) : [l]))) {
+              expect(pointsAlong(m).every(p => nearRegion(band, p))).toBe(true);
+            }
+            if (pattern !== 'dots') {
+              const short = lines.filter(l => !isBentLine(l) && length(l) < EDGE_MIN_MARK_PX);
+              expect([side, pattern, hand, angle, short]).toEqual([side, pattern, hand, angle, []]);
+            }
+          }
+        }
+      }
+    }
+  });
+
+  it('fades Lines, Crossed, Dots and Layered from the chosen density at the line to paper at the band edge', () => {
+    const band = edgeBandOf([VERTICAL], 'right');
+    for (const pattern of ['lines', 'crossed', 'dots', 'layered'] as const) {
+      const marks = edgeMarks(band, opts({pattern, density: 60}));
+      // The ink of each mark, spread over its points.
+      const inkIn = (from: number, to: number) =>
+        marks.reduce((sum, m) => {
+          if (pattern === 'dots') {
+            const x = (m.a.x + m.b.x) / 2 - 300;
+            return x >= from && x < to ? sum + m.widthPx * m.widthPx : sum;
+          }
+          const pts = pointsAlong(m);
+          return sum + (pts.filter(p => p.x - 300 >= from && p.x - 300 < to).length * length(m) * m.widthPx) / pts.length;
+        }, 0);
+      const near = inkIn(0, 20);
+      const middle = inkIn(20, 40);
+      const far = inkIn(40, 60);
+      expect([pattern, near > middle, middle > far]).toEqual([pattern, true, true]);
+    }
+  });
+
+  it('fills the band evenly with Solid, whatever the density, angle or size', () => {
+    const band = edgeBandOf([VERTICAL], 'both');
+    const solid = edgeLines(band, opts({pattern: 'solid'})) as ToneMark[];
+    expect(edgeLines(band, opts({pattern: 'solid', density: 90, angle: 135, size: 'coarse'}))).toEqual(solid);
+    expect(solid.every(m => m.widthPx === SOLID_LINE_PX && m.a.y === m.b.y && length(m) >= EDGE_MIN_MARK_PX)).toBe(true);
+    const centres = cellCentres(band);
+    const covered = centres.filter(p => solid.some(m => Math.abs(m.a.y - p.y) <= SOLID_LINE_PX / 2 && p.x >= m.a.x - SOLID_LINE_PX / 2 && p.x <= m.b.x + SOLID_LINE_PX / 2));
+    expect(covered.length / centres.length).toBeGreaterThan(0.97);
+  });
+
+  it('ends each line of Solid within 1 px of the true edge of the band, not at the edge of a 2 px cell', () => {
+    // A line at 45° to the arrow: the band's outer edge runs parallel to it, 60 × 0.707^0.8 px away.
+    const band = edgeBandOf(
+      [
+        line([
+          [200, 600],
+          [600, 200],
+        ]),
+      ],
+      'right',
+    );
+    const reach = W * Math.pow(Math.SQRT1_2, 0.8) * Math.SQRT2; // along a level row
+    const solid = edgeLines(band, opts({pattern: 'solid'})) as ToneMark[];
+    const middle = solid.filter(m => m.a.y >= 300 && m.a.y <= 500);
+    expect(middle.length).toBeGreaterThan(60);
+    for (const m of middle) {
+      const lineX = 800 - m.a.y;
+      // The pen's round end reaches half the line width past the end of the mark.
+      expect(Math.abs(m.b.x + SOLID_LINE_PX / 2 - (lineX + reach))).toBeLessThan(1);
+      // The end at the ink stays where it was: one cell under the ink.
+      expect(m.a.x - SOLID_LINE_PX / 2).toBeGreaterThan(lineX - 4);
+      expect(m.a.x - SOLID_LINE_PX / 2).toBeLessThan(lineX);
+    }
+  });
+
+  it('draws Along at 1, 2, 3 ... gaps from the line, on the tone side only', () => {
+    const band = edgeBandOf([VERTICAL], 'right');
+    const gap = LINE_WIDTH_PX.medium / 0.3;
+    const lines = edgeLines(band, opts({pattern: 'along'}));
+    expect(lines.length).toBeGreaterThan(1);
+    const levels = new Set<number>();
+    for (const l of lines) {
+      expect(isBentLine(l)).toBe(true);
+      for (const p of (l as BentLine).points) {
+        const d = p.x - 300;
+        const k = Math.round(d / gap);
+        expect(k).toBeGreaterThanOrEqual(1);
+        expect(Math.abs(d - k * gap)).toBeLessThan(0.75);
+        levels.add(k);
+      }
+    }
+    expect(levels.size).toBeGreaterThan(1);
+  });
+
+  it('draws Along as polygons or as straight pieces (BENT_LINE_AS), in the band both ways', () => {
+    for (const side of ['upLeft', 'both'] as EdgeSide[]) {
+      const band = edgeBandOf(DRAWING, side);
+      for (const hand of ['even', 'loose'] as const) {
+        const lines = edgeLines(band, opts({pattern: 'along', hand}));
+        const bent = lines.filter(isBentLine);
+        expect(bent.length).toBeGreaterThan(0);
+        const polygons = drawnElements(lines, 'polygon');
+        const pieces = drawnElements(lines, 'pieces');
+        expect(polygons.filter(e => e.kind === 'polygon').length).toBe(bent.length);
+        expect(pieces.every(e => e.kind === 'line')).toBe(true);
+        expect(pieces.length).toBe(bent.reduce((n, l) => n + piecesOf(l).length, 0) + lines.length - bent.length);
+        for (const e of pieces) {
+          if (e.kind === 'line') {
+            expect(pointsAlong(e).every(p => nearRegion(band, p))).toBe(true);
+          }
+        }
+        for (const e of polygons) {
+          if (e.kind === 'polygon') {
+            expect(e.points.every(p => nearRegion(band, p))).toBe(true);
+          }
+        }
+      }
+    }
+  });
+
+  it('applies Hand and "Toward the light" as with a Tone fill fade', () => {
+    const band = edgeBandOf(DRAWING, 'upLeft');
+    const stops = edgeLines(band, opts({pattern: 'lines', density: 40}));
+    const breaks = edgeLines(band, opts({pattern: 'lines', density: 40, towardLight: 'breaksUp'}));
+    expect(breaks.length).toBeGreaterThan(stops.length);
+    // The dashes and dots of a line that breaks up are kept, though they are shorter than EDGE_MIN_MARK_PX.
+    expect(breaks.some(l => !isBentLine(l) && length(l) < EDGE_MIN_MARK_PX)).toBe(true);
+    const loose = edgeLines(band, opts({pattern: 'lines', density: 40, hand: 'loose'}));
+    expect(loose).not.toEqual(stops);
+    for (const lines of [breaks, loose]) {
+      for (const m of lines as ToneMark[]) {
+        expect(pointsAlong(m).every(p => nearRegion(band, p))).toBe(true);
+      }
+    }
+  });
+
+  it('stops white tone at the edge of the ink, and lets other tone reach one cell under it', () => {
+    const thick = line(
+      [
+        [300, 200],
+        [300, 600],
+      ],
+      4,
+    );
+    const white = edgeBandOf([thick], 'right', {underInk: false});
+    const grey = edgeBandOf([thick], 'right');
+    expect(Math.min(...cellCentres(white).map(p => p.x))).toBeGreaterThan(302);
+    const greyLeft = Math.min(...cellCentres(grey).map(p => p.x));
+    expect(greyLeft).toBeLessThan(302);
+    expect(greyLeft).toBeGreaterThan(296);
+    expect(edgeShare(grey)({x: greyLeft, y: 400})).toBeGreaterThan(0.9);
+  });
+
+  it('gives the same marks for the same input twice', () => {
+    for (const pattern of PATTERNS) {
+      const o = opts({pattern, hand: 'loose', towardLight: 'breaksUp'});
+      expect(edgeLines(edgeBandOf(DRAWING, 'upLeft'), o)).toEqual(edgeLines(edgeBandOf(DRAWING, 'upLeft'), o));
+    }
+  });
+
+  it('answers nothing when no usable line is lassoed; open lines are never an error', () => {
+    for (const strokes of [[], [line([[100, 100]])], [line([[100, 100], [100, 100]])], [{points: [{x: NaN, y: 1}, {x: 2, y: 2}], widthPx: 2}]]) {
+      expect(findEdgeBand(strokes, PAGE, {side: 'both', width: 'medium', closeGaps: 'off'})).toEqual({ok: false, reason: 'nothing'});
+    }
+    expect(findEdgeBand([VERTICAL], PAGE, {side: 'left', width: 'narrow', closeGaps: 'large'}).ok).toBe(true);
+  });
+
+  it('finds the band of a 600 x 600 px outline and fills it with 100 % fine Along and Lines in well under a second', () => {
+    const points: Point[] = [];
+    for (const [x0, y0, x1, y1] of [
+      [200, 200, 800, 200],
+      [800, 200, 800, 800],
+      [800, 800, 200, 800],
+      [200, 800, 200, 200],
+    ]) {
+      for (let k = 0; k < 200; k++) {
+        points.push({x: x0 + ((x1 - x0) * k) / 200, y: y0 + ((y1 - y0) * k) / 200});
+      }
+    }
+    points.push({x: 200, y: 200});
+    const started = Date.now();
+    const band = edgeBandOf([{points, widthPx: 3}], 'both', {width: 'wide', closeGaps: 'small'});
+    expect(band.areas).toBe(1);
+    expect(edgeLines(band, opts({pattern: 'along', size: 'fine', density: 100})).length).toBeGreaterThan(10);
+    expect(edgeLines(band, opts({pattern: 'lines', size: 'fine', density: 100})).length).toBeGreaterThan(100);
+    expect(Date.now() - started).toBeLessThan(1000);
   });
 });

@@ -97,7 +97,7 @@ items:
   tasks:
     TASK-0019:
       file: docs/features/edge-tone/plan/tasks/TASK-0019-Edge-Tone-Band-And-Its-Fade.md
-      status: backlog
+      status: doing
       parent: FEAT-0003
     TASK-0020:
       file: docs/features/edge-tone/plan/tasks/TASK-0020-Strokes-Pattern.md

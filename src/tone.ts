@@ -46,13 +46,7 @@ export type InsideResult = {ok: true; region: Region} | {ok: false; reason: 'not
  */
 export function findInside(strokes: OutlineStroke[], page: Size, opts: {closeGaps: CloseGaps; inner: InnerShapes; underInk?: boolean}): InsideResult {
   // Step 1: a stroke needs two points to be a line. Points that are not numbers are dropped first.
-  const used: OutlineStroke[] = [];
-  for (const s of strokes) {
-    const points = s.points.filter(p => Number.isFinite(p.x) && Number.isFinite(p.y));
-    if (points.length >= 2) {
-      used.push({points, widthPx: Number.isFinite(s.widthPx) && s.widthPx > 0 ? s.widthPx : 0});
-    }
-  }
+  const used = usableStrokes(strokes);
   if (used.length === 0) {
     return {ok: false, reason: 'nothing'};
   }
@@ -316,6 +310,18 @@ export function findInside(strokes: OutlineStroke[], page: Size, opts: {closeGap
     region.parts = parts;
   }
   return {ok: true, region};
+}
+
+/** The strokes with two or more points that are numbers, those points only, and a width of 0 when it is not a positive number. */
+function usableStrokes(strokes: OutlineStroke[]): OutlineStroke[] {
+  const used: OutlineStroke[] = [];
+  for (const s of strokes) {
+    const points = s.points.filter(p => Number.isFinite(p.x) && Number.isFinite(p.y));
+    if (points.length >= 2) {
+      used.push({points, widthPx: Number.isFinite(s.widthPx) && s.widthPx > 0 ? s.widthPx : 0});
+    }
+  }
+  return used;
 }
 
 /**
@@ -681,7 +687,7 @@ export function toneMarks(region: Region, options: ToneOptions): ToneMark[] {
  * How Hand and "Toward the light" change the marks, or null when they change nothing: Hand Even, and Stops or no fade.
  * `random` gives the unevenness, seeded from the region.
  */
-type Style = {hand: HandAmounts | null; breaks: boolean; random: () => number};
+type Style = {hand: HandAmounts | null; breaks: boolean; random: () => number; minMark?: number};
 
 function styleOf(region: Region, options: ToneOptions, field: FadeField | null): Style | null {
   const handName = options.hand ?? 'even';
@@ -690,8 +696,11 @@ function styleOf(region: Region, options: ToneOptions, field: FadeField | null):
   return hand || breaks ? {hand, breaks, random: seededRandom(handSeed(region))} : null;
 }
 
-/** The marks of every pattern but Along: all straight. */
-function straightMarks(region: Region, options: ToneOptions): ToneLine[] {
+/**
+ * The marks of every pattern but Along: all straight. `edge` is given for Edge tone: its share is the fade, which ends
+ * at paper, and a whole run of a line shorter than `minMark` pixels is not drawn.
+ */
+function straightMarks(region: Region, options: ToneOptions, edge?: {field: FadeField; minMark: number}): ToneLine[] {
   if (options.pattern === 'solid') {
     const solid: ToneMark[] = [];
     addSolid(region, solid);
@@ -699,11 +708,14 @@ function straightMarks(region: Region, options: ToneOptions): ToneLine[] {
   }
   const density = Number.isFinite(options.density) ? options.density : 0;
   const coverage = Math.min(1, Math.max(0.1, density / 100));
-  const field = fadeField(region, options.fade);
-  // The density at the end of the fade. Without a fade both ends have the chosen density.
-  const to = field ? Math.min(1, Math.max(0, Number.isFinite(options.fade.to) ? options.fade.to / 100 : 0)) : coverage;
+  const field = edge ? edge.field : fadeField(region, options.fade);
+  // The density at the end of the fade. Without a fade both ends have the chosen density. Edge tone fades to paper.
+  const to = edge ? 0 : field ? Math.min(1, Math.max(0, Number.isFinite(options.fade.to) ? options.fade.to / 100 : 0)) : coverage;
   const marks: ToneLine[] = [];
   const style = styleOf(region, options, field);
+  if (style && edge) {
+    style.minMark = edge.minMark;
+  }
   if (options.pattern === 'dots') {
     addDots(region, options.angle, coverage, to, DOT_PITCH_PX[options.size], field, marks, style);
     return marks;
@@ -1496,10 +1508,14 @@ function walkStyledLines(
         // As walkLines: both ends pulled in by half the line width, for the pen's round end.
         const t0 = along.min + (i - extra) + width / 2;
         const t1 = along.min + (j - extra) - width / 2;
+        const before = out.length;
         if (hand) {
           handLine(region, pointAt, dir, t0, t1, width, hand, random, out);
         } else {
           pushInside(region, pointAt, t0, t1, width, out);
+        }
+        if (style.minMark) {
+          dropShortMarks(out, before, style.minMark);
         }
       } else if (kind === BREAKING) {
         // Walked from its darker end, which is where the line it breaks off from lies.
@@ -1789,6 +1805,23 @@ function addAlongLines(region: Region, coverage: number, to: number, width: numb
       }
     }
   }
+  traceAlong(grid, value, deepest, {coverage, to, width}, field, out, style);
+}
+
+/**
+ * The lines of Along where `value` (one number per cell centre of `grid`) is 1, 2, 3 ... gaps, below `deepest`, as
+ * addAlongLines describes. Tone fill's value is the distance to the wall; Edge tone's the distance to the nearest line.
+ */
+function traceAlong(
+  grid: {cols: number; rows: number; cell: number; origin: Point},
+  value: Float64Array,
+  deepest: number,
+  tone: {coverage: number; to: number; width: number},
+  field: FadeField | null,
+  out: ToneLine[],
+  style: Style | null,
+): void {
+  const {coverage, to, width} = tone;
   const darkest = Math.max(coverage, to);
   if (!(darkest > 0)) {
     return;
@@ -2262,4 +2295,634 @@ function thinOpen(points: Point[], tolerance: number): Point[] {
     }
   }
   return points.filter((_, i) => keepPoint[i] === 1);
+}
+
+// ---- Edge tone --------------------------------------------------------------------------------------------------------
+// Tone in a band beside the lassoed lines, on the side of each line that an arrow points to, fading to paper away from
+// the line. The rule is in TASK-0019, "The behaviour"; the design in FEAT-0003.
+
+/** Edge tone's Side: the tone goes to the side of each line that the arrow points to; 'both' puts it on both sides. */
+export type EdgeSide = FadeDirection | 'both';
+/** Edge tone's Width: how far the tone reaches from the line. */
+export type EdgeWidth = 'narrow' | 'medium' | 'wide';
+/** Each Width in page pixels: how far the tone reaches where a line faces the arrow squarely. */
+export const EDGE_WIDTH_PX: Record<EdgeWidth, number> = {narrow: 30, medium: 60, wide: 120};
+/** A straight mark of edge tone shorter than this many pixels is not drawn: it would show as a speck. Dots stay. */
+export const EDGE_MIN_MARK_PX = 4;
+/**
+ * The end of a line is free when no other lassoed line, and no other part of the same line, comes within this many
+ * pixels of it, plus the gap Close gaps closes (2 × CLOSE_GAP_CELLS cells). A spot whose nearest point on the lines is
+ * a free end gets no tone, so the band ends square at the end of an open line instead of in a blob.
+ */
+export const FREE_END_PX = 6;
+/** The band is W × f^EDGE_SLANT wide, f being the cosine of the angle between the arrow and the way from the line. */
+const EDGE_SLANT = 0.8;
+/** At a free end, another part of the same line counts only from this many times the free-end distance along the line. */
+const FREE_END_ALONG = 3;
+
+/** `underInk` as in findInside: false for white tone, which then stops at the edge of the ink. */
+export type EdgeOptions = {side: EdgeSide; width: EdgeWidth; closeGaps: CloseGaps; underInk?: boolean};
+
+/**
+ * The band of edge tone: the cells that get any tone, as a Region, so the cost line and Replace use it as they use Tone
+ * fill's region. `areas` counts the areas the lines enclose (0 for open lines). Plus what the marks need:
+ * - `side`, `widthPx` (W) and `lines`, the strokes the band was found for (those with two usable points);
+ * - `toLine`: per cell, row by row as `cells`, the distance in pixels from the cell's centre to the nearest line;
+ * - `share(x, y)`: the share at a page point, from 1 at the line to 0 at the band's edge, and 0 outside the band;
+ * - `distance(x, y)`: the distance from a page point to the centre of the nearest line (Infinity off the band's grid).
+ */
+export type EdgeBand = Region & {
+  side: EdgeSide;
+  widthPx: number;
+  lines: OutlineStroke[];
+  toLine: Float64Array;
+  share: (x: number, y: number) => number;
+  distance: (x: number, y: number) => number;
+};
+
+/** 'nothing': no usable lines were given. Open lines are never an error. */
+export type EdgeResult = {ok: true; band: EdgeBand} | {ok: false; reason: 'nothing'};
+
+/**
+ * Finds the band of edge tone beside the lines, and the share at every spot.
+ * - For a spot p, q is the nearest point on the centre of the nearest line, d = |p − q|, and f the cosine of the angle
+ *   between the Side arrow and the way from q to p (1 with Both). The share is 1 − d / (W × f^0.8), and 0 where f ≤ 0.
+ * - A spot whose q is a free end of a line (FREE_END_PX) gets no tone.
+ * - The lines' enclosed areas are found as findInside finds them, with Close gaps and inner shapes counted as inside.
+ *   A spot outside every enclosed area gets no tone when its line borders an enclosed area at q: within half the
+ *   line's width, the Close gaps widening and one cell.
+ * - The band is the cells whose centre has a share above 0, plus, unless `underInk` is false, the cells under the ink
+ *   next to one of those; such a cell takes the largest share of its neighbours.
+ *
+ * The nearest line is found exactly: each cell keeps the straight piece of a line nearest its centre, found by spreading
+ * the pieces from the cells they cross over the grid (two passes each way, as a distance transform does, but measuring
+ * the exact distance to the piece each time). A point between cell centres is measured to the pieces of its cell and the
+ * eight cells round it. So the share does not jump from spot to spot near the line, as a direction read off the grid would.
+ */
+export function findEdgeBand(strokes: OutlineStroke[], page: Size, opts: EdgeOptions): EdgeResult {
+  const {ceil, floor, hypot, max, min, pow, sqrt} = Math;
+  const used = usableStrokes(strokes);
+
+  // The straight pieces of the lines: piece s runs from (px[s], py[s]) by (pvx[s], pvy[s]); it starts `from[s]` pixels
+  // along its line. Pieces of no length are left out.
+  const px: number[] = [];
+  const py: number[] = [];
+  const pvx: number[] = [];
+  const pvy: number[] = [];
+  const from: number[] = [];
+  const lineOf: number[] = [];
+  const lineFirst: number[] = [];
+  const lineLast: number[] = [];
+  const lineLength: number[] = [];
+  used.forEach((s, k) => {
+    lineFirst.push(px.length);
+    let along = 0;
+    for (let i = 1; i < s.points.length; i++) {
+      const a = s.points[i - 1];
+      const b = s.points[i];
+      if (a.x === b.x && a.y === b.y) {
+        continue;
+      }
+      px.push(a.x);
+      py.push(a.y);
+      pvx.push(b.x - a.x);
+      pvy.push(b.y - a.y);
+      from.push(along);
+      lineOf.push(k);
+      along += hypot(b.x - a.x, b.y - a.y);
+    }
+    lineLast.push(px.length - 1);
+    lineLength.push(along);
+  });
+  if (px.length === 0) {
+    return {ok: false, reason: 'nothing'};
+  }
+  const sx = Float64Array.from(px);
+  const sy = Float64Array.from(py);
+  const svx = Float64Array.from(pvx);
+  const svy = Float64Array.from(pvy);
+  const sl2 = new Float64Array(sx.length);
+  for (let s = 0; s < sx.length; s++) {
+    sl2[s] = svx[s] * svx[s] + svy[s] * svy[s];
+  }
+  /** The squared distance from (x, y) to piece s. */
+  const dist2 = (s: number, x: number, y: number): number => {
+    const ox = x - sx[s];
+    const oy = y - sy[s];
+    let t = (ox * svx[s] + oy * svy[s]) / sl2[s];
+    t = t < 0 ? 0 : t > 1 ? 1 : t;
+    const dx = ox - t * svx[s];
+    const dy = oy - t * svy[s];
+    return dx * dx + dy * dy;
+  };
+
+  const W = EDGE_WIDTH_PX[opts.width] ?? EDGE_WIDTH_PX.medium;
+  const axis = opts.side === 'both' ? null : (FADE_AXIS[opts.side] ?? null);
+  const side: EdgeSide = axis ? opts.side : 'both';
+  const gap = CLOSE_GAP_CELLS[opts.closeGaps] ?? 0;
+  const underInk = opts.underInk !== false;
+
+  // The grid covers every point plus the widest band, on whole cells of the page.
+  const cell = TONE_CELL;
+  let minX = Infinity;
+  let minY = Infinity;
+  let maxX = -Infinity;
+  let maxY = -Infinity;
+  let widest = 0;
+  for (const s of used) {
+    widest = max(widest, s.widthPx);
+    for (const p of s.points) {
+      minX = min(minX, p.x);
+      minY = min(minY, p.y);
+      maxX = max(maxX, p.x);
+      maxY = max(maxY, p.y);
+    }
+  }
+  const margin = ceil((W + widest / 2) / cell) + 2;
+  const firstCol = floor(minX / cell) - margin;
+  const firstRow = floor(minY / cell) - margin;
+  const cols = floor(maxX / cell) + margin - firstCol + 1;
+  const rows = floor(maxY / cell) + margin - firstRow + 1;
+  const origin = {x: firstCol * cell, y: firstRow * cell};
+  const total = cols * rows;
+  const centreX = (c: number) => origin.x + (c + 0.5) * cell;
+  const centreY = (r: number) => origin.y + (r + 0.5) * cell;
+
+  // The nearest piece to each cell centre. First the cells each piece crosses and the cells round them.
+  const best = new Float64Array(total).fill(Infinity);
+  const near = new Int32Array(total).fill(-1);
+  for (let s = 0; s < sx.length; s++) {
+    const steps = max(1, ceil(sqrt(sl2[s]) / (cell / 2)));
+    let last = -1;
+    for (let k = 0; k <= steps; k++) {
+      const c = floor((sx[s] + (svx[s] * k) / steps - origin.x) / cell);
+      const r = floor((sy[s] + (svy[s] * k) / steps - origin.y) / cell);
+      const here = r * cols + c;
+      if (here === last) {
+        continue;
+      }
+      last = here;
+      for (let rr = max(0, r - 1); rr <= min(rows - 1, r + 1); rr++) {
+        for (let cc = max(0, c - 1); cc <= min(cols - 1, c + 1); cc++) {
+          const i = rr * cols + cc;
+          const d2 = dist2(s, centreX(cc), centreY(rr));
+          if (d2 < best[i]) {
+            best[i] = d2;
+            near[i] = s;
+          }
+        }
+      }
+    }
+  }
+  // Then spread over the grid: each cell tries the pieces of the neighbours already passed.
+  const relax = (i: number, j: number, x: number, y: number) => {
+    const s = near[j];
+    if (s >= 0 && s !== near[i]) {
+      const d2 = dist2(s, x, y);
+      if (d2 < best[i]) {
+        best[i] = d2;
+        near[i] = s;
+      }
+    }
+  };
+  for (let round = 0; round < 2; round++) {
+    for (let r = 0; r < rows; r++) {
+      const y = centreY(r);
+      for (let c = 0; c < cols; c++) {
+        const i = r * cols + c;
+        const x = centreX(c);
+        if (c > 0) {
+          relax(i, i - 1, x, y);
+        }
+        if (r > 0) {
+          if (c > 0) {
+            relax(i, i - cols - 1, x, y);
+          }
+          relax(i, i - cols, x, y);
+          if (c < cols - 1) {
+            relax(i, i - cols + 1, x, y);
+          }
+        }
+      }
+      for (let c = cols - 2; c >= 0; c--) {
+        relax(r * cols + c, r * cols + c + 1, centreX(c), y);
+      }
+    }
+    for (let r = rows - 1; r >= 0; r--) {
+      const y = centreY(r);
+      for (let c = cols - 1; c >= 0; c--) {
+        const i = r * cols + c;
+        const x = centreX(c);
+        if (c < cols - 1) {
+          relax(i, i + 1, x, y);
+        }
+        if (r < rows - 1) {
+          if (c < cols - 1) {
+            relax(i, i + cols + 1, x, y);
+          }
+          relax(i, i + cols, x, y);
+          if (c > 0) {
+            relax(i, i + cols - 1, x, y);
+          }
+        }
+      }
+      for (let c = 1; c < cols; c++) {
+        relax(r * cols + c, r * cols + c - 1, centreX(c), y);
+      }
+    }
+  }
+  const toLine = new Float64Array(total);
+  for (let i = 0; i < total; i++) {
+    toLine[i] = sqrt(best[i]);
+  }
+
+  // Free ends. Another part of the same line counts only from FREE_END_ALONG times the distance along the line.
+  const reach = FREE_END_PX + 2 * gap * cell;
+  const boxes = used.map((_s, k) => {
+    let x0 = Infinity;
+    let y0 = Infinity;
+    let x1 = -Infinity;
+    let y1 = -Infinity;
+    for (let s = lineFirst[k]; s <= lineLast[k]; s++) {
+      x0 = min(x0, sx[s], sx[s] + svx[s]);
+      y0 = min(y0, sy[s], sy[s] + svy[s]);
+      x1 = max(x1, sx[s], sx[s] + svx[s]);
+      y1 = max(y1, sy[s], sy[s] + svy[s]);
+    }
+    return {x0: x0 - reach, y0: y0 - reach, x1: x1 + reach, y1: y1 + reach};
+  });
+  const isFree = (k: number, ex: number, ey: number, atStart: boolean): boolean => {
+    const skip = FREE_END_ALONG * reach;
+    for (let m = 0; m < used.length; m++) {
+      const box = boxes[m];
+      if (ex < box.x0 || ex > box.x1 || ey < box.y0 || ey > box.y1) {
+        continue;
+      }
+      for (let s = lineFirst[m]; s <= lineLast[m]; s++) {
+        if (m === k && (atStart ? from[s] < skip : from[s] + sqrt(sl2[s]) > lineLength[k] - skip)) {
+          continue;
+        }
+        if (dist2(s, ex, ey) <= reach * reach) {
+          return false;
+        }
+      }
+    }
+    return true;
+  };
+  const startFree = new Uint8Array(used.length);
+  const endFree = new Uint8Array(used.length);
+  for (let k = 0; k < used.length; k++) {
+    if (lineLast[k] >= lineFirst[k]) {
+      const a = lineFirst[k];
+      const b = lineLast[k];
+      startFree[k] = isFree(k, sx[a], sy[a], true) ? 1 : 0;
+      endFree[k] = isFree(k, sx[b] + svx[b], sy[b] + svy[b], false) ? 1 : 0;
+    }
+  }
+
+  // The enclosed areas, without the ink round them, so a spot on the outer half of an outline is outside.
+  const inside = findInside(used, page, {closeGaps: opts.closeGaps, inner: 'fill', underInk: false});
+  const enclosed = new Uint8Array(total);
+  let areas = 0;
+  if (inside.ok) {
+    const region = inside.region;
+    areas = region.areas;
+    const left = Math.round((region.origin.x - origin.x) / cell);
+    const top = Math.round((region.origin.y - origin.y) / cell);
+    for (let r = 0; r < region.rows; r++) {
+      for (let c = 0; c < region.cols; c++) {
+        const cc = c + left;
+        const rr = r + top;
+        if (region.cells[r * region.cols + c] === 1 && cc >= 0 && rr >= 0 && cc < cols && rr < rows) {
+          enclosed[rr * cols + cc] = 1;
+        }
+      }
+    }
+  }
+  // Per line, the cells near enough to an enclosed area for a point of the line there to border it.
+  const nearArea = new Map<number, Uint8Array>();
+  const borders: (Uint8Array | null)[] = used.map(s => {
+    if (areas === 0) {
+      return null;
+    }
+    const n = ceil((s.widthPx / 2 + gap * cell + cell) / cell);
+    let grown = nearArea.get(n);
+    if (!grown) {
+      grown = growSquare(enclosed, cols, rows, n);
+      nearArea.set(n, grown);
+    }
+    return grown;
+  });
+
+  // The share for the nearest point found last (hit*): the rule of findEdgeBand.
+  let hitSeg = -1;
+  let hitT = 0;
+  let hitQx = 0;
+  let hitQy = 0;
+  let hitD2 = Infinity;
+  const take = (s: number, x: number, y: number) => {
+    const ox = x - sx[s];
+    const oy = y - sy[s];
+    let t = (ox * svx[s] + oy * svy[s]) / sl2[s];
+    t = t < 0 ? 0 : t > 1 ? 1 : t;
+    const qx = sx[s] + t * svx[s];
+    const qy = sy[s] + t * svy[s];
+    const d2 = (x - qx) * (x - qx) + (y - qy) * (y - qy);
+    if (d2 < hitD2) {
+      hitSeg = s;
+      hitT = t;
+      hitQx = qx;
+      hitQy = qy;
+      hitD2 = d2;
+    }
+  };
+  const cellAt = (x: number, y: number): number => {
+    const c = floor((x - origin.x) / cell);
+    const r = floor((y - origin.y) / cell);
+    return c >= 0 && r >= 0 && c < cols && r < rows ? r * cols + c : -1;
+  };
+  const ruleShare = (x: number, y: number): number => {
+    const s = hitSeg;
+    const k = lineOf[s];
+    if ((hitT <= 0 && s === lineFirst[k] && startFree[k] === 1) || (hitT >= 1 && s === lineLast[k] && endFree[k] === 1)) {
+      return 0;
+    }
+    const grown = borders[k];
+    if (grown) {
+      const at = cellAt(x, y);
+      const q = cellAt(hitQx, hitQy);
+      if ((at < 0 || enclosed[at] === 0) && q >= 0 && grown[q] === 1) {
+        return 0;
+      }
+    }
+    const d = sqrt(hitD2);
+    let f = 1;
+    if (axis && d > 1e-9) {
+      f = ((x - hitQx) * axis.x + (y - hitQy) * axis.y) / d;
+      if (f <= 0) {
+        return 0;
+      }
+    }
+    const share = 1 - d / (W * pow(f, EDGE_SLANT));
+    return share > 0 ? share : 0;
+  };
+  /** Finds the nearest point to (x, y) among the pieces kept by its cell and the eight round it; false off the grid. */
+  const nearestAt = (x: number, y: number): boolean => {
+    hitSeg = -1;
+    hitD2 = Infinity;
+    const c = floor((x - origin.x) / cell);
+    const r = floor((y - origin.y) / cell);
+    if (c < 0 || r < 0 || c >= cols || r >= rows) {
+      return false;
+    }
+    for (let rr = max(0, r - 1); rr <= min(rows - 1, r + 1); rr++) {
+      for (let cc = max(0, c - 1); cc <= min(cols - 1, c + 1); cc++) {
+        const s = near[rr * cols + cc];
+        if (s >= 0 && s !== hitSeg) {
+          take(s, x, y);
+        }
+      }
+    }
+    return hitSeg >= 0;
+  };
+
+  // The share at each cell centre, and the band.
+  const ink = new Uint8Array(total);
+  for (const s of used) {
+    drawStroke(ink, cols, rows, cell, origin, s);
+  }
+  const onPage = (c: number, r: number) => {
+    const x = origin.x + c * cell;
+    const y = origin.y + r * cell;
+    return x >= 0 && x < page.width && y >= 0 && y < page.height;
+  };
+  const centreShare = new Float64Array(total);
+  const cells = new Uint8Array(total);
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const i = r * cols + c;
+      if (near[i] < 0) {
+        continue;
+      }
+      hitD2 = Infinity;
+      take(near[i], centreX(c), centreY(r));
+      centreShare[i] = ruleShare(centreX(c), centreY(r));
+      if (centreShare[i] > 0 && (underInk || ink[i] === 0) && onPage(c, r)) {
+        cells[i] = 1;
+      }
+    }
+  }
+  // One cell under the ink: an ink cell next to the band takes the largest share of its neighbours in the band.
+  const under = new Float64Array(total);
+  const underCells: number[] = [];
+  if (underInk) {
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        const i = r * cols + c;
+        if (ink[i] === 0 || cells[i] === 1 || !onPage(c, r)) {
+          continue;
+        }
+        let most = 0;
+        for (let rr = max(0, r - 1); rr <= min(rows - 1, r + 1); rr++) {
+          for (let cc = max(0, c - 1); cc <= min(cols - 1, c + 1); cc++) {
+            const j = rr * cols + cc;
+            if (cells[j] === 1) {
+              most = max(most, centreShare[j]);
+            }
+          }
+        }
+        if (most > 0) {
+          under[i] = most;
+          underCells.push(i);
+        }
+      }
+    }
+    for (const i of underCells) {
+      cells[i] = 1;
+    }
+  }
+
+  let count = 0;
+  let minC = cols;
+  let maxC = -1;
+  let minR = rows;
+  let maxR = -1;
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      if (cells[r * cols + c] === 1) {
+        count++;
+        minC = min(minC, c);
+        maxC = max(maxC, c);
+        minR = min(minR, r);
+        maxR = max(maxR, r);
+      }
+    }
+  }
+  // An empty band (a level line with the arrow along it) has bounds of no size at the first point of the lines.
+  const bounds =
+    count > 0
+      ? {left: origin.x + minC * cell, top: origin.y + minR * cell, right: origin.x + (maxC + 1) * cell, bottom: origin.y + (maxR + 1) * cell}
+      : {left: minX, top: minY, right: minX, bottom: minY};
+
+  const share = (x: number, y: number): number => {
+    const i = cellAt(x, y);
+    if (i < 0 || cells[i] === 0) {
+      return 0;
+    }
+    if (under[i] > 0) {
+      return under[i];
+    }
+    return nearestAt(x, y) ? ruleShare(x, y) : 0;
+  };
+  const distance = (x: number, y: number): number => (nearestAt(x, y) ? sqrt(hitD2) : Infinity);
+  const band: EdgeBand = {cols, rows, cell, origin, cells, bounds, areaPx: count * cell * cell, areas, side, widthPx: W, lines: used, toLine, share, distance};
+  edgeInsides.set(band, {
+    rawShare: (x, y) => (nearestAt(x, y) ? ruleShare(x, y) : 0),
+    open: (x, y) => {
+      const at = cellAt(x, y);
+      return at >= 0 && ink[at] === 0 && onPage(at % cols, floor(at / cols));
+    },
+  });
+  return {ok: true, band};
+}
+
+/**
+ * What Solid needs of a band beyond its cells, kept per band: `rawShare` is the share by the rule, also outside the
+ * band's cells; `open` is true where a point lies on the page in a cell with no ink.
+ */
+type EdgeInside = {rawShare: (x: number, y: number) => number; open: (x: number, y: number) => boolean};
+const edgeInsides = new WeakMap<EdgeBand, EdgeInside>();
+
+/** Solid in a band: the half-pixel search for an end steps at most this many pixels past the band's cells. */
+const SOLID_EDGE_REACH_PX = 4;
+
+/**
+ * Solid in a band: the level lines of addSolid, walked a pixel at a time over the band's cells. An end that lies open
+ * on the paper is moved to where the share reaches 0, found by halving to well under half a pixel, so the band's outer
+ * edge is not a staircase of 2 px cells. An end at the ink, at the edge of the page, or where the band was found
+ * without its insides, stays at the cell's edge as in Tone fill. Each end is pulled in by half the line width, so the
+ * pen's round end reaches the edge and no further.
+ */
+function addEdgeSolid(band: EdgeBand, out: ToneMark[]): void {
+  const inside = edgeInsides.get(band);
+  const {top, bottom, left, right} = band.bounds;
+  const half = SOLID_LINE_PX / 2;
+  const offsets: number[] = [];
+  for (let s = top + half; s + half <= bottom; s += SOLID_PITCH_PX) {
+    offsets.push(s);
+  }
+  const inkEnds = offsets.length > 0 ? offsets[offsets.length - 1] + half : top;
+  if (inkEnds < bottom) {
+    offsets.push(Math.max(bottom - half, (top + bottom) / 2));
+  }
+  // Where the share reaches 0 between x `from` (in the band) and the pixel past it, or null to keep the end there.
+  const edgeOf = (from: number, step: number, y: number): number | null => {
+    if (!inside || !inside.open(from, y) || !(inside.rawShare(from, y) > 0)) {
+      return null;
+    }
+    let lo = from;
+    let hi = from + step;
+    for (let k = 0; inside.rawShare(hi, y) > 0; k++) {
+      if (k >= SOLID_EDGE_REACH_PX) {
+        return null;
+      }
+      lo = hi;
+      hi += step;
+    }
+    if (!inside.open(hi, y)) {
+      return null;
+    }
+    for (let k = 0; k < 8; k++) {
+      const mid = (lo + hi) / 2;
+      if (inside.rawShare(mid, y) > 0) {
+        lo = mid;
+      } else {
+        hi = mid;
+      }
+    }
+    return (lo + hi) / 2;
+  };
+  const samples = Math.ceil(right - left);
+  for (const y of offsets) {
+    let first = -1;
+    let last = -1;
+    const close = () => {
+      if (first >= 0) {
+        const x0 = left + first;
+        const x1 = left + last;
+        const a = (edgeOf(x0, -1, y) ?? x0) + half;
+        const b = (edgeOf(x1, 1, y) ?? x1) - half;
+        if (b - a >= EDGE_MIN_MARK_PX) {
+          out.push({a: {x: a, y}, b: {x: b, y}, widthPx: SOLID_LINE_PX});
+        }
+      }
+      first = -1;
+      last = -1;
+    };
+    for (let j = 0; j <= samples; j++) {
+      if (inCells(band, left + j, y)) {
+        if (first < 0) {
+          first = j;
+        }
+        last = j;
+      } else {
+        close();
+      }
+    }
+    close();
+  }
+}
+
+/** The share of edge tone at a page point: 1 at the line, falling to 0 at the band's edge, and 0 outside the band. */
+export function edgeShare(band: EdgeBand): (p: Point) => number {
+  return p => band.share(p.x, p.y);
+}
+
+/**
+ * What fills the band with the chosen tone, as toneLines fills a region. The share is the fade and the tone fades to
+ * paper, so the Fade of `options` is not used. Lines, Crossed, Dots and Layered fade with the share; Solid fills the band
+ * evenly, its lines ending where the share reaches 0 (addEdgeSolid). Along draws lines at 1, 2, 3 ... gaps from the lines, each ending where the share runs out. A straight mark
+ * shorter than EDGE_MIN_MARK_PX is not drawn; the dots of Dots, and the dashes and dots of Breaks up, are kept.
+ */
+export function edgeLines(band: EdgeBand, options: ToneOptions): ToneLine[] {
+  const field: FadeField = {share: band.share, axis: null, pieces: []};
+  if (options.pattern === 'along') {
+    const density = Number.isFinite(options.density) ? options.density : 0;
+    const coverage = Math.min(1, Math.max(0.1, density / 100));
+    const out: ToneLine[] = [];
+    const grid = {cols: band.cols, rows: band.rows, cell: band.cell, origin: band.origin};
+    traceAlong(grid, band.toLine, band.widthPx, {coverage, to: 0, width: LINE_WIDTH_PX[options.size]}, field, out, styleOf(band, options, field));
+    return out;
+  }
+  if (options.pattern === 'solid') {
+    const solid: ToneMark[] = [];
+    addEdgeSolid(band, solid);
+    return solid;
+  }
+  const lines = straightMarks(band, options, {field, minMark: EDGE_MIN_MARK_PX});
+  if (options.pattern === 'dots' || options.towardLight === 'breaksUp') {
+    // Dots have no length; with Breaks up the short runs were left out as the lines were made, and the dashes stay.
+    return lines;
+  }
+  const kept: ToneLine[] = [];
+  dropShortMarks(kept, 0, EDGE_MIN_MARK_PX, lines);
+  return kept;
+}
+
+/** The marks of edgeLines, every one straight: a bent line of Along comes as its straight pieces. */
+export function edgeMarks(band: EdgeBand, options: ToneOptions): ToneMark[] {
+  return edgeLines(band, options).flatMap(line => (isBentLine(line) ? piecesOf(line) : [line]));
+}
+
+/**
+ * Leaves out the straight marks shorter than `minLength` pixels from `out`, from index `start` on. With `source`, its
+ * lines that are kept are added to `out` instead.
+ */
+function dropShortMarks(out: ToneLine[], start: number, minLength: number, source?: ToneLine[]): void {
+  const lines = source ?? out.splice(start);
+  for (const line of lines) {
+    if (isBentLine(line) || Math.hypot(line.b.x - line.a.x, line.b.y - line.a.y) >= minLength) {
+      out.push(line);
+    }
+  }
 }
