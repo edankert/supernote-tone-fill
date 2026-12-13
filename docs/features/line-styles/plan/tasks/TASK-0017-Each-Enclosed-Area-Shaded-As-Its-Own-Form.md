@@ -2,7 +2,7 @@
 type: "[[task]]"
 id: TASK-0017
 title: "Each enclosed area shaded as its own form"
-status: backlog
+status: doing
 phase:
 owner: user:edwin
 created: 2026-12-13

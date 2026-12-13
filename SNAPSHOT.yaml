@@ -63,7 +63,7 @@ counters:
 focus:
   phase: ""        # Active development phase (PHASE-### note link/ID preferred)
   feature: "FEAT-0002"
-  task: "TASK-0015"
+  task: "TASK-0017"
   issue: ""
   release: ""
 
@@ -103,7 +103,7 @@ items:
       depends: ["TASK-0015"]
     TASK-0017:
       file: docs/features/line-styles/plan/tasks/TASK-0017-Each-Enclosed-Area-Shaded-As-Its-Own-Form.md
-      status: backlog
+      status: doing
       parent: FEAT-0002
       depends: ["TASK-0016"]
     TASK-0013:

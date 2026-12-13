@@ -1935,6 +1935,34 @@ describe('toneLines: Layered, crossed lines built up in sets', () => {
     expect(new Set((steady as ToneMark[]).map(m => Math.atan2(m.b.y - m.a.y, m.b.x - m.a.x).toFixed(4))).size).toBeGreaterThan(20);
   });
 
+  it('Steady and Loose end the lines of a set each at its own tone, so the border of a set is ragged; Even ends them all at one place', () => {
+    // Level lines at 0°, a fade toward the right: each line of the first set runs from the left wall to where it ends.
+    const fade = straight('right');
+    const ends = (hand: 'even' | 'steady' | 'loose') => {
+      const marks = toneMarks(SQUARE, layered({angle: 0, density: 90, fade, hand}));
+      // The right ends of the level lines: the lines of the first set.
+      const level = marks.filter(m => Math.abs(m.b.y - m.a.y) < 3 && Math.abs(m.b.x - m.a.x) > 3);
+      const byLine = new Map<number, number>();
+      for (const m of level) {
+        const row = Math.round((m.a.y + m.b.y) / 2);
+        byLine.set(row, Math.max(byLine.get(row) ?? -Infinity, m.a.x, m.b.x));
+      }
+      return [...byLine.values()];
+    };
+    const spread = (xs: number[]) => Math.max(...xs) - Math.min(...xs);
+    const even = ends('even');
+    expect(even.length).toBeGreaterThan(30);
+    expect(spread(even)).toBeLessThan(1.5);
+    // Steady: 0.06 of ink is 20 px of this fade (0.9 of ink over 300 px), so the ends spread far beyond the 6 px a line may stop short.
+    const steady = ends('steady');
+    expect(steady.length).toBeGreaterThan(30);
+    expect(spread(steady)).toBeGreaterThan(2 * HAND_AMOUNTS.steady.shortPx + 10);
+    expect(spread(ends('loose'))).toBeGreaterThan(spread(steady) * 0.8);
+    expect(HAND_AMOUNTS.loose.layerEnd).toBeGreaterThan(HAND_AMOUNTS.steady.layerEnd);
+    // The same outline gives the same ends.
+    expect(ends('steady')).toEqual(steady);
+  });
+
   it('"Toward the light" changes Layered as it changes Lines: Breaks up keeps the lines of Stops and adds dashes and dots', () => {
     const fade = straight('right');
     const share = fadeShare(SQUARE, fade) as (p: Point) => number;

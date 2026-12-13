@@ -345,10 +345,16 @@ export type HandAmounts = {
   dotShift: number;
   /** A dot is larger or smaller by up to this share of its size. */
   dotSize: number;
+  /**
+   * Layered with a fade: each line of a set ends where the tone falls under the set's threshold (LAYER_FROM) moved by up
+   * to this share of ink, either way, but never under half the threshold. So the border of a set is ragged, as when a
+   * hand stops each stroke at a slightly different place, and neighbouring sets overlap a little.
+   */
+  layerEnd: number;
 };
 export const HAND_AMOUNTS: Record<Exclude<Hand, 'even'>, HandAmounts> = {
-  steady: {shift: 0.25, turnDegrees: 2, turnShare: 0.4, shortPx: 6, strokes: false, dotShift: 0.15, dotSize: 0.2},
-  loose: {shift: 0.35, turnDegrees: 3.5, turnShare: 0.6, shortPx: 12, strokes: true, dotShift: 0.25, dotSize: 0.3},
+  steady: {shift: 0.25, turnDegrees: 2, turnShare: 0.4, shortPx: 6, strokes: false, dotShift: 0.15, dotSize: 0.2, layerEnd: 0.06},
+  loose: {shift: 0.35, turnDegrees: 3.5, turnShare: 0.6, shortPx: 12, strokes: true, dotShift: 0.25, dotSize: 0.3, layerEnd: 0.1},
 };
 /** Loose: the shortest and longest stroke, in pixels. A remainder shorter than half the shortest joins the stroke before it. */
 export const STROKE_LENGTH_PX: [number, number] = [50, 120];
@@ -1143,7 +1149,9 @@ function addLineSet(region: Region, angle: Angle, coverage: number, to: number, 
  * gets (LAYER_FROM) cover the darkest density together, so with n of them each set covers 1 − (1 − darkest)^(1/n) of
  * the area. That share, and so the distance between the lines of a set, is the same everywhere: a lighter tone has
  * fewer sets, not thinner ones. With a fade, set k ends where the tone falls under LAYER_FROM[k], as a line of the
- * Lines pattern ends; "Toward the light" decides whether it stops or breaks up.
+ * Lines pattern ends; "Toward the light" decides whether it stops or breaks up. With Hand Steady or Loose each line of
+ * the set has its own threshold, moved from LAYER_FROM[k] at random by up to the hand's `layerEnd`, so the set's border
+ * is ragged; with Even every line of a set ends at the same tone.
  */
 function addLayers(region: Region, angle: Angle, coverage: number, to: number, width: number, field: FadeField | null, out: ToneLine[], style: Style | null): void {
   const darkest = Math.max(coverage, to);
@@ -1167,7 +1175,9 @@ function addLayers(region: Region, angle: Angle, coverage: number, to: number, w
     if (!style) {
       walkLines(region, d, offsets, width, inkOf ? (_line, x, y) => inkOf(x, y) >= from : () => true, out);
     } else {
-      walkStyledLines(region, d, offsets, offsets.map(() => from), {width, gap, zone: BREAK_ZONE * darkest}, inkOf, style, out);
+      const hand = style.hand;
+      const cuts = hand && inkOf ? offsets.map(() => Math.max(from / 2, from + (2 * style.random() - 1) * hand.layerEnd)) : offsets.map(() => from);
+      walkStyledLines(region, d, offsets, cuts, {width, gap, zone: BREAK_ZONE * darkest}, inkOf, style, out);
     }
   }
 }
