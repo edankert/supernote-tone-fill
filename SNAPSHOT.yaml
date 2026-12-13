@@ -55,7 +55,7 @@ counters:
   REQ: 0
   RISK: 2
   REL: 0
-  TASK: 17
+  TASK: 18
   TST: 3
   WF: 0
 
@@ -63,7 +63,7 @@ counters:
 focus:
   phase: ""        # Active development phase (PHASE-### note link/ID preferred)
   feature: "FEAT-0002"
-  task: "TASK-0017"
+  task: "TASK-0018"
   issue: ""
   release: ""
 
@@ -75,7 +75,7 @@ items:
       title: "Tone Fill, first version: fill a lassoed outline with lines, crossed lines or dots"
       status: doing
       owner: "user:edwin"
-      tasks: ["TASK-0001", "TASK-0002", "TASK-0003", "TASK-0004", "TASK-0005", "TASK-0006", "TASK-0007", "TASK-0008", "TASK-0009", "TASK-0010", "TASK-0011", "TASK-0012", "TASK-0013"]
+      tasks: ["TASK-0001", "TASK-0002", "TASK-0003", "TASK-0004", "TASK-0005", "TASK-0006", "TASK-0007", "TASK-0008", "TASK-0009", "TASK-0010", "TASK-0011", "TASK-0012", "TASK-0013", "TASK-0018"]
       tests: ["TST-0001", "TST-0002"]
       risks: ["RISK-0001", "RISK-0002"]
     FEAT-0002:
@@ -87,6 +87,10 @@ items:
       tests: ["TST-0001", "TST-0003"]
       risks: ["RISK-0001", "RISK-0002"]
   tasks:
+    TASK-0018:
+      file: docs/features/tone-fill-first-version/plan/tasks/TASK-0018-Round-Zones-For-The-Outline-Fade.md
+      status: done
+      parent: FEAT-0001
     TASK-0014:
       file: docs/features/line-styles/plan/tasks/TASK-0014-Hand-Row-And-Lines-That-Break-Up-Toward-The-Light.md
       status: doing
@@ -195,8 +199,8 @@ metrics:
     features_done: 0
     phases_total: 1
     phases_done: 0
-    tasks_total: 17
-    tasks_done: 12
+    tasks_total: 18
+    tasks_done: 13
     tests_total: 1
     tests_passing: 0
     tests_failing: 0

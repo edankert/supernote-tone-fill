@@ -938,9 +938,8 @@ function forEachRowSpan(region: Region, visit: (left: number, right: number, top
  * - `toWall`: for each cell, the straight-line distance from its centre to the centre of the nearest cell not filled
  *   (its wall cell). 0 for a cell not filled.
  * - `halfWidth`: for each filled cell, the local half-width: the `toWall` of the point on the centre line that the
- *   cell belongs to. Going from a wall cell straight into the area, `toWall` grows until the centre line; the cells
- *   on that way share the wall cell, so the largest `toWall` among the cells with the same wall cell is the half-width
- *   for all of them. A pipe that gets narrower, like a cone, so fades over its own width at every place.
+ *   cell belongs to, found by walking from the cell away from its wall (localHalfWidth). A pipe that gets narrower,
+ *   like a cone, so fades over its own width at every place.
  * - `against`: for a lit fade, per direction of the light, how far each cell's centre is from the wall that faces
  *   away from the light, going straight away from the light. Made when first asked for.
  */
@@ -957,6 +956,15 @@ function wallMeasuresOf(region: Region): WallMeasures {
     wallMeasures.set(region, kept);
   }
   return kept;
+}
+
+/**
+ * The distance to the wall and the local half-width of each cell of a region, in page pixels, as the Outline and Lit
+ * fades use them (see WallMeasures). Row by row, `cols` cells to a row; 0 for a cell not filled. For the tests.
+ */
+export function wallMeasuresFor(region: Region): {toWall: Float64Array; halfWidth: Float64Array} {
+  const {toWall, halfWidth} = wallMeasuresOf(region);
+  return {toWall, halfWidth};
 }
 
 /**
@@ -1058,7 +1066,7 @@ function lowestParabolas(f: Float64Array, n: number, out: Float64Array, site: In
  */
 function localHalfWidth(region: Region, toWall: Float64Array, wallCell: Int32Array): Float64Array {
   const {cols, rows, cell, cells} = region;
-  const {floor, hypot, max, round} = Math;
+  const {abs, floor, hypot, max, round, sign} = Math;
   const total = cells.length;
   // The cells in order of `toWall`, largest first, by counting: steps of a quarter cell, finer than any step taken.
   const bucketOf = (i: number) => floor((toWall[i] / cell) * 4);
@@ -1096,11 +1104,29 @@ function localHalfWidth(region: Region, toWall: Float64Array, wallCell: Int32Arr
     const away = hypot(c - wc, r - wr);
     const dc = round((c - wc) / away);
     const dr = round((r - wr) / away);
-    const nc = c + dc;
-    const nr = r + dr;
-    const next = nr * cols + nc;
-    const grows = nc >= 0 && nr >= 0 && nc < cols && nr < rows && cells[next] === 1 && toWall[next] - toWall[i] >= ascent * hypot(dc, dr) * cell;
-    half[i] = grows ? max(half[next], toWall[i]) : toWall[i];
+    // The step straight away from the wall cell first. On a wall that runs slantwise to the grid, the nearest wall cell
+    // can lie straight beside a cell while the wall itself runs at 45°; that step then runs along the wall, and `toWall`
+    // does not grow. It is told from a centre line by the wall cell of the cell it reaches: on the same stretch of wall,
+    // at most two cells from this one's, where across a centre line it lies on the other wall. Then the steps 45° to
+    // either side are tried as well.
+    let next = -1;
+    for (let turn = 0; turn < 3; turn++) {
+      const sc = turn === 0 ? dc : turn === 1 ? sign(dc - dr) : sign(dc + dr);
+      const sr = turn === 0 ? dr : turn === 1 ? sign(dr + dc) : sign(dr - dc);
+      const nc = c + sc;
+      const nr = r + sr;
+      const at = nr * cols + nc;
+      const inside = nc >= 0 && nr >= 0 && nc < cols && nr < rows && cells[at] === 1;
+      if (inside && toWall[at] - toWall[i] >= ascent * hypot(sc, sr) * cell) {
+        next = at;
+        break;
+      }
+      const alongWall = inside && abs((wallCell[at] % wide) - 1 - wc) <= 2 && abs(floor(wallCell[at] / wide) - 1 - wr) <= 2;
+      if (turn === 0 && !alongWall) {
+        break;
+      }
+    }
+    half[i] = next >= 0 ? max(half[next], toWall[i]) : toWall[i];
   }
   return half;
 }

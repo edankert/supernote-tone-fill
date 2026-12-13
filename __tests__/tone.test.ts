@@ -19,6 +19,7 @@ import {
   dashLongest,
   fadeShare,
   findInside,
+  wallMeasuresFor,
   handSeed,
   inRegion,
   isBentLine,
@@ -1075,6 +1076,49 @@ describe('toneMarks: outline and lit fades', () => {
     }
   });
 
+  // TASK-0018: on a ball the zones of the Outline fade are rings. Two centres, one on the grid of cells and one off it.
+  const BALLS = [regionOf([circleLoop(300, 300, 100)]), regionOf([circleLoop(301.3, 302.7, 100)])];
+
+  it.each([0, 1])('Outline on ball %i of radius 100 px: every cell more than 6 px from the wall has a half-width within 5 % of the radius', b => {
+    const ball = BALLS[b];
+    const {toWall, halfWidth} = wallMeasuresFor(ball);
+    let counted = 0;
+    let least = Infinity;
+    let most = 0;
+    for (let i = 0; i < toWall.length; i++) {
+      if (ball.cells[i] === 1 && toWall[i] > 6) {
+        counted++;
+        least = Math.min(least, halfWidth[i]);
+        most = Math.max(most, halfWidth[i]);
+      }
+    }
+    expect(counted).toBeGreaterThan(5000);
+    expect(least).toBeGreaterThan(95);
+    expect(most).toBeLessThan(105);
+  });
+
+  it.each([
+    [0, 300, 300],
+    [1, 301.3, 302.7],
+  ])('Outline on ball %i: points at the same distance from the wall, within 1 px, get shares less than 0.05 apart', (b, cx, cy) => {
+    const share = shareAt(BALLS[b], outline('middle'));
+    // Per whole pixel of distance from the wall: the smallest and the largest share met.
+    const low: number[] = [];
+    const high: number[] = [];
+    for (let rho = 0; rho < 99; rho += 0.5) {
+      for (let degrees = 0; degrees < 360; degrees += 3) {
+        const a = (degrees * Math.PI) / 180;
+        const s = share(cx + rho * Math.cos(a), cy + rho * Math.sin(a));
+        const k = Math.floor(100 - rho);
+        low[k] = Math.min(low[k] ?? Infinity, s);
+        high[k] = Math.max(high[k] ?? -Infinity, s);
+      }
+    }
+    const spread = low.map((l, k) => high[k] - l);
+    expect(spread.length).toBe(101);
+    expect(Math.max(...spread.filter(s => s >= 0))).toBeLessThan(0.05);
+  });
+
   it('Lit from the top: the chosen density at the bottom wall, the "Fade to" density at the top wall, in both parts', () => {
     const share = shareAt(THIN_AND_WIDE, lit('up'));
     expect(share(250, 319)).toBeGreaterThan(0.9);
@@ -1616,36 +1660,37 @@ describe('Hand and "Toward the light"', () => {
 
   /**
    * What build 0.1.8 drew, recorded with its code before Hand and "Toward the light" were added: per shape and pattern,
-   * the count and fingerprint of the marks for each fade of BASELINE_FADES, in order.
+   * the count and fingerprint of the marks for each fade of BASELINE_FADES, in order. The last two of each, the Outline
+   * and Lit fades, were recorded again in TASK-0018, which mended the local half-width next to a slanting wall.
    */
   const BUILD_0_1_8: Record<string, string> = {
-    'square lines': '84:b8b31b47 62:d05a264 99:9f176129 43:fee512f4 155:578da87d 82:b5321ba1',
+    'square lines': '84:b8b31b47 62:d05a264 99:9f176129 43:fee512f4 156:83948c63 83:119b9473',
     'square crossed': '246:4d58aaf8 153:546d6b7b 302:cbbc7c02 122:5e224787 460:39b6b3cb 234:a00fb0f8',
     'square dots': '361:fd11a3cd 361:c16ff4fb 361:59be14c3 361:ee48a045 339:2fad67f4 297:627f6392',
     'square solid': '100:eb70865d 100:eb70865d 100:eb70865d 100:eb70865d 100:eb70865d 100:eb70865d',
     'square along': '22:938e87ed 16:29cb4c41 21:47f3bac9 31:a7888a73 44:d369c589 23:b4836395',
-    'bentPipe lines': '99:228268bc 59:c922a163 86:c173ef4c 37:781c1c6c 166:f2375665 89:1563c1e3',
-    'bentPipe crossed': '286:a3a54ec1 153:278c5ac5 240:ed0107a1 107:e1b5a9f8 487:5b87a016 255:28afef10',
+    'bentPipe lines': '99:228268bc 59:c922a163 86:c173ef4c 37:781c1c6c 169:ef6c741e 91:52003e93',
+    'bentPipe crossed': '286:a3a54ec1 153:278c5ac5 240:ed0107a1 107:e1b5a9f8 489:2aa2d7d2 255:28afef10',
     'bentPipe dots': '160:1d5e6dc1 160:94be0424 160:7fd18817 160:22179e5c 160:939e0a14 118:77dece44',
     'bentPipe solid': '133:bef8ffbd 133:bef8ffbd 133:bef8ffbd 133:bef8ffbd 133:bef8ffbd 133:bef8ffbd',
     'bentPipe along': '5:6adc02fc 5:7eb610f 7:eaeb4f2 8:5b86060d 11:b2692234 8:4dd45809',
     'thinAndWide lines': '97:2e2409eb 60:edcdb95 88:5617743 58:e1b007eb 178:34edda26 90:12bba387',
-    'thinAndWide crossed': '287:38caa1b9 156:6644d08d 280:bccbeec9 167:f41a4f21 538:90481f8b 265:3a01e4d6',
+    'thinAndWide crossed': '287:38caa1b9 156:6644d08d 280:bccbeec9 167:f41a4f21 538:90481f8b 266:19b9bf5c',
     'thinAndWide dots': '213:937b49b1 213:370519e2 213:bc8d18cb 213:6b43e2b6 195:ba17c1f5 164:ac59eb5',
     'thinAndWide solid': '67:d59e09c 67:d59e09c 67:d59e09c 67:d59e09c 67:d59e09c 67:d59e09c',
     'thinAndWide along': '14:7648fa8a 12:96fac93c 14:4deb1966 13:c9d726bb 29:5d3d2a8 14:6e666719',
-    'ball lines': '62:529faf9 54:6e80e1fb 70:ba49c8c9 28:efd12857 93:3409b3d5 62:ccbca409',
-    'ball crossed': '176:2e8f6b10 122:8311ae0b 204:77484a6a 90:afd8e5a6 272:ab1056c6 178:f87a5be6',
+    'ball lines': '62:529faf9 54:6e80e1fb 70:ba49c8c9 28:efd12857 94:2b9f711f 62:97f3fdb3',
+    'ball crossed': '176:2e8f6b10 122:8311ae0b 204:77484a6a 90:afd8e5a6 266:2819f271 176:a716bc18',
     'ball dots': '277:5cafd2b2 277:b8a7e70 277:2c265b4 277:6fb90cfa 276:5f4af4e7 275:155fe20b',
     'ball solid': '100:fec65af1 100:fec65af1 100:fec65af1 100:fec65af1 100:fec65af1 100:fec65af1',
     'ball along': '22:d8d784d9 16:4847e25d 21:ff8e1f51 11:38b47ec1 11:39ed0ff5 16:145c964c',
-    'ring lines': '69:ca81af18 50:8347603c 59:26021925 36:3ccf0083 120:c3e90af5 67:6c38153d',
-    'ring crossed': '200:cd9648d6 123:6ec28b5 175:21682712 94:83adfdc4 360:347339d3 189:4e40f98a',
+    'ring lines': '69:ca81af18 50:8347603c 59:26021925 36:3ccf0083 122:c5589212 67:bd5e5ca0',
+    'ring crossed': '200:cd9648d6 123:6ec28b5 175:21682712 94:83adfdc4 360:1759442b 189:5dac1e65',
     'ring dots': '140:80371371 146:df4de220 148:1baa84ae 148:5b5cfb87 136:d45e2080 86:6d77955f',
     'ring solid': '112:a0621fa7 112:a0621fa7 112:a0621fa7 112:a0621fa7 112:a0621fa7 112:a0621fa7',
     'ring along': '10:cc34af35 9:1c01dbe3 12:2f439722 5:c7e98337 6:1565f507 10:855191cf',
-    'cone lines': '63:ed20375a 38:4e2ecac8 60:25db342f 35:dc440ae 112:b281390e 64:20d8a277',
-    'cone crossed': '182:5c314a88 102:ebb2f845 182:3f4f5f09 107:48b9f989 333:bb78f9a 206:f086545e',
+    'cone lines': '63:ed20375a 38:4e2ecac8 60:25db342f 35:dc440ae 115:e995ee2a 64:20d8a277',
+    'cone crossed': '182:5c314a88 102:ebb2f845 182:3f4f5f09 107:48b9f989 336:6a9cb977 206:8307661a',
     'cone dots': '167:5ae54799 169:5e009827 169:12963f55 171:24a10c3f 156:5a12b0ab 123:a3246987',
     'cone solid': '100:2e2c6953 100:2e2c6953 100:2e2c6953 100:2e2c6953 100:2e2c6953 100:2e2c6953',
     'cone along': '13:fe07fe8a 11:3df86bfb 14:fe0538e1 16:b8912cc7 19:649d0985 14:8c9888c9',
