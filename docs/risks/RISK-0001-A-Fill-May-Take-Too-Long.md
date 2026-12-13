@@ -5,12 +5,12 @@ title: "A fill may take too long, above all with dots"
 status: open
 owner: user:edwin
 created: 2026-12-12
-updated: 2026-12-12
+updated: 2026-12-13
 source: ["Edwin, 2026-12-12, cockpit card cd31f679e47e in supernote-perspective-guides: its own plugin in a new repo, \"Yes, probe first\", and on what to fill: \"Not sure, what do the original manga apps do, I assume they draw on a lower layer and then how do they enable this can you review this? Also I am not sure how to actually select a free hand outline ... will need to test? We should be able to use dots ... not sure how to handle gradients as you suggest, I like the lines and crossed lines as well but we probably need to be able to select the density? I think we need lots of options for this to be useful.\"", "Edwin, 2026-12-12: \"Create the Tone Fill project and the initial plugin. (do not use any of the Palette code!)\""]
 likelihood: high
 impact: medium
 mitigation: ["[[TASK-0003-Tone-Fill-Button-Screen-And-Drawing]]", "[[TASK-0004-Run-The-First-Build-On-A-Supernote]]", "[[TASK-0010-Repeat-Tone-Menu-Item]]"]
-related: ["[[FEAT-0001-Tone-Fill-First-Version]]"]
+related: ["[[FEAT-0001-Tone-Fill-First-Version]]", "[[FEAT-0002-Line-Styles]]"]
 ---
 
 # A fill may take too long, above all with dots
@@ -23,6 +23,7 @@ Every line and every dot of tone is one element on the page, and the Supernote t
 - The time of each step goes to the device log, so the real cost per mark can be read over USB after a fill ([[TASK-0004-Run-The-First-Build-On-A-Supernote]]).
 - A mirrored or round fade toward the middle cuts each line in two where it crosses the light part, so such a fill has more marks than a straight fade of the same area. The cost line shows the count before the fill ([[TASK-0005-More-Fades-On-A-Fade-Page]]).
 - "Repeat tone" fills without the settings, but still shows a page with the progress bar, because a fill without any screen would show nothing for half a minute ([[TASK-0010-Repeat-Tone-Menu-Item]]).
+- The line styles of [[FEAT-0002-Line-Styles]] draw more elements: Hand Loose draws one line as several strokes ([[TASK-0014-Hand-Row-And-Lines-That-Break-Up-Toward-The-Light]]), Layered adds up to four sets of lines ([[TASK-0015-Layered-Pattern]]), and Inner shapes "Each" can fill a whole drawing in one go ([[TASK-0017-Each-Enclosed-Area-Shaded-As-Its-Own-Form]]). Each task measures its extra marks and writes the number here. A whole drawing can pass 3000 marks; the screen then refuses the fill. Whether that limit changes is not decided.
 - If dots are too slow, look for a cheaper dot: one element that draws several dots, or a picture of the tone inserted as an image. Neither is known to work; each would be its own task.
 
 ## Measured

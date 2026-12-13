@@ -1,0 +1,74 @@
+---
+type: "[[test]]"
+id: TST-0003
+title: "Line styles on a Supernote"
+status: draft
+owner: user:edwin
+created: 2026-12-13
+updated: 2026-12-13
+source: ["Edwin, 2026-12-12: \"Looking at this, it looks like it might be possible to become even more expressive and try to potentially fill in a whole drawing using a certain line style (moebius, rembrandt, kley, etc ...), what do you think would this be possible?\"", "Edwin, 2026-12-13, after the answer summarised under Goal: \"Go for it, make it so.\""]
+scope: feature
+level: acceptance
+entrypoint: "Tone fill lasso button"
+command: ""
+last_verified: ""
+covers: ["[[FEAT-0002-Line-Styles]]"]
+issues: []
+tasks: ["[[TASK-0014-Hand-Row-And-Lines-That-Break-Up-Toward-The-Light]]", "[[TASK-0015-Layered-Pattern]]", "[[TASK-0016-Style-Row]]", "[[TASK-0017-Each-Enclosed-Area-Shaded-As-Its-Own-Form]]"]
+artifacts: []
+adequacy: ""
+mutation_score: ""
+reviewed_by: ""
+review_date: ""
+review_verdict: ""
+review_round: ""
+area: "Tone fill"
+after: ["[[TST-0002-Tone-Fill-On-Device]]"]
+---
+
+# Line styles on a Supernote
+
+## Purpose
+The line styles of [[FEAT-0002-Line-Styles]] draw on Edwin's Supernote as they do in the pictures made on the Mac: uneven lines that stay inside the outline, lines that break up toward the light, layered hatching, the Style row, and one fill of many areas.
+
+Each task adjusts its own steps to what it built: steps 1 to 5 belong to [[TASK-0014-Hand-Row-And-Lines-That-Break-Up-Toward-The-Light]], 6 to 8 to [[TASK-0015-Layered-Pattern]], 9 and 10 to [[TASK-0016-Style-Row]], 11 to 13 to [[TASK-0017-Each-Enclosed-Area-Shaded-As-Its-Own-Form]].
+
+## Setup
+The latest build is in `MyStyle` (`npm run install:device`) and installed under Settings → Apps → Plugins. A note is open. The Supernote is connected by USB, so the times can be read from its log. Draw a bent pipe and a ball, each about a third of the page wide.
+
+## Steps
+1. Lasso the pipe, tap "Tone fill", open the Tone page. Set Pattern Lines, Hand Even, and Fill.
+2. Lasso the pipe again. Set Hand Steady and Fill; then Hand Loose and Fill. Time the Loose fill.
+3. Lasso the pipe again and Fill with the same Loose settings once more.
+4. Fill the ball with Lines, Fade shape Lit and the arrow to the top left, "Toward the light" on Stops. Then again with Breaks up.
+5. Fill the ball with Dots and Hand Loose. Then choose Solid and look at the Tone page.
+6. Fill the pipe with Pattern Layered, no fade, at Density 30 %, then 60 %, then 90 %.
+7. Fill the ball with Layered and Fade shape Lit, arrow to the top left.
+8. Fill the ball with Layered, Hand Loose and "Toward the light" Breaks up.
+9. On the Tone page tap each style in turn (Plain, Clean lines, Etching, Loose pen) and watch the other rows and the sample. Change Hand by hand after a tap.
+10. Fill the pipe with Loose pen. Lasso the ball and tap "Repeat tone".
+11. Draw a figure of several closed areas: a head, a body, two arms, and a fold line inside the body. Lasso all of it, set Inner shapes to Each, Pattern Dots, Fade shape Outline toward Middle, and Fill.
+12. Fill the same figure again with Fade shape Lit and the arrow to the top left; then with Pattern Along and no fade.
+13. Lasso a large drawing with many areas, set Each, and read the cost line.
+
+## Expect
+1. The fill looks exactly like a fill with build 0.1.8.
+2. Steady lines are slightly uneven in spacing, angle and length. Loose lines are more uneven, broken into strokes with small gaps, and slightly bowed. No stroke crosses the outline. The screen's count matches the log's `fill: made` count, and the time is close to the estimate.
+3. Replace removes the first Loose fill, and the second draws the same marks as the first.
+4. With Stops the lines end cleanly toward the top left. With Breaks up they turn into dashes, then dots, before they end.
+5. The dots are shifted a little off their grid and vary a little in size, and none leaves the ball. With Solid, Hand is greyed out; "Toward the light" is greyed out with Dots and with Solid.
+6. 30 % has one direction of lines, 90 % four; each step adds a direction.
+7. Toward the top left the ball loses whole directions of lines, down to one set and then none.
+8. The layered lines are uneven and break up toward the light.
+9. Each style sets Pattern, Hand and "Toward the light" and leaves Density, Size, Shade and the Fade as they were. The tapped style shows as chosen; after Hand is changed by hand, no style shows as chosen. The page fits the screen without scrolling. No button or text names an artist.
+10. "Repeat tone" fills the ball with the Loose pen settings.
+11. The screen says how many areas it found. Every area is filled, and each area is light along its own middle line. No tone crosses a line of the drawing, and the fold line is a wall.
+12. With Lit every area is darkest at its walls away from the top left. With Along the lines run round each area by itself.
+13. Above 3000 marks the screen refuses the fill and advises a larger Size or a lower Density. Tell back the count.
+
+If anything bent looks wrong (doubled, thicker, closed where it should be open), or the log says "the device refused the polygons", `BENT_LINE_AS` in `src/plan.ts` goes to `'pieces'` in the next build, and the steps are run again.
+
+## Not this check
+The first version's checks (patterns, fades, Replace, Repeat tone, layers) are [[TST-0002-Tone-Fill-On-Device]]. The tone maths on the Mac is [[TST-0001-Unit-Tests]].
+
+## Evidence (fill after running)

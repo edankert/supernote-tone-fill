@@ -5,12 +5,12 @@ title: "Reading lassoed freehand lines and drawing wide marks have not run on a 
 status: open
 owner: user:edwin
 created: 2026-12-12
-updated: 2026-12-12
+updated: 2026-12-13
 source: ["Edwin, 2026-12-12, cockpit card cd31f679e47e in supernote-perspective-guides: its own plugin in a new repo, \"Yes, probe first\", and on what to fill: \"Not sure, what do the original manga apps do, I assume they draw on a lower layer and then how do they enable this can you review this? Also I am not sure how to actually select a free hand outline ... will need to test? We should be able to use dots ... not sure how to handle gradients as you suggest, I like the lines and crossed lines as well but we probably need to be able to select the density? I think we need lots of options for this to be useful.\"", "Edwin, 2026-12-12: \"Create the Tone Fill project and the initial plugin. (do not use any of the Palette code!)\""]
 likelihood: medium
 impact: high
 mitigation: ["[[TASK-0003-Tone-Fill-Button-Screen-And-Drawing]]", "[[TASK-0004-Run-The-First-Build-On-A-Supernote]]", "[[TASK-0008-Replace-Removes-Only-Tone-The-Plugin-Drew]]", "[[TASK-0009-Solid-Pattern-And-White-Shade]]", "[[TASK-0013-Lines-That-Run-Along-The-Walls]]"]
-related: ["[[FEAT-0001-Tone-Fill-First-Version]]"]
+related: ["[[FEAT-0001-Tone-Fill-First-Version]]", "[[FEAT-0002-Line-Styles]]"]
 ---
 
 # Reading lassoed freehand lines and drawing wide marks have not run on a device yet
@@ -25,6 +25,7 @@ The first version leans on things no project of Edwin's has tried on a Supernote
 - The text an element carries in its `userData` field must be kept in the note, and come back from `getElements` and `getLassoElements`. "Old tone: Replace" relies on it from [[TASK-0008-Replace-Removes-Only-Tone-The-Plugin-Drew]]: it removes only elements tagged `tone-fill`. The SDK docs call the field "Custom user data" and do not say that it is saved. If it is not kept, Replace removes nothing, so tone piles up but no drawing is lost.
 - A lassoed element must say which layer it is on in `layerNum`. From [[TASK-0011-Replace-Uses-The-Old-Rule-On-A-Separate-Tone-Layer]] "Old tone: Replace" uses it to tell whether the outline shares the tone's layer. If the number is missing or wrong for every element, the plugin takes the careful rule and removes only tagged marks; if it were wrong in the other direction, Replace could remove an outline line on the tone layer. The log line "lasso: ... on layers ..." shows what the device gave.
 - The Along pattern of [[TASK-0013-Lines-That-Run-Along-The-Walls]] draws each bent line as one `GEO_polygon` element made with `createElement(700)`, with many points. Not yet seen on a device: the largest number of points a polygon takes; how long one polygon takes to make and insert (the screen counts it as one straight line, 0.066 s, until it is measured); whether a polygon that runs along a line and back the same way is drawn as one line or comes out doubled, thicker, filled or smoothed; whether the device closes a polygon by itself; and whether a polygon keeps its `userData` tag, which Replace and the outline read need.
+- From [[TASK-0014-Hand-Row-And-Lines-That-Break-Up-Toward-The-Light]], Hand Loose draws each bowed stroke as a bent line, so one fill can hold many more polygons than Along does. Everything above about polygons applies to them. Edwin chose on 2026-12-13 to build the line styles before build 0.1.8 has run on the device ([[FEAT-0002-Line-Styles]]), so every task of that feature must also work with `BENT_LINE_AS` set to `'pieces'`.
 - Pen colour 254 (0xFE) must draw opaque white, covering what is under it. The White shade of [[TASK-0009-Solid-Pattern-And-White-Shade]] relies on it. The Geometry type page on docs.supernote.com lists 254 as white; whether it covers the ink below it on the device is not known.
 
 ## Mitigation

@@ -1,5 +1,5 @@
 version: 1
-updated: "2026-12-12T19:00Z"
+updated: "2026-12-13T01:00Z"
 
 template:
   replace_me: false
@@ -49,21 +49,21 @@ counters:
   CHG:
     last_date: 0
   DES: 0
-  FEAT: 1
+  FEAT: 2
   ISS: 0
   PHASE: 0
   REQ: 0
   RISK: 2
   REL: 0
-  TASK: 13
-  TST: 2
+  TASK: 17
+  TST: 3
   WF: 0
 
 # Current focus (set when something is actively being worked).
 focus:
   phase: ""        # Active development phase (PHASE-### note link/ID preferred)
-  feature: "FEAT-0001"
-  task: "TASK-0004"
+  feature: "FEAT-0002"
+  task: "TASK-0014"
   issue: ""
   release: ""
 
@@ -78,7 +78,34 @@ items:
       tasks: ["TASK-0001", "TASK-0002", "TASK-0003", "TASK-0004", "TASK-0005", "TASK-0006", "TASK-0007", "TASK-0008", "TASK-0009", "TASK-0010", "TASK-0011", "TASK-0012", "TASK-0013"]
       tests: ["TST-0001", "TST-0002"]
       risks: ["RISK-0001", "RISK-0002"]
+    FEAT-0002:
+      file: "docs/features/line-styles/FEAT-0002-Line-Styles.md"
+      title: "Line styles: tone that looks drawn by hand, and a whole drawing shaded in one fill"
+      status: doing
+      owner: "user:edwin"
+      tasks: ["TASK-0014", "TASK-0015", "TASK-0016", "TASK-0017"]
+      tests: ["TST-0001", "TST-0003"]
+      risks: ["RISK-0001", "RISK-0002"]
   tasks:
+    TASK-0014:
+      file: docs/features/line-styles/plan/tasks/TASK-0014-Hand-Row-And-Lines-That-Break-Up-Toward-The-Light.md
+      status: doing
+      parent: FEAT-0002
+    TASK-0015:
+      file: docs/features/line-styles/plan/tasks/TASK-0015-Layered-Pattern.md
+      status: backlog
+      parent: FEAT-0002
+      depends: ["TASK-0014"]
+    TASK-0016:
+      file: docs/features/line-styles/plan/tasks/TASK-0016-Style-Row.md
+      status: backlog
+      parent: FEAT-0002
+      depends: ["TASK-0015"]
+    TASK-0017:
+      file: docs/features/line-styles/plan/tasks/TASK-0017-Each-Enclosed-Area-Shaded-As-Its-Own-Form.md
+      status: backlog
+      parent: FEAT-0002
+      depends: ["TASK-0016"]
     TASK-0013:
       file: docs/features/tone-fill-first-version/plan/tasks/TASK-0013-Lines-That-Run-Along-The-Walls.md
       status: done
@@ -152,6 +179,10 @@ items:
       file: "docs/tests/acceptance/TST-0002-Tone-Fill-On-Device.md"
       title: "Tone fill on a Supernote"
       status: draft
+    TST-0003:
+      file: "docs/tests/acceptance/TST-0003-Line-Styles-On-Device.md"
+      title: "Line styles on a Supernote"
+      status: draft
   releases: {}
   workflows: {}
   changes: {}
@@ -160,11 +191,11 @@ items:
 
 metrics:
   counts:
-    features_total: 1
+    features_total: 2
     features_done: 0
     phases_total: 1
     phases_done: 0
-    tasks_total: 13
+    tasks_total: 17
     tasks_done: 12
     tests_total: 1
     tests_passing: 0
