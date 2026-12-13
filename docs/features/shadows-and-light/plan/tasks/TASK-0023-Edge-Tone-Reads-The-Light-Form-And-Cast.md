@@ -2,7 +2,7 @@
 type: "[[task]]"
 id: TASK-0023
 title: "Edge tone reads the light: Front, the Form shadow and the new Cast shadow in the tone maths"
-status: backlog
+status: doing
 phase:
 owner: user:edwin
 created: 2026-12-13
@@ -70,15 +70,79 @@ Terms: the **light** is where the light comes from, as on [[FEAT-0004-Shadows-An
 - **No free-end rule for Cast.**
 
 ## Definition of Done
-- [ ] `Light` and `Shadow` are exported; `EdgeOptions` and `EdgeBand` take the light and the shadow kind; `EdgeSide` is gone.
-- [ ] Form with each light and with Front draws what Side and Both drew: every existing Edge tone test passes with only its options changed, and a test compares the marks of Form ↖ and Front with the marks recorded from Side ↖ and Both before the change.
-- [ ] Unit tests for Cast: the worked values of step 7; a level line with the light ← gives an empty band; a closed circle with the light ↖ gets tone only outside, below and to the right of it, and none inside; a fold line inside a closed outline casts tone inside it; an open S-line gets tone on the side away from the light only; Hard is flat (share 1) to W; Core is ignored with Cast; Front gives an empty band with `ok: true`; the share along a straight line at the same distance varies by at most 0.05; every mark lies in the band; the same input gives the same marks twice.
-- [ ] Every pattern draws in a cast band: Lines, Crossed, Dots, Solid, Along, Layered and Strokes; Along and Strokes as in step 14.
-- [ ] Works with `BENT_LINE_AS` set to `'pieces'`: Along in a cast band through `drawnElements` both ways.
-- [ ] The screen draws as before: `src/plan.ts` passes the old Side through (step 3), and every test in `__tests__/plan.test.ts` passes.
-- [ ] A picture made with the real code, `docs/images/cast-shadow.png`, looked at before reporting, and what looks wrong said in the Outcome. Four drawings: a ball (a closed circle), a box (a closed square of four straight strokes, as Smart Straight Line draws them), an open S-shaped line, and a closed outline with a fold line inside it. Light to the top left, Width Medium. Three rows: Cast Soft, Cast Hard, and Form (Soft) with Cast (Soft) drawn together. Two columns per drawing: Lines 45° and Dots.
-- [ ] The times of step 16 and the counts of step 17 are in the Outcome.
-- [ ] `npm test`, `npx tsc --noEmit` and `npx eslint src App.tsx index.js __tests__` are clean. The Outcome gives the test count before and after.
+- [x] `Light` and `Shadow` are exported; `EdgeOptions` and `EdgeBand` take the light and the shadow kind; `EdgeSide` is gone. Evidence: `src/tone.ts`; `npx tsc --noEmit` exits 0; test "keeps the light and the shadow kind on the band …". `EdgeSide` now lives in `src/plan.ts` only, for the Side row (see the Outcome).
+- [x] Form with each light and with Front draws what Side and Both drew: every existing Edge tone test passes with only its options changed, and a test compares the marks of Form ↖ and Front with the marks recorded from Side ↖ and Both before the change. Evidence: the 420 tests of before pass, with `side` changed to `light` plus `shadow: 'form'` and `'both'` to `'front'`; test "Form with the light ↖ and with Front draws mark for mark what Side ↖ and Side Both drew" (42 fingerprints recorded before the change: 7 patterns, Soft, Hard with Core and Soft with Core).
+- [x] Unit tests for Cast: the worked values of step 7; a level line with the light ← gives an empty band; a closed circle with the light ↖ gets tone only outside, below and to the right of it, and none inside; a fold line inside a closed outline casts tone inside it; an open S-line gets tone on the side away from the light only; Hard is flat (share 1) to W; Core is ignored with Cast; Front gives an empty band with `ok: true`; the share along a straight line at the same distance varies by at most 0.05; every mark lies in the band; the same input gives the same marks twice. Evidence: the block "Edge tone reads the light: Form, Front and the Cast shadow (TASK-0023)" in `__tests__/tone.test.ts`, 15 tests.
+- [x] Every pattern draws in a cast band: Lines, Crossed, Dots, Solid, Along, Layered and Strokes; Along and Strokes as in step 14. Evidence: tests "draws every pattern in a cast band …", "draws Along in a cast band at 1, 2, 3 … gaps …" and "starts Strokes in a cast band at the line, on its shadow side …".
+- [x] Works with `BENT_LINE_AS` set to `'pieces'`: Along in a cast band through `drawnElements` both ways. Evidence: test "draws Along in a cast band as polygons or as straight pieces (BENT_LINE_AS 'pieces') …".
+- [x] The screen draws as before: `src/plan.ts` passes the old Side through (step 3), and every test in `__tests__/plan.test.ts` passes. Evidence: `edgeOptionsOf` and `edgeSampleBand`; all of `__tests__/plan.test.ts` passes, with the options changed as in the Outcome.
+- [x] A picture made with the real code, `docs/images/cast-shadow.png`, looked at before reporting, and what looks wrong said in the Outcome. Four drawings: a ball (a closed circle), a box (a closed square of four straight strokes, as Smart Straight Line draws them), an open S-shaped line, and a closed outline with a fold line inside it. Light to the top left, Width Medium. Three rows: Cast Soft, Cast Hard, and Form (Soft) with Cast (Soft) drawn together. Two columns per drawing: Lines 45° and Dots. Evidence: the picture, looked at; see the Outcome.
+- [x] The times of step 16 and the counts of step 17 are in the Outcome. Evidence: the Outcome's two tables.
+- [x] `npm test`, `npx tsc --noEmit` and `npx eslint src App.tsx index.js __tests__` are clean. The Outcome gives the test count before and after. Evidence: 435 passed (420 before); tsc and eslint exit 0.
 
 ## Outcome
-Not started.
+Built on 2026-12-13; not yet built into a plugin or run on the Supernote. Nothing on the screen changed.
+
+**What was built.** Edge tone's band in `src/tone.ts` no longer takes a Side. It takes the light (a direction or Front) and the kind of shadow (Form or Cast). Form is the old rule with the light in place of the Side arrow, and Front in place of Both: its marks are the same, mark for mark. Cast is new: a spot gets tone when the ray from it toward the light crosses a lassoed line within the Width. The share falls with that distance (Soft) or stays 1 up to the Width (Hard).
+
+**Exports and option fields for [[TASK-0024-The-Light-And-Shadow-Rows-On-The-Screen]].**
+- `type Light = FadeDirection | 'front'`.
+- `type Shadow = 'form' | 'cast'`.
+- `EdgeOptions = {light: Light; shadow: Shadow; width: EdgeWidth; closeGaps: CloseGaps; underInk?: boolean; boundary?: Boundary; core?: boolean}`. `side` is gone.
+- `EdgeBand` has `light: Light` and `shadow: Shadow` in place of `side`. A light that is not one of the nine values is read as Front, as a bad Side was read as Both. `band.core` is always false for a Cast band, because Core does not apply to Cast.
+- `EdgeSide` is gone from `src/tone.ts`.
+- Cast with the light at Front returns `{ok: true}` with a band of no cells (`areaPx` 0), so the screen can show its message.
+
+**What changed in `src/plan.ts` and the plan tests (step 3).** In `src/plan.ts`: `EdgeSide` (`FadeDirection | 'both'`) is now declared there, because the Side pad, `sideWords`, `EdgeSettings` and `edgeOptionsOf` still use it until TASK-0024. `edgeOptionsOf` returns `{light, shadow: 'form', width, closeGaps, underInk}`, with `'both'` passed as `'front'`. `edgeSampleBand` asks for `{light: 'down', shadow: 'form', …}`. `App.tsx` needed no change: it calls `edgeOptionsOf` with the remembered Side, as before. In `__tests__/plan.test.ts` the `findEdgeBand` calls pass `light` and `shadow: 'form'`. The test of `edgeOptionsOf` now expects `{light: 'left', shadow: 'form', …}` in place of `{side: 'left', …}`. That is the one expectation that changed, because the function's result has new field names.
+
+**How Cast is found.** Every ray runs the same way, along the light. So each piece of the lines is kept in strips across the light, 4 px wide (`CAST_STRIP_PX`). A spot looks only at the pieces of its own strip and takes the nearest crossing in front of it, exactly on the piece. A piece that runs along the light is not kept, so a ray never crosses it. The wall test of step 9 looks at the cell of the crossing point. It asks whether a cell outside every enclosed area, and not under the ink, lies within half the line's width, the Close gaps widening and one cell.
+
+Departures from the note, and readings of points it left open:
+- **A cell whose centre lies under the ink gets cast tone only as a neighbour of the band**, one cell deep, as in step 12. The note's rule would also give tone to the inner half of an outline's ink on the side facing the light. That is because a spot under the ink lies outside every enclosed area (step 10). The marks there would thicken the outline on its inside. Form is unchanged.
+- **Strokes in a Cast band start only in their own line's shadow.** A station gets a stroke only when the ray from its probe spot crosses the station's own line. The crossing must lie within 4 times the probe's distance of the station (`STROKE_CAST_NEAR`). A stroke also ends where the crossing jumps to another line or another part of its own line. The first picture showed why. Strokes rose from the inner side of the outline's bottom wall into the shadow of the fold. They also grew from sides that run nearly along the light. Strokes in a Form band are unchanged.
+- **A spot on a line's centre has c = 0** (share 1). A crossing up to 10⁻⁹ px behind the spot still counts, so a spot on the line does not lose its crossing to rounding.
+- **`fingerprint` in `__tests__/tone.test.ts` moved to the top of the file** so the new block can use it. No test changed.
+
+**Picture.** `docs/images/cast-shadow.png`: four drawings (a ball of radius 110 px; a box of four straight strokes, 200 px; an open S-line; a closed outline like a hanging cloth with a fold line inside), light top left, Width Medium. Rows: Cast Soft, Cast Hard, Form Soft (blue) with Cast Soft (grey). Two columns per drawing: Lines 45° at 40 % Medium, and Dots Fine at 60 %. It was drawn by a temporary script outside the repo that imports `src/tone.ts` and writes an SVG, converted with `rsvg-convert`. A second picture with Along, Strokes, Solid, Layered and Crossed was looked at and not kept.
+
+What looks wrong in the picture:
+- Where Form and Cast are drawn together, they read as two separate tones that meet at the line. Their lines and their dot grids are not lined up across the line. With Dots, both fills put dots right beside the ink, so the outline looks thicker there.
+- Where a line runs nearly along the light, its cast shadow is a thin sliver. On the S-line's two ends this shows as a row of short ticks with Lines, and as a few stray dots trailing off the line's bottom end with Dots. This is correct by the rule but looks like noise.
+- With Lines Soft, the cast shadow of the ball and of the S-line looks thin: few lines, ending raggedly. Each line ends at its own threshold, as for Form.
+- The box's shadow ends at its two far corners in a 45° cut, along the light. That is what step 7 asks for, but it is easy to read as a mistake.
+- In the second picture (not kept), Strokes from the S-line's left bulge run long, nearly along the line, across the shorter strokes from the upper arc. Form has the same fault, so it was left as it is.
+
+**Time (step 16)**, on the Mac with Node, the median of 9 runs, light top left; "band" is `findEdgeBand` alone:
+
+| Drawing | Width | Form band | Cast band | Form band + Lines 100 % Fine | Cast band + Lines 100 % Fine |
+|---|---|---|---|---|---|
+| Cloud of `docs/images/edge-tone-band.png` | Medium | 17 ms | 19 ms | 23 ms | 23 ms |
+| Cloud | Wide | 22 ms | 24 ms | 30 ms | 34 ms |
+| Box 600 × 600 px | Medium | 31 ms | 29 ms | 42 ms | 38 ms |
+| Box 600 × 600 px | Wide | 38 ms | 38 ms | 54 ms | 50 ms |
+| Box 600 × 600 px with 8 wavy lines inside | Medium | 40 ms | 48 ms | 72 ms | 85 ms |
+| Box 600 × 600 px with 8 wavy lines inside | Wide | 47 ms | 58 ms | 78 ms | 117 ms |
+
+Cast takes at most 1.25 times as long as Form to find the band, well under three times. The last drawing's Wide Cast band has 95,835 cells. The unit test "finds the cast band of a 600 × 600 px drawing and fills it with Lines in well under a second" ran in 411 ms under Jest.
+
+**Mark counts (step 17)**, as straight marks or dots (Along in pieces), light top left, Width Medium:
+
+| Drawing | Pattern | Form Soft | Cast Soft | Cast Hard |
+|---|---|---|---|---|
+| Ball | Lines 45°, 40 % | 30 | 30 | 41 |
+| Ball | Dots Fine, 60 % | 106 | 120 | 114 |
+| Box | Lines 45°, 40 % | 43 | 51 | 65 |
+| Box | Dots Fine, 60 % | 120 | 141 | 140 |
+| S-line | Lines 45°, 40 % | 30 | 28 | 47 |
+| S-line | Dots Fine, 60 % | 143 | 126 | 125 |
+| Outline with a fold | Lines 45°, 40 % | 74 | 80 | 100 |
+| Outline with a fold | Dots Fine, 60 % | 211 | 249 | 252 |
+| Cloud | Lines 45°, 40 % | 118 | 107 | 139 |
+| Cloud | Dots Fine, 60 % | 308 | 351 | 334 |
+| Cloud | Layered 45°, 60 % | 266 | 242 | 246 |
+| Cloud | Along, 40 % | 321 | 316 | 601 |
+| Cloud | Strokes, 40 % | 169 | 143 | 162 |
+
+No Cast fill draws more than twice the marks of Form with the same light and width. The largest is Along with Hard on the cloud, 601 against 321 (1.87 times). So [[RISK-0001-A-Fill-May-Take-Too-Long]] gets no new line.
+
+**Tests.** `npm test`: 420 passed before, 435 after (15 new, in the block "Edge tone reads the light: Form, Front and the Cast shadow (TASK-0023)" of `__tests__/tone.test.ts`). `npx tsc --noEmit` and `npx eslint src App.tsx index.js __tests__` exit 0.

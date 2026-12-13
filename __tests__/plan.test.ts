@@ -1563,8 +1563,8 @@ describe('Edge tone, the third lasso item (TASK-0021)', () => {
     widthPx: 2,
   };
   const level = line({x: 200, y: 1300}, {x: 600, y: 1300});
-  const bandOf = (strokes: OutlineStroke[], side: EdgeBand['side'], width: 'narrow' | 'medium' | 'wide' = 'medium'): EdgeBand => {
-    const found = findEdgeBand(strokes, PAGE, {side, width, closeGaps: 'off'});
+  const bandOf = (strokes: OutlineStroke[], light: EdgeBand['light'], width: 'narrow' | 'medium' | 'wide' = 'medium'): EdgeBand => {
+    const found = findEdgeBand(strokes, PAGE, {light, shadow: 'form', width, closeGaps: 'off'});
     if (!found.ok) {
       throw new Error('no band');
     }
@@ -1732,14 +1732,14 @@ describe('Edge tone, the third lasso item (TASK-0021)', () => {
   });
 
   it('says what it found: the lines, the closed areas and their size; open lines are never an error', () => {
-    const open = findEdgeBand([sLine, level], PAGE, {side: 'right', width: 'medium', closeGaps: 'off'});
+    const open = findEdgeBand([sLine, level], PAGE, {light: 'right', shadow: 'form', width: 'medium', closeGaps: 'off'});
     expect(edgeFoundSentence(open)).toBe('Found 2 lines, 400 × 1100 px.');
-    expect(edgeFoundSentence(findEdgeBand([sLine], PAGE, {side: 'right', width: 'medium', closeGaps: 'off'}))).toBe('Found 1 line, 120 × 300 px.');
-    const closed = findEdgeBand([cloud], PAGE, {side: 'upLeft', width: 'medium', closeGaps: 'off'});
+    expect(edgeFoundSentence(findEdgeBand([sLine], PAGE, {light: 'right', shadow: 'form', width: 'medium', closeGaps: 'off'}))).toBe('Found 1 line, 120 × 300 px.');
+    const closed = findEdgeBand([cloud], PAGE, {light: 'upLeft', shadow: 'form', width: 'medium', closeGaps: 'off'});
     expect(edgeFoundSentence(closed)).toMatch(/^Found 1 line and 1 closed area, \d+ × \d+ px\.$/);
-    const both = findEdgeBand([cloud, line({x: 1200, y: 700}, {x: 1200, y: 1100})], PAGE, {side: 'upLeft', width: 'medium', closeGaps: 'off'});
+    const both = findEdgeBand([cloud, line({x: 1200, y: 700}, {x: 1200, y: 1100})], PAGE, {light: 'upLeft', shadow: 'form', width: 'medium', closeGaps: 'off'});
     expect(edgeFoundSentence(both)).toMatch(/^Found 2 lines and 1 closed area, /);
-    expect(edgeFoundSentence(findEdgeBand([], PAGE, {side: 'both', width: 'medium', closeGaps: 'off'}))).toBe(NOTHING_MESSAGE);
+    expect(edgeFoundSentence(findEdgeBand([], PAGE, {light: 'front', shadow: 'form', width: 'medium', closeGaps: 'off'}))).toBe(NOTHING_MESSAGE);
     for (const sentence of [open, closed, both].map(edgeFoundSentence)) {
       expect(sentence).not.toBe(OPEN_MESSAGE);
     }
@@ -1773,7 +1773,7 @@ describe('Edge tone, the third lasso item (TASK-0021)', () => {
   it('lets the Repeat tone page fill open lines after Edge tone, and stop with the empty-band message', () => {
     const layers = [{name: 'Tone', layerId: 1}];
     const base = {busy: false, message: '', layers, marksError: null, layerFound: true};
-    const open: EdgeRead = {result: findEdgeBand([sLine], PAGE, {side: 'right', width: 'medium', closeGaps: 'off'})};
+    const open: EdgeRead = {result: findEdgeBand([sLine], PAGE, {light: 'right', shadow: 'form', width: 'medium', closeGaps: 'off'})};
     expect(repeatState({...base, inside: open, cost: {text: '59 lines, about 7 seconds', canFill: true}})).toEqual({kind: 'ready'});
     const empty = bandOf([level], 'right');
     expect(repeatState({...base, inside: {result: {ok: true, band: empty}}, cost: edgeCostLine(empty, 0, 'lines')})).toEqual({kind: 'stopped', message: EMPTY_BAND_MESSAGE});
@@ -1796,7 +1796,7 @@ describe('Edge tone, the third lasso item (TASK-0021)', () => {
   });
 
   it('hands the band maths the choices: white tone stops at the ink, and the band is its own fade', () => {
-    expect(edgeOptionsOf({side: 'left', width: 'narrow', closeGaps: 'small', shade: 0})).toEqual({side: 'left', width: 'narrow', closeGaps: 'small', underInk: true});
+    expect(edgeOptionsOf({side: 'left', width: 'narrow', closeGaps: 'small', shade: 0})).toEqual({light: 'left', shadow: 'form', width: 'narrow', closeGaps: 'small', underInk: true});
     expect(edgeOptionsOf({side: 'both', width: 'wide', closeGaps: 'off', shade: WHITE_SHADE}).underInk).toBe(false);
     expect(tone('strokes')).toEqual({pattern: 'strokes', angle: 45, density: 30, size: 'medium', fade: NO_FADE, hand: 'even', towardLight: 'stops'});
   });

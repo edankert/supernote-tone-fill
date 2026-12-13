@@ -14,7 +14,6 @@ import type {
   EdgeOptions,
   EdgePattern,
   EdgeResult,
-  EdgeSide,
   EdgeToneOptions,
   EdgeWidth,
   Fade,
@@ -992,6 +991,12 @@ export function rowDescription(kind: ScreenKind, row: RowKey | EdgeOnlyRow): str
 /** The word in the middle of the Side pad. */
 export const BOTH_LABEL = 'Both';
 
+/**
+ * The Side row's value: a direction, or 'both' for both sides of each line. The tone maths takes the light instead
+ * (Light in src/tone.ts); edgeOptionsOf passes a side through as the light, with 'both' as Front.
+ */
+export type EdgeSide = FadeDirection | 'both';
+
 /** One cell of the Side pad: the side, what the cell shows, and the side or corner in words. */
 export type SideCell = {value: EdgeSide; arrow: string; label: string};
 
@@ -1085,9 +1090,13 @@ export function edgeSummary(edge: Pick<EdgeSettings, 'side' | 'width'>): NamedVa
   ];
 }
 
-/** What findEdgeBand takes, from the choices. White tone stops at the edge of the ink, as in Tone fill. */
+/**
+ * What findEdgeBand takes, from the choices. The side is the light, Both being Front, with the Form shadow: that draws
+ * what the Side row always drew. White tone stops at the edge of the ink, as in Tone fill.
+ */
 export function edgeOptionsOf(choices: {side: EdgeSide; width: EdgeWidth; closeGaps: CloseGaps; shade: number}): EdgeOptions {
-  return {side: choices.side, width: choices.width, closeGaps: choices.closeGaps, underInk: choices.shade !== WHITE_SHADE};
+  const light = choices.side === 'both' ? 'front' : choices.side;
+  return {light, shadow: 'form', width: choices.width, closeGaps: choices.closeGaps, underInk: choices.shade !== WHITE_SHADE};
 }
 
 /** What edgeLines takes, from the shared choices and the Edge tone pattern. The band is its own fade, so there is none. */
@@ -1159,7 +1168,7 @@ export function edgeSampleBand(sample: Pick<Region, 'bounds'>, width: EdgeWidth)
   const right = sample.bounds.right;
   const bottom = sample.bounds.bottom;
   const line = {points: [{x: 0, y: 0}, {x: right, y: 0}], widthPx: EDGE_SAMPLE_LINE_PX};
-  const found = findEdgeBand([line], {width: right, height: bottom}, {side: 'down', width, closeGaps: 'off'});
+  const found = findEdgeBand([line], {width: right, height: bottom}, {light: 'down', shadow: 'form', width, closeGaps: 'off'});
   return found.ok ? found.band : null;
 }
 

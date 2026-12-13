@@ -109,7 +109,7 @@ items:
       parent: FEAT-0004
     TASK-0023:
       file: docs/features/shadows-and-light/plan/tasks/TASK-0023-Edge-Tone-Reads-The-Light-Form-And-Cast.md
-      status: backlog
+      status: doing
       parent: FEAT-0004
       depends: ["TASK-0022"]
     TASK-0024:

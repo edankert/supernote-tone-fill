@@ -2399,14 +2399,19 @@ function thinOpen(points: Point[], tolerance: number): Point[] {
 }
 
 // ---- Edge tone --------------------------------------------------------------------------------------------------------
-// Tone in a band beside the lassoed lines, on the side of each line that an arrow points to, fading to paper away from
-// the line. The rule is in TASK-0019, "The behaviour"; the design in FEAT-0003.
+// Tone in a band beside the lassoed lines, fading to paper away from the line. Where it lies depends on the light and
+// the kind of shadow. The rule is in TASK-0019, "The behaviour", and TASK-0023; the design in FEAT-0003 and FEAT-0004.
 
-/** Edge tone's Side: the tone goes to the side of each line that the arrow points to; 'both' puts it on both sides. */
-export type EdgeSide = FadeDirection | 'both';
+/** Where the light comes from: one of the eight directions of the pad, or Front (straight at the page). */
+export type Light = FadeDirection | 'front';
+/**
+ * Edge tone's kind of shadow. 'form': tone on the light's side of each line, and only inside a closed outline (the
+ * shaded side of a form). 'cast': tone behind each line, away from the light (the shadow a line throws).
+ */
+export type Shadow = 'form' | 'cast';
 /** Edge tone's Width: how far the tone reaches from the line. */
 export type EdgeWidth = 'narrow' | 'medium' | 'wide';
-/** Each Width in page pixels: how far the tone reaches where a line faces the arrow squarely. */
+/** Each Width in page pixels: how far the tone reaches where a line faces the light squarely. */
 export const EDGE_WIDTH_PX: Record<EdgeWidth, number> = {narrow: 30, medium: 60, wide: 120};
 /** A straight mark of edge tone shorter than this many pixels is not drawn: it would show as a speck. Dots stay. */
 export const EDGE_MIN_MARK_PX = 4;
@@ -2416,28 +2421,32 @@ export const EDGE_MIN_MARK_PX = 4;
  * a free end gets no tone, so the band ends square at the end of an open line instead of in a blob.
  */
 export const FREE_END_PX = 6;
-/** The band is W × f^EDGE_SLANT wide, f being the cosine of the angle between the arrow and the way from the line. */
+/** The Form band is W × f^EDGE_SLANT wide, f being the cosine of the angle between the light and the way from the line. */
 const EDGE_SLANT = 0.8;
 /** At a free end, another part of the same line counts only from this many times the free-end distance along the line. */
 const FREE_END_ALONG = 3;
+/** Cast: the pieces of the lines are kept in strips this many pixels wide across the light, so a ray looks at few. */
+const CAST_STRIP_PX = 4;
 
 /**
- * `underInk` as in findInside: false for white tone, which then stops at the edge of the ink. `boundary` and `core`
- * shape the shadow (profileShare, with r = 1); left out they are Soft and no Core, the band as it always was.
+ * `light`: where the light comes from. `shadow`: Form or Cast (Shadow). `underInk` as in findInside: false for white
+ * tone, which then stops at the edge of the ink. `boundary` and `core` shape the shadow (profileShare, with r = 1);
+ * left out they are Soft and no Core, the band as it always was. Core applies to Form only.
  */
-export type EdgeOptions = {side: EdgeSide; width: EdgeWidth; closeGaps: CloseGaps; underInk?: boolean; boundary?: Boundary; core?: boolean};
+export type EdgeOptions = {light: Light; shadow: Shadow; width: EdgeWidth; closeGaps: CloseGaps; underInk?: boolean; boundary?: Boundary; core?: boolean};
 
 /**
  * The band of edge tone: the cells that get any tone, as a Region, so the cost line and Replace use it as they use Tone
  * fill's region. `areas` counts the areas the lines enclose (0 for open lines). Plus what the marks need:
- * - `side`, `widthPx` (W) and `lines`, the strokes the band was found for (those with two usable points);
+ * - `light`, `shadow`, `widthPx` (W) and `lines`, the strokes the band was found for (those with two usable points);
  * - `toLine`: per cell, row by row as `cells`, the distance in pixels from the cell's centre to the nearest line;
  * - `share(x, y)`: the share at a page point, from 1 at the line to 0 at the band's edge, and 0 outside the band;
  * - `distance(x, y)`: the distance from a page point to the centre of the nearest line (Infinity off the band's grid);
- * - `boundary` and `core`: the shadow's profile the share was found with.
+ * - `boundary` and `core`: the shadow's profile the share was found with (`core` is always false for Cast).
  */
 export type EdgeBand = Region & {
-  side: EdgeSide;
+  light: Light;
+  shadow: Shadow;
   boundary: Boundary;
   core: boolean;
   widthPx: number;
@@ -2451,9 +2460,9 @@ export type EdgeBand = Region & {
 export type EdgeResult = {ok: true; band: EdgeBand} | {ok: false; reason: 'nothing'};
 
 /**
- * Finds the band of edge tone beside the lines, and the share at every spot.
+ * Finds the band of edge tone beside the lines, and the share at every spot. The Form shadow:
  * - For a spot p, q is the nearest point on the centre of the nearest line, d = |p − q|, and f the cosine of the angle
- *   between the Side arrow and the way from q to p (1 with Both). The share is 1 − d / (W × f^0.8), and 0 where f ≤ 0.
+ *   between the light and the way from q to p (1 with Front). The share is 1 − d / (W × f^0.8), and 0 where f ≤ 0.
  * - With a Boundary or Core (TASK-0022), s = d / (W × f^0.8) and the share is profileShare(s) with r = 1. Soft with Core
  *   is squeezed into the band (s × CORE_SOFT_END), so the tone ends at the Width as it does without Core.
  * - The band's cells, and the edge Solid reaches, are those of Soft without Core, whatever the profile.
@@ -2463,6 +2472,22 @@ export type EdgeResult = {ok: true; band: EdgeBand} | {ok: false; reason: 'nothi
  *   line's width, the Close gaps widening and one cell.
  * - The band is the cells whose centre has a share above 0, plus, unless `underInk` is false, the cells under the ink
  *   next to one of those; such a cell takes the largest share of its neighbours.
+ *
+ * The Cast shadow (TASK-0023):
+ * - For a spot p, c is the distance from p, going straight toward the light, to the first point where that ray crosses
+ *   the centre of a line (a piece the ray runs along is not crossed). s = c / W and the share is profileShare(s) with
+ *   r = 1 and no Core: Soft 1 − c / W, Hard 1 for c < W. No crossing within W, no tone. There is no free-end rule: the
+ *   shadow of a line's end is cut straight along the light.
+ * - A spot inside an enclosed area gets no tone when the line its ray crosses first is a wall there: a cell outside every
+ *   enclosed area, and not under the ink, lies within half the line's width, the Close gaps widening and one cell of the
+ *   crossing. So an outline throws no shadow into its own inside, while a fold or an inner shape inside it does.
+ * - The light at Front throws no cast shadow: the band has no cells.
+ * - A cell whose centre lies under the ink gets cast tone only as a neighbour of the band, one cell deep, as below.
+ * - The crossing is found exactly on the pieces: the pieces are kept in strips across the light, so a ray looks only
+ *   at the pieces of its own strip.
+ * - Either shadow: the band is the cells whose centre has a share above 0, plus, unless `underInk` is false, the cells
+ *   under the ink next to one of those; such a cell takes the largest share of its neighbours. `distance` is the
+ *   distance to the nearest line for both.
  *
  * The nearest line is found exactly: each cell keeps the straight piece of a line nearest its centre, found by spreading
  * the pieces from the cells they cross over the grid (two passes each way, as a distance transform does, but measuring
@@ -2527,8 +2552,10 @@ export function findEdgeBand(strokes: OutlineStroke[], page: Size, opts: EdgeOpt
   };
 
   const W = EDGE_WIDTH_PX[opts.width] ?? EDGE_WIDTH_PX.medium;
-  const axis = opts.side === 'both' ? null : (FADE_AXIS[opts.side] ?? null);
-  const side: EdgeSide = axis ? opts.side : 'both';
+  const axis = opts.light === 'front' ? null : (FADE_AXIS[opts.light] ?? null);
+  const light: Light = axis ? opts.light : 'front';
+  const shadow: Shadow = opts.shadow === 'cast' ? 'cast' : 'form';
+  const cast = shadow === 'cast';
   const gap = CLOSE_GAP_CELLS[opts.closeGaps] ?? 0;
   const underInk = opts.underInk !== false;
 
@@ -2709,10 +2736,14 @@ export function findEdgeBand(strokes: OutlineStroke[], page: Size, opts: EdgeOpt
       }
     }
   }
-  // Per line, the cells near enough to an enclosed area for a point of the line there to border it.
+  const ink = new Uint8Array(total);
+  for (const s of used) {
+    drawStroke(ink, cols, rows, cell, origin, s);
+  }
+  // Per line, the cells near enough to an enclosed area for a point of the line there to border it (Form).
   const nearArea = new Map<number, Uint8Array>();
   const borders: (Uint8Array | null)[] = used.map(s => {
-    if (areas === 0) {
+    if (areas === 0 || cast) {
       return null;
     }
     const n = ceil((s.widthPx / 2 + gap * cell + cell) / cell);
@@ -2723,6 +2754,118 @@ export function findEdgeBand(strokes: OutlineStroke[], page: Size, opts: EdgeOpt
     }
     return grown;
   });
+
+  // Cast: per line, the cells near enough to the open paper (outside every enclosed area, not under the ink) for a
+  // point of the line there to be a wall of an enclosed area.
+  const nearOpen = new Map<number, Uint8Array>();
+  const walls: (Uint8Array | null)[] = used.map(s => {
+    if (areas === 0 || !cast) {
+      return null;
+    }
+    const n = ceil((s.widthPx / 2 + gap * cell + cell) / cell);
+    let grown = nearOpen.get(n);
+    if (!grown) {
+      const open = new Uint8Array(total);
+      for (let i = 0; i < total; i++) {
+        open[i] = enclosed[i] === 0 && ink[i] === 0 ? 1 : 0;
+      }
+      grown = growSquare(open, cols, rows, n);
+      nearOpen.set(n, grown);
+    }
+    return grown;
+  });
+  // Cast: every ray runs along the light, so a ray is known by where it lies across the light, u = p · (−a.y, a.x).
+  // Each piece that is not along the light is kept in the strips of u it spans, CAST_STRIP_PX wide.
+  const castNx = axis ? -axis.y : 0;
+  const castNy = axis ? axis.x : 0;
+  const pieceU = new Float64Array(sx.length);
+  const pieceDu = new Float64Array(sx.length);
+  const pieceT = new Float64Array(sx.length);
+  const pieceDt = new Float64Array(sx.length);
+  let stripFirst = 0;
+  const strips: number[][] = [];
+  if (cast && axis) {
+    let uMin = Infinity;
+    for (let s = 0; s < sx.length; s++) {
+      pieceU[s] = sx[s] * castNx + sy[s] * castNy;
+      pieceDu[s] = svx[s] * castNx + svy[s] * castNy;
+      pieceT[s] = sx[s] * axis.x + sy[s] * axis.y;
+      pieceDt[s] = svx[s] * axis.x + svy[s] * axis.y;
+      uMin = min(uMin, pieceU[s], pieceU[s] + pieceDu[s]);
+    }
+    stripFirst = floor(uMin / CAST_STRIP_PX);
+    for (let s = 0; s < sx.length; s++) {
+      // A piece along the light (or nearly: under a millionth of a pixel across it) is not crossed by any ray.
+      if (!(Math.abs(pieceDu[s]) > 1e-6)) {
+        continue;
+      }
+      const a = floor(min(pieceU[s], pieceU[s] + pieceDu[s]) / CAST_STRIP_PX) - stripFirst;
+      const b = floor(max(pieceU[s], pieceU[s] + pieceDu[s]) / CAST_STRIP_PX) - stripFirst;
+      for (let k = a; k <= b; k++) {
+        while (strips.length <= k) {
+          strips.push([]);
+        }
+        strips[k].push(s);
+      }
+    }
+  }
+  /**
+   * Cast: the first piece the ray from (x, y) toward the light crosses within W, and how far along the ray, in
+   * castPiece and castC; castPiece is -1 when it crosses none.
+   */
+  let castPiece = -1;
+  let castC = 0;
+  const castHit = (x: number, y: number): void => {
+    castPiece = -1;
+    if (!axis) {
+      return;
+    }
+    const u = x * castNx + y * castNy;
+    const strip = strips[floor(u / CAST_STRIP_PX) - stripFirst];
+    if (!strip) {
+      return;
+    }
+    const t = x * axis.x + y * axis.y;
+    let first = W;
+    let crossed = -1;
+    for (const s of strip) {
+      const along = (u - pieceU[s]) / pieceDu[s];
+      if (along < 0 || along > 1) {
+        continue;
+      }
+      let c = pieceT[s] + along * pieceDt[s] - t;
+      if (c < 0) {
+        if (c < -1e-9) {
+          continue;
+        }
+        c = 0;
+      }
+      if (c < first) {
+        first = c;
+        crossed = s;
+      }
+    }
+    castPiece = crossed;
+    castC = first;
+  };
+  /** Cast: s = c / W for the spot (x, y), or Infinity where it gets no cast tone. */
+  const castS = (x: number, y: number): number => {
+    castHit(x, y);
+    const crossed = castPiece;
+    const first = castC;
+    if (crossed < 0 || !axis) {
+      return Infinity;
+    }
+    const wall = walls[lineOf[crossed]];
+    if (wall) {
+      const at = cellAt(x, y);
+      const q = cellAt(x + first * axis.x, y + first * axis.y);
+      if (at >= 0 && enclosed[at] === 1 && q >= 0 && wall[q] === 1) {
+        return Infinity;
+      }
+    }
+    return first / W;
+  };
 
   // The share for the nearest point found last (hit*): the rule of findEdgeBand.
   let hitSeg = -1;
@@ -2785,7 +2928,14 @@ export function findEdgeBand(strokes: OutlineStroke[], page: Size, opts: EdgeOpt
   const core = opts.core === true;
   const profile: ShadowProfile = {reach: 1, boundary, core};
   const squeeze = core && boundary === 'soft' ? CORE_SOFT_END : 1;
-  const profiled = isPlainProfile(profile) ? plainShare : (s: number) => profileShare(s * squeeze, profile);
+  const castProfile: ShadowProfile = {reach: 1, boundary, core: false};
+  const profiled = cast
+    ? boundary === 'hard'
+      ? (s: number) => profileShare(s, castProfile)
+      : plainShare
+    : isPlainProfile(profile)
+      ? plainShare
+      : (s: number) => profileShare(s * squeeze, profile);
   const ruleShare = (x: number, y: number): number => profiled(ruleS(x, y));
   /** Finds the nearest point to (x, y) among the pieces kept by its cell and the eight round it; false off the grid. */
   const nearestAt = (x: number, y: number): boolean => {
@@ -2808,10 +2958,6 @@ export function findEdgeBand(strokes: OutlineStroke[], page: Size, opts: EdgeOpt
   };
 
   // The share at each cell centre, and the band.
-  const ink = new Uint8Array(total);
-  for (const s of used) {
-    drawStroke(ink, cols, rows, cell, origin, s);
-  }
   const onPage = (c: number, r: number) => {
     const x = origin.x + c * cell;
     const y = origin.y + r * cell;
@@ -2825,9 +2971,14 @@ export function findEdgeBand(strokes: OutlineStroke[], page: Size, opts: EdgeOpt
       if (near[i] < 0) {
         continue;
       }
-      hitD2 = Infinity;
-      take(near[i], centreX(c), centreY(r));
-      const s = ruleS(centreX(c), centreY(r));
+      let s: number;
+      if (cast) {
+        s = ink[i] === 0 ? castS(centreX(c), centreY(r)) : Infinity;
+      } else {
+        hitD2 = Infinity;
+        take(near[i], centreX(c), centreY(r));
+        s = ruleS(centreX(c), centreY(r));
+      }
       centreShare[i] = profiled(s);
       if (plainShare(s) > 0 && (underInk || ink[i] === 0) && onPage(c, r)) {
         cells[i] = 1;
@@ -2882,7 +3033,7 @@ export function findEdgeBand(strokes: OutlineStroke[], page: Size, opts: EdgeOpt
       }
     }
   }
-  // An empty band (a level line with the arrow along it) has bounds of no size at the first point of the lines.
+  // An empty band (a level line with the light along it) has bounds of no size at the first point of the lines.
   const bounds =
     count > 0
       ? {left: origin.x + minC * cell, top: origin.y + minR * cell, right: origin.x + (maxC + 1) * cell, bottom: origin.y + (maxR + 1) * cell}
@@ -2896,26 +3047,44 @@ export function findEdgeBand(strokes: OutlineStroke[], page: Size, opts: EdgeOpt
     if (under[i] > 0) {
       return under[i];
     }
+    if (cast) {
+      return profiled(castS(x, y));
+    }
     return nearestAt(x, y) ? ruleShare(x, y) : 0;
   };
   const distance = (x: number, y: number): number => (nearestAt(x, y) ? sqrt(hitD2) : Infinity);
-  const band: EdgeBand = {cols, rows, cell, origin, cells, bounds, areaPx: count * cell * cell, areas, side, boundary, core, widthPx: W, lines: used, toLine, share, distance};
+  const band: EdgeBand = {cols, rows, cell, origin, cells, bounds, areaPx: count * cell * cell, areas, light, shadow, boundary, core: core && !cast, widthPx: W, lines: used, toLine, share, distance};
   edgeInsides.set(band, {
     // Solid fills the band of Soft without Core, whatever the profile.
-    rawShare: (x, y) => (nearestAt(x, y) ? plainShare(ruleS(x, y)) : 0),
+    rawShare: (x, y) => (cast ? plainShare(castS(x, y)) : nearestAt(x, y) ? plainShare(ruleS(x, y)) : 0),
     open: (x, y) => {
       const at = cellAt(x, y);
       return at >= 0 && ink[at] === 0 && onPage(at % cols, floor(at / cols));
     },
+    castBy: cast
+      ? (x, y) => {
+          castHit(x, y);
+          if (castPiece < 0 || !axis) {
+            return null;
+          }
+          return {line: lineOf[castPiece], at: {x: x + castC * axis.x, y: y + castC * axis.y}};
+        }
+      : undefined,
   });
   return {ok: true, band};
 }
 
 /**
- * What Solid needs of a band beyond its cells, kept per band: `rawShare` is the share by the rule, also outside the
- * band's cells; `open` is true where a point lies on the page in a cell with no ink.
+ * What Solid and Strokes need of a band beyond its cells, kept per band: `rawShare` is the share by the rule, also
+ * outside the band's cells; `open` is true where a point lies on the page in a cell with no ink. `castBy`, for a Cast
+ * band only: the line (its index in `lines`) whose shadow a point lies in, and where the ray from the point toward the
+ * light crosses it, or null where no line within the Width does.
  */
-type EdgeInside = {rawShare: (x: number, y: number) => number; open: (x: number, y: number) => boolean};
+type EdgeInside = {
+  rawShare: (x: number, y: number) => number;
+  open: (x: number, y: number) => boolean;
+  castBy?: (x: number, y: number) => {line: number; at: Point} | null;
+};
 const edgeInsides = new WeakMap<EdgeBand, EdgeInside>();
 
 /** Solid in a band: the half-pixel search for an end steps at most this many pixels past the band's cells. */
@@ -3072,6 +3241,11 @@ const STROKE_NEIGHBOURS = 3.5;
 const STROKE_CONVERGE = 0.7;
 /** Strokes: a stroke is left out when another line lies this many pixels nearer to its start than its own line. */
 const STROKE_OTHER_LINE_PX = 0.75;
+/**
+ * Strokes in a Cast band: a station gets a stroke only when the ray from its probe toward the light crosses its own line
+ * within this many times the probe's distance from the line, so a side that runs within about 14° of the light gets none.
+ */
+const STROKE_CAST_NEAR = 4;
 
 /** One place a stroke may start: a line, a side of it, how far along it, and the share under which the stroke ends. */
 type StrokeStation = {line: number; side: 1 | -1; along: number; threshold: number; shift: number; turn: number; short: number};
@@ -3105,6 +3279,8 @@ function segmentDistance2(p: Point, a: Point, b: Point): number {
  *   nearer, so the strokes on the inside of a bend stop before they close up into a fan.
  * - Hand Steady and Loose move each station along the line, turn the stroke and stop it short, as for Lines.
  * - A stroke shorter than EDGE_MIN_MARK_PX is not drawn.
+ * - In a Cast band, a side gets strokes only where its tone is the shadow of its own line (STROKE_CAST_NEAR), and a
+ *   stroke ends where it passes into the shadow of another line or of another part of its own.
  * - With Core the share at the line is the half tone. A stroke whose threshold lies above it starts where the share
  *   first reaches its threshold, walking out from the line, and ends where it falls under it again (TASK-0022, step 17).
  */
@@ -3256,6 +3432,7 @@ function addEdgeStrokes(band: EdgeBand, options: EdgeToneOptions, out: ToneMark[
     return false;
   };
 
+  const castBy = edgeInsides.get(band)?.castBy;
   const turnOf = (STROKE_SLANT_DEGREES * PI) / 180;
   const maxSteps = Math.ceil((2 * band.widthPx) / STROKE_STEP_PX) + 4;
   for (const st of stations) {
@@ -3276,6 +3453,14 @@ function addEdgeStrokes(band: EdgeBand, options: EdgeToneOptions, out: ToneMark[
     const probe = {x: q.x + nx * (path.half + STROKE_PROBE_PX), y: q.y + ny * (path.half + STROKE_PROBE_PX)};
     if (!(band.share(probe.x, probe.y) > 0)) {
       continue;
+    }
+    if (castBy) {
+      // Cast: a stroke starts only in its own line's shadow, near the station. A side whose tone is another line's
+      // shadow, or that runs nearly along the light, gets no strokes.
+      const by = castBy(probe.x, probe.y);
+      if (!by || by.line !== st.line || hypot(by.at.x - q.x, by.at.y - q.y) > STROKE_CAST_NEAR * (path.half + STROKE_PROBE_PX)) {
+        continue;
+      }
     }
     // The start: the edge of the ink, or the first spot past it with tone (white tone stops at the ink).
     let from = path.half;
@@ -3319,11 +3504,21 @@ function addEdgeStrokes(band: EdgeBand, options: EdgeToneOptions, out: ToneMark[
     }
     let end = start;
     let last = band.distance(start.x, start.y);
+    // Cast: where the ray toward the light crosses the line, so the stroke ends where it leaves the shadow of this part.
+    let crossing = castBy ? (castBy(start.x, start.y)?.at ?? null) : null;
+    const castJump = STROKE_CAST_NEAR * (path.half + STROKE_PROBE_PX);
     for (let k = 1; k <= maxSteps; k++) {
       const p = {x: start.x + ux * k * STROKE_STEP_PX, y: start.y + uy * k * STROKE_STEP_PX};
       const share = band.share(p.x, p.y);
       if (!(share > 0) || share < st.threshold) {
         break;
+      }
+      if (castBy) {
+        const by = castBy(p.x, p.y);
+        if (!by || by.line !== st.line || !crossing || hypot(by.at.x - crossing.x, by.at.y - crossing.y) > castJump) {
+          break;
+        }
+        crossing = by.at;
       }
       const d = band.distance(p.x, p.y);
       if (d < last + STROKE_MIN_GROWTH * STROKE_STEP_PX || crowded(st, start, p, k * STROKE_STEP_PX < halfGap)) {
