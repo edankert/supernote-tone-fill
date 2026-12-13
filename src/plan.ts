@@ -162,6 +162,7 @@ export const CLOSE_GAPS_CHOICES: Choice<CloseGaps>[] = [
 export const INNER_CHOICES: Choice<InnerShapes>[] = [
   {value: 'fill', label: 'Fill'},
   {value: 'skip', label: 'Skip'},
+  {value: 'each', label: 'Each'},
 ];
 
 /** "Old tone": remove the tone already inside the outline before filling, or add the new tone to it. */
@@ -318,7 +319,7 @@ export const ROW_DESCRIPTIONS: Record<RowKey, string> = {
   towardLight: 'Where a fade gets too light for a line, it stops, or breaks up into dashes and dots.',
   shade: 'White covers what is under it and shows only over darker ink. Black prints strongest.',
   closeGaps: 'Bridges small gaps in the outline, so the tone does not leak out through them.',
-  inner: 'Fill: tone everything inside. Skip: leave closed shapes inside the outline empty.',
+  inner: 'Fill: all as one area. Skip: leave inner shapes empty. Each: every area on its own.',
   oldTone: 'Replace: tone already inside this outline is removed. Keep: the new tone is added.',
   layer: 'The tone goes on this layer. Move it below your drawing in the Layers panel.',
 };

@@ -20,7 +20,7 @@ A Supernote page has no fill and only four pen shades: black, dark grey, light g
 4. Choose the settings (see below), then tap "Fill".
 5. The screen closes and the tone is on the page. If something failed, the screen stays open and says what.
 
-Lines inside the outline count too. A closed shape inside the outline, such as an eye in a face, can be filled or left empty ("Inner shapes"). A loose line inside, such as a fold in a sleeve, does not stop the tone.
+Lines inside the outline count too. A closed shape inside the outline, such as an eye in a face, can be filled or left empty ("Inner shapes"). A loose line inside, such as a fold in a sleeve, does not stop the tone, unless you choose Inner shapes Each, which makes every line a wall.
 
 ## Fill another outline with the same tone
 
@@ -58,7 +58,7 @@ On the Fade page:
 On the main screen:
 
 - **Close gaps.** Off, Small or Large. Bridges small gaps in the outline (about 8 or 20 pixels), so the tone does not leak out.
-- **Inner shapes.** Fill tones everything inside the outline. Skip leaves closed shapes inside it empty.
+- **Inner shapes.** Fill, Skip or Each. Fill tones everything inside the outline as one area: the tone runs under the lines inside it. Skip leaves closed shapes inside it empty. Each fills every enclosed area inside the lasso as an area of its own, so you can shade a whole drawing of many areas in one fill. With Each every line of the drawing is a wall: the tone stops at it, and a loose line, such as a fold in a sleeve, is a wall too. Outline, Lit and Along then shade each area against its own walls, so a head, a body and two arms each look round on their own. Lit uses the one direction of the Fade page for every area, so the light comes from the same side for the whole drawing. Straight, Mirrored and Round run over each area by itself: each area's fade starts and ends inside it. Each fills every level: an eye in a face and a pupil in the eye are each filled. The plugin does not decide which areas are in shadow; lasso only what you want shaded. With Each a line of tone stops at every wall, so a fill of lines over many areas draws more items than Fill: about three times as many for a square cut into nine.
 - **Old tone.** Replace first removes the tone inside this outline on the tone's layer, so you can try other settings. When the outline is on another layer than the tone, every straight line and every polygon on the tone's layer inside the outline is removed. When the tone goes on the outline's own layer, only tone the plugin drew is removed, so your outline stays; tone drawn there by version 0.1.4 or earlier is not recognised and stays. Keep adds the new tone to it.
 - **Layer.** The layer the tone goes on, picked on a page of its own. It starts on a layer called "Tone", made if the page has none. Move that layer below your drawing in the Layers panel, and hide it to see the drawing alone. White tone is the exception: keep its layer above the drawing it is meant to cover.
 
@@ -82,11 +82,18 @@ On the main screen:
 
 *The Layered pattern at 45°, Medium: without a fade at 30, 60 and 90 % (top); at 90 % with a Straight fade and with Outline toward Middle (middle); and lit from the top left with Stops, Breaks up, and Breaks up with Hand Loose (bottom). Drawn by the plugin's own code on a computer.*
 
+![A figure with a head, a body, two arms and a fold in the body and in one sleeve. Top: Inner shapes Fill, where the tone runs under the inner lines. Bottom: Inner shapes Each, where every area is shaded by itself, in dots with Outline toward Middle, in dots lit from the top left, and with Along](docs/images/each-area.png)
+
+*Inner shapes Fill (top) and Each (bottom) on one figure: dots with Outline toward Middle, dots with Lit from the top left, and Along without a fade. Drawn by the plugin's own code on a computer.*
+
 ## Limits
 
 - Notes only. Tone in PDFs and documents is not in this version.
 - A fill of more than 3000 marks is refused; choose a coarser Size or a lower Density.
 - Outline and Lit treat every edge of the area as a wall, the closed end of a pipe too, so the shading turns round that end. Lit is also darker behind a hole or a bend, as a cast shadow with a straight edge, because it measures straight away from the light.
+- With Inner shapes Each, the tone stops at the edge of a loose line inside an area, such as a fold, so a sliver of paper up to about 3 pixels wide can show beside it. A line has to stay untoned to keep the two sides apart. At a line between two areas the tone reaches under the line from both sides, as at the outline.
+- With Inner shapes Each and Lit, a fold is a wall like any other: the side of it that faces away from the light gets the dark tone of a wall, and the other side gets the light tone.
+- A whole drawing filled with Each can pass the limit of 3000 marks; the screen then refuses the fill. Choose a coarser Size or a lower Density, or fill the drawing in parts.
 - Solid leaves a sharp tip of the outline unfilled where the area is narrower than about 5 pixels, because no line fits there.
 - When the outline is on another layer, Replace removes every straight-line item and every polygon on the tone layer that lies inside the outline. Keep your own ruler lines and shapes off that layer.
 - Where the area is narrower than two gaps, such as a sharp tip, Along draws nothing. Where a pipe is a little wider than an even number of gaps, the innermost line runs up and back close to itself along the middle. Its lines may show small kinks of about a pixel, because the distance to the wall is measured on a grid of 2-pixel cells.

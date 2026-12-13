@@ -115,7 +115,7 @@ import {
   type ToneSettings,
 } from '../src/plan';
 import {BUTTON_REPEAT_TONE, BUTTON_TONE_FILL} from '../src/buttons';
-import {TONE_CELL, inRegion, isBentLine, toneLines, toneMarks, type Angle, type BentLine, type Fade, type FadeDirection, type FadeShape, type Pattern, type Region} from '../src/tone';
+import {TONE_CELL, findInside, inRegion, isBentLine, toneLines, toneMarks, type Angle, type BentLine, type Fade, type FadeDirection, type FadeShape, type Pattern, type Region} from '../src/tone';
 
 /**
  * A hand-made region: a 10 × 10 grid of 2 px cells starting at (100, 100), with the 6 × 6 cells from column 2 to 7 and
@@ -147,7 +147,7 @@ describe('row texts', () => {
       towardLight: 'Where a fade gets too light for a line, it stops, or breaks up into dashes and dots.',
       shade: 'White covers what is under it and shows only over darker ink. Black prints strongest.',
       closeGaps: 'Bridges small gaps in the outline, so the tone does not leak out through them.',
-      inner: 'Fill: tone everything inside. Skip: leave closed shapes inside the outline empty.',
+      inner: 'Fill: all as one area. Skip: leave inner shapes empty. Each: every area on its own.',
       oldTone: 'Replace: tone already inside this outline is removed. Keep: the new tone is added.',
       layer: 'The tone goes on this layer. Move it below your drawing in the Layers panel.',
     });
@@ -205,7 +205,11 @@ describe('the choices', () => {
     expect(WHITE_SHADE).toBe(0xfe);
     expect(SHADE_CHOICES.find(c => c.value === WHITE_SHADE)?.swatch).toBe('#ffffff');
     expect(CLOSE_GAPS_CHOICES.map(c => c.value)).toEqual(['off', 'small', 'large']);
-    expect(INNER_CHOICES.map(c => c.label)).toEqual(['Fill', 'Skip']);
+    expect(INNER_CHOICES.map(c => [c.value, c.label])).toEqual([
+      ['fill', 'Fill'],
+      ['skip', 'Skip'],
+      ['each', 'Each'],
+    ]);
     expect(OLD_TONE_CHOICES.map(c => c.label)).toEqual(['Replace', 'Keep']);
     expect(HAND_CHOICES.map(c => [c.value, c.label])).toEqual([
       ['even', 'Even'],
@@ -1091,6 +1095,54 @@ describe('the Layered pattern on the screen', () => {
     expect(asPieces.every(e => e.kind === 'line')).toBe(true);
     expect(asPieces.length).toBe(lines.length);
     expect(costLine(asPieces.length, 'layered').text).toBe(`${asPieces.length} lines, ${aboutTime(fillSeconds(asPieces.length))}`);
+  });
+});
+
+describe('Inner shapes Each on the screen', () => {
+  // A grid of lines: a square 600 × 600 px cut into nine squares of 200 × 200 px.
+  const grid: {points: {x: number; y: number}[]; widthPx: number}[] = [];
+  for (const at of [100, 300, 500, 700]) {
+    grid.push({points: [{x: at, y: 100}, {x: at, y: 700}], widthPx: 3});
+    grid.push({points: [{x: 100, y: at}, {x: 700, y: at}], widthPx: 3});
+  }
+  const page = {width: 1404, height: 1872};
+  const each = findInside(grid, page, {closeGaps: 'off', inner: 'each'});
+  if (!each.ok) {
+    throw new Error('expected nine areas');
+  }
+
+  it('is the third choice of the Inner shapes row, and the row says what it does', () => {
+    expect(INNER_CHOICES[2]).toEqual({value: 'each', label: 'Each'});
+    expect(ROW_DESCRIPTIONS.inner).toMatch(/Each/);
+    expect(ROW_DESCRIPTIONS.inner.length).toBeLessThanOrEqual(ROW_DESCRIPTION_MAX);
+    expect(foundSentence(each)).toMatch(/^Found 9 closed areas, /);
+  });
+
+  it('refuses a fill above MAX_MARKS with Each, as with Fill', () => {
+    const lines = toneLines(each.region, toneOptionsOf({...DEFAULT_SETTINGS, pattern: 'dots', size: 'fine', density: 60}));
+    const count = drawnElements(lines).length;
+    expect(count).toBeGreaterThan(MAX_MARKS);
+    expect(costLine(count, 'dots')).toEqual({text: `Too many marks (${count}). Choose a coarser Size or a lower Density.`, canFill: false});
+    // A coarser Size brings the same drawing under the limit.
+    const coarse = drawnElements(toneLines(each.region, toneOptionsOf({...DEFAULT_SETTINGS, pattern: 'dots', size: 'coarse', density: 60}))).length;
+    expect(costLine(coarse, 'dots').canFill).toBe(true);
+  });
+
+  it("draws Along with Each as straight pieces too (BENT_LINE_AS 'pieces'), every piece inside its own square", () => {
+    const settings = {...DEFAULT_SETTINGS, inner: 'each' as const, pattern: 'along' as const, hand: 'loose' as const, fade: 'lit' as const, fadeDirection: 'upLeft' as const};
+    const lines = toneLines(each.region, toneOptionsOf(settings));
+    expect(lines.filter(isBentLine).length).toBeGreaterThan(20);
+    const asPieces = drawnElements(lines, 'pieces');
+    expect(asPieces.every(e => e.kind === 'line')).toBe(true);
+    expect(asPieces.length).toBe(toneMarks(each.region, toneOptionsOf(settings)).length);
+    // No piece crosses a line between two squares: a piece may reach under such a line, not past it.
+    const crosses = (a: number, b: number, at: number) => Math.min(a, b) < at - 4 && Math.max(a, b) > at + 4;
+    for (const m of toneMarks(each.region, toneOptionsOf(settings))) {
+      expect(nearRegion(each.region, m.a) && nearRegion(each.region, m.b)).toBe(true);
+      for (const at of [300, 500]) {
+        expect(crosses(m.a.x, m.b.x, at) || crosses(m.a.y, m.b.y, at)).toBe(false);
+      }
+    }
   });
 });
 

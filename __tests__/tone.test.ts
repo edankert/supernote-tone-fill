@@ -1999,3 +1999,183 @@ describe('toneLines: Layered, crossed lines built up in sets', () => {
     }
   });
 });
+
+describe('Inner shapes Each: every enclosed area shaded by itself', () => {
+  // A rectangle 400 × 200 px cut in two by an upright line at x = 300: two areas of 200 × 200 px.
+  const split = [...squareStrokes(100, 100, 500, 300), {points: [{x: 300, y: 100}, {x: 300, y: 300}], widthPx: 2}];
+  const EACH = regionOf(split, 'off', 'each');
+  const FILL = regionOf(split, 'off', 'fill');
+  /** True when the mark lies on one side of the line at x = 300, give or take the line and one cell under it. */
+  const oneSide = (m: ToneMark) => Math.max(m.a.x, m.b.x) <= 304 || Math.min(m.a.x, m.b.x) >= 296;
+  const outlineMiddle: Fade = {shape: 'outline', direction: 'down', toward: 'middle', to: 0};
+
+  it('finds the two areas as two parts, and fills every level', () => {
+    expect(EACH.areas).toBe(2);
+    expect(EACH.parts?.length).toBe(2);
+    expect(FILL.parts).toBeUndefined();
+    expect(regionOf(split, 'off', 'skip').parts).toBeUndefined();
+    for (const p of [{x: 200, y: 200}, {x: 400, y: 200}]) {
+      expect(inRegion(EACH, p)).toBe(true);
+    }
+    // A face, an eye in it and a pupil in the eye: three areas, each filled.
+    const nested = regionOf([...squareStrokes(100, 100, 400, 400), ...squareStrokes(175, 175, 325, 325), ...squareStrokes(225, 225, 275, 275)], 'off', 'each');
+    expect(nested.areas).toBe(3);
+    for (const p of [{x: 130, y: 250}, {x: 190, y: 250}, {x: 250, y: 250}]) {
+      expect(inRegion(nested, p)).toBe(true);
+    }
+  });
+
+  it('draws no mark across the dividing line, where Fill does', () => {
+    for (const pattern of ['lines', 'crossed', 'dots', 'layered', 'along'] as const) {
+      for (const angle of [0, 45] as Angle[]) {
+        const marks = toneMarks(EACH, opts({pattern, angle, density: 60}));
+        expect(marks.length).toBeGreaterThan(20);
+        expect(marks.filter(m => !oneSide(m))).toEqual([]);
+      }
+    }
+    expect(toneMarks(FILL, opts({angle: 0})).some(m => !oneSide(m))).toBe(true);
+  });
+
+  it('lets the tone reach under the dividing line from both sides', () => {
+    const marks = toneMarks(EACH, opts({angle: 0, density: 60}));
+    const leftEnds = marks.filter(m => Math.max(m.a.x, m.b.x) < 300).map(m => Math.max(m.a.x, m.b.x));
+    const rightEnds = marks.filter(m => Math.min(m.a.x, m.b.x) > 300).map(m => Math.min(m.a.x, m.b.x));
+    expect(Math.max(...leftEnds)).toBeGreaterThan(297);
+    expect(Math.min(...rightEnds)).toBeLessThan(303);
+  });
+
+  it('Outline toward Middle: each half has its own light middle line', () => {
+    const share = fadeShare(EACH, outlineMiddle) as (p: Point) => number;
+    // Light (share near 0) on the middle line of each half, dark (near 1) beside the dividing line.
+    expect(share({x: 200, y: 200})).toBeLessThan(0.1);
+    expect(share({x: 400, y: 200})).toBeLessThan(0.1);
+    expect(share({x: 296, y: 200})).toBeGreaterThan(0.9);
+    expect(share({x: 304, y: 200})).toBeGreaterThan(0.9);
+    // With Fill the line is no wall: the whole rectangle's middle line runs there.
+    const fill = fadeShare(FILL, outlineMiddle) as (p: Point) => number;
+    expect(fill({x: 300, y: 200})).toBeLessThan(0.1);
+    // The dots agree: more ink beside the dividing line than on each half's middle line.
+    const marks = toneMarks(EACH, opts({pattern: 'dots', size: 'fine', density: 60, fade: outlineMiddle}));
+    const inkIn = (x0: number, x1: number) => marks.filter(m => m.a.x >= x0 && m.a.x < x1 && m.a.y > 150 && m.a.y < 250).reduce((s, m) => s + m.widthPx * m.widthPx, 0);
+    expect(inkIn(270, 300)).toBeGreaterThan(2 * inkIn(185, 215));
+    expect(inkIn(300, 330)).toBeGreaterThan(2 * inkIn(385, 415));
+  });
+
+  it('Lit: each half is darkest at its own wall away from the one light', () => {
+    // The light comes from the left, so the right wall of each half faces away from it.
+    const share = fadeShare(EACH, {shape: 'lit', direction: 'left', toward: 'edges', to: 0}) as (p: Point) => number;
+    expect(share({x: 295, y: 200})).toBeGreaterThan(0.9);
+    expect(share({x: 495, y: 200})).toBeGreaterThan(0.9);
+    expect(share({x: 110, y: 200})).toBeLessThan(0.15);
+    expect(share({x: 310, y: 200})).toBeLessThan(0.15);
+    const fill = fadeShare(FILL, {shape: 'lit', direction: 'left', toward: 'edges', to: 0}) as (p: Point) => number;
+    expect(fill({x: 295, y: 200})).toBeLessThan(0.5);
+  });
+
+  it('a Straight fade starts and ends inside each half', () => {
+    const share = fadeShare(EACH, straight('right')) as (p: Point) => number;
+    for (const [x0, x1] of [
+      [102, 298],
+      [302, 498],
+    ]) {
+      expect(share({x: x0, y: 200})).toBeGreaterThan(0.95);
+      expect(share({x: x1, y: 200})).toBeLessThan(0.05);
+      expect(share({x: (x0 + x1) / 2, y: 200})).toBeCloseTo(0.5, 1);
+    }
+    // The upright lines move apart toward the right in each half: the gap at its right end is wider than at its left.
+    const xs = toneMarks(EACH, opts({angle: 90, density: 60, fade: straight('right')}))
+      .map(m => m.a.x)
+      .sort((a, b) => a - b);
+    const left = xs.filter(x => x < 300);
+    const right = xs.filter(x => x > 300);
+    for (const half of [left, right]) {
+      expect(half[1] - half[0]).toBeLessThan(half[half.length - 1] - half[half.length - 2]);
+    }
+  });
+
+  it('Along runs its lines round each half by itself', () => {
+    const lines = toneLines(EACH, opts({pattern: 'along', density: 30})) as BentLine[];
+    expect(lines.every(isBentLine)).toBe(true);
+    const sides = lines.map(l => (l.points.every(p => p.x < 304) ? 'left' : l.points.every(p => p.x > 296) ? 'right' : 'both'));
+    expect(sides.filter(s => s === 'both')).toEqual([]);
+    expect(lines.filter((l, k) => l.closed && sides[k] === 'left').length).toBeGreaterThan(3);
+    expect(lines.filter((l, k) => l.closed && sides[k] === 'right').length).toBeGreaterThan(3);
+    // With Fill the lines run round the whole rectangle.
+    const fill = toneLines(FILL, opts({pattern: 'along', density: 30})) as BentLine[];
+    expect(fill.some(l => l.points.some(p => p.x < 250) && l.points.some(p => p.x > 350))).toBe(true);
+  });
+
+  it('treats a loose line inside an area as a wall, also a thin one at a slant', () => {
+    const level: OutlineStroke = {points: [{x: 150, y: 251}, {x: 350, y: 251}], widthPx: 2};
+    // 1 px wide at 45°: its ink cells touch only at their corners.
+    const slant: OutlineStroke = {points: [{x: 150, y: 350}, {x: 350, y: 150}], widthPx: 1};
+    for (const closeGaps of ['off', 'small', 'large'] as CloseGaps[]) {
+      const r = regionOf([...squareStrokes(100, 100, 400, 400), level], closeGaps, 'each');
+      expect(r.areas).toBe(1);
+      const marks = toneMarks(r, opts({angle: 90, density: 30, size: 'medium'})).filter(m => m.a.x > 155 && m.a.x < 345);
+      expect(marks.length).toBeGreaterThan(10);
+      for (const m of marks) {
+        expect(Math.max(m.a.y, m.b.y) < 251 || Math.min(m.a.y, m.b.y) > 251).toBe(true);
+      }
+      const share = fadeShare(r, outlineMiddle) as (p: Point) => number;
+      expect(share({x: 250, y: 245})).toBeGreaterThan(0.8);
+    }
+    const slanted = regionOf([...squareStrokes(100, 100, 400, 400), slant], 'off', 'each');
+    // Lines at 135° cross the slanted line at right angles; none may reach the other side.
+    const side = (p: Point) => p.x + p.y - 500;
+    for (const size of ['fine', 'medium', 'coarse'] as const) {
+      const marks = toneMarks(slanted, opts({angle: 135, density: 60, size}));
+      expect(marks.length).toBeGreaterThan(20);
+      const crossing = marks.filter(m => {
+        const mid = {x: (m.a.x + m.b.x) / 2, y: (m.a.y + m.b.y) / 2};
+        return mid.x - mid.y > -190 && mid.x - mid.y < 190 && side(m.a) * side(m.b) < 0 && Math.min(Math.abs(side(m.a)), Math.abs(side(m.b))) > 4;
+      });
+      expect(crossing).toEqual([]);
+    }
+  });
+
+  it('draws for one area with no lines inside what Fill draws', () => {
+    for (const strokes of [squareStrokes(100, 100, 400, 400), [circleLoop(500, 500, 150)]]) {
+      const each = regionOf(strokes, 'off', 'each');
+      const fill = regionOf(strokes, 'off', 'fill');
+      expect(each.areaPx).toBe(fill.areaPx);
+      expect(each.bounds).toEqual(fill.bounds);
+      for (const pattern of ['lines', 'crossed', 'dots', 'solid', 'layered'] as const) {
+        for (const fade of [NO_FADE, straight('downRight'), outlineMiddle, {shape: 'lit', direction: 'upLeft', toward: 'edges', to: 0} as Fade]) {
+          for (const hand of ['even', 'loose'] as const) {
+            expect(toneLines(each, opts({pattern, fade, hand}))).toEqual(toneLines(fill, opts({pattern, fade, hand})));
+          }
+        }
+      }
+      // Along traces its lines on the area's own grid, so its points differ in the last digits, and thinning a bent line
+      // can then keep a neighbouring point instead: the same lines, each point within about a pixel.
+      for (const fade of [NO_FADE, {shape: 'lit', direction: 'upLeft', toward: 'edges', to: 0} as Fade]) {
+        for (const hand of ['even', 'loose'] as const) {
+          const a = toneLines(each, opts({pattern: 'along', fade, hand}));
+          const b = toneLines(fill, opts({pattern: 'along', fade, hand}));
+          expect(a.length).toBe(b.length);
+          const pointsOf = (l: ToneLine) => (isBentLine(l) ? l.points : [l.a, l.b]);
+          a.forEach((line, k) => {
+            const p = pointsOf(line);
+            const q = pointsOf(b[k]);
+            expect(p.length).toBe(q.length);
+            p.forEach((z, i) => {
+              expect(Math.hypot(z.x - q[i].x, z.y - q[i].y)).toBeLessThan(1.5);
+            });
+          });
+        }
+      }
+    }
+  });
+
+  it('keeps white tone at the edge of the ink, and the same area count as Fill', () => {
+    const white = findInside(split, PAGE, {closeGaps: 'off', inner: 'each', underInk: false});
+    expect(white.ok).toBe(true);
+    if (white.ok) {
+      expect(white.region.areas).toBe(2);
+      expect(white.region.areaPx).toBeLessThan(EACH.areaPx);
+      expect(inRegion(white.region, {x: 300, y: 200})).toBe(false);
+    }
+    expect(inRegion(EACH, {x: 300, y: 200})).toBe(true);
+  });
+});

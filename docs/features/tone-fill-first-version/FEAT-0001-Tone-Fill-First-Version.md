@@ -74,7 +74,7 @@ The first build had ten rows, which did not fit the Supernote's screen: 2,560 px
 | Tone | a "Change ›" button, and under it Pattern, Angle, Density, Size and Shade as named values; a tap opens the Tone page | Lines, 45°, 30 %, Medium, Black |
 | Fade | a "Change ›" button, and under it the fade as named values; a tap opens the Fade page | Shape None |
 | Close gaps | Off, Small, Large | Off |
-| Inner shapes | Fill, Skip | Fill |
+| Inner shapes | Fill, Skip, Each ([[TASK-0017-Each-Enclosed-Area-Shaded-As-Its-Own-Form]]) | Fill |
 | Old tone | Replace, Keep | Replace |
 | Layer | a layer called "Tone" (made if the page has none), or another layer, or a new name; a tap opens the Layer page | Tone |
 
@@ -117,7 +117,7 @@ When no tone was picked since the plugin started, Repeat tone opens the main scr
 The lassoed lines are drawn onto a grid of 2 px cells that covers them plus a margin. Every empty cell that can be reached from the margin without crossing a line is outside. Every other empty cell is inside. If no cell is inside, the screen says the outline has a gap and suggests "Close gaps".
 
 - **Close gaps** widens every line by 2 cells (Small) or 5 cells (Large) on each side before the search, so a gap of about 8 px or 20 px does not leak. The tone is then grown back to the lines.
-- **Inner shapes.** A closed shape inside the outline, such as an eye in a face, is one level deeper. "Fill" tones every level. "Skip" tones the odd levels only, so the eye stays empty and a pupil inside it is toned again.
+- **Inner shapes.** A closed shape inside the outline, such as an eye in a face, is one level deeper. "Fill" tones every level. "Skip" tones the odd levels only, so the eye stays empty and a pupil inside it is toned again. "Each" tones every level, each enclosed area as an area of its own, with every line of the drawing as a wall ([[TASK-0017-Each-Enclosed-Area-Shaded-As-Its-Own-Form]]).
 - The tone reaches one cell under the lines, so no white gap shows between tone and outline. White tone does not: it stops at the edge of the ink, or it would make the outline thinner ([[TASK-0009-Solid-Pattern-And-White-Shade]]).
 - When the lasso holds only tone the plugin drew and no outline, the screen asks for an outline. It does not fall back to reading shapes, because that would read the tone lines as walls ([[TASK-0008-Replace-Removes-Only-Tone-The-Plugin-Drew]]).
 - A thin line inside the area, such as a fold in a sleeve, does not cut the tone lines into pieces: the tone on both sides meets under it.

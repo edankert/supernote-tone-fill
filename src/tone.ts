@@ -18,15 +18,20 @@ export type CloseGaps = 'off' | 'small' | 'large';
 /** Cells each line grows on every side: small closes a gap of about 8 px, large about 20 px. */
 export const CLOSE_GAP_CELLS: Record<CloseGaps, number> = {off: 0, small: 2, large: 5};
 
-/** "Inner shapes": 'fill' tones everything enclosed; 'skip' leaves a closed shape inside the outline empty (an eye in a face). */
-export type InnerShapes = 'fill' | 'skip';
+/**
+ * "Inner shapes": 'fill' tones everything enclosed as one area; 'skip' leaves a closed shape inside the outline empty
+ * (an eye in a face); 'each' tones every enclosed area as an area of its own, with every line of the drawing as a wall.
+ */
+export type InnerShapes = 'fill' | 'skip' | 'each';
 
 /**
  * The cells to fill. `cells[row * cols + col]` is 1 for a cell that gets tone. Cell (col, row) covers the page square from
  * (origin.x + col * cell, origin.y + row * cell). `bounds` is the smallest page rectangle around the cells to fill,
  * `areaPx` their area in square pixels, and `areas` how many separate enclosed areas were found.
+ * `parts` (Inner shapes Each only): one region per enclosed area, each on a grid cut to that area. The marks are made
+ * in each part by itself, so every line of the drawing is a wall. `cells` is then all the parts' cells together.
  */
-export type Region = {cols: number; rows: number; cell: number; origin: Point; cells: Uint8Array; bounds: Rect; areaPx: number; areas: number};
+export type Region = {cols: number; rows: number; cell: number; origin: Point; cells: Uint8Array; bounds: Rect; areaPx: number; areas: number; parts?: Region[]};
 
 /** 'nothing': no usable lines were given. 'open': the lines enclose no area, so the outline has a gap. */
 export type InsideResult = {ok: true; region: Region} | {ok: false; reason: 'nothing' | 'open'};
@@ -217,51 +222,82 @@ export function findInside(strokes: OutlineStroke[], page: Size, opts: {closeGap
     frontier = next;
   }
 
-  // Step 8: which areas get tone. 'skip' keeps the odd levels, so a shape inside the outline stays empty.
+  // Step 8: which areas get tone. 'skip' keeps the odd levels, so a shape inside the outline stays empty. 'fill' and
+  // 'each' keep every level.
   const kept = new Uint8Array(total);
-  let keptAreas = 0;
+  const keptLabels: number[] = [];
   for (let a = 1; a <= areaCount; a++) {
     if (areaSize[a] === 0 || level[a] < 1 || (opts.inner === 'skip' && level[a] % 2 === 0)) {
       continue;
     }
-    keptAreas++;
+    keptLabels.push(a);
     for (let k = areaStart[a]; k < areaStart[a] + areaSize[a]; k++) {
       kept[members[k]] = 1;
     }
   }
-  if (keptAreas === 0) {
+  if (keptLabels.length === 0) {
     return {ok: false, reason: 'open'};
   }
 
   // Step 9: the tone also covers the wide ink near a kept area, so it reaches one cell under the real line.
   // With `underInk: false` it covers only the part of the wide ink that is not real ink: with "Close gaps" the tone
   // is still grown back to the lines, but stops at their edge.
+  // With 'each' every kept area becomes a part of its own (areaPart), and the cells to fill are all the parts' cells.
   const underInk = opts.underInk !== false;
-  const near = growSquare(kept, cols, rows, gap + 1);
+  const onPage = (c: number, r: number) => {
+    const x = origin.x + c * cell;
+    const y = origin.y + r * cell;
+    return x >= 0 && x < page.width && y >= 0 && y < page.height;
+  };
   const cells = new Uint8Array(total);
+  let parts: Region[] | undefined;
+  if (opts.inner === 'each') {
+    parts = [];
+    const grid = {cols, rows, cell, origin, onPage};
+    for (const a of keptLabels) {
+      const part = areaPart(grid, lab, ink, members.subarray(areaStart[a], areaStart[a] + areaSize[a]), gap + 1, underInk);
+      if (!part) {
+        continue;
+      }
+      parts.push(part);
+      const left = Math.round((part.origin.x - origin.x) / cell);
+      const top = Math.round((part.origin.y - origin.y) / cell);
+      for (let r = 0; r < part.rows; r++) {
+        for (let c = 0; c < part.cols; c++) {
+          if (part.cells[r * part.cols + c] === 1) {
+            cells[(r + top) * cols + c + left] = 1;
+          }
+        }
+      }
+    }
+  } else {
+    const near = growSquare(kept, cols, rows, gap + 1);
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        const i = r * cols + c;
+        if (kept[i] === 0 && !(near[i] === 1 && lab[i] === INK && (underInk || ink[i] === 0))) {
+          continue;
+        }
+        if (onPage(c, r)) {
+          cells[i] = 1; // A cell off the page is never toned.
+        }
+      }
+    }
+  }
   let count = 0;
   let minC = cols;
   let maxC = -1;
   let minR = rows;
   let maxR = -1;
   for (let r = 0; r < rows; r++) {
-    const y = origin.y + r * cell;
-    const rowOnPage = y >= 0 && y < page.height;
     for (let c = 0; c < cols; c++) {
-      const i = r * cols + c;
-      if (kept[i] === 0 && !(near[i] === 1 && lab[i] === INK && (underInk || ink[i] === 0))) {
-        continue;
+      if (cells[r * cols + c] === 1) {
+        count++;
+        minC = Math.min(minC, c);
+        maxC = Math.max(maxC, c);
+        minR = Math.min(minR, r);
+        maxR = Math.max(maxR, r);
       }
-      const x = origin.x + c * cell;
-      if (!rowOnPage || x < 0 || x >= page.width) {
-        continue; // A cell off the page is never toned.
-      }
-      cells[i] = 1;
-      count++;
-      minC = Math.min(minC, c);
-      maxC = Math.max(maxC, c);
-      minR = Math.min(minR, r);
-      maxR = Math.max(maxR, r);
     }
   }
   if (count === 0) {
@@ -275,7 +311,162 @@ export function findInside(strokes: OutlineStroke[], page: Size, opts: {closeGap
     right: origin.x + (maxC + 1) * cell,
     bottom: origin.y + (maxR + 1) * cell,
   };
-  return {ok: true, region: {cols, rows, cell, origin, cells, bounds, areaPx: count * cell * cell, areas: keptAreas}};
+  const region: Region = {cols, rows, cell, origin, cells, bounds, areaPx: count * cell * cell, areas: parts ? parts.length : keptLabels.length};
+  if (parts) {
+    region.parts = parts;
+  }
+  return {ok: true, region};
+}
+
+/**
+ * One enclosed area as a region of its own, for Inner shapes Each, or null when it keeps no cell. Its grid is cut to
+ * the area plus a few cells, so a drawing of many areas does not need a whole grid per area.
+ * - The tone reaches under the lines round the area by up to `reach` cells, as in step 9.
+ * - A line with the same area on both sides (a loose line inside it, such as a fold) stays a wall: an ink cell is not
+ *   toned when, going on from its nearest cell of the area straight through it, the area comes again within
+ *   `reach` + 1 cells. So a thin line is not toned at all, and a thick one keeps at least a cell in its middle.
+ * - Where the area's cells touch only at a corner across such a wall, one of them is left out, so a line of tone walked
+ *   a pixel at a time cannot slip through the corner to the other side.
+ */
+function areaPart(
+  grid: {cols: number; rows: number; cell: number; origin: Point; onPage: (c: number, r: number) => boolean},
+  lab: Int32Array,
+  ink: Uint8Array,
+  members: Int32Array,
+  reach: number,
+  underInk: boolean,
+): Region | null {
+  const {cols, rows, cell, origin, onPage} = grid;
+  const {max, min, round, sqrt} = Math;
+  let c0 = cols;
+  let c1 = -1;
+  let r0 = rows;
+  let r1 = -1;
+  for (let k = 0; k < members.length; k++) {
+    const at = members[k];
+    const c = at % cols;
+    const r = (at - c) / cols;
+    c0 = min(c0, c);
+    c1 = max(c1, c);
+    r0 = min(r0, r);
+    r1 = max(r1, r);
+  }
+  const pad = reach + 2;
+  const left = max(0, c0 - pad);
+  const top = max(0, r0 - pad);
+  const lc = min(cols - 1, c1 + pad) - left + 1;
+  const lr = min(rows - 1, r1 + pad) - top + 1;
+  const own = new Uint8Array(lc * lr);
+  for (let k = 0; k < members.length; k++) {
+    const at = members[k];
+    const c = at % cols;
+    const r = (at - c) / cols;
+    own[(r - top) * lc + c - left] = 1;
+  }
+
+  // The tone under the lines round the area.
+  const near = growSquare(own, lc, lr, reach);
+  const cells = own.slice();
+  const look = reach + 1;
+  for (let r = 0; r < lr; r++) {
+    for (let c = 0; c < lc; c++) {
+      const i = r * lc + c;
+      if (near[i] !== 1 || own[i] === 1) {
+        continue;
+      }
+      const j = (r + top) * cols + c + left;
+      if (lab[j] !== INK || (!underInk && ink[j] === 1)) {
+        continue;
+      }
+      // The nearest cell of the area, within `reach`.
+      let best = Infinity;
+      let bc = 0;
+      let br = 0;
+      for (let dr = -reach; dr <= reach; dr++) {
+        for (let dc = -reach; dc <= reach; dc++) {
+          const cc = c + dc;
+          const rr = r + dr;
+          const d = dc * dc + dr * dr;
+          if (d < best && cc >= 0 && rr >= 0 && cc < lc && rr < lr && own[rr * lc + cc] === 1) {
+            best = d;
+            bc = dc;
+            br = dr;
+          }
+        }
+      }
+      // Straight on, away from that cell: does the same area come again behind this line?
+      const length = sqrt(best);
+      const ux = -bc / length;
+      const uy = -br / length;
+      let wall = false;
+      for (let k = 1; k <= look && !wall; k++) {
+        const cc = c + round(ux * k);
+        const rr = r + round(uy * k);
+        wall = cc >= 0 && rr >= 0 && cc < lc && rr < lr && own[rr * lc + cc] === 1;
+      }
+      if (!wall) {
+        cells[i] = 1;
+      }
+    }
+  }
+
+  // A cell off the page is never toned.
+  for (let r = 0; r < lr; r++) {
+    for (let c = 0; c < lc; c++) {
+      if (cells[r * lc + c] === 1 && !onPage(c + left, r + top)) {
+        cells[r * lc + c] = 0;
+      }
+    }
+  }
+
+  // Cells that touch only at a corner: the lower one is left out, until no such pair is left.
+  for (let changed = true; changed; ) {
+    changed = false;
+    for (let r = 0; r + 1 < lr; r++) {
+      for (let c = 0; c + 1 < lc; c++) {
+        const i = r * lc + c;
+        const a = cells[i];
+        const b = cells[i + 1];
+        const d = cells[i + lc];
+        const e = cells[i + lc + 1];
+        if (a === 1 && e === 1 && b === 0 && d === 0) {
+          cells[i + lc + 1] = 0;
+          changed = true;
+        } else if (b === 1 && d === 1 && a === 0 && e === 0) {
+          cells[i + lc] = 0;
+          changed = true;
+        }
+      }
+    }
+  }
+
+  let count = 0;
+  let minC = lc;
+  let maxC = -1;
+  let minR = lr;
+  let maxR = -1;
+  for (let r = 0; r < lr; r++) {
+    for (let c = 0; c < lc; c++) {
+      if (cells[r * lc + c] === 1) {
+        count++;
+        minC = min(minC, c);
+        maxC = max(maxC, c);
+        minR = min(minR, r);
+        maxR = max(maxR, r);
+      }
+    }
+  }
+  if (count === 0) {
+    return null;
+  }
+  const partOrigin = {x: origin.x + left * cell, y: origin.y + top * cell};
+  const bounds = {
+    left: partOrigin.x + minC * cell,
+    top: partOrigin.y + minR * cell,
+    right: partOrigin.x + (maxC + 1) * cell,
+    bottom: partOrigin.y + (maxR + 1) * cell,
+  };
+  return {cols: lc, rows: lr, cell, origin: partOrigin, cells, bounds, areaPx: count * cell * cell, areas: 1};
 }
 
 /** True when the page point lies in a cell to fill. */
@@ -434,6 +625,10 @@ export function piecesOf(line: BentLine): ToneMark[] {
  * the feature note, "How the marks are made". The device layer decides how a bent line is drawn.
  */
 export function toneLines(region: Region, options: ToneOptions): ToneLine[] {
+  if (region.parts) {
+    // Inner shapes Each: every area is filled by itself, with its own fade and its own walls.
+    return region.parts.flatMap(part => toneLines(part, options));
+  }
   if (options.pattern !== 'along') {
     return straightMarks(region, options);
   }
@@ -534,6 +729,18 @@ function straightMarks(region: Region, options: ToneOptions): ToneLine[] {
  * Null for an even tone. The marks use the same share; tests and the example pictures read it here.
  */
 export function fadeShare(region: Region, fade: Fade): ((p: Point) => number) | null {
+  if (region.parts) {
+    // Inner shapes Each: the share of the area the point lies in. Where parts overlap under a line, the first counts.
+    const parts = region.parts;
+    const shares = parts.map(part => fadeShare(part, fade));
+    if (shares.every(s => s === null)) {
+      return null;
+    }
+    return p => {
+      const k = parts.findIndex(part => inCells(part, p.x, p.y));
+      return k < 0 ? 0 : (shares[k] ?? (() => 1))(p);
+    };
+  }
   const field = fadeField(region, fade);
   return field ? p => field.share(p.x, p.y) : null;
 }
