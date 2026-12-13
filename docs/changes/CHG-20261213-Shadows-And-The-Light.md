@@ -39,6 +39,34 @@ What is new:
 
 The remembered values are lost when the Supernote restarts the plugin, as before. The light, Boundary, Reach and Core are shared by both screens and Repeat tone; Shadow, Width and Strokes belong to Edge tone.
 
+## Pictures
+
+All four are drawn by the plugin's own code on the Mac, not on the Supernote. The light comes from the top left in each.
+
+### Shadow kinds with Lines
+
+Rows: Soft, Hard, Soft with Core, Hard with Core. Columns: a ball with Reach Half, a ball with Reach Most, a pipe lit from the side, a pipe with the light at Front, and a cloud in Edge tone.
+
+![Shadow kinds drawn with Lines](../images/shadow-profile-lines.png)
+
+### Shadow kinds with Layered
+
+The same rows and columns, drawn with the Layered pattern.
+
+![Shadow kinds drawn with Layered](../images/shadow-profile-layered.png)
+
+### Shadow kinds with Dots
+
+The same rows and columns, drawn with Dots.
+
+![Shadow kinds drawn with Dots](../images/shadow-profile-dots.png)
+
+### Cast shadow in Edge tone
+
+Rows: Cast with Soft, Cast with Hard, and Form (blue) drawn together with Cast (grey). Columns: a ball, a box, an open S-shaped line, and an outline with a fold inside it, each with Lines and with Dots.
+
+![Cast shadow in Edge tone](../images/cast-shadow.png)
+
 ## Impact
 - Tone fill's Fade page: Outline is gone; a Light pad (with Front) for Lit; Boundary, Reach and Core rows for Lit. The plugin has no `SUR-*` surface notes.
 - Edge tone's main screen: Tone, Shadow, Close gaps, Old tone and Layer. The new Shadow page holds Light, Shadow, Width, Boundary and Core. The Repeat tone page after Edge tone shows the same values under "Shadow".
