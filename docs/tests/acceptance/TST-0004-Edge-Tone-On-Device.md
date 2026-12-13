@@ -1,0 +1,72 @@
+---
+type: "[[test]]"
+id: TST-0004
+title: "Edge tone on a Supernote"
+status: draft
+owner: user:edwin
+created: 2026-12-13
+updated: 2026-12-13
+source: ["Edwin, 2026-12-13: \"I just realise that I think we need another way to shade/apply tone, this should be edge based not shape based, please review and suggest if this makes sense, should this be another option or should this be a different menu-item or should it be a different plugin?\"", "Edwin, 2026-12-13: \"Also, review and suggest if this makes sense and what it should look like.\"", "Edwin, 2026-12-13: \"There is one thing I would like to investigate, how could this work with something like clouds, can you do some examples, straight lines are not necessarily correct there? (I assume all the current fill options and the new strokes would also be available for this?)\"", "Edwin, 2026-12-13, after the suggestion and the cloud examples: \"Go for it, make it so.\""]
+scope: feature
+level: acceptance
+entrypoint: "Edge tone lasso button"
+command: ""
+last_verified: ""
+covers: ["[[FEAT-0003-Edge-Tone]]"]
+issues: []
+tasks: ["[[TASK-0019-Edge-Tone-Band-And-Its-Fade]]", "[[TASK-0020-Strokes-Pattern]]", "[[TASK-0021-Edge-Tone-Lasso-Item-And-Screen]]"]
+artifacts: []
+adequacy: ""
+mutation_score: ""
+reviewed_by: ""
+review_date: ""
+review_verdict: ""
+review_round: ""
+area: "Edge tone"
+after: ["[[TST-0002-Tone-Fill-On-Device]]"]
+---
+
+# Edge tone on a Supernote
+
+## Purpose
+Edge tone of [[FEAT-0003-Edge-Tone]] draws on Edwin's Supernote as it does in the pictures made on the Mac: tone beside lassoed lines on the side the arrow points to, fading to paper within the chosen width, and inside a closed outline only.
+
+This check is a draft. Each task adjusts its own steps to what it built: steps 2 to 5 and 7 belong to [[TASK-0019-Edge-Tone-Band-And-Its-Fade]], step 6 to [[TASK-0020-Strokes-Pattern]], and every step to [[TASK-0021-Edge-Tone-Lasso-Item-And-Screen]], which adds the screen. Nothing can be run before [[TASK-0021-Edge-Tone-Lasso-Item-And-Screen]] is built.
+
+## Setup
+The latest build is in `MyStyle` (`npm run install:device`) and installed under Settings → Apps → Plugins. A note is open. The Supernote is connected by USB, so the times can be read from its log. On one page draw:
+- an S-shaped open line about a third of the page high;
+- a cloud of six or more bumps, closed, about a third of the page wide, with three arcs inside it as in `docs/images/edge-tone-clouds.png`;
+- a straight open line beside the cloud, not touching it;
+- a second S-shaped line elsewhere on the page.
+
+## Steps
+1. Lasso the first S-line and open the lasso menu. Tap "Edge tone". Look at the main screen, then open the Tone page and look at it. Go back.
+2. Set Side to the right arrow (→), Width Medium, and on the Tone page Pattern Lines, Angle 45°, Density 30 %, Size Medium. Fill.
+3. Lasso the same S-line again. Set Side to Both and Old tone Replace. Fill.
+4. Lasso the same S-line again. Set Side → and Width Narrow; Fill. Then the same with Width Wide.
+5. Lasso the cloud together with the straight line beside it. Set Side to the top-left arrow (↖), Width Medium, Pattern Lines, Angle 0°. Read the "Found ..." line, then Fill.
+6. Lasso the cloud alone. Set Pattern Strokes, Density 30 %, Size Medium, Hand Even; Fill. Lasso it again, set Hand Loose and Fill.
+7. Lasso the cloud alone each time and Fill, with Replace, in turn with: Crossed, Dots, Solid, Along, Layered (Side ↖, Width Medium). Read the count on the screen before each fill and time the Along fill.
+8. Lasso the second S-line and tap "Repeat tone". Then lasso the cloud, tap "Tone fill" and Fill with Lines; lasso the first S-line and tap "Repeat tone" again.
+9. Lasso the cloud, tap "Edge tone", set Old tone Keep and Pattern Dots, and Fill. Then set Old tone Replace and Pattern Lines, and Fill again.
+10. Lasso the cloud, tap "Edge tone", pick Pattern Strokes and go back. Then tap "Tone fill" and open its Tone page.
+
+## Expect
+1. The lasso menu shows "Tone fill", "Repeat tone" and "Edge tone". The Edge tone screen has the rows Tone, Side, Width, Close gaps, Old tone and Layer, and no Fade or Inner shapes row. Side shows eight arrows with "Both" in the middle. The "Found ..." line names the lines found and shows no gap message. The Tone page shows seven patterns, Strokes last, and fits the screen without scrolling; the main screen does too. No text names another plugin or an artist.
+2. Tone lies only on the right of the S-line, dark at the line and fading to paper about 60 px from it. Where the line runs left to right the band narrows to nothing. The tone reaches under the ink, with no paper between the tone and the line. No stray specks.
+3. The tone from step 2 is gone; the line has tone on both sides, about 60 px wide on each side all along it.
+4. Narrow gives a band of about 30 px, Wide of about 120 px, where the line faces the arrow squarely.
+5. The "Found ..." line names the lines and one closed area. Inside the cloud, tone lies on the top-left side of the bottom outline and of each inner arc; there is no tone outside the cloud's outline. The straight line beside the cloud has tone on its top-left side, outside the cloud.
+6. Short strokes start at the outline and at the arcs and run away from them on the top-left side, slanted, of different lengths, fewer reaching far from the line. Where two bumps meet the strokes do not cross or bunch into a fan. With Hand Loose they are a little uneven and still inside the cloud.
+7. Every pattern lies in the band inside the cloud: Crossed and Layered fade like Lines; Dots thin out away from the line; Solid fills the band evenly with no fade; Along draws lines that follow the outline and the arcs, ending where the tone runs out. Each fill replaces the one before. The time is close to the estimate. If Along's lines look doubled, thicker or filled, or the log says "the device refused the polygons", `BENT_LINE_AS` in `src/plan.ts` goes to `'pieces'` in the next build.
+8. "Repeat tone" on the second S-line draws Edge tone with the settings of step 7, without a gap message. After the Tone fill of the cloud, "Repeat tone" on the open S-line repeats Tone fill and shows Tone fill's gap message, because Tone fill was used last.
+9. With Keep the dots are added to the lines already there. With Replace both are removed and only the new lines remain. The outline and arcs are never removed.
+10. Tone fill's Tone page shows its six patterns, without Strokes, and its Pattern is the one it had before step 10. Edge tone opened again still shows Strokes.
+
+Tell back the counts and times of step 7.
+
+## Not this check
+Tone fill's own checks are [[TST-0002-Tone-Fill-On-Device]] and [[TST-0003-Line-Styles-On-Device]]. The edge maths on the Mac is [[TST-0001-Unit-Tests]].
+
+## Evidence (fill after running)

@@ -1,5 +1,5 @@
 version: 1
-updated: "2026-12-13T01:00Z"
+updated: "2026-12-13T10:20Z"
 
 template:
   replace_me: false
@@ -49,21 +49,21 @@ counters:
   CHG:
     last_date: 0
   DES: 0
-  FEAT: 2
+  FEAT: 3
   ISS: 0
   PHASE: 0
   REQ: 0
   RISK: 2
   REL: 0
-  TASK: 18
-  TST: 3
+  TASK: 21
+  TST: 4
   WF: 0
 
 # Current focus (set when something is actively being worked).
 focus:
   phase: ""        # Active development phase (PHASE-### note link/ID preferred)
-  feature: "FEAT-0001"
-  task: "TASK-0004"
+  feature: "FEAT-0003"
+  task: "TASK-0019"
   issue: ""
   release: ""
 
@@ -86,7 +86,29 @@ items:
       tasks: ["TASK-0014", "TASK-0015", "TASK-0016", "TASK-0017"]
       tests: ["TST-0001", "TST-0003"]
       risks: ["RISK-0001", "RISK-0002"]
+    FEAT-0003:
+      file: "docs/features/edge-tone/FEAT-0003-Edge-Tone.md"
+      title: "Edge tone: tone beside a drawn line, on the side the arrow points to"
+      status: doing
+      owner: "user:edwin"
+      tasks: ["TASK-0019", "TASK-0020", "TASK-0021"]
+      tests: ["TST-0001", "TST-0004"]
+      risks: ["RISK-0001", "RISK-0002"]
   tasks:
+    TASK-0019:
+      file: docs/features/edge-tone/plan/tasks/TASK-0019-Edge-Tone-Band-And-Its-Fade.md
+      status: backlog
+      parent: FEAT-0003
+    TASK-0020:
+      file: docs/features/edge-tone/plan/tasks/TASK-0020-Strokes-Pattern.md
+      status: backlog
+      parent: FEAT-0003
+      depends: ["TASK-0019"]
+    TASK-0021:
+      file: docs/features/edge-tone/plan/tasks/TASK-0021-Edge-Tone-Lasso-Item-And-Screen.md
+      status: backlog
+      parent: FEAT-0003
+      depends: ["TASK-0020"]
     TASK-0018:
       file: docs/features/tone-fill-first-version/plan/tasks/TASK-0018-Round-Zones-For-The-Outline-Fade.md
       status: done
@@ -187,6 +209,10 @@ items:
       file: "docs/tests/acceptance/TST-0003-Line-Styles-On-Device.md"
       title: "Line styles on a Supernote"
       status: draft
+    TST-0004:
+      file: "docs/tests/acceptance/TST-0004-Edge-Tone-On-Device.md"
+      title: "Edge tone on a Supernote"
+      status: draft
   releases: {}
   workflows: {}
   changes: {}
@@ -195,11 +221,11 @@ items:
 
 metrics:
   counts:
-    features_total: 2
+    features_total: 3
     features_done: 0
     phases_total: 1
     phases_done: 0
-    tasks_total: 18
+    tasks_total: 21
     tasks_done: 13
     tests_total: 1
     tests_passing: 0
