@@ -10,7 +10,7 @@ source: ["Edwin, 2026-12-12, cockpit card cd31f679e47e in supernote-perspective-
 likelihood: high
 impact: medium
 mitigation: ["[[TASK-0003-Tone-Fill-Button-Screen-And-Drawing]]", "[[TASK-0004-Run-The-First-Build-On-A-Supernote]]", "[[TASK-0010-Repeat-Tone-Menu-Item]]"]
-related: ["[[FEAT-0001-Tone-Fill-First-Version]]", "[[FEAT-0002-Line-Styles]]", "[[FEAT-0003-Edge-Tone]]"]
+related: ["[[FEAT-0001-Tone-Fill-First-Version]]", "[[FEAT-0002-Line-Styles]]", "[[FEAT-0003-Edge-Tone]]", "[[FEAT-0004-Shadows-And-The-Light]]"]
 ---
 
 # A fill may take too long, above all with dots

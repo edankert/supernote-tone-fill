@@ -1,5 +1,5 @@
 version: 1
-updated: "2026-12-13T10:20Z"
+updated: "2026-12-13T12:30Z"
 
 template:
   replace_me: false
@@ -49,21 +49,21 @@ counters:
   CHG:
     last_date: 0
   DES: 0
-  FEAT: 3
+  FEAT: 4
   ISS: 0
   PHASE: 0
   REQ: 0
   RISK: 2
   REL: 0
-  TASK: 21
-  TST: 4
+  TASK: 24
+  TST: 5
   WF: 0
 
 # Current focus (set when something is actively being worked).
 focus:
   phase: ""        # Active development phase (PHASE-### note link/ID preferred)
-  feature: "FEAT-0001"
-  task: "TASK-0004"
+  feature: "FEAT-0004"
+  task: "TASK-0022"
   issue: ""
   release: ""
 
@@ -94,7 +94,29 @@ items:
       tasks: ["TASK-0019", "TASK-0020", "TASK-0021"]
       tests: ["TST-0001", "TST-0004"]
       risks: ["RISK-0001", "RISK-0002"]
+    FEAT-0004:
+      file: "docs/features/shadows-and-light/FEAT-0004-Shadows-And-The-Light.md"
+      title: "Shadows and the light: one light for Lit and Edge tone, with reach, a hard or soft boundary, a core shadow and cast shadows"
+      status: doing
+      owner: "user:edwin"
+      tasks: ["TASK-0022", "TASK-0023", "TASK-0024"]
+      tests: ["TST-0001", "TST-0005"]
+      risks: ["RISK-0001", "RISK-0002"]
   tasks:
+    TASK-0022:
+      file: docs/features/shadows-and-light/plan/tasks/TASK-0022-Shadow-Profile-Reach-Boundary-And-Core.md
+      status: backlog
+      parent: FEAT-0004
+    TASK-0023:
+      file: docs/features/shadows-and-light/plan/tasks/TASK-0023-Edge-Tone-Reads-The-Light-Form-And-Cast.md
+      status: backlog
+      parent: FEAT-0004
+      depends: ["TASK-0022"]
+    TASK-0024:
+      file: docs/features/shadows-and-light/plan/tasks/TASK-0024-The-Light-And-Shadow-Rows-On-The-Screen.md
+      status: backlog
+      parent: FEAT-0004
+      depends: ["TASK-0023"]
     TASK-0019:
       file: docs/features/edge-tone/plan/tasks/TASK-0019-Edge-Tone-Band-And-Its-Fade.md
       status: doing
@@ -213,6 +235,10 @@ items:
       file: "docs/tests/acceptance/TST-0004-Edge-Tone-On-Device.md"
       title: "Edge tone on a Supernote"
       status: draft
+    TST-0005:
+      file: "docs/tests/acceptance/TST-0005-Shadows-And-The-Light-On-Device.md"
+      title: "Shadows and the light on a Supernote"
+      status: draft
   releases: {}
   workflows: {}
   changes: {}
@@ -221,11 +247,11 @@ items:
 
 metrics:
   counts:
-    features_total: 3
+    features_total: 4
     features_done: 0
     phases_total: 1
     phases_done: 0
-    tasks_total: 21
+    tasks_total: 24
     tasks_done: 13
     tests_total: 1
     tests_passing: 0
