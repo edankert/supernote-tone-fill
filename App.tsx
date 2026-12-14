@@ -11,6 +11,7 @@ import {PixelRatio, Pressable, ScrollView, StyleSheet, Text, TextInput, View, ty
 import {PluginManager} from 'sn-plugin-lib';
 import {
   ANGLE_CHOICES,
+  BACKGROUND_CHOICES,
   BOUNDARY_CHOICES,
   CLOSE_GAPS_CHOICES,
   CORE_CHOICES,
@@ -49,6 +50,8 @@ import {
   TOWARD_LIGHT_CHOICES,
   applyEdgeStyle,
   applyStyle,
+  backgroundDescription,
+  backgroundOn,
   changeRows,
   choiceRows,
   choicesPerRow,
@@ -88,6 +91,7 @@ import {
   stepDensity,
   stepFadeTo,
   toneSampleScene,
+  tonePageRows,
   toneSummary,
   type Choice,
   type EdgeRead,
@@ -245,10 +249,11 @@ const markStyle = (mark: ToneMark, colour: string) => {
 };
 
 /**
- * The sample: a small scene with the tone a fill would draw in it. The tone's marks come first, each a box in the
- * chosen shade; then, in black, the scene's outlines (a ring for a ball, a frame for a rectangle, short boxes for a bent
- * line) and the sun mark on the side the light comes from. It is drawn again only when one of these changes. `ground`
- * is the colour under the marks: dark grey for white tone, which would not show on white.
+ * The sample: a small scene with the tone a fill would draw in it. The background's marks come first, when a
+ * background is drawn (TASK-0034), each a box in its colour. Then come the tone's marks, each a box in the chosen
+ * shade. Then, in black, the scene's outlines (a ring for a ball, a frame for a rectangle, short boxes for a bent line)
+ * and the sun mark on the side the light comes from. It is drawn again only when one of these changes. `ground` is the
+ * colour under the marks: dark grey for white tone with no background, as white would not show on white.
  */
 const ToneSample = React.memo(function ToneSample({
   marks,
@@ -256,15 +261,20 @@ const ToneSample = React.memo(function ToneSample({
   ground,
   outlines,
   sun,
+  background,
 }: {
   marks: ToneMark[];
   shade: string;
   ground: string;
   outlines: SampleOutlines;
   sun: ToneMark[];
+  background?: {marks: ToneMark[]; colour: string};
 }): React.JSX.Element {
   return (
     <View style={[styles.sample, {backgroundColor: ground}]}>
+      {background?.marks.map((mark, i) => (
+        <View key={'ground' + i} style={[styles.sampleMark, markStyle(mark, background.colour)]} />
+      ))}
       {marks.map((mark, i) => (
         <View key={'tone' + i} style={[styles.sampleMark, markStyle(mark, shade)]} />
       ))}
@@ -616,13 +626,13 @@ function App(): React.JSX.Element {
     if (filling.current || !page || fillNow.state !== 'ready' || fillNow.marks.length === 0) {
       return;
     }
-    const {marks: markList, region} = fillNow;
+    // The groups Fill sends: the background's marks first when one is drawn, then the pattern's, each in its colour.
+    const {groups, region} = fillNow;
     filling.current = true;
     setBusy(true);
     setMessage('');
     try {
-      const report = await drawTone(markList, page, {
-        penColor: settings.shade,
+      const report = await drawTone(groups, page, {
         layer: layerChoice,
         oldTone: settings.oldTone,
         region,
@@ -632,7 +642,7 @@ function App(): React.JSX.Element {
         closeScreen();
         return;
       }
-      setMessage(fillMessage(report, shownPattern));
+      setMessage(fillMessage(report, shownPattern, groups.length > 1));
     } catch (e) {
       setMessage('The tone was not drawn. ' + (e as Error).message);
     } finally {
@@ -772,9 +782,31 @@ function App(): React.JSX.Element {
     </SettingRow>
   );
 
+  /**
+   * The Background row of Shape tone's Tone page (TASK-0034): squares as Shade's, None first as a white square with the
+   * word. Greyed out with Solid. Its text says when the marks have the background's colour (backgroundDescription).
+   */
+  const backgroundRow = (
+    <SettingRow key="background" name={ROW_NAMES.background} description={backgroundDescription(settings)} dim={!rowApplies(kind, shownPattern, 'background')}>
+      <View style={styles.swatches}>
+        {BACKGROUND_CHOICES.map(c => (
+          <Pressable key={c.label} accessibilityLabel={c.label} style={[styles.swatchFrame, c.value === settings.background && styles.swatchFrameOn]} onPress={() => change({background: c.value})}>
+            {c.swatch === null ? (
+              <View style={[styles.swatch, styles.swatchWord]}>
+                <Text style={styles.swatchWordText}>{c.label}</Text>
+              </View>
+            ) : (
+              <View style={[styles.swatch, {backgroundColor: c.swatch}]} />
+            )}
+          </Pressable>
+        ))}
+      </View>
+    </SettingRow>
+  );
+
   const layerValue = layerPick === 'new' ? (newName.trim() === '' ? 'New layer' : newName.trim()) : layerTarget?.name ?? '';
   const layerRow = (
-    <SettingRow key="layer" name={ROW_NAMES.layer} description={layerDescription(settings.shade)} onPress={busy ? undefined : () => setSubPage('layer')}>
+    <SettingRow key="layer" name={ROW_NAMES.layer} description={layerDescription(settings.shade, backgroundOn(kind, settings))} onPress={busy ? undefined : () => setSubPage('layer')}>
       <View style={styles.controls}>
         <Text style={styles.value}>{layerValue}</Text>
         <Text style={styles.chevron}>›</Text>
@@ -798,7 +830,7 @@ function App(): React.JSX.Element {
    */
   const sampleRow = (
     <SettingRow name={SAMPLE_NAME} description={SAMPLE_DESCRIPTION}>
-      <ToneSample marks={sampleShown.marks} shade={sampleShown.shade} ground={sampleShown.ground} outlines={sampleShown.outlines} sun={sampleShown.sun} />
+      <ToneSample marks={sampleShown.marks} shade={sampleShown.shade} ground={sampleShown.ground} outlines={sampleShown.outlines} sun={sampleShown.sun} background={sampleShown.background} />
     </SettingRow>
   );
 
@@ -873,6 +905,7 @@ function App(): React.JSX.Element {
           {choiceRow('hand', HAND_CHOICES, settings.hand, v => change({hand: v}))}
           {choiceRow('towardLight', TOWARD_LIGHT_CHOICES, settings.towardLight, v => change({towardLight: v}))}
           {shadeRow}
+          {tonePageRows(kind).includes('background') && backgroundRow}
         </ListWindow>
         {subPageFooter}
       </View>
@@ -1163,6 +1196,9 @@ const styles = StyleSheet.create({
   swatchFrame: {padding: 4, borderWidth: 4, borderColor: '#ffffff'},
   swatchFrameOn: {borderColor: '#000000'},
   swatch: {width: 44, height: 44, borderWidth: 1, borderColor: '#000000'},
+  // The None square of the Background row: white, with the word in it.
+  swatchWord: {backgroundColor: '#ffffff', alignItems: 'center', justifyContent: 'center'},
+  swatchWordText: {fontSize: 14, color: '#000000'},
   tick: {
     width: 36,
     height: 36,

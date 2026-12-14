@@ -122,6 +122,15 @@ export const SHADE_CHOICES: (Choice<number> & {swatch: string})[] = [
   {value: WHITE_SHADE, label: 'White', swatch: '#ffffff'},
 ];
 
+/**
+ * The Background row (TASK-0034): a solid colour the fill draws first, with the pattern's marks over it, or None. The
+ * colours are the pen shades, lightest first after None. None has no square of its own: the screen shows the word.
+ */
+export const BACKGROUND_CHOICES: (Choice<number | null> & {swatch: string | null})[] = [
+  {value: null, label: 'None', swatch: null},
+  ...[...SHADE_CHOICES].reverse(),
+];
+
 // The shading has a page of its own, the Shading page, opened from the Shading row. Its rows follow.
 
 /**
@@ -245,6 +254,11 @@ export type ToneSettings = {
   towardLight: TowardLight;
   /** The SDK pen colour: 0, 157, 201 or 254 (WHITE_SHADE). */
   shade: number;
+  /**
+   * The colour drawn under the marks, a pen colour as `shade`, or null for None. Shape tone only; backgroundOf says
+   * whether it is drawn (TASK-0034).
+   */
+  background: number | null;
   /** The choices of the Shading page: None, Flat or Form, and how the fade runs. */
   shading: Shading;
   fadeToward: FadeToward;
@@ -277,6 +291,7 @@ export const DEFAULT_SETTINGS: ToneSettings = {
   hand: 'even',
   towardLight: 'stops',
   shade: 0,
+  background: null,
   shading: 'none',
   fadeToward: 'edges',
   fadeTo: FADE_TO_DEFAULT,
@@ -310,7 +325,7 @@ export const ROWS_THAT_CLEAR_PRESET: ('hand' | 'towardLight')[] = ['hand', 'towa
 
 /**
  * The settings after a change of rows by hand, on any page. A change of Hand or "Toward the light" to another value
- * clears the chosen preset. A change of any other row leaves it: Pattern, Angle, Density, Size, Shade, the Shading page,
+ * clears the chosen preset. A change of any other row leaves it: Pattern, Angle, Density, Size, Shade, Background, the Shading page,
  * the Shadow page and the main screen's rows. So a preset stays chosen when the pattern changes. A tap on a preset is
  * not such a change: it goes through applyStyle.
  */
@@ -340,11 +355,11 @@ export function rememberSettings(settings: ToneSettings): void {
 // ---- The row texts ----------------------------------------------------------------------------------------------------
 
 /** Every row with a name: the rows of the main screen and the rows of the Tone page. */
-export type RowKey = 'tone' | 'fade' | 'closeGaps' | 'inner' | 'oldTone' | 'layer' | 'style' | 'pattern' | 'angle' | 'density' | 'size' | 'hand' | 'towardLight' | 'shade';
+export type RowKey = 'tone' | 'fade' | 'closeGaps' | 'inner' | 'oldTone' | 'layer' | 'style' | 'pattern' | 'angle' | 'density' | 'size' | 'hand' | 'towardLight' | 'shade' | 'background';
 /** The rows of the main screen, top to bottom. The Tone, Shading and Layer rows each open a page of their own. */
 export const MAIN_ROWS: RowKey[] = ['tone', 'fade', 'closeGaps', 'inner', 'oldTone', 'layer'];
-/** The rows of the Tone page, top to bottom. */
-export const TONE_PAGE_ROWS: RowKey[] = ['style', 'pattern', 'angle', 'density', 'size', 'hand', 'towardLight', 'shade'];
+/** The rows of Shape tone's Tone page, top to bottom. Edge tone's Tone page has no Background row (tonePageRows). */
+export const TONE_PAGE_ROWS: RowKey[] = ['style', 'pattern', 'angle', 'density', 'size', 'hand', 'towardLight', 'shade', 'background'];
 
 export const ROW_NAMES: Record<RowKey, string> = {
   tone: 'Tone',
@@ -356,6 +371,7 @@ export const ROW_NAMES: Record<RowKey, string> = {
   hand: 'Hand',
   towardLight: 'Toward the light',
   shade: 'Shade',
+  background: 'Background',
   fade: 'Shading',
   closeGaps: 'Close gaps',
   inner: 'Inner shapes',
@@ -378,6 +394,7 @@ export const ROW_DESCRIPTIONS: Record<RowKey, string> = {
   hand: 'Even: exact lines and dots. Steady and Loose: a little uneven, as if drawn by hand.',
   towardLight: 'Where a fade gets too light for a line, it stops, or breaks up into dashes and dots.',
   shade: 'White covers what is under it and shows only over darker ink. Black prints strongest.',
+  background: 'A solid colour drawn under the marks, in the same fill. None: paper between them.',
   closeGaps: 'Bridges small gaps in the outline, so the tone does not leak out through them.',
   inner: 'Fill: all as one area. Skip: leave inner shapes empty. Each: every area on its own.',
   oldTone: 'Replace: tone already inside this outline is removed. Keep: the new tone is added.',
@@ -387,9 +404,29 @@ export const ROW_DESCRIPTIONS: Record<RowKey, string> = {
 /** The Layer row's text when the shade is White: white tone must lie above the drawing it covers. */
 export const LAYER_DESCRIPTION_WHITE = 'White covers the ink on layers below it. Keep this layer above the drawing it covers.';
 
-/** The Layer row's text for this shade. */
-export function layerDescription(shade: number): string {
-  return shade === WHITE_SHADE ? LAYER_DESCRIPTION_WHITE : ROW_DESCRIPTIONS.layer;
+/**
+ * The Layer row's text for this shade and the background that is drawn (backgroundOn; null for none): the White text when
+ * either is White.
+ */
+export function layerDescription(shade: number, background: number | null = null): string {
+  return shade === WHITE_SHADE || background === WHITE_SHADE ? LAYER_DESCRIPTION_WHITE : ROW_DESCRIPTIONS.layer;
+}
+
+/** The Background row's text when the marks have the background's colour: the marks would not show (TASK-0034). */
+export const BACKGROUND_SAME_TEXT = 'The marks are the colour of the background, so they will not show. Change one.';
+
+/**
+ * The colour drawn under the marks, or null for none: None, or a Solid pattern, which is one colour already and so has
+ * no background. Edge tone never draws one (backgroundOn).
+ */
+export function backgroundOf(settings: {pattern: EdgePattern; background?: number | null}): number | null {
+  return settings.pattern === 'solid' || settings.pattern === 'strokes' ? null : settings.background ?? null;
+}
+
+/** The Background row's text: BACKGROUND_SAME_TEXT when a background is drawn in the Shade's colour, else the usual text. */
+export function backgroundDescription(settings: Pick<ToneSettings, 'pattern' | 'shade' | 'background'>): string {
+  const background = backgroundOf(settings);
+  return background !== null && background === settings.shade ? BACKGROUND_SAME_TEXT : ROW_DESCRIPTIONS.background;
 }
 
 /**
@@ -399,11 +436,15 @@ export function layerDescription(shade: number): string {
  * applies: it sets other rows and has no effect of its own. Strokes (Edge tone only) has no angle and no "Toward the
  * light": each stroke runs away from the line and ends at its own length. With a Hard boundary the straight, round, lit
  * and outline fades (Flat and Form on the screen) have no "Toward the light" either: their tone is flat up to the
- * boundary, so no line gets too light. `fade` is the maths' fade shape, fadeOf(settings).shape in Shape tone.
+ * boundary, so no line gets too light. Background does not apply to Solid, which is one colour already (TASK-0034).
+ * `fade` is the maths' fade shape, fadeOf(settings).shape in Shape tone.
  */
 export function toneRowApplies(pattern: EdgePattern, row: RowKey, fade: FadeShape = 'none', boundary: Boundary = 'soft'): boolean {
   if (pattern === 'strokes') {
     return row !== 'angle' && row !== 'towardLight';
+  }
+  if (row === 'background') {
+    return pattern !== 'solid';
   }
   if (row === 'towardLight') {
     const flat = boundary === 'hard' && (fade === 'straight' || fade === 'round' || fade === 'lit' || fade === 'outline');
@@ -511,10 +552,11 @@ const labelOf = <T>(choices: Choice<T>[], value: T): string => choices.find(c =>
 /**
  * The settings of the Tone page that apply to the pattern, for the Tone row: Pattern "Lines", Angle "45°",
  * Density "30 %", Size "Medium", Shade "Black". A solid tone shows Pattern and Shade only. Hand and "Toward the light"
- * show only when they are not at their defaults (Even, Stops), so the row stays one line long.
+ * show only when they are not at their defaults (Even, Stops), so the row stays one line long. Background shows after
+ * Shade only when a background is drawn (backgroundOf).
  */
 export function toneSummary(
-  settings: Pick<ToneSettings, 'angle' | 'density' | 'size' | 'shade'> & Partial<Pick<ToneSettings, 'hand' | 'towardLight' | 'boundary'>> & {pattern: EdgePattern; fade?: FadeShape},
+  settings: Pick<ToneSettings, 'angle' | 'density' | 'size' | 'shade'> & Partial<Pick<ToneSettings, 'hand' | 'towardLight' | 'boundary' | 'background'>> & {pattern: EdgePattern; fade?: FadeShape},
 ): NamedValue[] {
   const hand = settings.hand ?? DEFAULT_SETTINGS.hand;
   const towardLight = settings.towardLight ?? DEFAULT_SETTINGS.towardLight;
@@ -531,6 +573,11 @@ export function toneSummary(
     all.push(['towardLight', labelOf(TOWARD_LIGHT_CHOICES, towardLight)]);
   }
   all.push(['shade', labelOf(SHADE_CHOICES, settings.shade)]);
+  // The background shows only when one is drawn (TASK-0034).
+  const background = backgroundOf(settings);
+  if (background !== null) {
+    all.push(['background', labelOf(BACKGROUND_CHOICES, background)]);
+  }
   return all
     .filter(([row]) => toneRowApplies(settings.pattern, row, settings.fade ?? 'none', settings.boundary ?? DEFAULT_SETTINGS.boundary))
     .map(([row, value]) => ({name: ROW_NAMES[row], value}));
@@ -580,9 +627,12 @@ export function fadeSummary(settings: FadeSettings): NamedValue[] {
 export const SAMPLE_NAME = 'Sample';
 export const SAMPLE_DESCRIPTION = 'The tone at its real size, as the fill will draw it.';
 
-/** The ground the sample is drawn on: dark grey for white tone, because white on white shows nothing; else white. */
-export function sampleGround(shade: number): string {
-  return shade === WHITE_SHADE ? '#9d9d9d' : '#ffffff';
+/**
+ * The ground the sample is drawn on: dark grey for white tone with no background, because white on white shows nothing;
+ * else white. With a background the white marks lie on it, and the ground shows the paper around the areas.
+ */
+export function sampleGround(shade: number, background: number | null = null): string {
+  return shade === WHITE_SHADE && background === null ? '#9d9d9d' : '#ffffff';
 }
 
 /** The height of the sample, in page pixels. Its width is the width of the buttons of the other rows, which the screen knows. */
@@ -855,6 +905,30 @@ export const toneSampleLight = (settings: Pick<ToneSettings, 'shading' | 'light'
 /** Whether the tone reaches under the outline's ink: not for White, which would make the outline thinner. */
 export const underInkFor = (shade: number): boolean => shade !== WHITE_SHADE;
 
+/**
+ * Whether the background is drawn in an area of its own, and whether that area reaches under the outline's ink
+ * (TASK-0034). White stops at the edge of the ink; the other colours reach just under it, so no paper shows between
+ * the tone and the outline. When the background and the marks follow the same rule, the marks' area serves and this is
+ * null. Otherwise the background gets its own area: with White marks on a black background, the black reaches under
+ * the ink and the white marks stop at it; with a White background under black marks, the other way round.
+ */
+export function backgroundUnderInk(settings: Pick<ToneSettings, 'pattern' | 'shade' | 'background'>): boolean | null {
+  const background = backgroundOf(settings);
+  if (background === null) {
+    return null;
+  }
+  const ink = underInkFor(background);
+  return ink === underInkFor(settings.shade) ? null : ink;
+}
+
+/**
+ * The background's marks in the area found: a Solid tone, the same whatever the Tone and Shading pages say, so the colour
+ * is even where the pattern fades out. None when no background is drawn (backgroundOf). TASK-0034.
+ */
+export function backgroundLines(region: Region, settings: {pattern: EdgePattern; background?: number | null}): ToneLine[] {
+  return backgroundOf(settings) === null ? [] : toneLines(region, {...toneOptionsOf(DEFAULT_SETTINGS), pattern: 'solid'});
+}
+
 /** What Shape tone fills: the inside of the outline, found with Close gaps and Inner shapes; `underInk` is underInkFor(shade). */
 export function insideOf(strokes: OutlineStroke[], page: Size, choices: Pick<ToneSettings, 'closeGaps' | 'inner'> & {underInk: boolean}): InsideResult {
   return findInside(strokes, page, {closeGaps: choices.closeGaps, inner: choices.inner, underInk: choices.underInk});
@@ -886,20 +960,35 @@ export function edgeToneLines(band: EdgeBand, choices: Pick<ToneSettings, 'patte
   return edgeLines(band, edgeToneOptionsOf({pattern: edgePatternOf(choices.pattern, choices.strokes), angle, density, size, hand, towardLight}));
 }
 
-/** What Fill draws on one screen, and what it was found in: Shape tone's area or Edge tone's band. No marks if none was found. */
-export type FillMarks = {kind: 'fill'; found: InsideResult; lines: ToneLine[]} | {kind: 'edge'; found: EdgeResult; lines: ToneLine[]};
+/**
+ * What Fill draws on one screen, and what it was found in: Shape tone's area or Edge tone's band. No marks if none was
+ * found. `background` holds the background's marks, drawn first; Edge tone has none.
+ */
+export type FillMarks = {kind: 'fill'; found: InsideResult; lines: ToneLine[]; background: ToneLine[]} | {kind: 'edge'; found: EdgeResult; lines: ToneLine[]; background: ToneLine[]};
 
 /**
  * The marks Fill draws on this screen, from the lassoed strokes, the page size and the settings: for Shape tone
- * insideOf then toneFillLines, for Edge tone edgeBandOf then edgeToneLines.
+ * insideOf then toneFillLines and backgroundLines, for Edge tone edgeBandOf then edgeToneLines.
  */
 export function fillMarks(kind: ScreenKind, strokes: OutlineStroke[], page: Size, settings: ToneSettings, edge: EdgeSettings): FillMarks {
   if (kind === 'edge') {
     const found = edgeBandOf(strokes, page, {...settings, ...edge});
-    return {kind, found, lines: found.ok ? edgeToneLines(found.band, {...settings, strokes: edge.strokes}) : []};
+    return {kind, found, lines: found.ok ? edgeToneLines(found.band, {...settings, strokes: edge.strokes}) : [], background: []};
   }
   const found = insideOf(strokes, page, {...settings, underInk: underInkFor(settings.shade)});
-  return {kind, found, lines: found.ok ? toneFillLines(found.region, settings) : []};
+  const own = backgroundUnderInk(settings);
+  const ground = own === null ? found : insideOf(strokes, page, {...settings, underInk: own});
+  return {kind, found, lines: found.ok ? toneFillLines(found.region, settings) : [], background: found.ok && ground.ok ? backgroundLines(ground.region, settings) : []};
+}
+
+/** The background drawn on this screen, or null: Edge tone never draws one (TASK-0034). */
+export function backgroundOn(kind: ScreenKind, settings: Pick<ToneSettings, 'pattern' | 'background'>): number | null {
+  return kind === 'edge' ? null : backgroundOf(settings);
+}
+
+/** The rows of the Tone page on this screen: Edge tone has no Background row. */
+export function tonePageRows(kind: ScreenKind): RowKey[] {
+  return kind === 'edge' ? TONE_PAGE_ROWS.filter(row => row !== 'background') : TONE_PAGE_ROWS;
 }
 
 // ---- The sentences the screen shows -----------------------------------------------------------------------------------
@@ -946,8 +1035,14 @@ export function fillSeconds(count: number): number {
 /** The most marks one fill may draw. */
 export const MAX_MARKS = 3000;
 
-/** "45 lines", "312 dots" or "131 strokes": dots for Dots, strokes for Strokes (Edge tone), lines for the others. */
-function countOf(count: number, pattern: EdgePattern): string {
+/**
+ * "45 lines", "312 dots" or "131 strokes": dots for Dots, strokes for Strokes (Edge tone), lines for the others; "412
+ * marks" when the count holds a background's lines too (`mixed`).
+ */
+function countOf(count: number, pattern: EdgePattern, mixed: boolean = false): string {
+  if (mixed) {
+    return plural(count, 'mark', 'marks');
+  }
   if (pattern === 'strokes') {
     return plural(count, 'stroke', 'strokes');
   }
@@ -966,17 +1061,20 @@ export function aboutTime(seconds: number): string {
 }
 
 /**
- * The line above the Fill button, and whether Fill is on. For example "45 lines, about 6 seconds".
- * Over MAX_MARKS the fill is refused. With no marks at all there is nothing to draw, so Fill is off too.
+ * The line above the Fill button, and whether Fill is on. For example "45 lines, about 6 seconds". `count` is every
+ * element the fill draws; `backgroundCount` is how many of them are the background's, named apart: "412 marks, 96 of
+ * them the background, about 43 seconds" (TASK-0034). Over MAX_MARKS the fill is refused. With no marks at all there is
+ * nothing to draw, so Fill is off too.
  */
-export function costLine(count: number, pattern: EdgePattern): {text: string; canFill: boolean} {
+export function costLine(count: number, pattern: EdgePattern, backgroundCount: number = 0): {text: string; canFill: boolean} {
   if (count > MAX_MARKS) {
     return {text: `Too many marks (${count}). Choose a coarser Size or a lower Density.`, canFill: false};
   }
   if (count <= 0) {
     return {text: 'No marks fit in this area. Choose a finer Size or a higher Density.', canFill: false};
   }
-  return {text: `${countOf(count, pattern)}, ${aboutTime(fillSeconds(count))}`, canFill: true};
+  const what = backgroundCount > 0 ? `${countOf(count, pattern, true)}, ${backgroundCount} of them the background` : countOf(count, pattern);
+  return {text: `${what}, ${aboutTime(fillSeconds(count))}`, canFill: true};
 }
 
 /**
@@ -1042,6 +1140,32 @@ export function drawnElements(lines: ToneLine[], as: BentLineAs = BENT_LINE_AS):
     }
   }
   return out;
+}
+
+/**
+ * The marks of a fill in one pen colour. A fill with a background sends two groups: the background's, then the
+ * pattern's (fillGroups).
+ */
+export type FillGroup = {lines: ToneLine[]; penColor: number};
+
+/**
+ * What Fill sends, as groups in the order they are drawn: the background's marks in the background's colour first, when
+ * a background is drawn, then the pattern's marks in the Shade's colour. Marks sent later lie over marks sent earlier.
+ * Without a background: one group, the pattern's marks in the Shade's colour, as before TASK-0034.
+ */
+export function fillGroups(marks: ToneLine[], background: ToneLine[], settings: Pick<ToneSettings, 'pattern' | 'shade' | 'background'>): FillGroup[] {
+  const colour = backgroundOf(settings);
+  const groups: FillGroup[] = colour !== null && background.length > 0 ? [{lines: background, penColor: colour}] : [];
+  groups.push({lines: marks, penColor: settings.shade});
+  return groups;
+}
+
+/** One element a fill draws, with the pen colour it is drawn in. */
+export type ColouredElement = {element: DrawnElement; penColor: number};
+
+/** The elements of the groups, group after group, each with its group's colour, bent lines drawn the way `as` says. */
+export function drawnGroups(groups: FillGroup[], as: BentLineAs = BENT_LINE_AS): ColouredElement[] {
+  return groups.flatMap(group => drawnElements(group.lines, as).map(element => ({element, penColor: group.penColor})));
 }
 
 /** The elements in words for the device log, by kind: "5 polygons (412 points)", "350 straight lines", or both. */
@@ -1166,16 +1290,17 @@ export function closesAfterFill(report: FillReport): boolean {
 /**
  * The sentences the screen shows when a fill leaves it open: what failed, what was drawn anyway, and how long the tablet
  * slept during the fill. When the second insert call fails, the first call's marks are on the page: the line says how many.
+ * A fill with a background (`mixed`) counts "marks", since they are not all of the pattern.
  */
-export function fillMessage(report: FillReport, pattern: EdgePattern): string {
+export function fillMessage(report: FillReport, pattern: EdgePattern, mixed: boolean = false): string {
   const slept = sleptSentence(report.asleepMs, report.totalMs);
   if (report.drawn === 0) {
     return [`The tone was not drawn. ${report.error ?? ''}`.trim(), slept].filter(s => s !== '').join(' ');
   }
   const parts =
     report.drawn < report.requested
-      ? [`Drew ${report.drawn} of ${countOf(report.requested, pattern)} on the layer "${report.layerName}"; the rest were not drawn.`]
-      : [`Drew ${countOf(report.drawn, pattern)} on the layer "${report.layerName}".`];
+      ? [`Drew ${report.drawn} of ${countOf(report.requested, pattern, mixed)} on the layer "${report.layerName}"; the rest were not drawn.`]
+      : [`Drew ${countOf(report.drawn, pattern, mixed)} on the layer "${report.layerName}".`];
   if (report.error !== null) {
     parts.push(report.error);
   }
@@ -1300,7 +1425,8 @@ export function openingFor(buttonId: number): ScreenKind | null {
 }
 
 /** What the screen found in the selection: the area, or why there is none, or why it could not look. */
-export type InsideRead = {result: InsideResult} | {error: string};
+/** `background`: the background's own area, when it has one (backgroundUnderInk). */
+export type InsideRead = {result: InsideResult; background?: InsideResult} | {error: string};
 
 // ---- Edge tone --------------------------------------------------------------------------------------------------------
 // The third lasso item, "Edge tone": tone in a band beside the lassoed lines, placed by the light and the kind of
@@ -1315,8 +1441,8 @@ export const SCREEN_TITLES: Record<ScreenKind, string> = {fill: 'Shape tone', ed
 
 /** The row of the Edge tone main screen that Shape tone does not have: Shadow, which opens the Shadow page. */
 export type EdgeOnlyRow = 'shadow';
-/** Every row Edge tone shows: its main screen and the Tone page. It has no Shading row and no Inner shapes row. */
-export type EdgeRowKey = Exclude<RowKey, 'fade' | 'inner'> | EdgeOnlyRow;
+/** Every row Edge tone shows: its main screen and the Tone page. It has no Shading, Inner shapes or Background row. */
+export type EdgeRowKey = Exclude<RowKey, 'fade' | 'inner' | 'background'> | EdgeOnlyRow;
 /** The rows of the Edge tone main screen, top to bottom. The Tone, Shadow and Layer rows each open a page of their own. */
 export const EDGE_MAIN_ROWS: EdgeRowKey[] = ['tone', 'shadow', 'closeGaps', 'oldTone', 'layer'];
 export const EDGE_ROW_NAMES: Record<EdgeOnlyRow, string> = {shadow: 'Shadow'};
@@ -1473,7 +1599,8 @@ export function edgeToneSummary(
   settings: Pick<ToneSettings, 'pattern' | 'angle' | 'density' | 'size' | 'shade' | 'hand' | 'towardLight'> & Partial<Pick<ToneSettings, 'boundary'>>,
   strokes: boolean,
 ): NamedValue[] {
-  const all = toneSummary({...settings, pattern: edgePatternOf(settings.pattern, strokes), fade: EDGE_FADE_SHAPE, boundary: 'soft'});
+  // Edge tone draws no background, so its Tone row never names one, whatever Shape tone's Background is.
+  const all = toneSummary({...settings, pattern: edgePatternOf(settings.pattern, strokes), fade: EDGE_FADE_SHAPE, boundary: 'soft', background: null});
   return settings.boundary === 'hard' ? all.filter(v => v.name !== ROW_NAMES.towardLight) : all;
 }
 
@@ -1890,21 +2017,23 @@ function workReads(piece: WorkPiece, kind: ScreenKind, s: ToneSettings, e: EdgeS
   const ink = underInkFor(s.shade);
   switch (piece) {
     case 'area':
-      return [s.closeGaps, s.inner, ink];
+      // The background's own area, when it has one, is found with the marks' area (backgroundUnderInk).
+      return [s.closeGaps, s.inner, ink, backgroundUnderInk(s)];
     case 'band':
       return [s.light, e.shadow, e.width, s.closeGaps, ink];
     case 'bandShare':
     case 'sampleShare':
       return [s.boundary, s.core];
     case 'marks':
-      return kind === 'edge' ? tone : [...tone, ...fade];
+      // Shape tone's marks include the background's (TASK-0034); Edge tone has none.
+      return kind === 'edge' ? tone : [...tone, ...fade, backgroundOf(s)];
     case 'count':
       return [];
     case 'sampleBand':
       return [s.light, e.shadow, e.width, ink];
     case 'sample':
       // The shade gives the sample's colour; in Edge tone the light places the sun mark.
-      return kind === 'edge' ? [...tone, s.shade, s.light] : [...tone, ...fade, s.shade];
+      return kind === 'edge' ? [...tone, s.shade, s.light] : [...tone, ...fade, s.shade, backgroundOf(s)];
   }
 }
 
@@ -1919,15 +2048,21 @@ export function workKey(piece: WorkPiece, kind: ScreenKind, settings: ToneSettin
   return (from ? workKey(from, kind, settings, edge, opening) : `${kind} ${opening}`) + ' > ' + own;
 }
 
-/** What the sample row draws: the tone's marks in the shade's colour on the ground, the scene's outlines and the sun mark. */
-export type SampleDrawing = {marks: ToneMark[]; outlines: SampleOutlines; sun: ToneMark[]; shade: string; ground: string};
+/**
+ * What the sample row draws: the tone's marks in the shade's colour on the ground, the scene's outlines and the sun mark.
+ * `background`, when a background is drawn, is its marks and the colour of its square, drawn under the tone's marks.
+ */
+export type SampleDrawing = {marks: ToneMark[]; outlines: SampleOutlines; sun: ToneMark[]; shade: string; ground: string; background?: {marks: ToneMark[]; colour: string}};
 
-/** What each piece gives. `marks` is null when no area or band was found to fill. */
+/**
+ * What each piece gives. `marks` is null when no area or band was found to fill; its `background` holds the
+ * background's marks when one is drawn (TASK-0034).
+ */
 export type WorkValues = {
   area: InsideRead;
   band: {ground: EdgeGround | null} | {error: string};
   bandShare: EdgeRead;
-  marks: {marks: ToneLine[]} | {error: string} | null;
+  marks: {marks: ToneLine[]; background?: ToneLine[]} | {error: string} | null;
   count: number;
   sampleBand: EdgeGround | null;
   sampleShare: EdgeBand | null;
@@ -1984,7 +2119,9 @@ function workOutAny(piece: WorkPiece, inputs: WorkInputs, from: unknown): WorkVa
         return {error: NOTHING_MESSAGE};
       }
       try {
-        return {result: insideOf(selection.strokes, selection.page, {closeGaps: s.closeGaps, inner: s.inner, underInk: underInkFor(s.shade)})};
+        const result = insideOf(selection.strokes, selection.page, {closeGaps: s.closeGaps, inner: s.inner, underInk: underInkFor(s.shade)});
+        const own = backgroundUnderInk(s);
+        return own === null ? {result} : {result, background: insideOf(selection.strokes, selection.page, {closeGaps: s.closeGaps, inner: s.inner, underInk: own})};
       } catch (err) {
         return {error: 'Could not look for the area inside the outline. ' + errorText(err)};
       }
@@ -2017,14 +2154,19 @@ function workOutAny(piece: WorkPiece, inputs: WorkInputs, from: unknown): WorkVa
         return null;
       }
       try {
-        return 'band' in found.result ? {marks: edgeToneLines(found.result.band, {...s, strokes: e.strokes})} : {marks: toneFillLines(found.result.region, s)};
+        if ('band' in found.result) {
+          return {marks: edgeToneLines(found.result.band, {...s, strokes: e.strokes})};
+        }
+        const ground = 'background' in found && found.background ? found.background : found.result;
+        const background = ground.ok ? backgroundLines(ground.region, s) : [];
+        return background.length > 0 ? {marks: toneFillLines(found.result.region, s), background} : {marks: toneFillLines(found.result.region, s)};
       } catch (err) {
         return {error: 'Could not work out the tone. ' + errorText(err)};
       }
     }
     case 'count': {
       const marks = from as WorkValues['marks'];
-      return marks && 'marks' in marks ? drawnElements(marks.marks).length : 0;
+      return marks && 'marks' in marks ? drawnElements(marks.marks).length + drawnElements(marks.background ?? []).length : 0;
     }
     case 'sampleBand':
       try {
@@ -2042,23 +2184,31 @@ function workOutAny(piece: WorkPiece, inputs: WorkInputs, from: unknown): WorkVa
     }
     case 'sample': {
       let marks: ToneMark[] = [];
+      let background: ToneMark[] = [];
       try {
         if (kind === 'edge') {
           const band = from as EdgeBand | null;
           marks = band ? straightPieces(edgeToneLines(band, {...s, strokes: e.strokes})) : [];
         } else {
           marks = straightPieces(toneFillLines(inputs.toneScene.region, s));
+          background = straightPieces(backgroundLines(inputs.toneScene.region, s));
         }
       } catch {
         marks = [];
+        background = [];
       }
-      return {
+      const colour = backgroundOn(kind, s);
+      const drawing: SampleDrawing = {
         marks,
         outlines: kind === 'edge' ? inputs.edgeScene.outlines : inputs.toneScene.outlines,
         sun: sunMarks(box, kind === 'edge' ? s.light : toneSampleLight(s)),
         shade: SHADE_CHOICES.find(c => c.value === s.shade)?.swatch ?? '#000000',
-        ground: sampleGround(s.shade),
+        ground: sampleGround(s.shade, colour),
       };
+      if (colour !== null && background.length > 0) {
+        drawing.background = {marks: background, colour: SHADE_CHOICES.find(c => c.value === colour)?.swatch ?? '#000000'};
+      }
+      return drawing;
     }
   }
 }
@@ -2164,14 +2314,15 @@ export const WORKED_OUT_LATER_TEXT = 'The size of this fill is worked out when y
 
 /**
  * Where the marks Fill draws stand: being worked out (or changed since, on a sub-page); nothing found to fill; an error;
- * or ready, with the cost line, the marks, the area or band they fill and the element count. Ready only when every
- * piece is current, so the marks always belong to the settings on the screen.
+ * or ready, with the cost line, the pattern's marks, the groups Fill sends (fillGroups: the background's marks first, when
+ * one is drawn), the area or band they fill and the element count of all groups. Ready only when every piece is current,
+ * so the marks always belong to the settings on the screen.
  */
 export type FillState =
   | {state: 'working'}
   | {state: 'none'}
   | {state: 'error'; error: string}
-  | {state: 'ready'; cost: {text: string; canFill: boolean}; marks: ToneLine[]; region: Region; count: number};
+  | {state: 'ready'; cost: {text: string; canFill: boolean}; marks: ToneLine[]; groups: FillGroup[]; region: Region; count: number};
 
 /** Where the marks stand, from the current pieces (currentWork). */
 export function fillStateOf(kind: ScreenKind, current: Partial<WorkValues>, settings: ToneSettings, edge: EdgeSettings): FillState {
@@ -2196,9 +2347,15 @@ export function fillStateOf(kind: ScreenKind, current: Partial<WorkValues>, sett
   if ('band' in found.result) {
     const band = found.result.band;
     const cost = edgeCostLine(band, count, edgePatternOf(settings.pattern, edge.strokes), {shadow: edge.shadow, light: settings.light});
-    return {state: 'ready', cost, marks: marks.marks, region: band, count};
+    return {state: 'ready', cost, marks: marks.marks, groups: [{lines: marks.marks, penColor: settings.shade}], region: band, count};
   }
-  return {state: 'ready', cost: costLine(count, settings.pattern), marks: marks.marks, region: found.result.region, count};
+  const background = marks.background ?? [];
+  const groups = fillGroups(marks.marks, background, settings);
+  const cost = costLine(count, settings.pattern, groups.length > 1 ? drawnElements(background).length : 0);
+  // Replace looks for old tone in the wider of the two areas: the one that reaches under the ink.
+  const own = 'background' in found ? found.background : undefined;
+  const region = own && own.ok && backgroundUnderInk(settings) === true ? own.region : found.result.region;
+  return {state: 'ready', cost, marks: marks.marks, groups, region, count};
 }
 
 /**

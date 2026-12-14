@@ -22,14 +22,16 @@ import {
   isToneElement,
   outlineLayersOf,
   replaceRule,
-  drawnElements,
+  drawnGroups,
   elementKinds,
   penWidthFor,
   resolveLayerChoice,
   stepLabel,
   toneElementsToRemove,
   type BentLineAs,
+  type ColouredElement,
   type DrawnElement,
+  type FillGroup,
   type FillReport,
   type FillStage,
   type Layer,
@@ -37,7 +39,7 @@ import {
   type OldTone,
   type PageElement,
 } from './plan';
-import {isBentLine, type OutlineStroke, type Region, type ToneLine} from './tone';
+import {isBentLine, type OutlineStroke, type Region} from './tone';
 
 /** 10 is the technical pen (fineliner). */
 export const PEN_TYPE_TECHNICAL = 10;
@@ -298,10 +300,10 @@ function markGeometry(mark: DrawnElement, penColor: number) {
 }
 
 /**
- * Builds one element per mark, a straight line or a polygon, each a shape element (700) with the tag.
- * `createElement` answers {success, result: Element}; the element is the result.
+ * Builds one element per mark, a straight line or a polygon, each a shape element (700) with the tag, in the mark's own
+ * pen colour. `createElement` answers {success, result: Element}; the element is the result.
  */
-async function makeElements(marks: DrawnElement[], pageNum: number, layerId: number, penColor: number): Promise<Record<string, unknown>[]> {
+async function makeElements(marks: ColouredElement[], pageNum: number, layerId: number): Promise<Record<string, unknown>[]> {
   const elements: Record<string, unknown>[] = [];
   let shown = -1;
   for (const [i, mark] of marks.entries()) {
@@ -312,7 +314,7 @@ async function makeElements(marks: DrawnElement[], pageNum: number, layerId: num
     const el = created.result;
     el.pageNum = pageNum;
     el.layerNum = layerId;
-    el.geometry = markGeometry(mark, penColor);
+    el.geometry = markGeometry(mark.element, mark.penColor);
     el.userData = TONE_TAG;
     elements.push(el);
     // The screen hears about every twentieth of the work, so it does not redraw for every mark.
@@ -381,7 +383,9 @@ function startFillClock() {
 }
 
 /**
- * Draws the marks on the chosen layer of the current page of a note.
+ * Draws the marks on the chosen layer of the current page of a note. The marks come in groups, each with its pen colour
+ * (fillGroups): a fill with a background sends the background's group first, so its marks go in before the pattern's
+ * and the pattern's lie over them. A fill without a background is one group.
  * 1. Saves the note, reads the layers and resolves the layer choice.
  * 2. With "Old tone: Replace" on a layer that exists, removes the old tone on it inside the region: every straight line
  *    when the layer holds none of the outline, and only the marks the plugin tagged when it does (replaceRule).
@@ -399,9 +403,9 @@ function startFillClock() {
  * Throws when nothing could be drawn before any mark went in; a failed insert is reported in `error`.
  */
 export async function drawTone(
-  lines: ToneLine[],
+  groups: FillGroup[],
   page: {filePath: string; page: number},
-  opts: {penColor: number; layer: LayerChoice; oldTone: OldTone; region: Region; outlineLayers: number[] | null},
+  opts: {layer: LayerChoice; oldTone: OldTone; region: Region; outlineLayers: number[] | null},
 ): Promise<FillReport> {
   if (!isNoteFile(page.filePath)) {
     throw new Error('Tone Fill works in notes only.');
@@ -410,7 +414,7 @@ export async function drawTone(
   const started = Date.now();
   const clock = startFillClock();
   try {
-    return await drawToneTimed(lines, page, opts, started, clock);
+    return await drawToneTimed(groups, page, opts, started, clock);
   } catch (e) {
     const asleepMs = clock.stop();
     logLine(`fill: stopped by an error after ${Date.now() - started} ms, asleep ${asleepMs} ms: ${(e as Error).message}`);
@@ -422,14 +426,17 @@ export async function drawTone(
 
 /** The work of `drawTone`, with the fill's clock running. */
 async function drawToneTimed(
-  lines: ToneLine[],
+  groups: FillGroup[],
   page: {filePath: string; page: number},
-  opts: {penColor: number; layer: LayerChoice; oldTone: OldTone; region: Region; outlineLayers: number[] | null},
+  opts: {layer: LayerChoice; oldTone: OldTone; region: Region; outlineLayers: number[] | null},
   started: number,
   clock: ReturnType<typeof startFillClock>,
 ): Promise<FillReport> {
-  // The count the steps show: the elements drawn the way this build draws bent lines.
-  const expected = drawnElements(lines, BENT_LINE_AS).length;
+  // The count the steps show: the elements of every group, drawn the way this build draws bent lines.
+  const expected = drawnGroups(groups, BENT_LINE_AS).length;
+  if (groups.length > 1) {
+    logLine('fill: groups ' + groups.map(g => `${drawnGroups([g]).length} in pen colour ${g.penColor}`).join(', then '));
+  }
 
   say('save', expected);
   await timed('fill: save note', () => saveNote());
@@ -486,12 +493,12 @@ async function drawToneTimed(
   }
 
   // Makes the elements and inserts them in one or two calls, logging the time per element for the kinds drawn.
-  const makeAndInsert = async (drawn: DrawnElement[]) => {
-    const kinds = elementKinds(drawn);
+  const makeAndInsert = async (drawn: ColouredElement[]) => {
+    const kinds = elementKinds(drawn.map(d => d.element));
     clock.step('make');
     say('make', drawn.length, 0);
     const t0 = Date.now();
-    const elements = await timed('fill: makeElements ' + drawn.length, () => makeElements(drawn, page.page, target.layerId, opts.penColor));
+    const elements = await timed('fill: makeElements ' + drawn.length, () => makeElements(drawn, page.page, target.layerId));
     const made = Date.now() - t0;
     logLine(`fill: made ${kinds} in ${made} ms, ${perElement(made, drawn.length)} ms per element`);
     clock.step('draw', drawn.length);
@@ -515,7 +522,7 @@ async function drawToneTimed(
         const after = clock.mark();
         const ms = after.atMs - before.atMs;
         logLine(
-          `fill: insert call ${k + 1} of ${calls.length}: ${elementKinds(drawn.slice(went, went + size))} in ${ms} ms, ` +
+          `fill: insert call ${k + 1} of ${calls.length}: ${elementKinds(drawn.slice(went, went + size).map(d => d.element))} in ${ms} ms, ` +
             `${perElement(ms, size)} ms per element, asleep ${after.asleepMs - before.asleepMs} ms${failed ? ', ' + failed : ''}`,
         );
       }
@@ -530,15 +537,15 @@ async function drawToneTimed(
   };
 
   let bentAs: BentLineAs = BENT_LINE_AS;
-  let marks = drawnElements(lines, bentAs);
+  let marks = drawnGroups(groups, bentAs);
   let pass = await makeAndInsert(marks);
   let makeMs = pass.made;
   let insertMs = pass.inserted;
-  if (pass.failed !== null && pass.drawn === 0 && marks.some(m => m.kind === 'polygon')) {
+  if (pass.failed !== null && pass.drawn === 0 && marks.some(m => m.element.kind === 'polygon')) {
     // The device refused the polygons before any mark went in: the same fill again, the bent lines as straight pieces.
     bentAs = 'pieces';
     logLine('fill: the device refused the polygons (' + pass.failed + '); drawing the bent lines as straight pieces');
-    marks = drawnElements(lines, bentAs);
+    marks = drawnGroups(groups, bentAs);
     pass = await makeAndInsert(marks);
     makeMs += pass.made;
     insertMs += pass.inserted;
@@ -572,7 +579,7 @@ async function drawToneTimed(
   };
   logLine(
     `fill: ${report.drawn} of ${report.requested} marks on "${report.layerName}"${report.layerCreated ? ' (new layer)' : ''}` +
-      `${lines.some(isBentLine) ? ', bent lines as ' + bentAs : ''}, ` +
+      `${groups.some(g => g.lines.some(isBentLine)) ? ', bent lines as ' + bentAs : ''}, ` +
       `${removed} old marks removed${removeFailed ? ' (remove failed: ' + removeFailed + ')' : ''}, ` +
       `make ${makeMs} ms, insert ${insertMs} ms, total ${report.totalMs} ms, asleep ${asleepMs} ms${reloaded ? '' : ', reload failed'}${error ? ', ' + error : ''}`,
   );

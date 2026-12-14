@@ -94,6 +94,7 @@ While a fill runs, the screen names the step and shows one bar of 20 squares for
 | Hand | Even, Steady, Loose ([[TASK-0014-Hand-Row-And-Lines-That-Break-Up-Toward-The-Light]]) | Even |
 | Toward the light | Stops, Breaks up ([[TASK-0014-Hand-Row-And-Lines-That-Break-Up-Toward-The-Light]]) | Stops |
 | Shade | Black, Dark grey, Light grey, White | Black |
+| Background | None, White, Light grey, Dark grey, Black ([[TASK-0034-A-Background-Colour-Under-The-Marks]]). A solid colour under the marks, drawn in the same fill before them. Greyed out with Solid; not on Edge tone's Tone page | None |
 
 With Solid, the Angle, Density, Size and Hand rows are greyed out, because a solid tone has none of them (`toneRowApplies`). "Toward the light" is greyed out with Solid and Dots, with Shading None, and with Flat or Form when the Boundary is Hard ([[FEAT-0005-Fixes-After-Trying-Build-0-1-11]]). The Tone row on the main screen shows Hand and "Toward the light" only when they are not at Even and Stops. On the main screen the Shading row is then greyed out too (`fadeApplies` decides it), does not open, and reads "A solid tone has no shading."; the Tone row shows only Pattern and Shade. A solid tone that fades is Lines at 100 % with Flat or Form shading ([[TASK-0009-Solid-Pattern-And-White-Shade]]).
 
