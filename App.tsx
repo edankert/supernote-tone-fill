@@ -1,8 +1,8 @@
 /**
  * The Tone Fill screen, opened from the "Tone fill" and "Edge tone" items in the lasso menu.
  * It reads the lassoed lines. "Tone fill" shows one row per setting and fills the inside of the outline on "Fill".
- * "Edge tone" shows its own rows (Shadow, which opens the Shadow page; no Fade or Inner shapes) and puts tone in a band
- * beside the lines.
+ * "Edge tone" shows its own rows (Shadow, which opens the Shadow page; no Shading or Inner shapes) and puts tone in a
+ * band beside the lines.
  * @format
  */
 
@@ -19,8 +19,8 @@ import {
   EDGE_ROW_NAMES,
   EDGE_WIDTH_CHOICES,
   DENSITY_MIN,
-  FADE_PAD,
-  FADE_SHAPE_CHOICES,
+  FADE_ROW_DESCRIPTIONS,
+  FADE_ROW_NAMES,
   FADE_TOWARD_CHOICES,
   FADE_TO_MAX,
   FADE_TO_MIN,
@@ -38,6 +38,7 @@ import {
   SCREEN_TITLES,
   SAMPLE_NAME,
   SHADE_CHOICES,
+  SHADING_CHOICES,
   SHADOW_CHOICES,
   SHADOW_PAGE_TITLE,
   SHADOW_ROW_DESCRIPTIONS,
@@ -57,16 +58,13 @@ import {
   edgeToneSummary,
   drawShareAfter,
   fadeApplies,
-  fadePadOf,
+  fadeOf,
   fadeRowApplies,
-  fadeRowDescription,
-  fadeRowName,
   fadeSummary,
   fillMessage,
   fillProgress,
   foundLine,
   freshLayerName,
-  padArrowOn,
   layerChoiceFor,
   layerDescription,
   layersTopFirst,
@@ -533,13 +531,15 @@ function App(): React.JSX.Element {
     return () => sub.remove();
   }, []);
 
-  const {pattern, density, hand, towardLight, fade, fadeDirection, fadeToward, fadeTo, light, boundary, reach, core} = settings;
+  const {pattern, density, hand, towardLight, shading, fadeToward, fadeTo, light, boundary, reach, core} = settings;
+  /** The maths' fade shape for the Shading page's choices: the Tone page greys "Toward the light" by it. */
+  const fadeShape = fadeOf(settings).shape;
   /** The pattern this screen draws: in Edge tone, Strokes when it was picked there. */
   const shownPattern: EdgePattern = kind === 'edge' ? edgePatternOf(pattern, edge.strokes) : pattern;
 
   // The tone maths runs after the screen has shown a tap (TASK-0028; the rules are in src/plan.ts, "The work after a
   // tap"). `work` keeps each piece worked out with the key of the settings it was worked out for. The main screen works
-  // out the sample and the area or band with all its marks; the Tone, Fade and Shadow pages only the sample. A piece
+  // out the sample and the area or band with all its marks; the Tone, Shading and Shadow pages only the sample. A piece
   // whose settings have not changed is not worked out again.
   const selection = page && outline ? {strokes: outline.strokes, page: page.size} : null;
   const keys = workKeys(kind, settings, edge, opening);
@@ -688,7 +688,7 @@ function App(): React.JSX.Element {
 
   /** A row with a group of choice buttons. On the Tone page a row that does nothing for the pattern is greyed out. */
   const choiceRow = <T extends string | number>(key: RowKey, choices: Choice<T>[], value: T | null, onPick: (v: T) => void) => (
-    <SettingRow key={key} name={ROW_NAMES[key]} description={rowDescription(kind, key)} dim={!rowApplies(kind, shownPattern, key, fade, boundary)}>
+    <SettingRow key={key} name={ROW_NAMES[key]} description={rowDescription(kind, key)} dim={!rowApplies(kind, shownPattern, key, fadeShape, boundary)}>
       {choiceGroup(choices, value, onPick, choicesPerRow(kind, key))}
     </SettingRow>
   );
@@ -713,10 +713,10 @@ function App(): React.JSX.Element {
   );
 
   /**
-   * The Tone and Fade rows of the main screen: a button, the settings of the page under it, and a tap opens the page.
-   * Not while a fill runs. With a solid tone the Fade row is greyed out and says why; the fade settings are kept.
+   * The Tone and Shading rows of the main screen: a button, the settings of the page under it, and a tap opens the
+   * page. Not while a fill runs. With a solid tone the Shading row is greyed out and says why; its settings are kept.
    */
-  const toneValues = kind === 'edge' ? edgeToneSummary(settings, edge.strokes) : toneSummary(settings);
+  const toneValues = kind === 'edge' ? edgeToneSummary(settings, edge.strokes) : toneSummary({...settings, fade: fadeShape});
   const toneRow = <SummaryRow key="tone" name={ROW_NAMES.tone} description={rowDescription(kind, 'tone')} values={toneValues} onPress={busy ? undefined : () => setSubPage('tone')} />;
   const fadeOn = fadeApplies(pattern);
   const fadeRow = (
@@ -731,40 +731,17 @@ function App(): React.JSX.Element {
     />
   );
 
-  /**
-   * A row of the Fade page, greyed out when it does nothing for the chosen shape and light. The pad row is named
-   * "Light", with its own text, when the shape is Lit.
-   */
+  /** A row of the Shading page, greyed out when it does nothing for the chosen shading and light (fadeRowApplies). */
   const fadePageRow = (key: FadeRowKey, control: React.ReactNode) => (
-    <SettingRow key={key} name={fadeRowName(key, fade)} description={fadeRowDescription(key, fade)} dim={!fadeRowApplies(fade, key, light)}>
+    <SettingRow key={key} name={FADE_ROW_NAMES[key]} description={FADE_ROW_DESCRIPTIONS[key]} dim={!fadeRowApplies(shading, key, light)}>
       {control}
     </SettingRow>
   );
 
-  /** The Direction pad: eight arrows around an empty middle. With a mirrored fade the opposite arrow is black too. */
-  const directionPad = (
-    <View style={styles.pad}>
-      {FADE_PAD.map((row, r) => (
-        <View key={r} style={styles.padRow}>
-          {row.map(cell => {
-            if (!cell) {
-              return <View key="middle" style={styles.padGap} />;
-            }
-            const on = padArrowOn(fade, fadeDirection, cell.value);
-            return (
-              <Pressable key={cell.value} accessibilityLabel={cell.label} style={[styles.padCell, on && styles.choiceOn]} onPress={() => change({fadeDirection: cell.value})}>
-                <Text style={[styles.padText, on && styles.choiceOnText]}>{cell.arrow}</Text>
-              </Pressable>
-            );
-          })}
-        </View>
-      ))}
-    </View>
-  );
-
   /**
    * The Light pad: the eight arrows with "Front" in the middle, the chosen one black. It sets the one shared light, so
-   * Tone fill's Lit and Edge tone always agree. On the Fade page, Front also sets "Fades toward" to Middle (pickLight).
+   * Tone fill's shading and Edge tone always agree. On the Shading page, Front also sets "Fades toward" to Middle
+   * (pickLight).
    */
   const lightPad = (lightPage: LightPage) => (
     <View style={styles.pad}>
@@ -832,8 +809,8 @@ function App(): React.JSX.Element {
   })();
 
   /**
-   * The Sample row, under the title bar of the main screen and of the Tone and Fade pages. It looks like the other
-   * rows: the name and one line of text at the left, and the sample where the other rows have their buttons.
+   * The Sample row, under the title bar of the main screen and of the Tone, Shading and Shadow pages. It looks like the
+   * other rows: the name and one line of text at the left, and the sample where the other rows have their buttons.
    */
   const sampleRow = (
     <SettingRow name={SAMPLE_NAME} description={SAMPLE_DESCRIPTION}>
@@ -842,7 +819,7 @@ function App(): React.JSX.Element {
   );
 
   /**
-   * Under the rows of the Tone, Fade and Shadow pages: what the fill costs, when the marks were worked out for the
+   * Under the rows of the Tone, Shading and Shadow pages: what the fill costs, when the marks were worked out for the
    * settings on the screen; after a change there, that it is worked out on the main screen.
    */
   const subLine = fillLine('sub', fillNow);
@@ -915,14 +892,14 @@ function App(): React.JSX.Element {
   if (subPage === 'fade') {
     return (
       <View style={styles.container}>
-        <TitleBar title="Fade" onBack={() => setSubPage('main')} />
+        <TitleBar title={ROW_NAMES.fade} onBack={() => setSubPage('main')} />
         {sampleRow}
         <ListWindow>
           {fadePageRow(
-            'fadeShape',
-            choiceGroup(FADE_SHAPE_CHOICES, fade, v => change({fade: v})),
+            'shading',
+            choiceGroup(SHADING_CHOICES, shading, v => change({shading: v})),
           )}
-          {fadePageRow('fadeDirection', fadePadOf(fade) === 'light' ? lightPad('fade') : directionPad)}
+          {fadePageRow('light', lightPad('fade'))}
           {fadePageRow(
             'fadeToward',
             choiceGroup(FADE_TOWARD_CHOICES, fadeToward, v => change({fadeToward: v})),
@@ -1112,7 +1089,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   swatches: {flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', alignItems: 'center', gap: 16},
-  // The button of the Tone and Fade rows: as wide as the control column, with its word and › in the middle.
+  // The button of the Tone and Shading rows: as wide as the control column, with its word and › in the middle.
   openButton: {
     alignSelf: 'stretch',
     minHeight: 52,
@@ -1173,7 +1150,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  padGap: {width: 72, height: 56},
   padText: {fontSize: 30, color: '#000000'},
   // "Front" in the middle of the Light pad: a word, smaller than the arrows, so it fits the cell.
   padWord: {fontSize: 20, color: '#000000'},

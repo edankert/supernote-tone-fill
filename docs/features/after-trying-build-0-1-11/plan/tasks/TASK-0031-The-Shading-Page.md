@@ -2,7 +2,7 @@
 type: "[[task]]"
 id: TASK-0031
 title: "The Shading page: None, Flat or Form, shaded from the one light"
-status: backlog
+status: doing
 phase: 
 owner: user:edwin
 created: 2026-12-14
@@ -111,7 +111,7 @@ Constraints (from [[FEAT-0005-Fixes-After-Trying-Build-0-1-11]], "Constraints ev
 22. **[[FEAT-0004-Shadows-And-The-Light]].** One sentence where it describes the Fade page, saying the Shape row and the Lit-only rows were replaced by the Shading page of [[FEAT-0005-Fixes-After-Trying-Build-0-1-11]]. Its history stays as it is.
 
 ## Definition of Done
-- [ ] Unit tests in `__tests__/plan.test.ts`, in a describe block named for this task:
+- [x] Unit tests in `__tests__/plan.test.ts`, in a describe block named for this task ("The Shading page (TASK-0031)", 10 tests):
   - `fadeOf` gives the fade of step 7 for every Shading and each of the nine lights, with the profile from Reach, Boundary and Core.
   - For one area, Flat with ↖ draws the same marks as `toneLines` with the straight fade toward ↖ and the same profile called directly; Flat with Front the same as the round fade.
   - `fadeRowApplies` for every Shading, row and light, as step 10 says.
@@ -122,13 +122,28 @@ Constraints (from [[FEAT-0005-Fixes-After-Trying-Build-0-1-11]], "Constraints ev
   - Changing each of `shading`, `fadeToward`, `fadeTo`, `light`, `boundary`, `reach` and `core` changes Tone fill's `marks` and `sample` keys from `workKeys`.
   - `DEFAULT_SETTINGS` has `shading: 'none'`, `light: 'upLeft'`, `reach: 'half'` and no `fadeDirection`.
   - Every text of step 3 is within `ROW_DESCRIPTION_MAX`.
-- [ ] Every test in `__tests__/plan.test.ts` that named Straight, Mirrored, Round, Lit or Direction on the screen is rewritten to Shading and Light, or removed with the function it tested (`padArrowOn`, `directionWords`, `oppositeDirection`, `FADE_PAD`). The tests of `LIGHT_PAD`'s arrows and labels stay. `__tests__/tone.test.ts` is not changed.
-- [ ] No `fadeDirection`, `FADE_SHAPE_CHOICES` or `directionPad` is left in `src/` or `App.tsx` (search for them).
-- [ ] The page heights of step 17 are in the Outcome.
-- [ ] The README, FEAT-0001, FEAT-0004 and the three device tests are as steps 18 to 22 say. The test that looks for artist names in the README passes.
-- [ ] `npm test`, `npx tsc --noEmit` and `npx eslint src App.tsx index.js __tests__` are clean. The Outcome gives the test count before and after.
-- [ ] `App.tsx` has no automated test. The Outcome says what only the device can show: that the page fits, that Front fits its cell, and how Flat looks on Edwin's drawings.
+- [x] Every test in `__tests__/plan.test.ts` that named Straight, Mirrored, Round, Lit or Direction on the screen is rewritten to Shading and Light, or removed with the function it tested (`padArrowOn`, `directionWords`, `oppositeDirection`, `FADE_PAD`). The tests of `LIGHT_PAD`'s arrows and labels stay. `__tests__/tone.test.ts` is not changed. (`git diff --stat` shows no change to it.)
+- [x] No `fadeDirection`, `FADE_SHAPE_CHOICES` or `directionPad` is left in `src/` or `App.tsx` (search for them). `rg` over `src`, `App.tsx` and `index.js` finds none.
+- [x] The page heights of step 17 are in the Outcome.
+- [x] The README, FEAT-0001, FEAT-0004 and the three device tests are as steps 18 to 22 say. The test that looks for artist names in the README passes (in the `npm test` run below).
+- [x] `npm test`, `npx tsc --noEmit` and `npx eslint src App.tsx index.js __tests__` are clean. The Outcome gives the test count before and after. 484 before, 488 after.
+- [x] `App.tsx` has no automated test. The Outcome says what only the device can show: that the page fits, that Front fits its cell, and how Flat looks on Edwin's drawings.
 
 ## Notes
 - The task stays `doing` after it is built until its device steps have run, as the other tasks of [[FEAT-0005-Fixes-After-Trying-Build-0-1-11]] do.
 - Edge tone does not change, except the one text of step 3.
+
+## Outcome
+Built on 2026-12-14 by the implementer; the coordinator builds and commits.
+
+- **The page.** Tone fill's Fade page is now the Shading page, titled "Shading". Its rows are Shading (None, Flat, Form in one row), Light (the eight arrows with Front, on every choice), Fades toward, Fade to, Boundary, Reach and Core. Under None every row but Shading is greyed; under Flat and Form all apply, except "Fades toward" while the light is at an arrow. The main screen's row is named Shading.
+- **What each choice draws** (`fadeOf`): None draws an even tone. Flat with an arrow is the straight fade toward the light, and Flat with Front the round fade. Form with an arrow is the lit fade, and Form with Front the outline fade. All four carry the profile from Reach, Boundary and Core. A test checks that Flat ↖ and Flat Front give the same marks as `toneLines` called with those fades directly.
+- **Tests.** `npm test`: 484 passed before, 488 passed after, 0 failed, exit 0. `npx tsc --noEmit` and `npx eslint src App.tsx index.js __tests__` exit 0. The log test now counts 22 settings, not 23, because `shading` took the place of `fade` and `fadeDirection`.
+- **Page heights** (layout units, the sums of [[TASK-0024-The-Light-And-Shadow-Rows-On-The-Screen]]; the screen is 1,365). Shading page: title bar 72 + Sample 124 + Shading row 124 + Light pad 218 + five rows of 124 + footer 76 = 1,234, or about 1,270 with a marks-error line. That is 22 less than the Fade page's 1,256, because the Shading row has one row of buttons where Shape had two. Main screen: about 1,178, or about 1,224 when the Shading summary wraps. Neither a tighter layout nor "▼ More below" was needed.
+- **Readings chosen.**
+  - The code keeps its internal names: the page key `'fade'`, `RowKey` `'fade'`, `LightPage` `'fade'` and `FadeRowKey`. Only what the screen shows says "Shading". The Shading page's rows have the keys `'shading'` and `'light'` in place of `'fadeShape'` and `'fadeDirection'`.
+  - `fadeOf` passes "Fades toward" as `toward` for every shape; the straight and lit fades do not read it, so nothing changes. None keeps `direction: 'down'`.
+  - `fadeRowName` and `fadeRowDescription` gave way to `FADE_ROW_NAMES` and `FADE_ROW_DESCRIPTIONS`. `OPPOSITE` and `oppositeDirection` went, because nothing else used them.
+  - The README's `fades.png` caption now says which Shading draws its straight and round fades, and that the mirrored ones are no longer offered. The picture itself stays.
+- **Notes.** The README, [[FEAT-0001-Tone-Fill-First-Version]], [[FEAT-0004-Shadows-And-The-Light]] (one pointer sentence above its Fade page section), [[TST-0002-Tone-Fill-On-Device]], [[TST-0003-Line-Styles-On-Device]] and [[TST-0005-Shadows-And-The-Light-On-Device]] are rewritten as steps 18 to 22 say. TST-0002 has five new steps, 36 to 40. The README has a new picture, `docs/images/flat-shading.png`, and a new limit: Flat does not follow a bent area.
+- **What only the device shows.** `App.tsx` has no automated test. These are left to TST-0002 steps 36 to 40: that the Shading page fits without "▼ More below"; that "Front" fits its cell of the Light pad; and how Flat looks on Edwin's drawings, Hard and Core in particular.

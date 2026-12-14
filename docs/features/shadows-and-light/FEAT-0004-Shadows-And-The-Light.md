@@ -90,6 +90,8 @@ The three new choices:
 - **Default look changes.** Today Edge tone starts on Side Both. With the shared light starting on top left, a first Edge tone fill shades one side, not both (a consequence of the light's default; assumption).
 
 ## Tone fill's Fade page
+Since [[FEAT-0005-Fixes-After-Trying-Build-0-1-11]], the Shading page has replaced this page's Shape row and its Lit-only rows: Light, Boundary, Reach and Core apply to Flat and Form alike. The text below is the history.
+
 The Fade page gets the rows Boundary, Reach and Core below the four it has. They apply only to Lit and are greyed otherwise. The page should fit without scrolling by the layout estimate that exists (about 1,256 of 1,365 units; [[TASK-0024-The-Light-And-Shadow-Rows-On-The-Screen]] gives the sum). If it does not, a tighter layout comes first; "More below" scrolling exists as the fallback.
 
 **Lit's default look changes.** Reach starts on Half, so a Lit fill with the new defaults shades half the form, where build 0.1.10 shaded all of it. Reach All gives the old look.

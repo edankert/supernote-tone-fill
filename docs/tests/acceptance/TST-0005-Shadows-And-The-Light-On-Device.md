@@ -44,13 +44,13 @@ The latest build is in `MyStyle` (`npm run install:device`) and installed under 
 - a level straight line, drawn with Smart Straight Line, away from the rest.
 
 ## Steps
-1. Lasso the ball and tap "Tone fill". Open the Fade page and look at the Shape row and the pad row. Tap Straight, then Lit, and look at the pad row each time.
-2. With Lit, set the light to the top-left arrow (↖), Reach All, Boundary Soft, Core Off, "Fade to" 0 %. On the Tone page set Dots, Size Fine, Density 60 %. Fill.
+1. Lasso the ball and tap "Tone fill". Open the Shading page and look at the Shading row and the Light row. Tap Flat, then Form, and look at the Light row and the greyed rows each time.
+2. With Form, set the light to the top-left arrow (↖), Reach All, Boundary Soft, Core Off, "Fade to" 0 %. On the Tone page set Dots, Size Fine, Density 60 %. Fill.
 3. Lasso the ball again; with Old tone Replace, Fill with Reach A third, then Half, then Most.
 4. Lasso the ball again. Set Reach Half and Boundary Hard, then open the Tone page and look at "Toward the light". Set Pattern Lines, Angle 45°, and Fill.
 5. Lasso the ball again. Set Boundary Soft and Core On, Pattern Layered, Density 60 %, and Fill. Then set Boundary Hard and Fill again.
-6. Lasso the pipe. On the Fade page set Boundary Soft, Core Off, Reach All, Pattern Dots, and tap Front on the pad. Look at "Fades toward", then Fill. Set "Fades toward" to Edges and Fill. Then set Reach Half and Fill.
-7. On the Fade page of the pipe, tap Straight and look at the pad, then Lit again. Close the screen with ✕.
+6. Lasso the pipe. On the Shading page set Boundary Soft, Core Off, Reach All, Pattern Dots, and tap Front on the pad. Look at "Fades toward", then Fill. Set "Fades toward" to Edges and Fill. Then set Reach Half and Fill.
+7. On the Shading page of the pipe, tap Flat and look at the Light row and the sample, then Form again. Close the screen with ✕.
 8. Lasso the cloud and tap "Edge tone". Look at the main screen and its Shadow row, then open the Shadow page and look at it.
 9. On the Shadow page set the light ↖, Shadow Form, Width Medium, Boundary Soft, Core Off; Pattern Lines, Angle 0°. Fill. Then set Core On and Fill again.
 10. Lasso the ball and tap "Edge tone". Set Shadow Cast, Pattern Lines, Angle 45°, Boundary Soft. Fill. Then Boundary Hard and Fill again. Do the same with the box.
@@ -58,25 +58,25 @@ The latest build is in `MyStyle` (`npm run install:device`) and installed under 
 12. Lasso the ball and Fill with Shadow Form, Old tone Keep. Then Fill again with Shadow Cast, Old tone Keep.
 13. Lasso the box. Set the light to Front with Shadow Cast and read the line above Fill.
 14. Lasso the level line, tap "Edge tone", set Shadow Form and the light to the left arrow (←), and read the line above Fill.
-15. Lasso the S-line and tap "Edge tone". Then lasso the ball, tap "Tone fill" and Fill with Lit. Then lasso the pipe and tap "Tone fill".
-16. Open, in turn, Tone fill's Fade page, Edge tone's Shadow page and Edge tone's main screen, and look at the bottom of each.
+15. Lasso the S-line and tap "Edge tone". Then lasso the ball, tap "Tone fill" and Fill with Form. Then lasso the pipe and tap "Tone fill".
+16. Open, in turn, Tone fill's Shading page, Edge tone's Shadow page and Edge tone's main screen, and look at the bottom of each.
 
 ## Expect
-1. The Shape row shows None, Straight, Mirrored, Round and Lit, and no Outline. With Straight the pad row is named Direction, its middle is empty, and its text speaks of fading toward a side. With Lit it is named Light, it shows "Front" in the middle, and ↖ is chosen (the light starts on top left). Boundary, Reach and Core are greyed for Straight and not for Lit; Reach shows Half. No text names another plugin or an artist.
+1. The Shading row shows None, Flat and Form; there is no Straight, Mirrored, Round, Lit or Outline button. The Light row shows eight arrows with "Front" in the middle on every choice of Shading, and ↖ is chosen (the light starts on top left). Under None every row but Shading is greyed; under Flat and Form, Boundary, Reach and Core can be tapped, and Reach shows Half. No text names another plugin or an artist.
 2. The dots are largest at the bottom-right wall and get smaller toward the top left, as with build 0.1.10's Lit to the top left.
 3. With A third, a third of the ball, at the bottom right, is in shadow and the rest is paper; Half and Most cover half and most of it. Each fades out toward its edge.
 4. "Toward the light" is greyed. The lines fill half the ball at one even tone and stop at a clean edge.
 5. With Soft and Core, a band of dense crossing lines lies just inside the edge of the shadow, about half way across the ball, and behind it, toward the bottom-right wall, the tone is about half as dense. With Hard the same, with a clean edge and no fade beyond it.
 6. Tapping Front sets "Fades toward" to Middle, and Light and Reach stay on. The pipe is dark at both walls and light along its middle, as Outline toward Middle drew. With Edges it is dark along its middle. With Reach Half the dark middle is about half the pipe's width.
-7. With Straight the pad is named Direction and shows the direction it had before (↓ on a fresh start), with no Front. With Lit again it shows Front chosen.
-8. The main screen has the rows Tone, Shadow, Close gaps, Old tone and Layer, and no Side or Width row. The Shadow row's summary shows the light as "Front" (set in step 6 in Tone fill), Form and Medium. The Shadow page has Sample, Light (eight arrows and Front, with Front chosen), Shadow (Form, Cast), Width, Boundary and Core, and fits without scrolling. Its Light row's text says Tone fill's Lit uses the light too.
+7. With Flat the Light row still shows Front chosen, and the sample shades each shape in rings around its middle in place of along its walls. With Form again Front is still chosen.
+8. The main screen has the rows Tone, Shadow, Close gaps, Old tone and Layer, and no Side or Width row. The Shadow row's summary shows the light as "Front" (set in step 6 in Tone fill), Form and Medium. The Shadow page has Sample, Light (eight arrows and Front, with Front chosen), Shadow (Form, Cast), Width, Boundary and Core, and fits without scrolling. Its Light row's text says Tone fill shades by the light too.
 9. The tone lies inside the cloud on the top-left side of the bottom outline and of each arc, as with the light ↖ in [[TST-0004-Edge-Tone-On-Device]], step 5. With Core it is about half as dense next to the line and densest in the outer third of the band.
 10. With Cast the tone lies outside the ball, below and to the right of it, up to about 60 px from the outline, fading with Soft and flat with Hard; none inside the ball. The box casts the same way, with straight edges along the light at its corners. Core is greyed for Cast.
 11. The S-line's tone lies on the side of each curve away from the light. In the sleeve, the fold has tone on its bottom-right side, inside the sleeve; the sleeve's outline throws no tone into the sleeve and its shadow lies outside at its bottom right.
 12. The ball shows its Form tone inside at the bottom right and its Cast tone outside at the bottom right, both at once.
 13. The line above Fill reads "With the light at Front nothing casts a shadow. Turn the light to a side." and Fill is greyed.
 14. The line above Fill reads "No tone lands beside these lines with this light. Turn the light, or set it to Front." and Fill is greyed.
-15. "Edge tone" on the S-line opens with the settings last used there, and its Shadow row shows the light of step 14. After the Tone fill of the ball, "Tone fill" on the pipe opens with Lit and the same light on its Fade row.
+15. "Edge tone" on the S-line opens with the settings last used there, and its Shadow row shows the light of step 14. After the Tone fill of the ball, "Tone fill" on the pipe opens with Form and the same light on its Shading row.
 16. None of the three shows "▼ More below"; each fits the screen.
 
 Tell back the counts and times on the screen before the fills of steps 5 and 10.

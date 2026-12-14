@@ -19,7 +19,6 @@ import type {
   EdgeToneOptions,
   EdgeWidth,
   Fade,
-  FadeDirection,
   FadeShape,
   FadeToward,
   Hand,
@@ -123,63 +122,20 @@ export const SHADE_CHOICES: (Choice<number> & {swatch: string})[] = [
   {value: WHITE_SHADE, label: 'White', swatch: '#ffffff'},
 ];
 
-// The fade has a page of its own, opened from the Fade row. Its rows follow.
+// The shading has a page of its own, the Shading page, opened from the Shading row. Its rows follow.
 
 /**
- * The fade shapes the Fade page offers. The tone maths has one more, 'outline' (along the walls); the screen reaches it
- * as Lit with the light at Front (fadeOf).
+ * How the area is shaded from the light (TASK-0031). None: an even tone. Flat: the area is one flat surface, shaded
+ * straight across from the light, or in rings around the middle with the light at Front. Form: the shadow follows the
+ * outline, as on a rounded form. fadeOf turns it into the fade the tone maths takes.
  */
-export type FadeChoice = Exclude<FadeShape, 'outline'>;
+export type Shading = 'none' | 'flat' | 'form';
 
-export const FADE_SHAPE_CHOICES: Choice<FadeChoice>[] = [
+export const SHADING_CHOICES: Choice<Shading>[] = [
   {value: 'none', label: 'None'},
-  {value: 'straight', label: 'Straight'},
-  {value: 'mirrored', label: 'Mirrored'},
-  {value: 'round', label: 'Round'},
-  {value: 'lit', label: 'Lit'},
+  {value: 'flat', label: 'Flat'},
+  {value: 'form', label: 'Form'},
 ];
-
-/** One arrow of the Direction pad: the direction, the arrow the screen shows, and the side or corner it points to in words. */
-export type PadCell = {value: FadeDirection; arrow: string; label: string};
-
-/** The Direction pad, row by row as on the screen. The middle has no arrow. */
-export const FADE_PAD: (PadCell | null)[][] = [
-  [
-    {value: 'upLeft', arrow: '↖', label: 'Top left'},
-    {value: 'up', arrow: '↑', label: 'Top'},
-    {value: 'upRight', arrow: '↗', label: 'Top right'},
-  ],
-  [{value: 'left', arrow: '←', label: 'Left'}, null, {value: 'right', arrow: '→', label: 'Right'}],
-  [
-    {value: 'downLeft', arrow: '↙', label: 'Bottom left'},
-    {value: 'down', arrow: '↓', label: 'Bottom'},
-    {value: 'downRight', arrow: '↘', label: 'Bottom right'},
-  ],
-];
-
-const OPPOSITE: Record<FadeDirection, FadeDirection> = {
-  left: 'right',
-  right: 'left',
-  up: 'down',
-  down: 'up',
-  upLeft: 'downRight',
-  downRight: 'upLeft',
-  upRight: 'downLeft',
-  downLeft: 'upRight',
-};
-
-/** The direction straight across from this one. */
-export function oppositeDirection(direction: FadeDirection): FadeDirection {
-  return OPPOSITE[direction];
-}
-
-/**
- * True when this arrow of the pad shows black: the chosen direction, and with a mirrored fade the one opposite it too,
- * because that fade runs both ways.
- */
-export function padArrowOn(shape: FadeShape, chosen: FadeDirection, arrow: FadeDirection): boolean {
-  return arrow === chosen || (shape === 'mirrored' && arrow === OPPOSITE[chosen]);
-}
 
 /** The word in the middle of the Light pad: the light comes from the front, straight at the page. */
 export const FRONT_LABEL = 'Front';
@@ -188,18 +144,34 @@ export const FRONT_LABEL = 'Front';
 export type LightCell = {value: Light; arrow: string; label: string};
 
 /**
- * The Light pad, row by row as on the screen: the eight arrows of the Direction pad, with "Front" in the middle. The
- * Fade page shows it for Lit; Edge tone's Shadow page shows it too. Both set the one shared light.
+ * The Light pad, row by row as on the screen: eight arrows with "Front" in the middle. The Shading page and Edge tone's
+ * Shadow page both show it, and both set the one shared light.
  */
-export const LIGHT_PAD: LightCell[][] = FADE_PAD.map(row => row.map(cell => cell ?? {value: 'front', arrow: FRONT_LABEL, label: FRONT_LABEL}));
+export const LIGHT_PAD: LightCell[][] = [
+  [
+    {value: 'upLeft', arrow: '↖', label: 'Top left'},
+    {value: 'up', arrow: '↑', label: 'Top'},
+    {value: 'upRight', arrow: '↗', label: 'Top right'},
+  ],
+  [
+    {value: 'left', arrow: '←', label: 'Left'},
+    {value: 'front', arrow: FRONT_LABEL, label: FRONT_LABEL},
+    {value: 'right', arrow: '→', label: 'Right'},
+  ],
+  [
+    {value: 'downLeft', arrow: '↙', label: 'Bottom left'},
+    {value: 'down', arrow: '↓', label: 'Bottom'},
+    {value: 'downRight', arrow: '↘', label: 'Bottom right'},
+  ],
+];
 
-/** The pages with a Light pad: Tone fill's Fade page and Edge tone's Shadow page. */
+/** The pages with a Light pad: Tone fill's Shading page ('fade') and Edge tone's Shadow page. */
 export type LightPage = 'fade' | 'shadow';
 
 /**
- * What a tap on the Light pad changes. On the Fade page, Front also sets "Fades toward" to Middle, so Lit with the light
- * at Front starts with dark walls and a light middle, as light from the front gives. An arrow leaves "Fades toward" as
- * it is. On Edge tone's Shadow page only the light changes, because Edge tone has no "Fades toward".
+ * What a tap on the Light pad changes. On the Shading page, Front also sets "Fades toward" to Middle, so Flat and Form
+ * with the light at Front start with a light middle and dark edges, as light from the front gives. An arrow leaves
+ * "Fades toward" as it is. On Edge tone's Shadow page only the light changes, because Edge tone has no "Fades toward".
  */
 export function pickLight(light: Light, page: LightPage): Partial<Pick<ToneSettings, 'light' | 'fadeToward'>> {
   return page === 'fade' && light === 'front' ? {light, fadeToward: 'middle'} : {light};
@@ -221,13 +193,13 @@ export function stepFadeTo(fadeTo: number, direction: 1 | -1): number {
   return Math.max(FADE_TO_MIN, Math.min(FADE_TO_MAX, fadeTo + direction * FADE_TO_STEP));
 }
 
-/** The Boundary row: the shadow fades out (Soft) or stops at a clean line (Hard). Shared by Lit and Edge tone. */
+/** The Boundary row: the shadow fades out (Soft) or stops at a clean line (Hard). Shared by Flat, Form and Edge tone. */
 export const BOUNDARY_CHOICES: Choice<Boundary>[] = [
   {value: 'soft', label: 'Soft'},
   {value: 'hard', label: 'Hard'},
 ];
 
-/** The Reach row: how much of the form lies in shadow (REACH_SHARE). Lit only. */
+/** The Reach row: how much of the area lies in shadow (REACH_SHARE). Flat and Form. */
 export const REACH_CHOICES: Choice<Reach>[] = [
   {value: 'third', label: 'A third'},
   {value: 'half', label: 'Half'},
@@ -235,7 +207,7 @@ export const REACH_CHOICES: Choice<Reach>[] = [
   {value: 'all', label: 'All'},
 ];
 
-/** The Core row: a darker band just inside the edge of the shadow. Shared by Lit and Edge tone's Form shadow. */
+/** The Core row: a darker band just inside the edge of the shadow. Shared by Flat, Form and Edge tone's Form shadow. */
 export const CORE_CHOICES: Choice<boolean>[] = [
   {value: false, label: 'Off'},
   {value: true, label: 'On'},
@@ -273,18 +245,17 @@ export type ToneSettings = {
   towardLight: TowardLight;
   /** The SDK pen colour: 0, 157, 201 or 254 (WHITE_SHADE). */
   shade: number;
-  /** The choices of the Fade page. `fadeDirection` is the Direction pad of Straight and Mirrored. */
-  fade: FadeChoice;
-  fadeDirection: FadeDirection;
+  /** The choices of the Shading page: None, Flat or Form, and how the fade runs. */
+  shading: Shading;
   fadeToward: FadeToward;
   fadeTo: number;
-  /** Where the light comes from: read by Lit on the Fade page and by Edge tone. One value for both screens. */
+  /** Where the light comes from: read by Flat and Form on the Shading page and by Edge tone. One value for both screens. */
   light: Light;
-  /** The shadow's edge, Soft or Hard: shared by Lit and Edge tone. */
+  /** The shadow's edge, Soft or Hard: shared by Flat, Form and Edge tone. */
   boundary: Boundary;
-  /** How much of the form lies in shadow: Lit only. */
+  /** How much of the area lies in shadow: Flat and Form. */
   reach: Reach;
-  /** The core shadow, on or off: shared by Lit and Edge tone's Form shadow. */
+  /** The core shadow, on or off: shared by Flat, Form and Edge tone's Form shadow. */
   core: boolean;
   closeGaps: CloseGaps;
   inner: InnerShapes;
@@ -306,8 +277,7 @@ export const DEFAULT_SETTINGS: ToneSettings = {
   hand: 'even',
   towardLight: 'stops',
   shade: 0,
-  fade: 'none',
-  fadeDirection: 'down',
+  shading: 'none',
   fadeToward: 'edges',
   fadeTo: FADE_TO_DEFAULT,
   light: 'upLeft',
@@ -340,7 +310,7 @@ export const ROWS_THAT_CLEAR_PRESET: ('hand' | 'towardLight')[] = ['hand', 'towa
 
 /**
  * The settings after a change of rows by hand, on any page. A change of Hand or "Toward the light" to another value
- * clears the chosen preset. A change of any other row leaves it: Pattern, Angle, Density, Size, Shade, the Fade page,
+ * clears the chosen preset. A change of any other row leaves it: Pattern, Angle, Density, Size, Shade, the Shading page,
  * the Shadow page and the main screen's rows. So a preset stays chosen when the pattern changes. A tap on a preset is
  * not such a change: it goes through applyStyle.
  */
@@ -371,7 +341,7 @@ export function rememberSettings(settings: ToneSettings): void {
 
 /** Every row with a name: the rows of the main screen and the rows of the Tone page. */
 export type RowKey = 'tone' | 'fade' | 'closeGaps' | 'inner' | 'oldTone' | 'layer' | 'style' | 'pattern' | 'angle' | 'density' | 'size' | 'hand' | 'towardLight' | 'shade';
-/** The rows of the main screen, top to bottom. The Tone, Fade and Layer rows each open a page of their own. */
+/** The rows of the main screen, top to bottom. The Tone, Shading and Layer rows each open a page of their own. */
 export const MAIN_ROWS: RowKey[] = ['tone', 'fade', 'closeGaps', 'inner', 'oldTone', 'layer'];
 /** The rows of the Tone page, top to bottom. */
 export const TONE_PAGE_ROWS: RowKey[] = ['style', 'pattern', 'angle', 'density', 'size', 'hand', 'towardLight', 'shade'];
@@ -386,7 +356,7 @@ export const ROW_NAMES: Record<RowKey, string> = {
   hand: 'Hand',
   towardLight: 'Toward the light',
   shade: 'Shade',
-  fade: 'Fade',
+  fade: 'Shading',
   closeGaps: 'Close gaps',
   inner: 'Inner shapes',
   oldTone: 'Old tone',
@@ -399,7 +369,7 @@ export const ROW_DESCRIPTION_MAX = 85;
 /** The one line of explanation under each row's name. */
 export const ROW_DESCRIPTIONS: Record<RowKey, string> = {
   tone: 'The pattern of the tone, with its angle, density, size and shade.',
-  fade: 'An even tone, a fade to a side, two sides or all round, or a form lit by the light.',
+  fade: 'Shades the area from the light: Flat, as one flat surface, or Form, by its outline.',
   style: 'A preset: one tap sets Pattern, Hand and Toward the light. Plain keeps the pattern.',
   pattern: 'Lines, Crossed, Dots, Solid, Along the walls, or Layered: darker adds line angles.',
   angle: 'The direction of the lines, or of the rows of dots. Along follows the walls instead.',
@@ -427,15 +397,16 @@ export function layerDescription(shade: number): string {
  * A solid tone has no angle, density, size or hand. Along has no angle: its lines follow the walls. "Toward the light"
  * is for lines (Lines, Crossed, Along, Layered) with a fade. Every row applies to Layered, as to Crossed. Preset always
  * applies: it sets other rows and has no effect of its own. Strokes (Edge tone only) has no angle and no "Toward the
- * light": each stroke runs away from the line and ends at its own length. A Lit fade with a Hard boundary has no
- * "Toward the light" either: its tone is flat up to the boundary, so no line gets too light.
+ * light": each stroke runs away from the line and ends at its own length. With a Hard boundary the straight, round, lit
+ * and outline fades (Flat and Form on the screen) have no "Toward the light" either: their tone is flat up to the
+ * boundary, so no line gets too light. `fade` is the maths' fade shape, fadeOf(settings).shape in Tone fill.
  */
 export function toneRowApplies(pattern: EdgePattern, row: RowKey, fade: FadeShape = 'none', boundary: Boundary = 'soft'): boolean {
   if (pattern === 'strokes') {
     return row !== 'angle' && row !== 'towardLight';
   }
   if (row === 'towardLight') {
-    const flat = boundary === 'hard' && (fade === 'lit' || fade === 'outline');
+    const flat = boundary === 'hard' && (fade === 'straight' || fade === 'round' || fade === 'lit' || fade === 'outline');
     return pattern !== 'dots' && pattern !== 'solid' && fade !== 'none' && !flat;
   }
   if (pattern === 'along') {
@@ -444,27 +415,29 @@ export function toneRowApplies(pattern: EdgePattern, row: RowKey, fade: FadeShap
   return !(pattern === 'solid' && (row === 'angle' || row === 'density' || row === 'size' || row === 'hand'));
 }
 
-/** Whether the fade does anything for this pattern. A solid tone has none, so the Fade row is greyed out. */
+/** Whether the shading does anything for this pattern. A solid tone has none, so the Shading row is greyed out. */
 export function fadeApplies(pattern: Pattern): boolean {
   return pattern !== 'solid';
 }
 
-/** What the Fade row shows under its button, in place of the fade, when the pattern has no fade. */
-export const NO_FADE_NOTE = 'A solid tone has no fade.';
+/** What the Shading row shows under its button, in place of the shading, when the pattern has no fade. */
+export const NO_FADE_NOTE = 'A solid tone has no shading.';
 
-// ---- The Fade page ---------------------------------------------------------------------------------------------------
+// ---- The Shading page ------------------------------------------------------------------------------------------------
 
-/**
- * The rows of the Fade page, top to bottom. 'fadeDirection' is the pad row: the Direction pad for Straight and
- * Mirrored (fadeDirection), the Light pad for Lit (the shared light); see fadePadOf.
- */
-export type FadeRowKey = 'fadeShape' | 'fadeDirection' | 'fadeToward' | 'fadeTo' | 'boundary' | 'reach' | 'core';
-export const FADE_ROWS: FadeRowKey[] = ['fadeShape', 'fadeDirection', 'fadeToward', 'fadeTo', 'boundary', 'reach', 'core'];
+/** The rows of the Shading page, top to bottom (TASK-0031). The Light row is the Light pad, on every choice of Shading. */
+export type FadeRowKey = 'shading' | 'light' | 'fadeToward' | 'fadeTo' | 'boundary' | 'reach' | 'core';
+export const FADE_ROWS: FadeRowKey[] = ['shading', 'light', 'fadeToward', 'fadeTo', 'boundary', 'reach', 'core'];
 
-/** The names of the Fade page's rows. The pad row is named "Light" for Lit (fadeRowName). */
+/** The Light row's name, on the Shading page and on Edge tone's Shadow page. */
+export const LIGHT_ROW_NAME = 'Light';
+/** The Light row's text on the Shading page. */
+export const LIGHT_DESCRIPTION = 'Where the light comes from: a side, a corner, or Front. Edge tone uses it too.';
+
+/** The names of the Shading page's rows. */
 export const FADE_ROW_NAMES: Record<FadeRowKey, string> = {
-  fadeShape: 'Shape',
-  fadeDirection: 'Direction',
+  shading: 'Shading',
+  light: LIGHT_ROW_NAME,
   fadeToward: 'Fades toward',
   fadeTo: 'Fade to',
   boundary: 'Boundary',
@@ -472,91 +445,65 @@ export const FADE_ROW_NAMES: Record<FadeRowKey, string> = {
   core: 'Core',
 };
 
-/** The one line of explanation under each row's name on the Fade page. The pad row has its own text for Lit. */
+/** The one line of explanation under each row's name on the Shading page. */
 export const FADE_ROW_DESCRIPTIONS: Record<FadeRowKey, string> = {
-  fadeShape: 'Straight, Mirrored, Round: plain fades across the area. Lit: shaded from the light.',
-  fadeDirection: 'The side or corner the tone fades toward. Mirrored: both ways.',
-  fadeToward: 'Mirrored, Round, Lit from the front: lighter toward the edges, or toward the middle.',
+  shading: 'Flat: one flat surface, across or in rings. Form: the shadow follows the outline.',
+  light: LIGHT_DESCRIPTION,
+  fadeToward: 'With the light at Front: lighter toward the edges, or toward the middle.',
   fadeTo: 'The density where the fade ends. 0 % fades to nothing.',
   boundary: 'Soft: the shadow fades out. Hard: one flat tone that stops at a clean line.',
-  reach: 'How much of the form lies in shadow, from the side away from the light.',
+  reach: 'How much of the area lies in shadow, from the side away from the light.',
   core: 'On: darkest just inside the edge of the shadow, half as dark behind it.',
 };
 
-/** The pad row's name with Lit, on the Fade page and on Edge tone's Shadow page. */
-export const LIGHT_ROW_NAME = 'Light';
-/** The pad row's text with Lit on the Fade page. */
-export const LIGHT_DESCRIPTION = 'Where the light comes from: a side, a corner, or Front. Edge tone uses it too.';
-
-/** Which pad the Fade page's pad row shows: the Light pad (with Front) for Lit, else the Direction pad. */
-export function fadePadOf(shape: FadeChoice): 'light' | 'direction' {
-  return shape === 'lit' ? 'light' : 'direction';
-}
-
-/** The name of a row of the Fade page for this shape: the pad row is "Light" for Lit, "Direction" for the others. */
-export function fadeRowName(row: FadeRowKey, shape: FadeChoice): string {
-  return row === 'fadeDirection' && fadePadOf(shape) === 'light' ? LIGHT_ROW_NAME : FADE_ROW_NAMES[row];
-}
-
-/** The text under a row of the Fade page for this shape: the pad row has the Light text for Lit. */
-export function fadeRowDescription(row: FadeRowKey, shape: FadeChoice): string {
-  return row === 'fadeDirection' && fadePadOf(shape) === 'light' ? LIGHT_DESCRIPTION : FADE_ROW_DESCRIPTIONS[row];
-}
-
 /**
- * Whether a row of the Fade page does anything for this shape and light. A row that does not is greyed out.
- * The pad row is for Straight, Mirrored and Lit; "Fades toward" for Mirrored, Round, and Lit with the light at Front;
- * "Fade to" for every fade; Boundary, Reach and Core for Lit only.
+ * Whether a row of the Shading page does anything for this shading and light. A row that does not is greyed out.
+ * Shading always applies. Under None every other row is greyed. Under Flat and Form, Light, "Fade to", Boundary, Reach
+ * and Core apply, and "Fades toward" only while the light is at Front.
  */
-export function fadeRowApplies(shape: FadeChoice, row: FadeRowKey, light: Light): boolean {
-  switch (row) {
-    case 'fadeShape':
-      return true;
-    case 'fadeDirection':
-      return shape === 'straight' || shape === 'mirrored' || shape === 'lit';
-    case 'fadeToward':
-      return shape === 'mirrored' || shape === 'round' || (shape === 'lit' && light === 'front');
-    case 'fadeTo':
-      return shape !== 'none';
-    case 'boundary':
-    case 'reach':
-    case 'core':
-      return shape === 'lit';
+export function fadeRowApplies(shading: Shading, row: FadeRowKey, light: Light): boolean {
+  if (row === 'shading') {
+    return true;
   }
+  if (shading === 'none') {
+    return false;
+  }
+  return row !== 'fadeToward' || light === 'front';
 }
 
-type FadeSettings = Pick<ToneSettings, 'fade' | 'fadeDirection' | 'fadeToward' | 'fadeTo' | 'light' | 'boundary' | 'reach' | 'core'>;
+type FadeSettings = Pick<ToneSettings, 'shading' | 'fadeToward' | 'fadeTo' | 'light' | 'boundary' | 'reach' | 'core'>;
 
 /**
- * The fade the tone maths takes, from the choices of the Fade page. Straight, Mirrored, Round and None take the
- * Direction pad and no profile. Lit takes the light and the profile (Reach, Boundary, Core): with an arrow it is the
- * maths' 'lit' fade toward that side; with Front it is the maths' 'outline' fade, along all the walls, with "Fades
- * toward".
+ * The fade the tone maths takes, from the choices of the Shading page. None is no fade. Flat and Form take the light
+ * and the profile (Reach, Boundary, Core). Flat with an arrow is the maths' 'straight' fade, lightest on the light's
+ * side; Flat with Front is the 'round' fade, in rings around the middle. Form with an arrow is the 'lit' fade; Form with
+ * Front is the 'outline' fade, along all the walls. With Front, "Fades toward" says which way; the direction is not
+ * read then and is given as 'down'.
  */
 export function fadeOf(settings: FadeSettings): Fade {
-  const {fade, fadeDirection, fadeToward, fadeTo, light} = settings;
-  if (fade !== 'lit') {
-    return {shape: fade, direction: fadeDirection, toward: fadeToward, to: fadeTo};
+  const {shading, fadeToward, fadeTo, light} = settings;
+  if (shading === 'none') {
+    return {shape: 'none', direction: 'down', toward: fadeToward, to: fadeTo};
   }
   const profile = {reach: REACH_SHARE[settings.reach], boundary: settings.boundary, core: settings.core};
   if (light === 'front') {
-    return {shape: 'outline', direction: fadeDirection, toward: fadeToward, to: fadeTo, profile};
+    return {shape: shading === 'flat' ? 'round' : 'outline', direction: 'down', toward: fadeToward, to: fadeTo, profile};
   }
-  return {shape: 'lit', direction: light, toward: fadeToward, to: fadeTo, profile};
+  return {shape: shading === 'flat' ? 'straight' : 'lit', direction: light, toward: fadeToward, to: fadeTo, profile};
 }
 
-/** Everything the tone maths takes, from the choices of the Tone and Fade pages. The fill and the sample both use it. */
+/** Everything the tone maths takes, from the choices of the Tone and Shading pages. The fill and the sample both use it. */
 export function toneOptionsOf(settings: Pick<ToneSettings, 'pattern' | 'angle' | 'density' | 'size' | 'hand' | 'towardLight'> & FadeSettings): ToneOptions {
   const {pattern, angle, density, size, hand, towardLight} = settings;
   return {pattern, angle, density, size, fade: fadeOf(settings), hand, towardLight};
 }
 
-// ---- The Tone and Fade rows of the main screen -----------------------------------------------------------------------
+// ---- The Tone and Shading rows of the main screen --------------------------------------------------------------------
 
-/** The word on the button of the Tone row and of the Fade row; a tap opens the row's page. */
+/** The word on the button of the Tone row and of the Shading row; a tap opens the row's page. */
 export const OPEN_PAGE_LABEL = 'Change';
 
-/** One setting as the Tone and Fade rows show it under their button: its name, and its value under the name. */
+/** One setting as the Tone and Shading rows show it under their button: its name, and its value under the name. */
 export type NamedValue = {name: string; value: string};
 
 const labelOf = <T>(choices: Choice<T>[], value: T): string => choices.find(c => c.value === value)?.label ?? String(value);
@@ -589,49 +536,27 @@ export function toneSummary(
     .map(([row, value]) => ({name: ROW_NAMES[row], value}));
 }
 
-const padCellOf = (direction: FadeDirection): PadCell => FADE_PAD.flat().find(cell => cell?.value === direction) as PadCell;
-
-/** Of two opposite directions, the one a mirrored fade names first: the upper one, or the left one for a level fade. */
-const NAMED_FIRST: FadeDirection[] = ['up', 'upLeft', 'upRight', 'left'];
-
-/**
- * A direction as the Fade row says it. A straight fade: the arrow and the side or corner in words, "↗ Top right".
- * A mirrored fade: both arrows, the upper or left one first: "↗ ↙".
- */
-export function directionWords(shape: FadeShape, direction: FadeDirection): string {
-  if (shape !== 'mirrored') {
-    const cell = padCellOf(direction);
-    return `${cell.arrow} ${cell.label}`;
-  }
-  const first = NAMED_FIRST.includes(direction) ? direction : OPPOSITE[direction];
-  return `${padCellOf(first).arrow} ${padCellOf(OPPOSITE[first]).arrow}`;
-}
-
 /** Where the light comes from in words: "Front", or the arrow and the side or corner, "↖ Top left". */
 export function lightWords(light: Light): string {
-  if (light === 'front') {
-    return FRONT_LABEL;
-  }
-  const cell = padCellOf(light);
-  return `${cell.arrow} ${cell.label}`;
+  const cell = LIGHT_PAD.flat().find(c => c.value === light) as LightCell;
+  return light === 'front' ? FRONT_LABEL : `${cell.arrow} ${cell.label}`;
 }
 
-/** Boundary and Core show on a summary row only when they are not at their defaults (Hard, On), so the row stays short. */
+/** Boundary and Core show on a summary row only when they are not at their defaults (Soft, Off), so the row stays short. */
 const atDefault = (row: 'boundary' | 'core', settings: Pick<ToneSettings, 'boundary' | 'core'>): boolean => settings[row] === DEFAULT_SETTINGS[row];
 
 /**
- * The fade for the Fade row: one named value for each row of the Fade page that applies to the shape and light, in
- * the page's order. None shows the shape alone; Straight adds Direction and "Fade to"; Mirrored adds "Fades toward";
- * Round has no Direction. Lit shows Light ("↖ Top left" or "Front"), "Fades toward" only with Front, "Fade to" and
- * Reach; Boundary and Core only when they are Hard and On.
+ * The shading for the Shading row of the main screen: one named value for each row of the Shading page that applies to
+ * the shading and light, in the page's order. None shows Shading alone. Flat and Form show Light ("↖ Top left" or
+ * "Front"), "Fades toward" only with Front, "Fade to" and Reach; Boundary and Core only when they are Hard and On.
  */
 export function fadeSummary(settings: FadeSettings): NamedValue[] {
   const valueOf = (row: FadeRowKey): string => {
     switch (row) {
-      case 'fadeShape':
-        return labelOf(FADE_SHAPE_CHOICES, settings.fade);
-      case 'fadeDirection':
-        return fadePadOf(settings.fade) === 'light' ? lightWords(settings.light) : directionWords(settings.fade, settings.fadeDirection);
+      case 'shading':
+        return labelOf(SHADING_CHOICES, settings.shading);
+      case 'light':
+        return lightWords(settings.light);
       case 'fadeToward':
         return labelOf(FADE_TOWARD_CHOICES, settings.fadeToward);
       case 'fadeTo':
@@ -644,9 +569,9 @@ export function fadeSummary(settings: FadeSettings): NamedValue[] {
         return labelOf(CORE_CHOICES, settings.core);
     }
   };
-  return FADE_ROWS.filter(row => fadeRowApplies(settings.fade, row, settings.light))
+  return FADE_ROWS.filter(row => fadeRowApplies(settings.shading, row, settings.light))
     .filter(row => !((row === 'boundary' || row === 'core') && atDefault(row, settings)))
-    .map(row => ({name: fadeRowName(row, settings.fade), value: valueOf(row)}));
+    .map(row => ({name: FADE_ROW_NAMES[row], value: valueOf(row)}));
 }
 
 // ---- The drawn sample --------------------------------------------------------------------------------------------------
@@ -920,8 +845,8 @@ export function sunMarks(box: Size, light: Light | null): ToneMark[] {
   return marks;
 }
 
-/** The light the sun mark of Tone fill's sample shows: the light for the Lit fade, else none. */
-export const toneSampleLight = (settings: Pick<ToneSettings, 'fade' | 'light'>): Light | null => (settings.fade === 'lit' ? settings.light : null);
+/** The light the sun mark of Tone fill's sample shows: the light for Flat and Form, else none. */
+export const toneSampleLight = (settings: Pick<ToneSettings, 'shading' | 'light'>): Light | null => (settings.shading === 'none' ? null : settings.light);
 
 // ---- The marks Fill draws --------------------------------------------------------------------------------------------
 // One function, fillMarks, gives what Fill draws on each screen from the lassoed strokes, the page size and the
@@ -950,7 +875,7 @@ export function edgeGroundOf(strokes: OutlineStroke[], page: Size, choices: Pick
   return findEdgeGround(strokes, page, {light, shadow, width, closeGaps, underInk: underInkFor(shade)});
 }
 
-/** Tone fill's marks in the area found: the tone and its fade of the Tone and Fade pages. */
+/** Tone fill's marks in the area found: the tone of the Tone page, shaded as the Shading page says. */
 export function toneFillLines(region: Region, choices: Pick<ToneSettings, 'pattern' | 'angle' | 'density' | 'size' | 'hand' | 'towardLight'> & FadeSettings): ToneLine[] {
   return toneLines(region, toneOptionsOf(choices));
 }
@@ -1055,7 +980,7 @@ export function costLine(count: number, pattern: EdgePattern): {text: string; ca
 }
 
 /**
- * The cost line as the Tone and Fade pages show it under their rows. Those pages have no Fill button, so the line says
+ * The cost line as the Tone and Shading pages show it under their rows. Those pages have no Fill button, so the line says
  * that it is about the fill: "This fill: 45 lines, about 6 seconds". A refusal is shown as it is.
  */
 export function subPageCost(cost: {text: string; canFill: boolean}): string {
@@ -1272,7 +1197,7 @@ export const SCREEN_TITLES: Record<ScreenKind, string> = {fill: 'Tone fill', edg
 
 /** The row of the Edge tone main screen that Tone fill does not have: Shadow, which opens the Shadow page. */
 export type EdgeOnlyRow = 'shadow';
-/** Every row Edge tone shows: its main screen and the Tone page. It has no Fade row and no Inner shapes row. */
+/** Every row Edge tone shows: its main screen and the Tone page. It has no Shading row and no Inner shapes row. */
 export type EdgeRowKey = Exclude<RowKey, 'fade' | 'inner'> | EdgeOnlyRow;
 /** The rows of the Edge tone main screen, top to bottom. The Tone, Shadow and Layer rows each open a page of their own. */
 export const EDGE_MAIN_ROWS: EdgeRowKey[] = ['tone', 'shadow', 'closeGaps', 'oldTone', 'layer'];
@@ -1324,11 +1249,12 @@ export const SHADOW_ROW_NAMES: Record<ShadowRowKey, string> = {
 };
 
 /**
- * The one line under each row of the Shadow page. Boundary and Core have the Fade page's texts. The Light row's text
- * names Tone fill where the Fade page's names Edge tone, so neither page names itself as the other user of the light.
+ * The one line under each row of the Shadow page. Boundary and Core have the Shading page's texts. The Light row's
+ * text names Tone fill where the Shading page's names Edge tone, so neither page names itself as the other user of the
+ * light.
  */
 export const SHADOW_ROW_DESCRIPTIONS: Record<ShadowRowKey, string> = {
-  light: "Where the light comes from: a side, a corner, or Front. Tone fill's Lit uses it too.",
+  light: 'Where the light comes from: a side, a corner, or Front. Tone fill shades by it too.',
   shadowKind: 'Form: the shaded side of a form, inside it. Cast: the shadow a line throws.',
   width: 'How far the tone reaches from the line.',
   boundary: FADE_ROW_DESCRIPTIONS.boundary,
@@ -1813,7 +1739,7 @@ export function showsMoreBelow(contentHeight: number, windowHeight: number, scro
  */
 export type WorkPiece = 'area' | 'band' | 'bandShare' | 'marks' | 'count' | 'sampleBand' | 'sampleShare' | 'sample';
 
-/** The page of the screen that is shown: the main screen, or the Tone, Fade, Shadow or Layer page. */
+/** The page of the screen that is shown: the main screen, or the Tone, Shading ('fade'), Shadow or Layer page. */
 export type ScreenPage = 'main' | 'tone' | 'fade' | 'shadow' | 'layer';
 
 /** The pieces of each screen's sample, in the order they are worked out. */
@@ -1828,7 +1754,7 @@ export const WORK_MADE_FROM: Record<ScreenKind, Partial<Record<WorkPiece, WorkPi
 };
 
 /**
- * The work a page does. The Tone, Fade and Shadow pages work out only their sample. The main screen works out the
+ * The work a page does. The Tone, Shading and Shadow pages work out only their sample. The main screen works out the
  * sample and, once the selection has been read, the area or band and all of its marks. The Layer page has no sample
  * and works out nothing.
  */
@@ -1842,7 +1768,7 @@ export function workOnPage(kind: ScreenKind, page: ScreenPage, selectionRead: bo
 /** The settings a piece reads by itself, not counting the piece it is made from. */
 function workReads(piece: WorkPiece, kind: ScreenKind, s: ToneSettings, e: EdgeSettings): unknown[] {
   const tone = [kind === 'edge' ? edgePatternOf(s.pattern, e.strokes) : s.pattern, s.angle, s.density, s.size, s.hand, s.towardLight];
-  const fade = [s.fade, s.fadeDirection, s.fadeToward, s.fadeTo, s.light, s.boundary, s.reach, s.core];
+  const fade = [s.shading, s.fadeToward, s.fadeTo, s.light, s.boundary, s.reach, s.core];
   const ink = underInkFor(s.shade);
   switch (piece) {
     case 'area':
@@ -2115,7 +2041,7 @@ export const WORK_DELAY_MS = 50;
 
 /** The line above Fill while the marks are being worked out. */
 export const WORKING_OUT_TEXT = 'Working out the tone…';
-/** The footer of the Tone, Fade and Shadow pages after a change there: those pages do not work out the marks. */
+/** The footer of the Tone, Shading and Shadow pages after a change there: those pages do not work out the marks. */
 export const WORKED_OUT_LATER_TEXT = 'The size of this fill is worked out when you go back to the main screen.';
 
 /**

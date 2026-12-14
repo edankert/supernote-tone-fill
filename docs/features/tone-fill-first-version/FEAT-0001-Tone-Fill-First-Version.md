@@ -46,7 +46,7 @@ A second plugin, Canvas (github.com/j-raghavan/sn-canvas, MIT), has fills too: n
 - The tone maths: the inside of an outline, and the marks for each pattern ([[TASK-0002-Inside-Of-An-Outline-And-Tone-Marks]]).
 - The "Tone fill" lasso button, its screen, and drawing the marks on a layer ([[TASK-0003-Tone-Fill-Button-Screen-And-Drawing]]).
 - A run on Edwin's Supernote that answers what cannot be known from the Mac ([[TASK-0004-Run-The-First-Build-On-A-Supernote]]).
-- More fades, asked for by Edwin after the first run: toward the four corners, mirrored and round, with a density the fade ends at, on a Fade page of their own ([[TASK-0005-More-Fades-On-A-Fade-Page]]).
+- More fades, asked for by Edwin after the first run: toward the four corners, mirrored and round, with a density the fade ends at, on a Fade page of their own ([[TASK-0005-More-Fades-On-A-Fade-Page]]). Since [[FEAT-0005-Fixes-After-Trying-Build-0-1-11]] that page is the Shading page, and the mirrored fade is no longer offered.
 - "Old tone: Replace" removes only marks the plugin drew, which carry a tag, when the tone goes on the outline's own layer; a fill there removed the outline ([[TASK-0008-Replace-Removes-Only-Tone-The-Plugin-Drew]]). When the outline is on another layer, Replace removes every straight line on the tone layer inside the area, as before ([[TASK-0011-Replace-Uses-The-Old-Rule-On-A-Separate-Tone-Layer]]).
 - A Solid pattern and a White shade, asked for by Edwin ([[TASK-0009-Solid-Pattern-And-White-Shade]]).
 - A second lasso menu item, "Repeat tone", that filled with the last picked tone without showing the settings ([[TASK-0010-Repeat-Tone-Menu-Item]]). [[TASK-0026-A-Picture-For-Each-Lasso-Item-And-No-Repeat-Tone]] removed it, because nothing on the menu said which screen it would repeat.
@@ -63,7 +63,7 @@ From top to bottom the main screen has:
 
 1. The title bar with ✕, which leaves without drawing. There is no Cancel button.
 2. One line that says what was found, for example "Found 1 closed area, 312 × 280 px."
-3. The Sample row: the name "Sample" and a line of text at the left, and at the right a sample, as wide as the buttons of the other rows (780 page pixels on the Supernote) and 140 page pixels high. It shows a ball about 100 px across and a flat rectangle, each outlined thinly in black and filled with the tone and its fade; with the Lit fade a small sun sits on the side the light comes from ([[TASK-0027-Samples-That-Show-What-Will-Be-Drawn]]). It is drawn at real size by the same code as a fill, in the chosen shade, and changes with every setting.
+3. The Sample row: the name "Sample" and a line of text at the left, and at the right a sample, as wide as the buttons of the other rows (780 page pixels on the Supernote) and 140 page pixels high. It shows a ball about 100 px across and a flat rectangle, each outlined thinly in black and filled with the tone and its shading; with Flat or Form a small sun sits on the side the light comes from, or in the middle for Front ([[TASK-0027-Samples-That-Show-What-Will-Be-Drawn]], [[FEAT-0005-Fixes-After-Trying-Build-0-1-11]]). It is drawn at real size by the same code as a fill, in the chosen shade, and changes with every setting.
 4. Six rows, as in the table below.
 5. The cost line, for example "45 lines, about 6 seconds", and the Fill button across the full width.
 
@@ -72,15 +72,15 @@ The first build had ten rows, which did not fit the Supernote's screen: 2,560 px
 | Row | What it shows | Starts on |
 | --- | --- | --- |
 | Tone | a "Change ›" button, and under it Pattern, Angle, Density, Size and Shade as named values; a tap opens the Tone page | Lines, 45°, 30 %, Medium, Black |
-| Fade | a "Change ›" button, and under it the fade as named values; a tap opens the Fade page | Shape None |
+| Shading | a "Change ›" button, and under it the shading as named values; a tap opens the Shading page ([[FEAT-0005-Fixes-After-Trying-Build-0-1-11]]) | Shading None |
 | Close gaps | Off, Small, Large | Off |
 | Inner shapes | Fill, Skip, Each ([[TASK-0017-Each-Enclosed-Area-Shaded-As-Its-Own-Form]]) | Fill |
 | Old tone | Replace, Keep | Replace |
 | Layer | a layer called "Tone" (made if the page has none), or another layer, or a new name; a tap opens the Layer page | Tone |
 
-Every row has a name and one line of explanation at the left, as in Perspective Guides. A named value is a small name with its value in bold under it, for example "Density" over "30 %". The Fade row shows only the values that apply to the shape: Shape alone for None; Shape, Direction and Fade to for Straight; Shape, Direction, Fades toward and Fade to for Mirrored; Shape, Fades toward and Fade to for Round. For Lit it shows Shape, Light, "Fades toward" only with the light at Front, Fade to and Reach, and Boundary and Core only when they are Hard and On ([[FEAT-0004-Shadows-And-The-Light]]). A direction is an arrow and the side in words, "↗ Top right"; a mirrored fade shows its two arrows, "↗ ↙". The light is "Front" or an arrow and the side in words.
+Every row has a name and one line of explanation at the left, as in Perspective Guides. A named value is a small name with its value in bold under it, for example "Density" over "30 %". The Shading row shows one named value for each row of the Shading page that applies, in the page's order: Shading alone for None. For Flat and Form it shows Shading, Light, "Fades toward" only with the light at Front, Fade to and Reach, and Boundary and Core only when they are Hard and On ([[FEAT-0005-Fixes-After-Trying-Build-0-1-11]]). For example "Shading Flat", "Light ↖ Top left", "Fade to 0 %", "Reach Half". The light is "Front" or an arrow and the side in words.
 
-The Tone, Fade and Layer pages have a back arrow in the title bar and no ✕. Only the ✕ of the main screen closes the plugin. These pages have no Fill, Cancel or Apply button: a change takes effect at once, as on the Supernote's own Settings pages. The Tone and Fade pages have the Sample row under the title bar, and under their rows the cost line, which there starts with "This fill:".
+The Tone, Shading and Layer pages have a back arrow in the title bar and no ✕. Only the ✕ of the main screen closes the plugin. These pages have no Fill, Cancel or Apply button: a change takes effect at once, as on the Supernote's own Settings pages. The Tone and Shading pages have the Sample row under the title bar, and under their rows the cost line, which there starts with "This fill:".
 
 While a fill runs, the screen names the step and shows one bar of 20 squares for the whole fill. Saving has the first 5 % of the bar, removing the old tone the next 5 %, making the marks 10 %, and drawing them the last 80 %. The device draws all marks in one call and reports nothing meanwhile, so during drawing a clock moves the bar by the measured time per mark.
 
@@ -95,20 +95,19 @@ While a fill runs, the screen names the step and shows one bar of 20 squares for
 | Toward the light | Stops, Breaks up ([[TASK-0014-Hand-Row-And-Lines-That-Break-Up-Toward-The-Light]]) | Stops |
 | Shade | Black, Dark grey, Light grey, White | Black |
 
-With Solid, the Angle, Density, Size and Hand rows are greyed out, because a solid tone has none of them (`toneRowApplies`). "Toward the light" is greyed out with Solid and Dots, without a fade, and for Lit with the Boundary Hard ([[FEAT-0004-Shadows-And-The-Light]]). The Tone row on the main screen shows Hand and "Toward the light" only when they are not at Even and Stops. On the main screen the Fade row is then greyed out too (`fadeApplies` decides it), does not open, and reads "A solid tone has no fade."; the Tone row shows only Pattern and Shade. A solid tone that fades is Lines at 100 % with a fade ([[TASK-0009-Solid-Pattern-And-White-Shade]]).
+With Solid, the Angle, Density, Size and Hand rows are greyed out, because a solid tone has none of them (`toneRowApplies`). "Toward the light" is greyed out with Solid and Dots, with Shading None, and with Flat or Form when the Boundary is Hard ([[FEAT-0005-Fixes-After-Trying-Build-0-1-11]]). The Tone row on the main screen shows Hand and "Toward the light" only when they are not at Even and Stops. On the main screen the Shading row is then greyed out too (`fadeApplies` decides it), does not open, and reads "A solid tone has no shading."; the Tone row shows only Pattern and Shade. A solid tone that fades is Lines at 100 % with Flat or Form shading ([[TASK-0009-Solid-Pattern-And-White-Shade]]).
 
-On the Fade page, a row that does nothing for the chosen shape is greyed out. Outline left the Shape row with [[FEAT-0004-Shadows-And-The-Light]]: Lit with the light at Front does what it did.
+On the Shading page, a row that does nothing for the chosen shading and light is greyed out. Under None every row but Shading is greyed. The page replaced the Fade page with [[FEAT-0005-Fixes-After-Trying-Build-0-1-11]]: its Shape list (None, Straight, Mirrored, Round, Lit) and its Direction pad are gone. Flat with a side light draws what Straight drew, Flat with Front what Round drew, and Form what Lit drew; Mirrored is no longer offered.
 
-| Row on the Fade page | Choices | Starts on |
+| Row on the Shading page | Choices | Starts on |
 | --- | --- | --- |
-| Shape | None, Straight, Mirrored, Round, Lit, in two rows (three and two) | None |
-| Direction (Straight and Mirrored; greyed for None and Round) | eight arrows on a 3 × 3 pad, toward each side and corner | ↓ |
-| Light (in the same place, for Lit) | the eight arrows with Front in the middle: where the light comes from, shared with Edge tone. Picking Front sets "Fades toward" to Middle | ↖ |
-| Fades toward | Edges, Middle (for Mirrored, Round, and Lit with the light at Front) | Edges |
-| Fade to | 0 % to 100 % in steps of 10, with − and + | 0 % |
-| Boundary (Lit only) | Soft, Hard; shared with Edge tone | Soft |
-| Reach (Lit only) | A third, Half, Most, All, in one row | Half |
-| Core (Lit only) | Off, On; shared with Edge tone | Off |
+| Shading | None, Flat, Form, in one row. Flat: the area as one flat surface, shaded straight across from the light, or in rings around the middle with the light at Front. Form: the shadow follows the outline | None |
+| Light (Flat and Form) | eight arrows with Front in the middle: where the light comes from, shared with Edge tone. Picking Front sets "Fades toward" to Middle | ↖ |
+| Fades toward (Flat and Form, with the light at Front) | Edges, Middle | Edges |
+| Fade to (Flat and Form) | 0 % to 100 % in steps of 10, with − and + | 0 % |
+| Boundary (Flat and Form) | Soft, Hard; shared with Edge tone | Soft |
+| Reach (Flat and Form) | A third, Half, Most, All, in one row | Half |
+| Core (Flat and Form) | Off, On; shared with Edge tone | Off |
 
 The choices are remembered until the Supernote restarts the plugin, so a second fill starts where the first ended.
 
@@ -130,7 +129,7 @@ A mark is one straight line with a width. A dot is a line one pixel long, as wid
 - **Lines.** Parallel lines at the chosen angle. Each line stops half its width short of where the area ends, because the pen's round end adds that much. The line width is 1, 2 or 4 px for Fine, Medium and Coarse. The distance between lines is the width divided by the density, so 2 px lines at 30 % sit 6.7 px apart, and at 100 % they touch and the area is solid.
 - **Crossed.** Two sets of lines at right angles. Each set covers `1 − √(1 − density)` of the area, so both together cover the chosen density.
 - **Dots.** A square grid of dots, turned by the angle. The centres are 10, 16 or 24 px apart for Fine, Medium and Coarse. The dot diameter is the distance times `√(4 × density / π)`, at most 1.1 times the distance. So a higher density makes bigger dots, as in printed tone. A dot must fit inside the outline: near the edge it is drawn at three quarters or half its size, or left out.
-- **Fade.** The density changes evenly from the chosen value at the start of the fade to the "Fade to" value at its end. A straight fade ends at the side or corner the arrow points to. A mirrored fade runs both ways along the arrow's line, and ends at both sides or on the middle line. A round fade is an ellipse about the middle of the area, and ends at the furthest point of the area or in the middle. Lit follows the walls of the area ([[TASK-0012-Fades-That-Follow-The-Outline]]). With the light at Front it goes by the distance to the nearest wall over the local half-width, the distance from the middle line there to the wall: it ends on the middle line or at the walls (the maths' Outline fade, which the screen no longer lists). With the light at a side it goes by how far a point is from the wall that faces away from the light, measured straight away from it, over twice the local half-width: it is darkest at that wall. Reach, Boundary and Core then shape the shadow ([[FEAT-0004-Shadows-And-The-Light]]). A fade is measured over the filled area itself, so it runs from start to end inside any shape. For dots, each dot gets the size that fits its place, and dots under 1.5 px are left out. For lines that run across a straight or mirrored fade, the distance between lines grows. For other lines, each line is cut off where the tone gets too light for it; lines are cut at different depths in a fixed order (1st, 5th, 3rd, 7th, ...), so the tone thins out evenly. The full rules are on [[TASK-0005-More-Fades-On-A-Fade-Page]].
+- **Fade.** Since [[FEAT-0005-Fixes-After-Trying-Build-0-1-11]] the screen offers the fades below as Shading: Flat with a side light is the straight fade, Flat with the light at Front the round fade, and Form is Lit; the mirrored fade is no longer offered, and the maths keeps it. The density changes evenly from the chosen value at the start of the fade to the "Fade to" value at its end. A straight fade ends at the side or corner the arrow points to. A mirrored fade runs both ways along the arrow's line, and ends at both sides or on the middle line. A round fade is an ellipse about the middle of the area, and ends at the furthest point of the area or in the middle. Lit follows the walls of the area ([[TASK-0012-Fades-That-Follow-The-Outline]]). With the light at Front it goes by the distance to the nearest wall over the local half-width, the distance from the middle line there to the wall: it ends on the middle line or at the walls (the maths' Outline fade, which the screen no longer lists). With the light at a side it goes by how far a point is from the wall that faces away from the light, measured straight away from it, over twice the local half-width: it is darkest at that wall. Reach, Boundary and Core then shape the shadow ([[FEAT-0004-Shadows-And-The-Light]]). A fade is measured over the filled area itself, so it runs from start to end inside any shape. For dots, each dot gets the size that fits its place, and dots under 1.5 px are left out. For lines that run across a straight or mirrored fade, the distance between lines grows. For other lines, each line is cut off where the tone gets too light for it; lines are cut at different depths in a fixed order (1st, 5th, 3rd, 7th, ...), so the tone thins out evenly. The full rules are on [[TASK-0005-More-Fades-On-A-Fade-Page]].
 - **Solid.** Horizontal lines 4 px wide and 3 px apart, so neighbours overlap by 1 px and no paper shows. When the steps leave a strip at the bottom, one more line is put with its ink ending at the bottom edge, so the last gap can be under 3 px. Angle, Density, Size and the fade do not apply. Where the area is narrower than about 5 px no line fits, so a sharp tip can stay unfilled ([[TASK-0009-Solid-Pattern-And-White-Shade]]).
 
 ### What is drawn
@@ -160,7 +159,7 @@ Mine, not Edwin's; each is a first guess to tune on the device.
 - [ ] Lassoing a closed freehand outline and tapping "Tone fill" opens the screen, and it says an area was found.
 - [ ] "Fill" with Lines, with Crossed and with Dots each fills the inside and stays inside the outline.
 - [ ] A higher density gives visibly darker tone; a fade gets lighter toward the chosen side.
-- [ ] A fade toward a corner, a mirrored fade and a round fade each get lighter where the Fade page says, and "Fade to" 20 % leaves a light tone at the end of the fade.
+- [ ] Flat shading with the light at a corner and Flat with the light at Front each get lighter where the Shading page says, and "Fade to" 20 % leaves a light tone at the end of the shading (the mirrored fade is no longer offered, [[FEAT-0005-Fixes-After-Trying-Build-0-1-11]]).
 - [ ] An outline with a gap is reported, not filled; "Close gaps" then fills it.
 - [ ] A second fill of the same outline with Replace leaves only the new tone, and an outline on the same layer as the tone stays. With the tone on a layer of its own, Replace also removes tone that carries no tag.
 - [ ] Solid fills the area evenly with no paper showing; solid white over a black area blanks it and leaves the outline at full width.

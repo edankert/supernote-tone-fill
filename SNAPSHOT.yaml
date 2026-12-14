@@ -141,7 +141,7 @@ items:
       parent: FEAT-0005
     TASK-0031:
       file: docs/features/after-trying-build-0-1-11/plan/tasks/TASK-0031-The-Shading-Page.md
-      status: backlog
+      status: doing
       parent: FEAT-0005
       depends: ["TASK-0030"]
     TASK-0032:
