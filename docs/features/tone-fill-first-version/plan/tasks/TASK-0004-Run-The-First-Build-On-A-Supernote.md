@@ -150,3 +150,7 @@ Written 2026-12-12 at the end of the session that closed [[TASK-0008-Replace-Rem
 > → Accept:
 > 1. Shall I rebuild the Fade page of Tone fill around the light, as described in my reply: a Shading row (None, Flat, Form) in place of the Shape list, the light pad always available, and Mirrored and Round removed? → Yes, build it (Recommended): Shading: None, Flat or Form. One light pad for both. Mirrored and Round leave the screen; Form with a side light or with Front covers them.
 > 2. You called the first lasso item "Shape tone". Shall I rename "Tone fill" to "Shape tone", so the two items read "Shape tone" and "Edge tone"? → Rename to "Shape tone": The lasso item, its screen title and the README say "Shape tone". The plugin itself stays "Tone Fill".
+
+> [!note] Answered in the bar, asked by agent:claude — 2026-12-14 (user:edwin)
+> Should Shape tone get a choice to put the Background under the shaded part only, with a hard edge where the shade ends?
+> → Accept — option 1: Yes, add it (Recommended): A "Covers" choice beside Background: Whole shape, or Shade only. Shade only needs Shading set to Flat or Form. It adds one more row to a Tone page that already scrolls.

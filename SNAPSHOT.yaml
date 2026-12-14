@@ -55,7 +55,7 @@ counters:
   REQ: 0
   RISK: 2
   REL: 0
-  TASK: 36
+  TASK: 37
   TST: 5
   WF: 0
 
@@ -63,7 +63,7 @@ counters:
 focus:
   phase: ""        # Active development phase (PHASE-### note link/ID preferred)
   feature: "FEAT-0001"
-  task: "TASK-0004"
+  task: "TASK-0037"
   issue: ""
   release: ""
 
@@ -75,7 +75,7 @@ items:
       title: "Tone Fill, first version: fill a lassoed outline with lines, crossed lines or dots"
       status: doing
       owner: "user:edwin"
-      tasks: ["TASK-0001", "TASK-0002", "TASK-0003", "TASK-0004", "TASK-0005", "TASK-0006", "TASK-0007", "TASK-0008", "TASK-0009", "TASK-0010", "TASK-0011", "TASK-0012", "TASK-0013", "TASK-0018", "TASK-0033", "TASK-0034", "TASK-0035", "TASK-0036"]
+      tasks: ["TASK-0001", "TASK-0002", "TASK-0003", "TASK-0004", "TASK-0005", "TASK-0006", "TASK-0007", "TASK-0008", "TASK-0009", "TASK-0010", "TASK-0011", "TASK-0012", "TASK-0013", "TASK-0018", "TASK-0033", "TASK-0034", "TASK-0035", "TASK-0036", "TASK-0037"]
       tests: ["TST-0001", "TST-0002"]
       risks: ["RISK-0001", "RISK-0002"]
     FEAT-0002:
@@ -111,6 +111,10 @@ items:
       tests: ["TST-0001", "TST-0002", "TST-0003", "TST-0004", "TST-0005"]
       risks: ["RISK-0001", "RISK-0002"]
   tasks:
+    TASK-0037:
+      file: docs/features/tone-fill-first-version/plan/tasks/TASK-0037-A-Background-Under-The-Shaded-Part-Only.md
+      status: backlog
+      parent: FEAT-0001
     TASK-0036:
       file: docs/features/tone-fill-first-version/plan/tasks/TASK-0036-A-Background-Under-The-Band-Of-Edge-Tone.md
       status: doing
@@ -313,7 +317,7 @@ metrics:
     features_done: 0
     phases_total: 1
     phases_done: 0
-    tasks_total: 36
+    tasks_total: 37
     tasks_done: 13
     tests_total: 1
     tests_passing: 0
