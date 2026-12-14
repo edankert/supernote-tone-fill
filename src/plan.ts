@@ -5,7 +5,7 @@
 import {BUTTON_EDGE_TONE, BUTTON_TONE_FILL} from './buttons';
 import type {Point, Rect, Size} from './geometry';
 import {PEN_UNITS_PER_PX} from './outline';
-import {NO_FADE, REACH_SHARE, TONE_CELL, edgeBandFrom, edgeLines, findEdgeBand, findEdgeGround, findInside, inRegion, isBentLine, piecesOf, toneLines} from './tone';
+import {NO_FADE, REACH_SHARE, SOLID_LINE_PX, SOLID_PITCH_PX, TONE_CELL, edgeBandFrom, edgeLines, fadeShare, findEdgeBand, findEdgeGround, findInside, inRegion, isBentLine, piecesOf, toneLines} from './tone';
 import type {
   Angle,
   BentLine,
@@ -129,6 +129,17 @@ export const SHADE_CHOICES: (Choice<number> & {swatch: string})[] = [
 export const BACKGROUND_CHOICES: (Choice<number | null> & {swatch: string | null})[] = [
   {value: null, label: 'None', swatch: null},
   ...[...SHADE_CHOICES].reverse(),
+];
+
+/**
+ * The Covers row (TASK-0037), Shape tone only: where the background is drawn. 'whole' puts it under the whole shape, as
+ * before this row existed. 'shade' puts it only where the Shading page puts shade, ending in a hard edge where the
+ * shade reaches nothing; the lit part keeps the paper.
+ */
+export type Covers = 'whole' | 'shade';
+export const COVERS_CHOICES: Choice<Covers>[] = [
+  {value: 'whole', label: 'Whole shape'},
+  {value: 'shade', label: 'Shade only'},
 ];
 
 // The shading has a page of its own, the Shading page, opened from the Shading row. Its rows follow.
@@ -259,6 +270,8 @@ export type ToneSettings = {
    * Shade is; backgroundOf says whether it is drawn (TASK-0034, TASK-0036).
    */
   background: number | null;
+  /** Where Shape tone's background is drawn: under the whole shape or under the shade only (TASK-0037). */
+  covers: Covers;
   /** The choices of the Shading page: None, Flat or Form, and how the fade runs. */
   shading: Shading;
   fadeToward: FadeToward;
@@ -292,6 +305,7 @@ export const DEFAULT_SETTINGS: ToneSettings = {
   towardLight: 'stops',
   shade: 0,
   background: null,
+  covers: 'whole',
   shading: 'none',
   fadeToward: 'edges',
   fadeTo: FADE_TO_DEFAULT,
@@ -358,7 +372,7 @@ export function rememberSettings(settings: ToneSettings): void {
 export type RowKey = 'tone' | 'fade' | 'closeGaps' | 'inner' | 'oldTone' | 'layer' | 'style' | 'pattern' | 'angle' | 'density' | 'size' | 'hand' | 'towardLight' | 'shade' | 'background';
 /** The rows of the main screen, top to bottom. The Tone, Shading and Layer rows each open a page of their own. */
 export const MAIN_ROWS: RowKey[] = ['tone', 'fade', 'closeGaps', 'inner', 'oldTone', 'layer'];
-/** The rows of the Tone page, top to bottom, on both screens (tonePageRows). */
+/** The rows of the Tone page, top to bottom, on both screens. Shape tone adds the Covers row under them (tonePageRows). */
 export const TONE_PAGE_ROWS: RowKey[] = ['style', 'pattern', 'angle', 'density', 'size', 'hand', 'towardLight', 'shade', 'background'];
 
 export const ROW_NAMES: Record<RowKey, string> = {
@@ -422,6 +436,32 @@ export const BACKGROUND_SAME_TEXT = 'The marks are the colour of the background,
  */
 export function backgroundOf(settings: {pattern: EdgePattern; background?: number | null}): number | null {
   return settings.pattern === 'solid' ? null : settings.background ?? null;
+}
+
+// ---- The Covers row (TASK-0037) ----
+
+/** The Covers row's name. It is not a RowKey: only Shape tone's Tone page has it, under Background. */
+export const COVERS_ROW_NAME = 'Covers';
+/** The Covers row's usual text. */
+export const COVERS_DESCRIPTION = 'Whole shape: a base colour everywhere. Shade only: just under the shaded part.';
+/** The Covers row's text when a background is drawn but Shading is None, so there is no shade to put it under. */
+export const COVERS_NEEDS_SHADING_TEXT = 'Shade only needs Shading set to Flat or Form on the Shading page.';
+
+type CoversSettings = {pattern: EdgePattern; background?: number | null; shading?: Shading; covers?: Covers};
+
+/** Whether the Covers row does anything: a background is drawn (backgroundOf) and Shading is Flat or Form. Else it is greyed. */
+export function coversApplies(settings: CoversSettings): boolean {
+  return backgroundOf(settings) !== null && (settings.shading ?? 'none') !== 'none';
+}
+
+/** The Covers row's text: COVERS_NEEDS_SHADING_TEXT when a background is drawn and Shading is None, else the usual text. */
+export function coversDescription(settings: CoversSettings): string {
+  return backgroundOf(settings) !== null && (settings.shading ?? 'none') === 'none' ? COVERS_NEEDS_SHADING_TEXT : COVERS_DESCRIPTION;
+}
+
+/** True when the background is drawn under the shade only: Covers is "Shade only" and the row applies (coversApplies). */
+export function shadeOnly(settings: CoversSettings): boolean {
+  return settings.covers === 'shade' && coversApplies(settings);
 }
 
 /** The Background row's text: BACKGROUND_SAME_TEXT when a background is drawn in the Shade's colour, else the usual text. */
@@ -554,10 +594,11 @@ const labelOf = <T>(choices: Choice<T>[], value: T): string => choices.find(c =>
  * The settings of the Tone page that apply to the pattern, for the Tone row: Pattern "Lines", Angle "45°",
  * Density "30 %", Size "Medium", Shade "Black". A solid tone shows Pattern and Shade only. Hand and "Toward the light"
  * show only when they are not at their defaults (Even, Stops), so the row stays one line long. Background shows after
- * Shade only when a background is drawn (backgroundOf).
+ * Shade only when a background is drawn (backgroundOf), with "shade only" after its colour when it is drawn under the
+ * shade only (Covers, TASK-0037; `fade` other than 'none' means Shading is Flat or Form).
  */
 export function toneSummary(
-  settings: Pick<ToneSettings, 'angle' | 'density' | 'size' | 'shade'> & Partial<Pick<ToneSettings, 'hand' | 'towardLight' | 'boundary' | 'background'>> & {pattern: EdgePattern; fade?: FadeShape},
+  settings: Pick<ToneSettings, 'angle' | 'density' | 'size' | 'shade'> & Partial<Pick<ToneSettings, 'hand' | 'towardLight' | 'boundary' | 'background' | 'covers'>> & {pattern: EdgePattern; fade?: FadeShape},
 ): NamedValue[] {
   const hand = settings.hand ?? DEFAULT_SETTINGS.hand;
   const towardLight = settings.towardLight ?? DEFAULT_SETTINGS.towardLight;
@@ -577,12 +618,16 @@ export function toneSummary(
   // The background shows only when one is drawn (TASK-0034).
   const background = backgroundOf(settings);
   if (background !== null) {
-    all.push(['background', labelOf(BACKGROUND_CHOICES, background)]);
+    const underShade = settings.covers === 'shade' && (settings.fade ?? 'none') !== 'none';
+    all.push(['background', labelOf(BACKGROUND_CHOICES, background) + (underShade ? SHADE_ONLY_SUFFIX : '')]);
   }
   return all
     .filter(([row]) => toneRowApplies(settings.pattern, row, settings.fade ?? 'none', settings.boundary ?? DEFAULT_SETTINGS.boundary))
     .map(([row, value]) => ({name: ROW_NAMES[row], value}));
 }
+
+/** What the Tone row adds after the background's colour when it is drawn under the shade only: "Light grey, shade only". */
+export const SHADE_ONLY_SUFFIX = ', shade only';
 
 /** Where the light comes from in words: "Front", or the arrow and the side or corner, "↖ Top left". */
 export function lightWords(light: Light): string {
@@ -922,12 +967,125 @@ export function backgroundUnderInk(settings: Pick<ToneSettings, 'shade' | 'backg
   return ink === underInkFor(settings.shade) ? null : ink;
 }
 
+/** The marks of a Solid tone over the whole area, as Solid on the Tone page draws it. */
+const wholeBackground = (region: Region): ToneLine[] => toneLines(region, {...toneOptionsOf(DEFAULT_SETTINGS), pattern: 'solid'});
+
 /**
- * The background's marks in the area found: a Solid tone, the same whatever the Tone and Shading pages say, so the colour
- * is even where the pattern fades out. None when no background is drawn (backgroundOf). TASK-0034.
+ * The background's marks in the area found: a Solid tone, so the colour is even where the pattern fades out. None when
+ * no background is drawn (backgroundOf). TASK-0034. With Covers "Whole shape", or where Covers does not apply, it covers
+ * the whole area, the same whatever the Tone and Shading pages say. With "Shade only" it covers the shaded part only
+ * (shadeBackgroundLines, with the fade of the Shading page). TASK-0037.
  */
-export function backgroundLines(region: Region, settings: {pattern: EdgePattern; background?: number | null}): ToneLine[] {
-  return backgroundOf(settings) === null ? [] : toneLines(region, {...toneOptionsOf(DEFAULT_SETTINGS), pattern: 'solid'});
+export function backgroundLines(region: Region, settings: CoversSettings & Partial<FadeSettings>): ToneLine[] {
+  if (backgroundOf(settings) === null) {
+    return [];
+  }
+  return shadeOnly(settings) ? shadeBackgroundLines(region, fadeOf({...DEFAULT_SETTINGS, ...settings})) : wholeBackground(region);
+}
+
+/** How many halvings find the end of a background line at the shade's edge: 1 px becomes under 1/200 px. */
+const SHADE_EDGE_HALVINGS = 8;
+/**
+ * A point counts as shaded for the background when the share is above 0 at it or at a point this many pixels left,
+ * right, above or below it. The Form fade with a side light can switch between shade and none from pixel to pixel,
+ * where its measure of the width changes from one 2 px cell to the next (in the corners of a rectangle, for example),
+ * and the pattern still puts marks there. Looking one pixel round each point covers those places; elsewhere it moves
+ * the background's edge at most this far past the shade's line.
+ */
+const SHADE_REACH_PX = 1;
+/** A gap in the shade along a background line shorter than this many pixels is bridged, for the same reason. */
+const SHADE_GAP_PX = SOLID_LINE_PX;
+
+/**
+ * The background under the shade only (Covers "Shade only", TASK-0037): the level lines of a Solid tone, SOLID_LINE_PX
+ * wide and SOLID_PITCH_PX apart, kept where the fade's share is above 0. That is where the pattern can put a mark, so no
+ * mark lies outside it. The share reaches 0 at the same place for Soft and Hard, so Boundary does not move the edge;
+ * Density, Size, Hand, Angle and "Toward the light" are not read. Core with Soft carries the shade past the Reach
+ * (CORE_SOFT_END in src/tone.ts), and the background follows it there.
+ *
+ * Each line is walked a pixel at a time, as Solid's lines are. A gap in the shade shorter than SHADE_GAP_PX is bridged.
+ * Where a run of a line ends because the shade ends, not the area, the end is found between the last shaded pixel and
+ * the next by halving, so the edge follows the fade's own line and is not stepped in 2 px cells. Each end is then pulled
+ * in by half the line width, so the pen's round end reaches the edge and no further. Where the area ends, the end is
+ * placed as Solid places it.
+ *
+ * With "Fade to" above 0 the shade never reaches nothing, and with no fade there is no shade to follow: both give the
+ * whole area, exactly as Solid draws it. With Inner shapes Each every area follows its own fade.
+ */
+export function shadeBackgroundLines(region: Region, fade: Fade): ToneLine[] {
+  if (region.parts) {
+    return region.parts.flatMap(part => shadeBackgroundLines(part, fade));
+  }
+  const share = fadeShare(region, fade);
+  if (share === null || fade.to > 0) {
+    return wholeBackground(region);
+  }
+  const {left, right, top, bottom} = region.bounds;
+  const half = SOLID_LINE_PX / 2;
+  // The lines of addSolid in src/tone.ts: the first one's ink starts at the top; a last one ends its ink at the bottom.
+  const offsets: number[] = [];
+  for (let s = top + half; s + half <= bottom; s += SOLID_PITCH_PX) {
+    offsets.push(s);
+  }
+  const inkEnds = offsets.length > 0 ? offsets[offsets.length - 1] + half : top;
+  if (inkEnds < bottom) {
+    offsets.push(Math.max(bottom - half, (top + bottom) / 2));
+  }
+  const inside = (x: number, y: number) => inRegion(region, {x, y});
+  const d = SHADE_REACH_PX;
+  const shaded = (x: number, y: number) => share({x, y}) > 0 || share({x: x - d, y}) > 0 || share({x: x + d, y}) > 0 || share({x, y: y - d}) > 0 || share({x, y: y + d}) > 0;
+  // Where the shade ends between `lit`, which is shaded, and `dark`, which is not.
+  const edgeBetween = (lit: number, dark: number, y: number): number => {
+    let a = lit;
+    let b = dark;
+    for (let k = 0; k < SHADE_EDGE_HALVINGS; k++) {
+      const mid = (a + b) / 2;
+      if (shaded(mid, y)) {
+        a = mid;
+      } else {
+        b = mid;
+      }
+    }
+    return (a + b) / 2;
+  };
+  const out: ToneMark[] = [];
+  const samples = Math.ceil(right - left);
+  for (const y of offsets) {
+    let first = -1;
+    let last = -1;
+    const close = () => {
+      if (first >= 0) {
+        const x0 = left + first;
+        const x1 = left + last;
+        // An end next to a pixel of the area that is not shaded lies at the shade's edge.
+        const from = first > 0 && inside(x0 - 1, y) ? edgeBetween(x0, x0 - 1, y) : x0;
+        const to = last < samples && inside(x1 + 1, y) ? edgeBetween(x1, x1 + 1, y) : x1;
+        const a = from + half;
+        const b = to - half;
+        // As Solid: a line is drawn when at least 1 px is left once both ends are pulled in.
+        if (b - a >= 1) {
+          out.push({a: {x: a, y}, b: {x: b, y}, widthPx: SOLID_LINE_PX});
+        }
+      }
+      first = -1;
+      last = -1;
+    };
+    for (let j = 0; j <= samples; j++) {
+      const x = left + j;
+      if (!inside(x, y)) {
+        close();
+      } else if (shaded(x, y)) {
+        if (first < 0) {
+          first = j;
+        }
+        last = j;
+      } else if (first >= 0 && j - last > SHADE_GAP_PX) {
+        close();
+      }
+    }
+    close();
+  }
+  return out;
 }
 
 /** What Shape tone fills: the inside of the outline, found with Close gaps and Inner shapes; `underInk` is underInkFor(shade). */
@@ -1027,9 +1185,15 @@ export function backgroundOn(kind: ScreenKind, settings: Pick<ToneSettings, 'pat
   return backgroundOf(kind === 'edge' ? {...settings, pattern: edgePatternOf(settings.pattern, strokes)} : settings);
 }
 
-/** The rows of the Tone page on this screen: the same on both since Edge tone got the Background row (TASK-0036). */
-export function tonePageRows(_kind: ScreenKind): RowKey[] {
-  return TONE_PAGE_ROWS;
+/** A row of the Tone page: a row with a RowKey, or Shape tone's Covers row. */
+export type TonePageRow = RowKey | 'covers';
+
+/**
+ * The rows of the Tone page on this screen: TONE_PAGE_ROWS on both since Edge tone got the Background row (TASK-0036);
+ * Shape tone adds Covers under Background (TASK-0037). Edge tone's background already covers only the band.
+ */
+export function tonePageRows(kind: ScreenKind): TonePageRow[] {
+  return kind === 'fill' ? [...TONE_PAGE_ROWS, 'covers'] : TONE_PAGE_ROWS;
 }
 
 // ---- The sentences the screen shows -----------------------------------------------------------------------------------
@@ -1719,7 +1883,8 @@ export function edgeToneSummary(
   strokes: boolean,
 ): NamedValue[] {
   // The background shows after Shade when one is drawn, judged by the pattern Edge tone draws (TASK-0036).
-  const all = toneSummary({...settings, pattern: edgePatternOf(settings.pattern, strokes), fade: EDGE_FADE_SHAPE, boundary: 'soft'});
+  // Covers is Shape tone's: Edge tone's Tone row never says "shade only".
+  const all = toneSummary({...settings, pattern: edgePatternOf(settings.pattern, strokes), fade: EDGE_FADE_SHAPE, boundary: 'soft', covers: 'whole'});
   return settings.boundary === 'hard' ? all.filter(v => v.name !== ROW_NAMES.towardLight) : all;
 }
 
@@ -2149,15 +2314,15 @@ function workReads(piece: WorkPiece, kind: ScreenKind, s: ToneSettings, e: EdgeS
     case 'sampleShare':
       return [s.boundary, s.core];
     case 'marks':
-      // The marks include the background's (TASK-0034, TASK-0036).
-      return kind === 'edge' ? [...tone, backgroundOf(edgeBackgroundSettings(s, e.strokes))] : [...tone, ...fade, backgroundOf(s)];
+      // The marks include the background's (TASK-0034, TASK-0036), in Shape tone under the shade only or not (TASK-0037).
+      return kind === 'edge' ? [...tone, backgroundOf(edgeBackgroundSettings(s, e.strokes))] : [...tone, ...fade, backgroundOf(s), shadeOnly(s)];
     case 'count':
       return [];
     case 'sampleBand':
       return [s.light, e.shadow, e.width, ink];
     case 'sample':
       // The shade gives the sample's colour; in Edge tone the light places the sun mark.
-      return kind === 'edge' ? [...tone, s.shade, s.light, backgroundOf(edgeBackgroundSettings(s, e.strokes))] : [...tone, ...fade, s.shade, backgroundOf(s)];
+      return kind === 'edge' ? [...tone, s.shade, s.light, backgroundOf(edgeBackgroundSettings(s, e.strokes))] : [...tone, ...fade, s.shade, backgroundOf(s), shadeOnly(s)];
   }
 }
 

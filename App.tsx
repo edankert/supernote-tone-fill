@@ -15,6 +15,8 @@ import {
   BOUNDARY_CHOICES,
   CLOSE_GAPS_CHOICES,
   CORE_CHOICES,
+  COVERS_CHOICES,
+  COVERS_ROW_NAME,
   DENSITY_MAX,
   EDGE_PATTERN_CHOICES,
   EDGE_ROW_NAMES,
@@ -56,6 +58,8 @@ import {
   choiceRows,
   choicesPerRow,
   closesAfterFill,
+  coversApplies,
+  coversDescription,
   edgePatternOf,
   edgeSummary,
   edgeToneSummary,
@@ -816,6 +820,16 @@ function App(): React.JSX.Element {
     </SettingRow>
   );
 
+  /**
+   * The Covers row of Shape tone's Tone page, under Background (TASK-0037): Whole shape or Shade only. Greyed out unless
+   * a background is drawn and Shading is Flat or Form (coversApplies); its text says when Shading is the reason.
+   */
+  const coversRow = (
+    <SettingRow key="covers" name={COVERS_ROW_NAME} description={coversDescription(settings)} dim={!coversApplies(settings)}>
+      {choiceGroup(COVERS_CHOICES, settings.covers, v => change({covers: v}))}
+    </SettingRow>
+  );
+
   const layerValue = layerPick === 'new' ? (newName.trim() === '' ? 'New layer' : newName.trim()) : layerTarget?.name ?? '';
   const layerRow = (
     <SettingRow key="layer" name={ROW_NAMES.layer} description={layerDescription(settings.shade, backgroundOn(kind, settings, edge.strokes))} onPress={busy ? undefined : () => setSubPage('layer')}>
@@ -921,6 +935,7 @@ function App(): React.JSX.Element {
           {choiceRow('towardLight', TOWARD_LIGHT_CHOICES, settings.towardLight, v => change({towardLight: v}))}
           {shadeRow}
           {tonePageRows(kind).includes('background') && backgroundRow}
+          {tonePageRows(kind).includes('covers') && coversRow}
         </ListWindow>
         {subPageFooter}
       </View>

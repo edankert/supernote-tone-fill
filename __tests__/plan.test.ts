@@ -241,6 +241,18 @@ import {
   edgeBackgroundSettings,
 } from '../src/plan';
 import {EDGE_WIDTH_PX, NO_FADE, REACH_SHARE, edgeLines, findEdgeBand, type EdgeBand, type EdgePattern, type Light, type OutlineStroke, type Shadow, type ToneMark} from '../src/tone';
+import {
+  COVERS_CHOICES,
+  COVERS_DESCRIPTION,
+  COVERS_NEEDS_SHADING_TEXT,
+  COVERS_ROW_NAME,
+  SHADE_ONLY_SUFFIX,
+  coversApplies,
+  coversDescription,
+  shadeBackgroundLines,
+  shadeOnly,
+} from '../src/plan';
+import {fadeShare, type ToneLine} from '../src/tone';
 import {TONE_CELL, findInside, inRegion, isBentLine, toneLines, toneMarks, type Angle, type BentLine, type Fade, type FadeDirection, type FadeShape, type Pattern, type Region} from '../src/tone';
 
 /**
@@ -351,7 +363,7 @@ describe('the choices', () => {
       ['breaksUp', 'Breaks up'],
     ]);
   });
-  it('starts on Lines, 45°, 30 %, Medium, Even, Stops, Black, no background, no shading, the light top left, Soft, Half, no Core, gaps off, Fill, Replace, the Tone layer and the Plain preset', () => {
+  it('starts on Lines, 45°, 30 %, Medium, Even, Stops, Black, no background under the whole shape, no shading, the light top left, Soft, Half, no Core, gaps off, Fill, Replace, the Tone layer and the Plain preset', () => {
     expect(DEFAULT_SETTINGS).toEqual({
       pattern: 'lines',
       angle: 45,
@@ -361,6 +373,7 @@ describe('the choices', () => {
       towardLight: 'stops',
       shade: 0,
       background: null,
+      covers: 'whole',
       shading: 'none',
       fadeToward: 'edges',
       fadeTo: 0,
@@ -2921,8 +2934,9 @@ describe('A tap answers at once (TASK-0028)', () => {
     // Every setting of both screens is in the line, by name.
     const short = settingsInShort({...DEFAULT_SETTINGS, layerName: 'My tone'}, DEFAULT_EDGE_SETTINGS);
     const names = [...Object.keys(DEFAULT_SETTINGS), ...Object.keys(DEFAULT_EDGE_SETTINGS)];
-    // 22 since TASK-0031: Shading took the place of the fade shape and its direction; 23 with Background (TASK-0034).
-    expect(names.length).toBe(23);
+    // 22 since TASK-0031: Shading took the place of the fade shape and its direction; 23 with Background (TASK-0034);
+    // 24 with Covers (TASK-0037).
+    expect(names.length).toBe(24);
     for (const name of names) {
       expect([name, short.includes(name + '=')]).toEqual([name, true]);
     }
@@ -3163,7 +3177,8 @@ describe('A Background row: a solid colour under the marks of Shape tone (TASK-0
   it('is a row of Shape tone\'s Tone page under Shade, None, White, Light grey, Dark grey or Black, starting on None', () => {
     expect(TONE_PAGE_ROWS.slice(-2)).toEqual(['shade', 'background']);
     expect(ROW_NAMES.background).toBe('Background');
-    expect(tonePageRows('fill')).toEqual(TONE_PAGE_ROWS);
+    // Shape tone adds the Covers row under Background since TASK-0037.
+    expect(tonePageRows('fill')).toEqual([...TONE_PAGE_ROWS, 'covers']);
     expect(BACKGROUND_CHOICES.map(c => [c.label, c.value])).toEqual([
       ['None', null],
       ['White', WHITE_SHADE],
@@ -3728,5 +3743,366 @@ describe('A Background row in Edge tone: a solid colour under the band (TASK-003
     const none: WorkStore = new Map();
     workAll(none, inputsFor(settings({pattern: 'dots'}), edgeOf(), null), 'tone');
     expect(latestWork(none, 'sample', 'edge', 1)).not.toHaveProperty('background');
+  });
+});
+
+describe('A Covers row: the background under the whole shape or under the shaded part only (TASK-0037)', () => {
+  const BOX = sampleBox(780);
+  const TONE_SCENE = toneSampleScene(BOX);
+  const EDGE_SCENE = edgeSampleScene(BOX);
+  const PAGE_SIZE = {width: 1404, height: 1872};
+  const box = (left: number, top: number, width: number, height: number): OutlineStroke => ({
+    points: [
+      {x: left, y: top},
+      {x: left + width, y: top},
+      {x: left + width, y: top + height},
+      {x: left, y: top + height},
+      {x: left, y: top},
+    ],
+    widthPx: 3,
+  });
+  const ring = (cx: number, cy: number, r: number): OutlineStroke => ({
+    points: Array.from({length: 121}, (_, k) => ({x: cx + r * Math.cos((k * Math.PI) / 60), y: cy + r * Math.sin((k * Math.PI) / 60)})),
+    widthPx: 3,
+  });
+  /** A rectangle and a ball at true page size, about as big as the ones in docs/images/background-shade-only.png. */
+  const RECTANGLE = [box(400, 500, 130, 110)];
+  const BALL = [ring(600, 700, 65)];
+  /** A background in light grey under the shade only; everything else at its start. */
+  const settings = (over: Partial<ToneSettings>): ToneSettings => ({...DEFAULT_SETTINGS, background: 201, covers: 'shade', ...over});
+  /** The four shadings of the Shading page that have a shade: Flat and Form, each with a side light and with Front. */
+  const SHADINGS: Partial<ToneSettings>[] = [
+    {shading: 'flat', light: 'upLeft'},
+    {shading: 'flat', light: 'front'},
+    {shading: 'form', light: 'upLeft'},
+    {shading: 'form', light: 'front'},
+  ];
+  const regionOf = (strokes: OutlineStroke[], over: Partial<ToneSettings> = {}): Region => {
+    const found = insideOf(strokes, PAGE_SIZE, {...settings(over), underInk: true});
+    if (!found.ok) {
+      throw new Error('no area');
+    }
+    return found.region;
+  };
+  /** The marks of a Solid tone over the whole area, as Solid on the Tone page draws it. */
+  const solidIn = (region: Region) => toneLines(region, toneOptionsOf({...DEFAULT_SETTINGS, pattern: 'solid'}));
+  /** Shaded as the background judges it: a share above 0 at the point, or 1 px left, right, above or below it. */
+  const shadedNear = (share: (p: {x: number; y: number}) => number, x: number, y: number) =>
+    [
+      [0, 0],
+      [-1, 0],
+      [1, 0],
+      [0, -1],
+      [0, 1],
+    ].some(([dx, dy]) => share({x: x + dx, y: y + dy}) > 0);
+  const lengthOf = (lines: ToneLine[]) => straightPieces(lines).reduce((sum, m) => sum + Math.hypot(m.b.x - m.a.x, m.b.y - m.a.y), 0);
+  /** How far a point lies outside the ink of the marks, each a line with round ends; 0 or less inside. */
+  const outsideInk = (p: {x: number; y: number}, marks: ToneMark[]) => {
+    let best = Infinity;
+    for (const m of marks) {
+      const dx = m.b.x - m.a.x;
+      const dy = m.b.y - m.a.y;
+      const l2 = dx * dx + dy * dy;
+      const t = l2 > 0 ? Math.max(0, Math.min(1, ((p.x - m.a.x) * dx + (p.y - m.a.y) * dy) / l2)) : 0;
+      best = Math.min(best, Math.hypot(p.x - m.a.x - t * dx, p.y - m.a.y - t * dy) - m.widthPx / 2);
+    }
+    return best;
+  };
+  const inputsFor = (kind: ScreenKind, s: ToneSettings, strokes: OutlineStroke[] | null): WorkInputs => ({
+    kind,
+    settings: s,
+    edge: DEFAULT_EDGE_SETTINGS,
+    selection: strokes ? {strokes, page: PAGE_SIZE} : null,
+    sampleBox: BOX,
+    toneScene: TONE_SCENE,
+    edgeScene: EDGE_SCENE,
+  });
+  const workAll = (store: WorkStore, inputs: WorkInputs, page: ScreenPage): void => {
+    const keys = workKeys(inputs.kind, inputs.settings, inputs.edge, 1);
+    for (const piece of workOnPage(inputs.kind, page, inputs.selection !== null)) {
+      bringUpToDate(store, piece, keys, inputs, () => undefined, () => 0);
+    }
+  };
+
+  it('is a row of Shape tone\'s Tone page under Background, Whole shape or Shade only, starting on Whole shape', () => {
+    expect(tonePageRows('fill')).toEqual([...TONE_PAGE_ROWS, 'covers']);
+    expect(tonePageRows('fill').slice(-2)).toEqual(['background', 'covers']);
+    // Edge tone's background already covers only the band.
+    expect(tonePageRows('edge')).not.toContain('covers');
+    expect(COVERS_ROW_NAME).toBe('Covers');
+    expect(COVERS_CHOICES.map(c => [c.label, c.value])).toEqual([
+      ['Whole shape', 'whole'],
+      ['Shade only', 'shade'],
+    ]);
+    expect(DEFAULT_SETTINGS.covers).toBe('whole');
+    // Remembered with the other settings; a preset neither sets nor clears it, and a change of it keeps the preset.
+    rememberSettings(settings({covers: 'shade'}));
+    expect(recallSettings().covers).toBe('shade');
+    rememberSettings(DEFAULT_SETTINGS);
+    for (const style of STYLE_CHOICES) {
+      expect(applyStyle(settings({covers: 'shade'}), style.value).covers).toBe('shade');
+      expect(applyStyle(settings({covers: 'whole'}), style.value).covers).toBe('whole');
+    }
+    const etching = applyStyle(settings({}), 'etching');
+    expect(changeRows(etching, {covers: 'whole'})).toMatchObject({preset: 'etching', covers: 'whole'});
+  });
+
+  it('keeps its texts within 85 characters, and greys out unless a background is drawn and Shading is Flat or Form', () => {
+    expect(COVERS_DESCRIPTION).toBe('Whole shape: a base colour everywhere. Shade only: just under the shaded part.');
+    expect(COVERS_NEEDS_SHADING_TEXT).toBe('Shade only needs Shading set to Flat or Form on the Shading page.');
+    for (const text of [COVERS_DESCRIPTION, COVERS_NEEDS_SHADING_TEXT]) {
+      expect([text, text.length <= ROW_DESCRIPTION_MAX]).toEqual([text, true]);
+      expect(text).not.toMatch(/shape tool/i);
+    }
+    for (const shading of ['flat', 'form'] as Shading[]) {
+      expect(coversApplies(settings({shading}))).toBe(true);
+      expect(coversDescription(settings({shading}))).toBe(COVERS_DESCRIPTION);
+      // No background drawn: None, or Solid, which draws none.
+      expect(coversApplies(settings({shading, background: null}))).toBe(false);
+      expect(coversApplies(settings({shading, pattern: 'solid'}))).toBe(false);
+    }
+    expect(coversApplies(settings({shading: 'none'}))).toBe(false);
+    expect(coversDescription(settings({shading: 'none'}))).toBe(COVERS_NEEDS_SHADING_TEXT);
+    // With no background drawn, the reason it is greyed is the Background row, so the usual text stays.
+    expect(coversDescription(settings({shading: 'none', background: null}))).toBe(COVERS_DESCRIPTION);
+    expect(coversDescription(settings({shading: 'none', pattern: 'solid'}))).toBe(COVERS_DESCRIPTION);
+    // Shade only is drawn only where the row applies.
+    expect(shadeOnly(settings({shading: 'flat'}))).toBe(true);
+    expect(shadeOnly(settings({shading: 'flat', covers: 'whole'}))).toBe(false);
+    expect(shadeOnly(settings({shading: 'none'}))).toBe(false);
+    expect(shadeOnly(settings({shading: 'form', pattern: 'solid'}))).toBe(false);
+  });
+
+  it('draws the background only where the shade is, each line ending at the shade\'s edge and not in steps of a cell', () => {
+    for (const strokes of [RECTANGLE, BALL]) {
+      const region = regionOf(strokes);
+      for (const shading of SHADINGS) {
+        const s = settings(shading);
+        const share = fadeShare(region, fadeOf(s));
+        if (!share) {
+          throw new Error('no fade');
+        }
+        const lines = straightPieces(backgroundLines(region, s));
+        expect(lines.length).toBeGreaterThan(0);
+        // Less than the whole shape: the lit part keeps the paper.
+        expect(lengthOf(lines)).toBeLessThan(0.8 * lengthOf(solidIn(region)));
+        for (const line of lines) {
+          // Level lines of the Solid tone, 4 px wide; the pen's round end reaches half the width past each end.
+          expect([line.a.y, line.b.y, line.widthPx]).toEqual([line.a.y, line.a.y, 4]);
+          const y = line.a.y;
+          const from = line.a.x - 2;
+          const to = line.b.x + 2;
+          expect(inRegion(region, {x: (from + to) / 2, y})).toBe(true);
+          // Each end lies in the shade, or within 1 px of it. Where the area goes on past it, the shade ends there: checked
+          // on Flat, whose share changes smoothly. Form's share with a side light jumps at the edges of the 2 px cells.
+          for (const [edge, out] of [
+            [from, -1],
+            [to, 1],
+          ]) {
+            expect([shading, y, edge, shadedNear(share, edge - out * 0.01, y)]).toEqual([shading, y, edge, true]);
+            if (shading.shading === 'flat' && inRegion(region, {x: edge + out, y})) {
+              expect([shading, y, edge, shadedNear(share, edge + out * 0.02, y)]).toEqual([shading, y, edge, false]);
+            }
+          }
+        }
+      }
+    }
+    // The ends at the shade's edge are found to well under a pixel: on the ball with Flat and the light at Front, the
+    // shade is a round patch in the middle, and the ends of its lines do not fall on the 2 px grid of the cells.
+    const ball = regionOf(BALL);
+    const ends = straightPieces(backgroundLines(ball, settings({shading: 'flat', light: 'front'}))).map(m => ((m.a.x - 2) % 2).toFixed(2));
+    expect(new Set(ends).size).toBeGreaterThan(10);
+  });
+
+  it('puts no mark of the pattern outside the background, whatever the pattern, Boundary and Core', () => {
+    for (const [strokes, slack] of [
+      [BALL, 1.2],
+      [RECTANGLE, 2.5],
+    ] as const) {
+      const region = regionOf(strokes);
+      for (const shading of SHADINGS) {
+        for (const pattern of ['lines', 'dots', 'crossed', 'layered', 'along'] as Pattern[]) {
+          for (const boundary of ['soft', 'hard'] as const) {
+            for (const core of [false, true]) {
+              const s = settings({...shading, pattern, boundary, core, density: 50});
+              const background = straightPieces(backgroundLines(region, s));
+              const marks = straightPieces(toneFillLines(region, s));
+              let worst = -Infinity;
+              for (const m of marks) {
+                // A dot's middle lies on the background; a line's ends lie on it, or in a corner of the shade too
+                // narrow for a 4 px line, within `slack` of it.
+                const points = pattern === 'dots' ? [{x: (m.a.x + m.b.x) / 2, y: m.a.y}] : [m.a, m.b];
+                for (const p of points) {
+                  worst = Math.max(worst, outsideInk(p, background));
+                }
+              }
+              expect([shading, pattern, boundary, core, worst <= (pattern === 'dots' ? 0 : slack)]).toEqual([shading, pattern, boundary, core, true]);
+            }
+          }
+        }
+      }
+    }
+  });
+
+  it('keeps its edge where it is when a row only thins the marks out, and moves it with the shade', () => {
+    const region = regionOf(BALL);
+    for (const shading of SHADINGS) {
+      const base = backgroundLines(region, settings(shading));
+      const thinning: Partial<ToneSettings>[] = [
+        {density: 10},
+        {density: 100},
+        {size: 'coarse'},
+        {hand: 'loose'},
+        {angle: 135},
+        {towardLight: 'breaksUp'},
+        {pattern: 'dots'},
+        {pattern: 'layered'},
+        {boundary: 'hard'},
+        {boundary: 'hard', core: true},
+      ];
+      for (const over of thinning) {
+        expect([shading, over, backgroundLines(region, settings({...shading, ...over}))]).toEqual([shading, over, base]);
+      }
+      // Reach and the light move the edge with the shade.
+      expect(backgroundLines(region, settings({...shading, reach: 'most'}))).not.toEqual(base);
+      expect(lengthOf(backgroundLines(region, settings({...shading, reach: 'most'})))).toBeGreaterThan(lengthOf(base));
+      expect(backgroundLines(region, settings({...shading, light: shading.light === 'front' ? 'front' : 'right'}))).toEqual(
+        shading.light === 'front' ? base : backgroundLines(region, settings({...shading, light: 'right'})),
+      );
+      // Soft with Core carries the shade past the Reach (CORE_SOFT_END in src/tone.ts), and the background with it.
+      expect(lengthOf(backgroundLines(region, settings({...shading, core: true})))).toBeGreaterThan(lengthOf(base));
+    }
+    // With the light at Front, "Fades toward" decides where the shade lies.
+    const middle = backgroundLines(region, settings({shading: 'flat', light: 'front', fadeToward: 'middle'}));
+    expect(middle).not.toEqual(backgroundLines(region, settings({shading: 'flat', light: 'front', fadeToward: 'edges'})));
+  });
+
+  it('covers the whole shape with Shading None, "Fade to" above 0 or Whole shape, and draws nothing with Solid or None', () => {
+    for (const strokes of [RECTANGLE, BALL]) {
+      const region = regionOf(strokes);
+      const whole = solidIn(region);
+      expect(backgroundLines(region, settings({shading: 'none'}))).toEqual(whole);
+      for (const shading of SHADINGS) {
+        expect(backgroundLines(region, settings({...shading, covers: 'whole'}))).toEqual(whole);
+        // With "Fade to" above 0 the shade never reaches nothing.
+        expect(backgroundLines(region, settings({...shading, fadeTo: 20}))).toEqual(whole);
+        expect(backgroundLines(region, settings({...shading, pattern: 'solid'}))).toEqual([]);
+        expect(backgroundLines(region, settings({...shading, background: null}))).toEqual([]);
+      }
+      expect(shadeBackgroundLines(region, NO_FADE)).toEqual(whole);
+    }
+  });
+
+  it('follows the shade of each area with Inner shapes Each', () => {
+    // Two rectangles side by side in one lasso, the light from the left: each is shaded on its own right side.
+    const pair = [box(400, 500, 130, 110), box(600, 500, 130, 110)];
+    const s = settings({shading: 'flat', light: 'left', inner: 'each'});
+    const made = fillMarks('fill', pair, PAGE_SIZE, s, DEFAULT_EDGE_SETTINGS);
+    if (!made.found.ok || made.kind !== 'fill') {
+      throw new Error('no area');
+    }
+    const parts = made.found.region.parts ?? [];
+    expect(parts.length).toBe(2);
+    const background = straightPieces(made.background);
+    for (const part of parts) {
+      const share = fadeShare(part, fadeOf(s));
+      if (!share) {
+        throw new Error('no fade');
+      }
+      const mine = background.filter(m => inRegion(part, {x: (m.a.x + m.b.x) / 2, y: m.a.y}));
+      expect(mine.length).toBeGreaterThan(0);
+      // Each line lies in the right part of its own area, the part away from the light.
+      const middle = (part.bounds.left + part.bounds.right) / 2;
+      for (const m of mine) {
+        expect(m.a.x - 2).toBeGreaterThan(middle - 2);
+        expect(shadedNear(share, m.a.x - 2 + 0.01, m.a.y)).toBe(true);
+      }
+    }
+    // As one area, the left rectangle lies wholly in the light and gets no background.
+    const asOne = fillMarks('fill', pair, PAGE_SIZE, {...s, inner: 'fill'}, DEFAULT_EDGE_SETTINGS);
+    expect(straightPieces(asOne.background).filter(m => m.b.x < 540).length).toBe(0);
+  });
+
+  it('counts the background apart in the cost line, sends it first, and adds "shade only" to the Tone row', () => {
+    const s = settings({shading: 'flat', light: 'upLeft', pattern: 'dots', shade: 0});
+    const made = fillMarks('fill', RECTANGLE, PAGE_SIZE, s, DEFAULT_EDGE_SETTINGS);
+    if (!made.found.ok || made.kind !== 'fill') {
+      throw new Error('no area');
+    }
+    const whole = fillMarks('fill', RECTANGLE, PAGE_SIZE, {...s, covers: 'whole'}, DEFAULT_EDGE_SETTINGS);
+    expect(made.lines).toEqual(whole.lines);
+    expect(made.background.length).toBeGreaterThan(0);
+    expect(lengthOf(made.background)).toBeLessThan(lengthOf(whole.background));
+    const store: WorkStore = new Map();
+    workAll(store, inputsFor('fill', s, RECTANGLE), 'main');
+    const now = fillStateOf('fill', currentWork(store, workKeys('fill', s, DEFAULT_EDGE_SETTINGS, 1)), s, DEFAULT_EDGE_SETTINGS);
+    if (now.state !== 'ready') {
+      throw new Error('not ready: ' + now.state);
+    }
+    expect(now.groups).toEqual([
+      {lines: made.background, penColor: 201},
+      {lines: made.lines, penColor: 0},
+    ]);
+    expect(now.count).toBe(made.background.length + drawnElements(made.lines).length);
+    expect(now.cost.text).toBe(`${now.count} marks, ${made.background.length} of them the background, ${aboutTime(fillSeconds(now.count))}`);
+    // A tap on Covers works the sample and the marks out again, only where it changes what is drawn.
+    const changed = (over: Partial<ToneSettings>, from: Partial<ToneSettings>) => {
+      const keys = workKeys('fill', settings({...from, ...over}), DEFAULT_EDGE_SETTINGS, 1);
+      const before = workKeys('fill', settings({...from, covers: 'whole'}), DEFAULT_EDGE_SETTINGS, 1);
+      return workOnPage('fill', 'main', true).filter(p => keys[p] !== before[p]);
+    };
+    expect(changed({covers: 'shade'}, {shading: 'flat'})).toEqual(['sample', 'marks', 'count']);
+    expect(changed({covers: 'shade'}, {shading: 'none'})).toEqual([]);
+    expect(changed({covers: 'shade'}, {shading: 'form', background: null})).toEqual([]);
+    // The sample draws the same background as the fill, under the shade only.
+    const sampleStore: WorkStore = new Map();
+    workAll(sampleStore, inputsFor('fill', s, null), 'tone');
+    const drawn = latestWork(sampleStore, 'sample', 'fill', 1);
+    expect(drawn?.background?.marks).toEqual(straightPieces(backgroundLines(TONE_SCENE.region, s)));
+    expect(lengthOf(drawn?.background?.marks ?? [])).toBeLessThan(lengthOf(solidIn(TONE_SCENE.region)));
+    // The Tone row of the main screen.
+    const row = (over: Partial<ToneSettings>) => {
+      const t = settings({shading: 'flat', ...over});
+      return toneSummary({...t, fade: fadeOf(t).shape}).slice(-1)[0];
+    };
+    expect(SHADE_ONLY_SUFFIX).toBe(', shade only');
+    expect(row({})).toEqual({name: 'Background', value: 'Light grey, shade only'});
+    expect(row({covers: 'whole'})).toEqual({name: 'Background', value: 'Light grey'});
+    expect(row({shading: 'none'})).toEqual({name: 'Background', value: 'Light grey'});
+    expect(row({pattern: 'solid'})).toEqual({name: 'Shade', value: 'Black'});
+    expect(edgeToneSummary(settings({shading: 'flat'}), false).slice(-1)[0]).toEqual({name: 'Background', value: 'Light grey'});
+    // White under the shade gives the Layer row its White text, as a White background does.
+    expect(layerDescription(0, backgroundOn('fill', settings({shading: 'flat', background: WHITE_SHADE})))).toBe(LAYER_DESCRIPTION_WHITE);
+  });
+
+  it('draws White marks on a dark grey background under the shade only, the dark grey under the outline\'s ink', () => {
+    const s = settings({shading: 'form', light: 'upLeft', pattern: 'dots', shade: WHITE_SHADE, background: 157});
+    const made = fillMarks('fill', BALL, PAGE_SIZE, s, DEFAULT_EDGE_SETTINGS);
+    const ground = insideOf(BALL, PAGE_SIZE, {...s, underInk: true});
+    if (!made.found.ok || !ground.ok) {
+      throw new Error('no area');
+    }
+    expect(made.background).toEqual(backgroundLines(ground.region, s));
+    expect(lengthOf(made.background)).toBeLessThan(lengthOf(solidIn(ground.region)));
+    const store: WorkStore = new Map();
+    workAll(store, inputsFor('fill', s, BALL), 'main');
+    const now = fillStateOf('fill', currentWork(store, workKeys('fill', s, DEFAULT_EDGE_SETTINGS, 1)), s, DEFAULT_EDGE_SETTINGS);
+    // Replace looks in the wider area, the one under the ink, as before.
+    expect(now.state === 'ready' && now.region).toEqual(ground.region);
+  });
+
+  it('leaves Edge tone, and every fill with Whole shape, as they were', () => {
+    const edgeOf = (covers: 'whole' | 'shade') => fillMarks('edge', BALL, PAGE_SIZE, settings({covers, shading: 'flat'}), DEFAULT_EDGE_SETTINGS);
+    expect([edgeOf('shade').lines, edgeOf('shade').background]).toEqual([edgeOf('whole').lines, edgeOf('whole').background]);
+    expect(workKeys('edge', settings({covers: 'shade', shading: 'flat'}), DEFAULT_EDGE_SETTINGS, 1)).toEqual(workKeys('edge', settings({covers: 'whole', shading: 'flat'}), DEFAULT_EDGE_SETTINGS, 1));
+    for (const shading of SHADINGS) {
+      const s = settings({...shading, covers: 'whole'});
+      const made = fillMarks('fill', RECTANGLE, PAGE_SIZE, s, DEFAULT_EDGE_SETTINGS);
+      if (!made.found.ok || made.kind !== 'fill') {
+        throw new Error('no area');
+      }
+      expect(made.background).toEqual(solidIn(made.found.region));
+      expect(made.lines).toEqual(toneFillLines(made.found.region, s));
+    }
   });
 });

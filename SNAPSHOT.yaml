@@ -113,7 +113,7 @@ items:
   tasks:
     TASK-0037:
       file: docs/features/tone-fill-first-version/plan/tasks/TASK-0037-A-Background-Under-The-Shaded-Part-Only.md
-      status: backlog
+      status: doing
       parent: FEAT-0001
     TASK-0036:
       file: docs/features/tone-fill-first-version/plan/tasks/TASK-0036-A-Background-Under-The-Band-Of-Edge-Tone.md
