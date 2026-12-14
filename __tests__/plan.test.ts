@@ -102,6 +102,18 @@ import {
   INSERT_PROBE_MIN,
   SLEEP_GAP_MS,
   SLEEP_NOTICE,
+  SWITCH_OFF_SENTENCE,
+  AWAKE_RELEASED_LINE,
+  HOLD_MAX_MS,
+  HOLD_MIN_MS,
+  HOLD_REARM_MS,
+  asksAgain,
+  awakeAskedLine,
+  awakeFailedLine,
+  awakeReleaseFailedLine,
+  holdMs,
+  holdPattern,
+  sleepNoticeShown,
   SLEEP_TICK_MS,
   asleepBetween,
   awakeSince,
@@ -820,10 +832,10 @@ describe('after a fill', () => {
     // The fill of 2026-12-14: 773 s in all, about 406 s of it asleep.
     const slept = {...ok, requested: 1823, drawn: 1823, totalMs: 773_000, asleepMs: 406_000};
     expect(closesAfterFill(slept)).toBe(false);
-    expect(fillMessage(slept, 'lines')).toBe('Drew 1823 lines on the layer "Tone". The tablet slept for 6 min 46 s of the 12 min 53 s.');
+    expect(fillMessage(slept, 'lines')).toBe('Drew 1823 lines on the layer "Tone". The tablet slept for 6 min 46 s of the 12 min 53 s. ' + SWITCH_OFF_SENTENCE);
     const sleptAndFailed = {...slept, drawn: 0, error: 'insertElements failed: busy (code 7)'};
     expect(fillMessage(sleptAndFailed, 'lines')).toBe(
-      'The tone was not drawn. insertElements failed: busy (code 7) The tablet slept for 6 min 46 s of the 12 min 53 s.',
+      'The tone was not drawn. insertElements failed: busy (code 7) The tablet slept for 6 min 46 s of the 12 min 53 s. ' + SWITCH_OFF_SENTENCE,
     );
   });
   it('says how many marks went in when the second insert call fails', () => {
@@ -877,13 +889,62 @@ describe("the tablet's sleep during a fill", () => {
     expect(minutesAndSeconds(773_000)).toBe('12 min 53 s');
   });
   it('says after a fill how long the tablet slept, and nothing when it did not', () => {
-    expect(sleptSentence(406_000, 773_000)).toBe('The tablet slept for 6 min 46 s of the 12 min 53 s.');
+    expect(sleptSentence(406_000, 773_000)).toBe(
+      'The tablet slept for 6 min 46 s of the 12 min 53 s. To stop that, switch off "No Load Shutdown" in the tablet\'s Settings, under Battery.',
+    );
     expect(sleptSentence(0, 773_000)).toBe('');
   });
   it('says during a fill that the tablet sleeps when not touched and how to keep it going', () => {
     expect(SLEEP_NOTICE).toBe(
-      'The tablet goes to sleep when it is not touched, and the fill waits while it sleeps. Keep the pen near the screen to keep it going.',
+      'The tablet goes to sleep when it is not touched for 20 seconds, and the fill waits while it sleeps. Keep the pen near the screen, or switch off "No Load Shutdown" in the tablet\'s Settings, under Battery.',
     );
+  });
+  it('names the Settings switch that stops the sleep after a fill the tablet slept through', () => {
+    expect(SWITCH_OFF_SENTENCE).toBe('To stop that, switch off "No Load Shutdown" in the tablet\'s Settings, under Battery.');
+    expect(sleptSentence(406_000, 773_000).endsWith(' ' + SWITCH_OFF_SENTENCE)).toBe(true);
+  });
+});
+
+describe('keeping the tablet awake during a fill (TASK-0035)', () => {
+  it('asks for twice the expected time of the fill plus 30 s, between one and ten minutes', () => {
+    expect(HOLD_MIN_MS).toBe(60_000);
+    expect(HOLD_MAX_MS).toBe(600_000);
+    // 0 marks: 2 × 11 s + 30 s = 52 s, raised to the minute.
+    expect(holdMs(0)).toBe(60_000);
+    expect(holdMs(-5)).toBe(60_000);
+    // 1,823 lines: expected 11 s + 1823 × 78.4 ms = 153.92 s, so 2 × 153.92 s + 30 s.
+    expect(holdMs(1823)).toBe(337_846);
+    expect(holdMs(1823)).toBe(Math.round(2 * fillSeconds(1823) * 1000 + 30_000));
+    // The most marks one fill may draw still fits under the ten minutes.
+    expect(holdMs(MAX_MARKS)).toBe(522_400);
+    expect(holdMs(10_000)).toBe(600_000);
+    expect(Number.isInteger(holdMs(317))).toBe(true);
+  });
+  it('plays a pattern that waits the whole hold and then vibrates 1 ms', () => {
+    expect(holdPattern(337_846)).toEqual([337_846, 1]);
+  });
+  it('asks again when less than 30 s of the pattern is left', () => {
+    expect(HOLD_REARM_MS).toBe(30_000);
+    expect(asksAgain(100_000, 60_000)).toBe(false);
+    expect(asksAgain(100_000, 70_000)).toBe(false);
+    expect(asksAgain(100_000, 70_001)).toBe(true);
+    // A pattern that ended during a sleep is asked for again at once.
+    expect(asksAgain(100_000, 400_000)).toBe(true);
+  });
+  it('shows the sleep notice when asking failed, or when the tablet slept during a hold', () => {
+    expect(sleepNoticeShown({asked: false, sleptWhileHeld: false})).toBe(true);
+    expect(sleepNoticeShown({asked: true, sleptWhileHeld: false})).toBe(false);
+    expect(sleepNoticeShown({asked: true, sleptWhileHeld: true})).toBe(true);
+    expect(sleepNoticeShown({asked: false, sleptWhileHeld: true})).toBe(true);
+  });
+  it('writes what happened to the hold to the device log', () => {
+    expect(awakeAskedLine(337_846)).toBe('awake: asked the vibration service to hold the tablet awake for 338 s');
+    expect(awakeAskedLine(60_000)).toBe('awake: asked the vibration service to hold the tablet awake for 60 s');
+    expect(awakeFailedLine("TurboModuleRegistry.getEnforcing(...): 'Vibration' could not be found.")).toBe(
+      "awake: asking failed: TurboModuleRegistry.getEnforcing(...): 'Vibration' could not be found.",
+    );
+    expect(AWAKE_RELEASED_LINE).toBe('awake: released');
+    expect(awakeReleaseFailedLine('no vibrator')).toBe('awake: release failed: no vibrator');
   });
 });
 

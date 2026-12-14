@@ -1319,10 +1319,11 @@ export function fillMessage(report: FillReport, pattern: EdgePattern, mixed: boo
 // ---- The tablet's sleep during a fill ---------------------------------------------------------------------------------
 
 /**
- * How often the fill's clock ticks. The Supernote goes to sleep about five seconds after the last touch, with the screen
- * still showing the plugin, and nothing runs while it sleeps: not the plugin, not its clock, and not the note app's work
- * on the marks. A fill of 1,823 lines on 2026-12-14 took 773 s, about 406 s of it asleep (device log, TASK-0033). The
- * clock notices a sleep as two ticks that are too far apart.
+ * How often the fill's clock ticks. The Supernote goes to sleep about 20 seconds after the last touch (the system value
+ * `persist.sys.idle-delay` is 20000 on the tablet it was read from), with the screen still showing the plugin, and
+ * nothing runs while it sleeps: not the plugin, not its clock, and not the note app's work on the marks. A fill of
+ * 1,823 lines on 2026-12-14 took 773 s, about 406 s of it asleep (device log, TASK-0033). The clock notices a sleep as
+ * two ticks that are too far apart.
  */
 export const SLEEP_TICK_MS = 1000;
 /** Two ticks further apart than this mean the tablet slept between them. */
@@ -1376,21 +1377,97 @@ export function sleepLine(sleptMs: number, step: string): string {
 }
 
 /**
- * The sentence after a fill the tablet slept through, for example "The tablet slept for 6 min 46 s of the 12 min 53 s.";
- * empty when it did not sleep.
+ * The sentences after a fill the tablet slept through: how long it slept, for example "The tablet slept for 6 min 46 s
+ * of the 12 min 53 s.", then how to stop it (SWITCH_OFF_SENTENCE). Empty when it did not sleep.
  */
 export function sleptSentence(asleepMs: number, totalMs: number): string {
   if (asleepMs <= 0) {
     return '';
   }
-  return `The tablet slept for ${minutesAndSeconds(asleepMs)} of the ${minutesAndSeconds(totalMs)}.`;
+  return `The tablet slept for ${minutesAndSeconds(asleepMs)} of the ${minutesAndSeconds(totalMs)}. ${SWITCH_OFF_SENTENCE}`;
 }
 
 /**
- * The line under the progress bar while a fill runs. The plugin has no way to keep the tablet awake (TASK-0033,
- * Outcome), so the line is always shown during a fill.
+ * The second sentence after a fill the tablet slept through. The tablet's Settings switch "No Load Shutdown", on the
+ * Battery page, puts the tablet to sleep after 20 seconds without a touch; switched off, the tablet stays awake
+ * (TASK-0035).
  */
-export const SLEEP_NOTICE = 'The tablet goes to sleep when it is not touched, and the fill waits while it sleeps. Keep the pen near the screen to keep it going.';
+export const SWITCH_OFF_SENTENCE = 'To stop that, switch off "No Load Shutdown" in the tablet\'s Settings, under Battery.';
+
+/**
+ * The line under the progress bar while a fill runs. It shows when the plugin could not ask the tablet to stay awake,
+ * or when the tablet slept all the same (sleepNoticeShown).
+ */
+export const SLEEP_NOTICE =
+  'The tablet goes to sleep when it is not touched for 20 seconds, and the fill waits while it sleeps. Keep the pen near the screen, or switch off "No Load Shutdown" in the tablet\'s Settings, under Battery.';
+
+// ---- Keeping the tablet awake during a fill ---------------------------------------------------------------------------
+
+/*
+ * The tablet's power service lets the tablet sleep when no app holds a wake lock (a request to keep the processor
+ * running). The tablet's vibration service holds one while it plays a pattern, and the Supernote has no vibration motor,
+ * so a pattern that waits a long time and then "vibrates" for 1 ms keeps the tablet awake with nothing felt or heard
+ * (TASK-0035). The pattern ends by itself, so a hold is never left behind for long if the plugin's code dies.
+ */
+
+/** The shortest hold the plugin asks for. */
+export const HOLD_MIN_MS = 60_000;
+/** The longest hold the plugin asks for at once: the most the tablet stays awake after the plugin's code dies. */
+export const HOLD_MAX_MS = 600_000;
+/** The fill's clock asks again with a fresh pattern when less than this is left of the one playing. */
+export const HOLD_REARM_MS = 30_000;
+
+/**
+ * How long to ask the tablet to stay awake for a fill of this many marks: twice the time the fill is expected to take
+ * (fillSeconds) plus 30 s, at least HOLD_MIN_MS and at most HOLD_MAX_MS, in whole milliseconds.
+ */
+export function holdMs(count: number): number {
+  const ms = Math.round(2 * fillSeconds(Math.max(0, count)) * 1000 + 30_000);
+  return Math.min(HOLD_MAX_MS, Math.max(HOLD_MIN_MS, ms));
+}
+
+/** The pattern for the vibration service: wait `ms`, then vibrate 1 ms. */
+export function holdPattern(ms: number): number[] {
+  return [ms, 1];
+}
+
+/** Whether the fill's clock asks again: less than HOLD_REARM_MS is left of the pattern that ends at `heldUntilMs`. */
+export function asksAgain(heldUntilMs: number, nowMs: number): boolean {
+  return heldUntilMs - nowMs < HOLD_REARM_MS;
+}
+
+/**
+ * What the screen knows about keeping the tablet awake. `asked`: the vibration service took the plugin's request for
+ * this fill. `sleptWhileHeld`: since the plugin's code was loaded, the fill's clock noticed a sleep while such a request
+ * was in force.
+ */
+export type AwakeNews = {asked: boolean; sleptWhileHeld: boolean};
+
+/**
+ * Whether the screen shows SLEEP_NOTICE during a fill: when asking failed for this fill, or when the tablet has slept
+ * during a hold since the plugin's code was loaded, which says the hold does not work on this tablet.
+ */
+export function sleepNoticeShown(news: AwakeNews): boolean {
+  return !news.asked || news.sleptWhileHeld;
+}
+
+/** The device log line when the vibration service took the request, for example "awake: asked ... for 338 s". */
+export function awakeAskedLine(ms: number): string {
+  return `awake: asked the vibration service to hold the tablet awake for ${Math.round(ms / 1000)} s`;
+}
+
+/** The device log line when asking threw. */
+export function awakeFailedLine(message: string): string {
+  return `awake: asking failed: ${message}`;
+}
+
+/** The device log line when the fill gave the hold back. */
+export const AWAKE_RELEASED_LINE = 'awake: released';
+
+/** The device log line when giving the hold back threw. */
+export function awakeReleaseFailedLine(message: string): string {
+  return `awake: release failed: ${message}`;
+}
 
 // ---- The insert calls of a fill ---------------------------------------------------------------------------------------
 

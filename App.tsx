@@ -112,6 +112,8 @@ import {
   CODE_LOADED_AT,
   SLEEP_NOTICE,
   WORK_DELAY_MS,
+  sleepNoticeShown,
+  type AwakeNews,
   WORK_SHOWN,
   bringUpToDate,
   currentWork,
@@ -129,7 +131,7 @@ import {
   type WorkInputs,
   type WorkStore,
 } from './src/plan';
-import {closeScreen, drawTone, logLine, readCurrentPage, readLassoOutline, readLayers, setProgressListener, type LassoOutline, type PageInfo} from './src/supernote';
+import {closeScreen, drawTone, logLine, readCurrentPage, readLassoOutline, readLayers, setAwakeListener, setProgressListener, type LassoOutline, type PageInfo} from './src/supernote';
 import {type EdgePattern, type ToneMark} from './src/tone';
 
 /**
@@ -424,7 +426,11 @@ function App(): React.JSX.Element {
     label: string;
     fraction?: number;
   } | null>(null);
-  /** The elements the running fill draws, for its progress bar. */
+  /**
+   * Whether the running fill could ask the tablet to stay awake, and whether the tablet slept all the same since the
+   * plugin's code was loaded. The fill's clock in `drawTone` sends both (setAwakeListener); they decide SLEEP_NOTICE.
+   */
+  const [awake, setAwake] = useState<AwakeNews>({asked: false, sleptWhileHeld: false});
   /** Counts the openings: it is in the key of every piece of work, so nothing from an earlier opening is current. */
   const [opening, setOpening] = useState(0);
   /** The times of the taps not yet taken up by the work (see the work's effect below). */
@@ -474,6 +480,11 @@ function App(): React.JSX.Element {
   useEffect(() => {
     setProgressListener((stage, label, fraction) => setStep({stage, label, fraction}));
     return () => setProgressListener(null);
+  }, []);
+
+  useEffect(() => {
+    setAwakeListener(setAwake);
+    return () => setAwakeListener(null);
   }, []);
 
   useEffect(() => {
@@ -851,7 +862,10 @@ function App(): React.JSX.Element {
    */
   const fillShare = step ? fillProgress(step.stage, step.fraction) : 0;
 
-  /** The step in words and the one bar of squares while a fill runs, and under them that the tablet's sleep holds the fill up. */
+  /**
+   * The step in words and the one bar of squares while a fill runs. Under them, that the tablet's sleep holds the fill
+   * up, unless the fill holds the tablet awake and no sleep has been noticed during such a hold (sleepNoticeShown).
+   */
   const progressRow = (
     <>
       <View style={styles.progressRow}>
@@ -860,7 +874,7 @@ function App(): React.JSX.Element {
         </Text>
         <Text style={styles.progressBar}>{progressBar(fillShare)}</Text>
       </View>
-      <Text style={styles.footerMessage}>{SLEEP_NOTICE}</Text>
+      {sleepNoticeShown(awake) && <Text style={styles.footerMessage}>{SLEEP_NOTICE}</Text>}
     </>
   );
 

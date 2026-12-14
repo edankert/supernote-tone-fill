@@ -69,7 +69,13 @@ Under it the main screen has six rows: Tone, Shading, Close gaps, Inner shapes, 
 
 While a fill runs, a bar of squares shows how far it is.
 
-The Supernote goes to sleep a few seconds after the last touch, even while a fill runs, and the fill stops until something wakes the tablet. A fill of 1,823 lines took almost 13 minutes instead of about 2½ because the tablet slept for more than half of it. So while a fill runs, the screen says so under the bar: keep the pen near the screen to keep the fill going. The bar counts only the time the tablet was awake. When the tablet slept during a fill, the screen stays open afterwards and says how long, for example "The tablet slept for 6 min 46 s of the 12 min 53 s." The plugin cannot keep the tablet awake itself: the Supernote offers plugins no way to do that.
+The Supernote goes to sleep 20 seconds after the last touch, even while a fill runs, with the screen still showing. Nothing runs while it sleeps, so the fill waits until a touch or the pen wakes the tablet. A fill of 1,823 lines took almost 13 minutes instead of about 2½ because the tablet slept for more than half of it.
+
+The plugin asks the tablet to stay awake during a fill by itself. It asks the tablet's vibration service to play a pattern that is silent for the length of the fill, and the service keeps the tablet awake while a pattern plays. The Supernote has no vibration motor, so nothing is felt or heard. When the fill ends, the plugin stops the pattern, and the tablet may sleep again. If the plugin's code stops in the middle of a fill, the pattern ends by itself within 10 minutes.
+
+If that did not work, the screen says so under the bar while a fill runs: "The tablet goes to sleep when it is not touched for 20 seconds, and the fill waits while it sleeps. Keep the pen near the screen, or switch off "No Load Shutdown" in the tablet's Settings, under Battery." The line shows when the plugin could not ask, or when the tablet slept all the same; after such a sleep it shows during every fill until the plugin is loaded again. The bar counts only the time the tablet was awake. When the tablet slept during a fill, the screen stays open afterwards and says how long, for example "The tablet slept for 6 min 46 s of the 12 min 53 s. To stop that, switch off "No Load Shutdown" in the tablet's Settings, under Battery."
+
+The switch "No Load Shutdown" is in the tablet's Settings, on the Battery page. Switched on, it puts the tablet to sleep after 20 seconds without a touch, and a fill waits while the tablet sleeps. Switch it off before a long fill and the tablet no longer sleeps between touches, so the fill runs through. With it off the tablet stays awake between touches in every app and uses more battery, so you may want to switch it on again after the fill.
 
 On the Tone page:
 

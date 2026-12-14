@@ -88,6 +88,8 @@ Constraints: only the coordinator builds, with `npm run build:plugin`, copies th
 
 Built on 2026-12-14; not yet run on the Supernote (the last box above).
 
+A second look found a way to keep the tablet awake after all: [[TASK-0035-A-Fill-Keeps-The-Tablet-Awake]] asks the tablet's vibration service to hold it awake during a fill, and the notice now shows only when that fails.
+
 ### What was built
 - **The fill's clock.** `drawTone` in `src/supernote.ts` starts a clock (`startFillClock`) when a fill starts and stops it when the fill ends, also when it throws. The clock ticks every second. Two ticks more than `SLEEP_GAP_MS` (3,000 ms) apart count as a sleep of the gap minus one second (`asleepBetween` and `tickSleepClock` in `src/plan.ts`). The clock also ticks at every change of step, so a sleep is put down to the step it happened in. The steps it names are `save`, `remove`, `layer`, `make`, `draw` and `reload`.
 - **The progress bar.** While the marks are drawn, each tick sends the share of the drawing step to the screen, worked out from the time awake (`awakeSince`, then `drawShareAfter`). `App.tsx` no longer has a clock of its own: the bar takes the share `drawTone` sends. The bar keeps moving through the reload of the note, as it did before.

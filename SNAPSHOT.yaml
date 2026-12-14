@@ -113,7 +113,7 @@ items:
   tasks:
     TASK-0035:
       file: docs/features/tone-fill-first-version/plan/tasks/TASK-0035-A-Fill-Keeps-The-Tablet-Awake.md
-      status: backlog
+      status: doing
       parent: FEAT-0001
     TASK-0034:
       file: docs/features/tone-fill-first-version/plan/tasks/TASK-0034-A-Background-Colour-Under-The-Marks.md

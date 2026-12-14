@@ -2,14 +2,23 @@
  * Every call to the Supernote lives here: permissions, the page, the lassoed outline, the layers, and drawing the tone.
  * None of these calls can run on the Mac, so each checks the success flag the device gives and says what failed.
  */
+import {Vibration} from 'react-native';
 import {PluginCommAPI, PluginFileAPI, PluginManager, PluginNoteAPI} from 'sn-plugin-lib';
 import type {Size} from './geometry';
 import {elementKind, freehandStroke, shapeStroke, type ShapeGeometry} from './outline';
 import {
+  AWAKE_RELEASED_LINE,
   BENT_LINE_AS,
   NO_LAYERS_MESSAGE,
   SLEEP_TICK_MS,
+  asksAgain,
+  awakeAskedLine,
+  awakeFailedLine,
+  awakeReleaseFailedLine,
   awakeSince,
+  holdMs,
+  holdPattern,
+  type AwakeNews,
   drawShareAfter,
   insertCalls,
   sleepLine,
@@ -274,6 +283,55 @@ function say(stage: FillStage, count: number, fraction?: number): void {
   progressListener?.(stage, stepLabel(stage, count), fraction);
 }
 
+// ---- Keeping the tablet awake during a fill ---------------------------------------------------------------------------
+
+/** Who hears whether the tablet is held awake: the screen, to show or hide the sleep notice (sleepNoticeShown). */
+type AwakeListener = (news: AwakeNews) => void;
+let awakeListener: AwakeListener | null = null;
+
+/** Sets the one listener for news about keeping the tablet awake; null removes it. */
+export function setAwakeListener(listener: AwakeListener | null): void {
+  awakeListener = listener;
+}
+
+/**
+ * True once the fill's clock noticed a sleep while the vibration service held the tablet awake: the hold does not work
+ * on this tablet. It stays true until the plugin's code is loaded again.
+ */
+let sleptWhileHeld = false;
+
+/** The message of a thrown value. */
+function messageOf(e: unknown): string {
+  return e instanceof Error ? e.message : String(e);
+}
+
+/**
+ * Asks the tablet's vibration service to play a pattern that waits `ms` and then vibrates 1 ms; the service holds the
+ * tablet awake while the pattern plays. Gives true when the call did not throw. Never throws: the host may not offer the
+ * vibration module, and a failure here must not fail the fill.
+ */
+function askToStayAwake(ms: number): boolean {
+  try {
+    Vibration.vibrate(holdPattern(ms));
+  } catch (e) {
+    logLine(awakeFailedLine(messageOf(e)));
+    return false;
+  }
+  logLine(awakeAskedLine(ms));
+  return true;
+}
+
+/** Stops the pattern, so the tablet may sleep again. Never throws. */
+function letTabletSleep(): void {
+  try {
+    Vibration.cancel();
+  } catch (e) {
+    logLine(awakeReleaseFailedLine(messageOf(e)));
+    return;
+  }
+  logLine(AWAKE_RELEASED_LINE);
+}
+
 /**
  * The shape the SDK takes for one element, drawn with the technical pen: a straight line from a to b, or a polygon
  * through its points (`GEO_polygon`).
@@ -334,12 +392,29 @@ type ClockStep = FillStage | 'layer' | 'reload';
  * The fill's clock. It ticks every second from the start of a fill to its end and notices when the tablet slept
  * (`tickSleepClock`); each sleep writes one line to the device log, "sleep: <n> s asleep during <step>". While the marks
  * are drawn, each tick moves the drawing step of the progress bar by the time the tablet was awake.
+ * It also holds the tablet awake: it asks the vibration service for a pattern of `holdForMs` when it starts, asks
+ * again when less than HOLD_REARM_MS of the pattern is left (asksAgain), and stops the pattern when it stops. The
+ * screen hears whether the asking succeeded, and when a sleep is noticed while the tablet was held (setAwakeListener).
  */
-function startFillClock() {
+function startFillClock(holdForMs: number) {
   let clock = startSleepClock(Date.now());
   let step: ClockStep = 'save';
   let draw: {since: ClockMark; count: number} | null = null;
   let stopped = false;
+  /** When the pattern playing now ends; null when no request is in force. */
+  let heldUntil: number | null = null;
+  /** True once the vibration service took a request during this fill, so the pattern is stopped at the end. */
+  let everHeld = false;
+  const ask = (now: number): void => {
+    if (askToStayAwake(holdForMs)) {
+      heldUntil = now + holdForMs;
+      everHeld = true;
+    } else {
+      heldUntil = null;
+    }
+    awakeListener?.({asked: heldUntil !== null, sleptWhileHeld});
+  };
+  ask(Date.now());
   const tick = (): ClockMark => {
     const now = Date.now();
     if (stopped) {
@@ -349,6 +424,13 @@ function startFillClock() {
     clock = next.clock;
     if (next.sleptMs > 0) {
       logLine(sleepLine(next.sleptMs, step));
+      if (heldUntil !== null && !sleptWhileHeld) {
+        sleptWhileHeld = true;
+        awakeListener?.({asked: true, sleptWhileHeld});
+      }
+    }
+    if (heldUntil !== null && asksAgain(heldUntil, now)) {
+      ask(now);
     }
     if (draw) {
       say('draw', draw.count, drawShareAfter(awakeSince(clock, draw.since, now), draw.count));
@@ -372,11 +454,21 @@ function startFillClock() {
     },
     /** Ticks at once and gives the time and the time asleep so far, to measure one device call by. */
     mark: tick,
-    /** Stops the clock after one last tick; gives the time the tablet slept during the fill. */
+    /**
+     * Stops the clock after one last tick and stops the pattern, so the tablet may sleep again; gives the time the
+     * tablet slept during the fill. A second call does nothing more.
+     */
     stop(): number {
+      if (stopped) {
+        return clock.asleepMs;
+      }
       tick();
       stopped = true;
       clearInterval(timer);
+      heldUntil = null;
+      if (everHeld) {
+        letTabletSleep();
+      }
       return clock.asleepMs;
     },
   };
@@ -399,7 +491,8 @@ function startFillClock() {
  *    same marks are made again as straight pieces and inserted; the device log says so. When the second call fails, the
  *    report says how many marks went in.
  * From start to end the fill's clock watches for the tablet's sleep (startFillClock); the report and the last log line
- * give the time asleep.
+ * give the time asleep. Before its first device call the fill asks the tablet's vibration service to hold the tablet
+ * awake for holdMs of the expected count, and it gives the hold back in every ending.
  * Throws when nothing could be drawn before any mark went in; a failed insert is reported in `error`.
  */
 export async function drawTone(
@@ -410,11 +503,13 @@ export async function drawTone(
   if (!isNoteFile(page.filePath)) {
     throw new Error('Tone Fill works in notes only.');
   }
-  await ensurePermission(FILE_WRITE);
+  // The count the steps show: the elements of every group, drawn the way this build draws bent lines.
+  const expected = drawnGroups(groups, BENT_LINE_AS).length;
   const started = Date.now();
-  const clock = startFillClock();
+  const clock = startFillClock(holdMs(expected));
   try {
-    return await drawToneTimed(groups, page, opts, started, clock);
+    await ensurePermission(FILE_WRITE);
+    return await drawToneTimed(groups, page, opts, started, clock, expected);
   } catch (e) {
     const asleepMs = clock.stop();
     logLine(`fill: stopped by an error after ${Date.now() - started} ms, asleep ${asleepMs} ms: ${(e as Error).message}`);
@@ -431,9 +526,8 @@ async function drawToneTimed(
   opts: {layer: LayerChoice; oldTone: OldTone; region: Region; outlineLayers: number[] | null},
   started: number,
   clock: ReturnType<typeof startFillClock>,
+  expected: number,
 ): Promise<FillReport> {
-  // The count the steps show: the elements of every group, drawn the way this build draws bent lines.
-  const expected = drawnGroups(groups, BENT_LINE_AS).length;
   if (groups.length > 1) {
     logLine('fill: groups ' + groups.map(g => `${drawnGroups([g]).length} in pen colour ${g.penColor}`).join(', then '));
   }
