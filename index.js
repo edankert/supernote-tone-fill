@@ -10,6 +10,11 @@ import {name as appName} from './app.json';
 import {PluginManager} from 'sn-plugin-lib';
 import {BUTTON_EDGE_TONE, BUTTON_TONE_FILL, REMOVED_BUTTON_ID} from './src/buttons';
 import {logLine} from './src/supernote';
+import {CODE_LOADED_AT, loadLine} from './src/plan';
+
+// The first line in the device log each time the Supernote loads the plugin's code. Its id is the load time in ms, and
+// each opening's line names it, so the log shows whether the code was loaded again between two openings.
+logLine(loadLine(CODE_LOADED_AT));
 
 AppRegistry.registerComponent(appName, () => App);
 

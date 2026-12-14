@@ -27,11 +27,13 @@ import {
   THIN_TOLERANCE_PX,
   TONE_CELL,
   dashLongest,
+  edgeBandFrom,
   edgeLines,
   edgeMarks,
   edgeShare,
   fadeShare,
   findEdgeBand,
+  findEdgeGround,
   findInside,
   wallMeasuresFor,
   handSeed,
@@ -3696,6 +3698,81 @@ describe('Edge tone reads the light: Form, Front and the Cast shadow (TASK-0023)
 });
 
 /** The distance from p to the straight mark m. */
+describe('Edge tone: Boundary and Core without finding the lines again (TASK-0028)', () => {
+  const PROFILES: {boundary: Boundary; core: boolean}[] = [
+    {boundary: 'hard', core: true},
+    {boundary: 'soft', core: false},
+    {boundary: 'soft', core: true},
+    {boundary: 'hard', core: false},
+  ];
+  const BENT: OutlineStroke = {
+    points: [
+      {x: 300, y: 900},
+      {x: 420, y: 860},
+      {x: 520, y: 760},
+      {x: 640, y: 720},
+      {x: 760, y: 600},
+    ],
+    widthPx: 4,
+  };
+  const FOLD: OutlineStroke = {
+    points: [
+      {x: 650, y: 650},
+      {x: 760, y: 700},
+      {x: 820, y: 820},
+    ],
+    widthPx: 3,
+  };
+  const CASES: [string, OutlineStroke[], Omit<EdgeOptions, 'boundary' | 'core'>][] = [
+    ['a square, Form, light from the upper left', squareStrokes(200, 200, 600, 600), {light: 'upLeft', shadow: 'form', width: 'medium', closeGaps: 'off'}],
+    ['a circle, Form, Front, wide, white tone', [circleLoop(700, 1000, 220)], {light: 'front', shadow: 'form', width: 'wide', closeGaps: 'off', underInk: false}],
+    ['an open bent line, Form, light from the right, narrow', [BENT], {light: 'right', shadow: 'form', width: 'narrow', closeGaps: 'off'}],
+    ['a square with a fold inside, Form, Close gaps', [...squareStrokes(550, 550, 950, 950, 3), FOLD], {light: 'downRight', shadow: 'form', width: 'medium', closeGaps: 'small'}],
+    ['a square with a fold inside, Cast, light from the upper right', [...squareStrokes(550, 550, 950, 950, 3), FOLD], {light: 'upRight', shadow: 'cast', width: 'medium', closeGaps: 'off'}],
+    ['an open bent line, Cast, light from below', [BENT], {light: 'down', shadow: 'cast', width: 'wide', closeGaps: 'off'}],
+  ];
+  const TONES: EdgeToneOptions[] = [
+    {pattern: 'lines', angle: 45, density: 40, size: 'medium', fade: NO_FADE, hand: 'even', towardLight: 'breaksUp'},
+    {pattern: 'dots', angle: 45, density: 30, size: 'fine', fade: NO_FADE, hand: 'steady', towardLight: 'stops'},
+    {pattern: 'solid', angle: 45, density: 30, size: 'medium', fade: NO_FADE, hand: 'even', towardLight: 'stops'},
+    {pattern: 'along', angle: 45, density: 60, size: 'medium', fade: NO_FADE, hand: 'loose', towardLight: 'stops'},
+    {pattern: 'strokes', angle: 45, density: 50, size: 'medium', fade: NO_FADE, hand: 'steady', towardLight: 'stops'},
+    {pattern: 'layered', angle: 90, density: 70, size: 'medium', fade: NO_FADE, hand: 'even', towardLight: 'stops'},
+  ];
+
+  it('gives the band of findEdgeBand, mark for mark, for every Boundary and Core, from one search for the lines', () => {
+    for (const [name, strokes, base] of CASES) {
+      const ground = findEdgeGround(strokes, PAGE, base);
+      if (!ground) {
+        throw new Error('no ground for ' + name);
+      }
+      let marked = 0;
+      for (const profile of PROFILES) {
+        const split = edgeBandFrom(ground, profile);
+        const found = findEdgeBand(strokes, PAGE, {...base, ...profile});
+        if (!found.ok) {
+          throw new Error('no band for ' + name);
+        }
+        const whole = found.band;
+        const what = [name, profile.boundary, profile.core];
+        expect([...what, split.cells.length, Buffer.from(split.cells).equals(Buffer.from(whole.cells))]).toEqual([...what, whole.cells.length, true]);
+        expect([...what, split.bounds, split.areaPx, split.areas, split.boundary, split.core]).toEqual([...what, whole.bounds, whole.areaPx, whole.areas, whole.boundary, whole.core]);
+        for (const tone of TONES) {
+          const wholeLines = edgeLines(whole, tone);
+          expect([...what, tone.pattern, fingerprint(edgeLines(split, tone))]).toEqual([...what, tone.pattern, fingerprint(wholeLines)]);
+          marked += wholeLines.length;
+        }
+      }
+      expect([name, marked > 0]).toEqual([name, true]);
+    }
+  });
+
+  it('finds nothing where findEdgeBand finds nothing', () => {
+    expect(findEdgeGround([], PAGE, {light: 'front', shadow: 'form', width: 'medium', closeGaps: 'off'})).toBeNull();
+    expect(findEdgeBand([], PAGE, {light: 'front', shadow: 'form', width: 'medium', closeGaps: 'off'})).toEqual({ok: false, reason: 'nothing'});
+  });
+});
+
 function distanceToMark(p: Point, m: ToneMark): number {
   const vx = m.b.x - m.a.x;
   const vy = m.b.y - m.a.y;

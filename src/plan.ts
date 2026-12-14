@@ -5,13 +5,14 @@
 import {BUTTON_EDGE_TONE, BUTTON_TONE_FILL} from './buttons';
 import type {Point, Rect, Size} from './geometry';
 import {PEN_UNITS_PER_PX} from './outline';
-import {NO_FADE, REACH_SHARE, TONE_CELL, edgeLines, findEdgeBand, findInside, inRegion, isBentLine, piecesOf, toneLines} from './tone';
+import {NO_FADE, REACH_SHARE, TONE_CELL, edgeBandFrom, edgeLines, findEdgeBand, findEdgeGround, findInside, inRegion, isBentLine, piecesOf, toneLines} from './tone';
 import type {
   Angle,
   BentLine,
   Boundary,
   CloseGaps,
   EdgeBand,
+  EdgeGround,
   EdgeOptions,
   EdgePattern,
   EdgeResult,
@@ -940,6 +941,15 @@ export function edgeBandOf(strokes: OutlineStroke[], page: Size, choices: Pick<T
   return findEdgeBand(strokes, page, edgeOptionsOf({light, shadow, width, closeGaps, shade, boundary, core}));
 }
 
+/**
+ * The slow part of edgeBandOf, for the light, Shadow, Width, Close gaps and shade; edgeBandFrom then gives the band for
+ * a Boundary and Core without finding the lines again. Null when no usable lines were given.
+ */
+export function edgeGroundOf(strokes: OutlineStroke[], page: Size, choices: Pick<ToneSettings, 'light' | 'closeGaps' | 'shade'> & Pick<EdgeSettings, 'shadow' | 'width'>): EdgeGround | null {
+  const {light, closeGaps, shade, shadow, width} = choices;
+  return findEdgeGround(strokes, page, {light, shadow, width, closeGaps, underInk: underInkFor(shade)});
+}
+
 /** Tone fill's marks in the area found: the tone and its fade of the Tone and Fade pages. */
 export function toneFillLines(region: Region, choices: Pick<ToneSettings, 'pattern' | 'angle' | 'density' | 'size' | 'hand' | 'towardLight'> & FadeSettings): ToneLine[] {
   return toneLines(region, toneOptionsOf(choices));
@@ -987,14 +997,19 @@ export function foundSentence(result: InsideResult): string {
 }
 
 /**
- * The time a fill takes, from the one fill timed on Edwin's Supernote (2026-12-12, 800 marks, 55.8 s in all):
- * 3.2 s to make the marks, 49.7 s to draw them, and 2.9 s for saving, removing the old tone and reloading.
+ * The time a fill takes, from one fill timed on Edwin's Supernote on 2026-12-14, on a page of 5,931 elements: 316
+ * straight lines, made in 1,791 ms (5.7 ms each) and inserted in 22,978 ms (72.7 ms each), 36.2 s in all. The fills of
+ * 2026-12-12, on smaller pages, took 62 to 64 ms a mark and 2.9 s for the part that does not grow with the marks.
+ * Reading the page and removing the old tone grow with what is on the page, so a page with less on it fills faster.
  */
-export const MAKE_SECONDS_PER_MARK = 0.004;
-export const DRAW_SECONDS_PER_MARK = 0.062;
+export const MAKE_SECONDS_PER_MARK = 0.0057;
+export const DRAW_SECONDS_PER_MARK = 0.0727;
 export const SECONDS_PER_MARK = MAKE_SECONDS_PER_MARK + DRAW_SECONDS_PER_MARK;
-/** The part of a fill that does not grow with the marks: saving the note, removing the old tone, reloading. */
-export const FILL_FIXED_SECONDS = 3;
+/**
+ * The part of a fill that does not grow with the marks, from the fill of 2026-12-14: reading the page's elements
+ * (7.3 s), removing the old tone (2.9 s) and reloading the note (1.0 s).
+ */
+export const FILL_FIXED_SECONDS = 11;
 
 /**
  * The seconds a fill of this many marks is expected to take. A polygon (a bent line of Along, or a stroke of one with Hand Loose) counts as one mark at the
@@ -1783,4 +1798,410 @@ export function showsMoreBelow(contentHeight: number, windowHeight: number, scro
     return false;
   }
   return contentHeight - (Math.max(0, scrollY) + windowHeight) > tolerance;
+}
+
+// ---- The work after a tap (TASK-0028) -----------------------------------------------------------------------------------
+// A tap changes the settings and the screen shows the tapped choice at once. The tone maths runs afterwards, one piece
+// of work per turn of a timer, so taps made meanwhile are taken together and the pieces are worked out once for the
+// settings they leave. Each piece is kept with a key: the settings it was worked out for. A piece whose key is not the
+// key of the settings on the screen is not current: the cost line and Fill never use it.
+
+/**
+ * One piece of the screen's work. Tone fill: `area` (the inside of the outline), `marks` and `count` (the elements
+ * Fill draws). Edge tone: `band` (the slow part of finding the band), `bandShare` (the band for Boundary and Core),
+ * `marks` and `count`. Both: `sample`, and in Edge tone first the sample's own `sampleBand` and `sampleShare`.
+ */
+export type WorkPiece = 'area' | 'band' | 'bandShare' | 'marks' | 'count' | 'sampleBand' | 'sampleShare' | 'sample';
+
+/** The page of the screen that is shown: the main screen, or the Tone, Fade, Shadow or Layer page. */
+export type ScreenPage = 'main' | 'tone' | 'fade' | 'shadow' | 'layer';
+
+/** The pieces of each screen's sample, in the order they are worked out. */
+const SAMPLE_WORK: Record<ScreenKind, WorkPiece[]> = {fill: ['sample'], edge: ['sampleBand', 'sampleShare', 'sample']};
+/** The pieces that give the marks Fill draws, the cost line and the first line, in the order they are worked out. */
+const FILL_WORK: Record<ScreenKind, WorkPiece[]> = {fill: ['area', 'marks', 'count'], edge: ['band', 'bandShare', 'marks', 'count']};
+
+/** The piece each piece is made from, per screen; a piece not named here is made from the settings alone. */
+export const WORK_MADE_FROM: Record<ScreenKind, Partial<Record<WorkPiece, WorkPiece>>> = {
+  fill: {marks: 'area', count: 'marks'},
+  edge: {bandShare: 'band', marks: 'bandShare', count: 'marks', sampleShare: 'sampleBand', sample: 'sampleShare'},
+};
+
+/**
+ * The work a page does. The Tone, Fade and Shadow pages work out only their sample. The main screen works out the
+ * sample and, once the selection has been read, the area or band and all of its marks. The Layer page has no sample
+ * and works out nothing.
+ */
+export function workOnPage(kind: ScreenKind, page: ScreenPage, selectionRead: boolean): WorkPiece[] {
+  if (page === 'layer') {
+    return [];
+  }
+  return page === 'main' && selectionRead ? [...SAMPLE_WORK[kind], ...FILL_WORK[kind]] : SAMPLE_WORK[kind];
+}
+
+/** The settings a piece reads by itself, not counting the piece it is made from. */
+function workReads(piece: WorkPiece, kind: ScreenKind, s: ToneSettings, e: EdgeSettings): unknown[] {
+  const tone = [kind === 'edge' ? edgePatternOf(s.pattern, e.strokes) : s.pattern, s.angle, s.density, s.size, s.hand, s.towardLight];
+  const fade = [s.fade, s.fadeDirection, s.fadeToward, s.fadeTo, s.light, s.boundary, s.reach, s.core];
+  const ink = underInkFor(s.shade);
+  switch (piece) {
+    case 'area':
+      return [s.closeGaps, s.inner, ink];
+    case 'band':
+      return [s.light, e.shadow, e.width, s.closeGaps, ink];
+    case 'bandShare':
+    case 'sampleShare':
+      return [s.boundary, s.core];
+    case 'marks':
+      return kind === 'edge' ? tone : [...tone, ...fade];
+    case 'count':
+      return [];
+    case 'sampleBand':
+      return [s.light, e.shadow, e.width, ink];
+    case 'sample':
+      // The shade gives the sample's colour; in Edge tone the light places the sun mark.
+      return kind === 'edge' ? [...tone, s.shade, s.light] : [...tone, ...fade, s.shade];
+  }
+}
+
+/**
+ * The key of a piece: the screen, the opening, and every setting the piece reads, with the key of the piece it is made
+ * from. Two settings that give the same key give the same piece, so a piece whose key has not changed is not worked out
+ * again. Old tone and Layer are in no key: they change no marks.
+ */
+export function workKey(piece: WorkPiece, kind: ScreenKind, settings: ToneSettings, edge: EdgeSettings, opening: number = 0): string {
+  const from = WORK_MADE_FROM[kind][piece];
+  const own = piece + ' ' + JSON.stringify(workReads(piece, kind, settings, edge));
+  return (from ? workKey(from, kind, settings, edge, opening) : `${kind} ${opening}`) + ' > ' + own;
+}
+
+/** What the sample row draws: the tone's marks in the shade's colour on the ground, the scene's outlines and the sun mark. */
+export type SampleDrawing = {marks: ToneMark[]; outlines: SampleOutlines; sun: ToneMark[]; shade: string; ground: string};
+
+/** What each piece gives. `marks` is null when no area or band was found to fill. */
+export type WorkValues = {
+  area: InsideRead;
+  band: {ground: EdgeGround | null} | {error: string};
+  bandShare: EdgeRead;
+  marks: {marks: ToneLine[]} | {error: string} | null;
+  count: number;
+  sampleBand: EdgeGround | null;
+  sampleShare: EdgeBand | null;
+  sample: SampleDrawing;
+};
+
+/**
+ * What the work reads besides the settings: the lassoed strokes and the page size once they are read (null before),
+ * and the sample box with each screen's sample scene, which do not change.
+ */
+export type WorkInputs = {
+  kind: ScreenKind;
+  settings: ToneSettings;
+  edge: EdgeSettings;
+  selection: {strokes: OutlineStroke[]; page: Size} | null;
+  sampleBox: Size;
+  toneScene: {region: Region; outlines: SampleOutlines};
+  edgeScene: {strokes: OutlineStroke[]; outlines: SampleOutlines};
+};
+
+/**
+ * The pieces the screen shows: the sample, the first line (the area or the band's share) and the cost line (the count).
+ * The screen draws again after one of these is worked out, not after the others, which nothing on it shows.
+ */
+export const WORK_SHOWN: readonly WorkPiece[] = ['sample', 'area', 'bandShare', 'count'];
+
+/** The words for each piece in the device log: "TFTIME screen: <words> <ms> ms". */
+export const WORK_WORDS: Record<WorkPiece, string> = {
+  area: 'area',
+  band: 'band',
+  bandShare: "band's share",
+  marks: 'marks',
+  count: 'element count',
+  sampleBand: "sample's band",
+  sampleShare: "sample's band share",
+  sample: 'sample',
+};
+
+const errorText = (e: unknown): string => (e instanceof Error ? e.message : String(e));
+
+/**
+ * Works out one piece from the settings and the piece it is made from (`from`, as WORK_MADE_FROM names it). A piece
+ * that throws gives the error the screen shows, as it did before this task; a sample that throws is drawn empty.
+ */
+export function workOut<P extends WorkPiece>(piece: P, inputs: WorkInputs, from?: unknown): WorkValues[P] {
+  return workOutAny(piece, inputs, from) as WorkValues[P];
+}
+
+function workOutAny(piece: WorkPiece, inputs: WorkInputs, from: unknown): WorkValues[WorkPiece] {
+  const {kind, settings: s, edge: e, selection, sampleBox: box} = inputs;
+  switch (piece) {
+    case 'area':
+      if (!selection) {
+        return {error: NOTHING_MESSAGE};
+      }
+      try {
+        return {result: insideOf(selection.strokes, selection.page, {closeGaps: s.closeGaps, inner: s.inner, underInk: underInkFor(s.shade)})};
+      } catch (err) {
+        return {error: 'Could not look for the area inside the outline. ' + errorText(err)};
+      }
+    case 'band':
+      if (!selection) {
+        return {error: NOTHING_MESSAGE};
+      }
+      try {
+        return {ground: edgeGroundOf(selection.strokes, selection.page, {light: s.light, closeGaps: s.closeGaps, shade: s.shade, shadow: e.shadow, width: e.width})};
+      } catch (err) {
+        return {error: 'Could not look for the lines. ' + errorText(err)};
+      }
+    case 'bandShare': {
+      const ground = from as WorkValues['band'];
+      if ('error' in ground) {
+        return ground;
+      }
+      if (!ground.ground) {
+        return {result: {ok: false, reason: 'nothing'}};
+      }
+      try {
+        return {result: {ok: true, band: edgeBandFrom(ground.ground, {boundary: s.boundary, core: s.core})}};
+      } catch (err) {
+        return {error: 'Could not look for the lines. ' + errorText(err)};
+      }
+    }
+    case 'marks': {
+      const found = from as InsideRead | EdgeRead;
+      if ('error' in found || !found.result.ok) {
+        return null;
+      }
+      try {
+        return 'band' in found.result ? {marks: edgeToneLines(found.result.band, {...s, strokes: e.strokes})} : {marks: toneFillLines(found.result.region, s)};
+      } catch (err) {
+        return {error: 'Could not work out the tone. ' + errorText(err)};
+      }
+    }
+    case 'count': {
+      const marks = from as WorkValues['marks'];
+      return marks && 'marks' in marks ? drawnElements(marks.marks).length : 0;
+    }
+    case 'sampleBand':
+      try {
+        return edgeGroundOf(inputs.edgeScene.strokes, box, {light: s.light, closeGaps: 'off', shade: s.shade, shadow: e.shadow, width: e.width});
+      } catch {
+        return null;
+      }
+    case 'sampleShare': {
+      const ground = from as EdgeGround | null;
+      try {
+        return ground ? edgeBandFrom(ground, {boundary: s.boundary, core: s.core}) : null;
+      } catch {
+        return null;
+      }
+    }
+    case 'sample': {
+      let marks: ToneMark[] = [];
+      try {
+        if (kind === 'edge') {
+          const band = from as EdgeBand | null;
+          marks = band ? straightPieces(edgeToneLines(band, {...s, strokes: e.strokes})) : [];
+        } else {
+          marks = straightPieces(toneFillLines(inputs.toneScene.region, s));
+        }
+      } catch {
+        marks = [];
+      }
+      return {
+        marks,
+        outlines: kind === 'edge' ? inputs.edgeScene.outlines : inputs.toneScene.outlines,
+        sun: sunMarks(box, kind === 'edge' ? s.light : toneSampleLight(s)),
+        shade: SHADE_CHOICES.find(c => c.value === s.shade)?.swatch ?? '#000000',
+        ground: sampleGround(s.shade),
+      };
+    }
+  }
+}
+
+/** The pieces worked out so far, each with the key it was worked out for. Only the latest of each piece is kept. */
+export type WorkStore = Map<WorkPiece, {key: string; value: unknown}>;
+
+/**
+ * The latest value of a piece worked out in this opening of this screen, whatever settings it was worked out for, or
+ * undefined. The first line and the sample show it until the piece for the settings on the screen is ready.
+ */
+export function latestWork<P extends WorkPiece>(store: WorkStore, piece: P, kind: ScreenKind, opening: number): WorkValues[P] | undefined {
+  const kept = store.get(piece);
+  return kept && kept.key.startsWith(`${kind} ${opening} > `) ? (kept.value as WorkValues[P]) : undefined;
+}
+
+/** The keys of every piece of this screen for these settings. */
+export function workKeys(kind: ScreenKind, settings: ToneSettings, edge: EdgeSettings, opening: number): Record<WorkPiece, string> {
+  const keys = {} as Record<WorkPiece, string>;
+  for (const piece of Object.keys(WORK_WORDS) as WorkPiece[]) {
+    keys[piece] = workKey(piece, kind, settings, edge, opening);
+  }
+  return keys;
+}
+
+/**
+ * Makes `piece` current in the store: nothing when it was already worked out for these keys, else the piece it is made
+ * from first, then the piece itself. Each piece worked out writes "screen: <words> <ms> ms" with `log`.
+ * Returns how many pieces were worked out.
+ */
+export function bringUpToDate(store: WorkStore, piece: WorkPiece, keys: Record<WorkPiece, string>, inputs: WorkInputs, log: (text: string) => void, clock: () => number): number {
+  if (store.get(piece)?.key === keys[piece]) {
+    return 0;
+  }
+  const from = WORK_MADE_FROM[inputs.kind][piece];
+  const before = from ? bringUpToDate(store, from, keys, inputs, log, clock) : 0;
+  const t = clock();
+  const value = workOut(piece, inputs, from ? store.get(from)?.value : undefined);
+  log(`screen: ${WORK_WORDS[piece]} ${Math.round(clock() - t)} ms`);
+  store.set(piece, {key: keys[piece], value});
+  return before + 1;
+}
+
+/** The pieces of `pieces` that are worked out for these keys, by piece. A piece worked out for older settings is left out. */
+export function currentWork(store: WorkStore, keys: Record<WorkPiece, string>, pieces: WorkPiece[] = Object.keys(WORK_WORDS) as WorkPiece[]): Partial<WorkValues> {
+  const current: Partial<Record<WorkPiece, unknown>> = {};
+  for (const piece of pieces) {
+    const kept = store.get(piece);
+    if (kept && kept.key === keys[piece]) {
+      current[piece] = kept.value;
+    }
+  }
+  return current as Partial<WorkValues>;
+}
+
+/**
+ * Runs the steps one at a time, each in its own turn of `later` (a timer on the screen), and then `done`. Taps made
+ * while a step runs are handled between the steps. The function returned stops the steps not yet run, and `done`
+ * is then not called. With no steps, `done` is called at once.
+ * `later(run, k)` runs `run` later, before step k, and returns a function that cancels it.
+ */
+export function runInTurns(steps: (() => void)[], later: (run: () => void, k: number) => () => void, done: () => void): () => void {
+  let stopped = false;
+  let cancel: (() => void) | null = null;
+  const turn = (k: number) => {
+    cancel = later(() => {
+      cancel = null;
+      if (stopped) {
+        return;
+      }
+      steps[k]();
+      if (stopped) {
+        return;
+      }
+      if (k + 1 < steps.length) {
+        turn(k + 1);
+      } else {
+        done();
+      }
+    }, k);
+  };
+  if (steps.length === 0) {
+    done();
+  } else {
+    turn(0);
+  }
+  return () => {
+    stopped = true;
+    if (cancel) {
+      cancel();
+      cancel = null;
+    }
+  };
+}
+
+/** How long after a tap's render the first step starts, in ms, so the screen can show the tap before the maths runs. */
+export const WORK_DELAY_MS = 50;
+
+/** The line above Fill while the marks are being worked out. */
+export const WORKING_OUT_TEXT = 'Working out the tone…';
+/** The footer of the Tone, Fade and Shadow pages after a change there: those pages do not work out the marks. */
+export const WORKED_OUT_LATER_TEXT = 'The size of this fill is worked out when you go back to the main screen.';
+
+/**
+ * Where the marks Fill draws stand: being worked out (or changed since, on a sub-page); nothing found to fill; an error;
+ * or ready, with the cost line, the marks, the area or band they fill and the element count. Ready only when every
+ * piece is current, so the marks always belong to the settings on the screen.
+ */
+export type FillState =
+  | {state: 'working'}
+  | {state: 'none'}
+  | {state: 'error'; error: string}
+  | {state: 'ready'; cost: {text: string; canFill: boolean}; marks: ToneLine[]; region: Region; count: number};
+
+/** Where the marks stand, from the current pieces (currentWork). */
+export function fillStateOf(kind: ScreenKind, current: Partial<WorkValues>, settings: ToneSettings, edge: EdgeSettings): FillState {
+  const found = kind === 'edge' ? current.bandShare : current.area;
+  if (!found) {
+    return {state: 'working'};
+  }
+  if ('error' in found || !found.result.ok) {
+    return {state: 'none'};
+  }
+  const marks = current.marks;
+  if (marks === undefined || current.count === undefined) {
+    return {state: 'working'};
+  }
+  if (marks === null) {
+    return {state: 'none'};
+  }
+  if ('error' in marks) {
+    return {state: 'error', error: marks.error};
+  }
+  const count = current.count;
+  if ('band' in found.result) {
+    const band = found.result.band;
+    const cost = edgeCostLine(band, count, edgePatternOf(settings.pattern, edge.strokes), {shadow: edge.shadow, light: settings.light});
+    return {state: 'ready', cost, marks: marks.marks, region: band, count};
+  }
+  return {state: 'ready', cost: costLine(count, settings.pattern), marks: marks.marks, region: found.result.region, count};
+}
+
+/**
+ * The line above Fill on the main screen, or under the rows of a sub-page, and whether Fill is on. Main screen: "Working
+ * out the tone…" while the marks are being worked out, then the cost line. Sub-page: the cost line, as "This fill: …",
+ * when the marks were worked out for the settings on the screen; after a change there, WORKED_OUT_LATER_TEXT. Fill is
+ * on only when the marks are ready and the cost line allows it. Null text: no line.
+ */
+export function fillLine(where: 'main' | 'sub', fill: FillState): {text: string | null; canFill: boolean} {
+  switch (fill.state) {
+    case 'working':
+      return {text: where === 'main' ? WORKING_OUT_TEXT : WORKED_OUT_LATER_TEXT, canFill: false};
+    case 'none':
+      return {text: null, canFill: false};
+    case 'error':
+      return {text: fill.error, canFill: false};
+    case 'ready':
+      return {text: where === 'main' ? fill.cost.text : subPageCost(fill.cost), canFill: fill.cost.canFill};
+  }
+}
+
+// ---- Timing lines for the device log (TASK-0028) ----------------------------------------------------------------------
+
+/** When the plugin's code was loaded, in ms since 1970. It is the code's id in the log: two loads have two ids. */
+export const CODE_LOADED_AT = Date.now();
+
+/** The load line: "load: plugin code loaded, id <id>". */
+export function loadLine(id: number): string {
+  return `load: plugin code loaded, id ${id}`;
+}
+
+/** Every setting of both screens, short: "pattern=lines angle=45 … shadow=form width=medium strokes=false". */
+export function settingsInShort(settings: ToneSettings, edge: EdgeSettings): string {
+  return Object.entries({...settings, ...edge})
+    .map(([name, value]) => name + '=' + (typeof value === 'string' && /[\s=]/.test(value) ? JSON.stringify(value) : String(value)))
+    .join(' ');
+}
+
+/**
+ * The open line, at each opening: "open: Edge tone, code id <id>, loaded <n> s ago, settings <…>". If the id differs
+ * between two openings, the Supernote loaded the plugin's code again in between.
+ */
+export function openLine(kind: ScreenKind, id: number, nowMs: number, settings: ToneSettings, edge: EdgeSettings): string {
+  return `open: ${SCREEN_TITLES[kind]}, code id ${id}, loaded ${Math.round((nowMs - id) / 1000)} s ago, settings ${settingsInShort(settings, edge)}`;
+}
+
+/** The line from the first of some taps to their worked-out result being shown: "screen: tap to result 840 ms, 2 taps". */
+export function tapLine(firstTapMs: number, shownMs: number, taps: number): string {
+  return `screen: tap to result ${Math.round(shownMs - firstTapMs)} ms, ${plural(taps, 'tap', 'taps')}`;
 }

@@ -107,6 +107,32 @@ import {
   type RowKey,
   type ToneSettings,
 } from '../src/plan';
+import {
+  CODE_LOADED_AT,
+  WORKED_OUT_LATER_TEXT,
+  WORKING_OUT_TEXT,
+  WORK_DELAY_MS,
+  WORK_MADE_FROM,
+  WORK_SHOWN,
+  WORK_WORDS,
+  bringUpToDate,
+  currentWork,
+  fillLine,
+  fillStateOf,
+  latestWork,
+  loadLine,
+  openLine,
+  runInTurns,
+  settingsInShort,
+  tapLine,
+  workKeys,
+  workOnPage,
+  type ScreenKind,
+  type ScreenPage,
+  type WorkInputs,
+  type WorkPiece,
+  type WorkStore,
+} from '../src/plan';
 import {BUTTON_EDGE_TONE, BUTTON_TONE_FILL, REMOVED_BUTTON_ID} from '../src/buttons';
 import {
   DEFAULT_EDGE_SETTINGS,
@@ -569,19 +595,17 @@ describe('foundSentence', () => {
 });
 
 describe('costLine', () => {
-  it('takes the times of the fill measured on the device: 3 s, and 0.066 s for each mark', () => {
-    expect([MAKE_SECONDS_PER_MARK, DRAW_SECONDS_PER_MARK, FILL_FIXED_SECONDS]).toEqual([0.004, 0.062, 3]);
-    expect(SECONDS_PER_MARK).toBeCloseTo(0.066, 9);
-    expect(fillSeconds(0)).toBe(3);
-    // The measured fill: 800 marks took 55.8 s.
-    expect(fillSeconds(800)).toBeCloseTo(55.8, 6);
-    expect(costLine(800, 'dots').text).toBe('800 dots, about 56 seconds');
+  it('takes the times of the fill measured on the device on 2026-12-14: 11 s, and 0.0784 s for each mark (TASK-0028)', () => {
+    expect([MAKE_SECONDS_PER_MARK, DRAW_SECONDS_PER_MARK, FILL_FIXED_SECONDS]).toEqual([0.0057, 0.0727, 11]);
+    expect(SECONDS_PER_MARK).toBeCloseTo(0.0784, 9);
+    expect(fillSeconds(0)).toBe(11);
+    expect(costLine(800, 'dots').text).toBe('800 dots, about 74 seconds');
   });
   it('counts lines, or dots for the Dots pattern', () => {
-    expect(costLine(45, 'lines')).toEqual({text: '45 lines, about 6 seconds', canFill: true});
-    expect(costLine(312, 'dots')).toEqual({text: '312 dots, about 24 seconds', canFill: true});
-    expect(costLine(80, 'crossed').text).toBe('80 lines, about 8 seconds');
-    expect(costLine(1, 'lines').text).toBe('1 line, about 3 seconds');
+    expect(costLine(45, 'lines')).toEqual({text: '45 lines, about 15 seconds', canFill: true});
+    expect(costLine(312, 'dots')).toEqual({text: '312 dots, about 35 seconds', canFill: true});
+    expect(costLine(80, 'crossed').text).toBe('80 lines, about 17 seconds');
+    expect(costLine(1, 'lines').text).toBe('1 line, about 11 seconds');
   });
   it('says "about 1 second" under 2 seconds and speaks in minutes from 90 seconds on', () => {
     expect(aboutTime(0.15)).toBe('about 1 second');
@@ -589,12 +613,12 @@ describe('costLine', () => {
     expect(aboutTime(2)).toBe('about 2 seconds');
     expect(aboutTime(89)).toBe('about 89 seconds');
     expect(aboutTime(90)).toBe('about 2 minutes');
-    expect(costLine(600, 'lines').text).toBe('600 lines, about 43 seconds');
+    expect(costLine(600, 'lines').text).toBe('600 lines, about 58 seconds');
     expect(costLine(1400, 'lines').text).toBe('1400 lines, about 2 minutes');
-    expect(costLine(3000, 'dots').text).toBe('3000 dots, about 3 minutes');
+    expect(costLine(3000, 'dots').text).toBe('3000 dots, about 4 minutes');
   });
   it('says on the Tone and Fade pages that the line is about the fill', () => {
-    expect(subPageCost(costLine(45, 'lines'))).toBe('This fill: 45 lines, about 6 seconds');
+    expect(subPageCost(costLine(45, 'lines'))).toBe('This fill: 45 lines, about 15 seconds');
     // A refusal already says what it is about.
     expect(subPageCost(costLine(4120, 'dots'))).toBe('Too many marks (4120). Choose a coarser Size or a lower Density.');
     expect(subPageCost(costLine(0, 'lines'))).toBe(costLine(0, 'lines').text);
@@ -838,10 +862,10 @@ describe('the steps of a fill', () => {
   });
   it('moves the drawing step by the clock, and holds short of the end until the device answers', () => {
     expect(DRAW_SHARE_HOLD).toBe(0.95);
-    // 800 marks are expected to take 49.6 s to draw.
+    // 800 marks are expected to take 58.16 s to draw, at 72.7 ms a mark (TASK-0028).
     expect(drawShareAfter(0, 800)).toBe(0);
-    expect(drawShareAfter(24_800, 800)).toBeCloseTo(0.5, 9);
-    expect(drawShareAfter(49_600, 800)).toBe(0.95);
+    expect(drawShareAfter(29_080, 800)).toBeCloseTo(0.5, 9);
+    expect(drawShareAfter(58_160, 800)).toBe(0.95);
     expect(drawShareAfter(600_000, 800)).toBe(0.95);
     expect(drawShareAfter(-5, 800)).toBe(0);
     // No marks: no division by zero.
@@ -1837,7 +1861,7 @@ describe('Edge tone, the third lasso item (TASK-0021)', () => {
   });
 
   it('counts strokes as strokes in the cost line and in the message after a fill', () => {
-    expect(costLine(131, 'strokes')).toEqual({text: '131 strokes, about 12 seconds', canFill: true});
+    expect(costLine(131, 'strokes')).toEqual({text: '131 strokes, about 21 seconds', canFill: true});
     expect(costLine(1, 'strokes').text).toMatch(/^1 stroke, /);
     expect(costLine(MAX_MARKS + 1, 'strokes').canFill).toBe(false);
     const report: FillReport = {requested: 5, drawn: 5, removed: 0, removeFailed: null, reloaded: false, layerName: 'Tone', layerCreated: false, makeMs: 0, insertMs: 0, totalMs: 0, error: null};
@@ -2533,5 +2557,348 @@ describe('Samples that show what will be drawn (TASK-0027)', () => {
       const area = insideOf(TONE_DRAWING, PAGE_SIZE, {closeGaps: 'off', inner: 'fill', underInk: shade !== WHITE_SHADE});
       expect(area.ok && toneFillLines(area.region, shaded)).toEqual(toned);
     }
+  });
+});
+
+describe('A tap answers at once (TASK-0028)', () => {
+  const BOX = sampleBox(780);
+  const TONE_SCENE = toneSampleScene(BOX);
+  const EDGE_SCENE = edgeSampleScene(BOX);
+  const PAGE_SIZE = {width: 1404, height: 1872};
+  const moved = (points: {x: number; y: number}[]) => points.map(p => ({x: p.x + 300, y: p.y + 800}));
+  /** Edge tone's sample scene moved onto a page, as lassoed strokes. */
+  const EDGE_DRAWING: OutlineStroke[] = EDGE_SCENE.strokes.map(s => ({...s, points: moved(s.points)}));
+  /** A closed square on the page, as lassoed strokes. */
+  const SQUARE: OutlineStroke[] = [
+    {
+      points: [
+        {x: 400, y: 500},
+        {x: 800, y: 500},
+        {x: 800, y: 900},
+        {x: 400, y: 900},
+        {x: 400, y: 500},
+      ],
+      widthPx: 3,
+    },
+  ];
+  /** The same square with a gap in one side: it does not close. */
+  const OPEN_SQUARE: OutlineStroke[] = [
+    {
+      points: [
+        {x: 400, y: 500},
+        {x: 800, y: 500},
+        {x: 800, y: 900},
+        {x: 400, y: 900},
+        {x: 400, y: 560},
+      ],
+      widthPx: 3,
+    },
+  ];
+  const inputsFor = (kind: ScreenKind, settings: ToneSettings, edge: EdgeSettings, strokes: OutlineStroke[] | null): WorkInputs => ({
+    kind,
+    settings,
+    edge,
+    selection: strokes ? {strokes, page: PAGE_SIZE} : null,
+    sampleBox: BOX,
+    toneScene: TONE_SCENE,
+    edgeScene: EDGE_SCENE,
+  });
+  /** Works out every piece a page does, as the screen's steps do, and returns the log lines it wrote. */
+  const workAll = (store: WorkStore, inputs: WorkInputs, page: ScreenPage, opening = 1): string[] => {
+    const log: string[] = [];
+    const keys = workKeys(inputs.kind, inputs.settings, inputs.edge, opening);
+    for (const piece of workOnPage(inputs.kind, page, inputs.selection !== null)) {
+      bringUpToDate(store, piece, keys, inputs, text => log.push(text), () => 0);
+    }
+    return log;
+  };
+  const stateOf = (store: WorkStore, kind: ScreenKind, settings: ToneSettings, edge: EdgeSettings, opening = 1) =>
+    fillStateOf(kind, currentWork(store, workKeys(kind, settings, edge, opening)), settings, edge);
+  const ALL_PIECES = Object.keys(WORK_WORDS) as WorkPiece[];
+
+  it('works out only the sample on the Tone, Fade and Shadow pages, the area or band and its marks too on the main screen, and nothing on the Layer page', () => {
+    expect(workOnPage('fill', 'main', true)).toEqual(['sample', 'area', 'marks', 'count']);
+    expect(workOnPage('edge', 'main', true)).toEqual(['sampleBand', 'sampleShare', 'sample', 'band', 'bandShare', 'marks', 'count']);
+    // Before the selection is read there is nothing to fill yet.
+    expect(workOnPage('fill', 'main', false)).toEqual(['sample']);
+    expect(workOnPage('edge', 'main', false)).toEqual(['sampleBand', 'sampleShare', 'sample']);
+    for (const page of ['tone', 'fade', 'shadow'] as ScreenPage[]) {
+      expect([page, workOnPage('fill', page, true)]).toEqual([page, ['sample']]);
+      expect([page, workOnPage('edge', page, true)]).toEqual([page, ['sampleBand', 'sampleShare', 'sample']]);
+    }
+    expect(workOnPage('fill', 'layer', true)).toEqual([]);
+    expect(workOnPage('edge', 'layer', true)).toEqual([]);
+    // The screen draws again after a piece it shows: the sample, the first line's area or band, the cost line's count.
+    expect([...WORK_SHOWN]).toEqual(['sample', 'area', 'bandShare', 'count']);
+    // Each piece comes after the piece it is made from.
+    for (const kind of ['fill', 'edge'] as ScreenKind[]) {
+      const order = workOnPage(kind, 'main', true);
+      for (const piece of order) {
+        const from = WORK_MADE_FROM[kind][piece];
+        if (from) {
+          expect([kind, piece, order.indexOf(from) < order.indexOf(piece)]).toEqual([kind, piece, true]);
+        }
+      }
+    }
+  });
+
+  it('keys each piece by the settings it reads: Old tone and Layer change no key, and the Tone page changes no area or band', () => {
+    for (const kind of ['fill', 'edge'] as ScreenKind[]) {
+      const base = workKeys(kind, DEFAULT_SETTINGS, DEFAULT_EDGE_SETTINGS, 1);
+      const changedPieces = (s: Partial<ToneSettings>, e: Partial<EdgeSettings> = {}) => {
+        const keys = workKeys(kind, {...DEFAULT_SETTINGS, ...s}, {...DEFAULT_EDGE_SETTINGS, ...e}, 1);
+        return ALL_PIECES.filter(p => keys[p] !== base[p]);
+      };
+      expect([kind, changedPieces({oldTone: 'keep'})]).toEqual([kind, []]);
+      expect([kind, changedPieces({layerName: 'Shading'})]).toEqual([kind, []]);
+      // The rows of the Tone page.
+      const tonePage: Partial<ToneSettings>[] = [{pattern: 'dots'}, {angle: 90}, {density: 60}, {size: 'fine'}, {hand: 'loose'}, {towardLight: 'breaksUp'}, {preset: null}, {shade: 157}];
+      for (const change of tonePage) {
+        const changed = changedPieces(change);
+        expect([kind, change, changed.filter(p => p === 'area' || p === 'band' || p === 'bandShare')]).toEqual([kind, change, []]);
+      }
+      // The preset itself is no setting of the marks: its rows are.
+      expect([kind, changedPieces({preset: null})]).toEqual([kind, []]);
+      // A shade other than White reaches under the ink as black does, so it changes only the sample's colour.
+      expect([kind, changedPieces({shade: 157})]).toEqual([kind, ['sample']]);
+      // A new opening changes every key: nothing from an earlier opening is current.
+      const reopened = workKeys(kind, DEFAULT_SETTINGS, DEFAULT_EDGE_SETTINGS, 2);
+      expect([kind, ALL_PIECES.filter(p => reopened[p] === base[p])]).toEqual([kind, []]);
+    }
+    const fillChanged = (s: Partial<ToneSettings>) => {
+      const base = workKeys('fill', DEFAULT_SETTINGS, DEFAULT_EDGE_SETTINGS, 1);
+      const keys = workKeys('fill', {...DEFAULT_SETTINGS, ...s}, DEFAULT_EDGE_SETTINGS, 1);
+      return workOnPage('fill', 'main', true).filter(p => keys[p] !== base[p]);
+    };
+    const edgeChanged = (s: Partial<ToneSettings>, e: Partial<EdgeSettings> = {}) => {
+      const base = workKeys('edge', DEFAULT_SETTINGS, DEFAULT_EDGE_SETTINGS, 1);
+      const keys = workKeys('edge', {...DEFAULT_SETTINGS, ...s}, {...DEFAULT_EDGE_SETTINGS, ...e}, 1);
+      return workOnPage('edge', 'main', true).filter(p => keys[p] !== base[p]);
+    };
+    // Tone fill: Close gaps and Inner shapes find the area again; the Tone and Fade pages make the marks again.
+    expect(fillChanged({closeGaps: 'small'})).toEqual(['area', 'marks', 'count']);
+    expect(fillChanged({inner: 'each'})).toEqual(['area', 'marks', 'count']);
+    expect(fillChanged({shade: WHITE_SHADE})).toEqual(['sample', 'area', 'marks', 'count']);
+    expect(fillChanged({pattern: 'dots'})).toEqual(['sample', 'marks', 'count']);
+    expect(fillChanged({fade: 'lit'})).toEqual(['sample', 'marks', 'count']);
+    expect(fillChanged({core: true})).toEqual(['sample', 'marks', 'count']);
+    // Edge tone: the light, Shadow and Width find the lines again; Boundary and Core only the band's share.
+    expect(edgeChanged({light: 'right'})).toEqual(['sampleBand', 'sampleShare', 'sample', 'band', 'bandShare', 'marks', 'count']);
+    expect(edgeChanged({}, {shadow: 'cast'})).toEqual(['sampleBand', 'sampleShare', 'sample', 'band', 'bandShare', 'marks', 'count']);
+    expect(edgeChanged({}, {width: 'wide'})).toEqual(['sampleBand', 'sampleShare', 'sample', 'band', 'bandShare', 'marks', 'count']);
+    expect(edgeChanged({boundary: 'hard'})).toEqual(['sampleShare', 'sample', 'bandShare', 'marks', 'count']);
+    expect(edgeChanged({core: true})).toEqual(['sampleShare', 'sample', 'bandShare', 'marks', 'count']);
+    expect(edgeChanged({closeGaps: 'small'})).toEqual(['band', 'bandShare', 'marks', 'count']);
+    expect(edgeChanged({pattern: 'crossed'})).toEqual(['sample', 'marks', 'count']);
+    expect(edgeChanged({}, {strokes: true})).toEqual(['sample', 'marks', 'count']);
+    // The Fade page is Tone fill's: it changes nothing in Edge tone.
+    expect(edgeChanged({fade: 'lit', fadeDirection: 'up', fadeToward: 'middle', fadeTo: 40, reach: 'most'})).toEqual([]);
+  });
+
+  it('works out the marks Fill draws, the same as fillMarks, and the count of elements; each piece writes a timing line', () => {
+    const cases: [ScreenKind, OutlineStroke[], ToneSettings, EdgeSettings][] = [
+      ['fill', SQUARE, {...DEFAULT_SETTINGS, fade: 'lit', light: 'upLeft', core: true}, DEFAULT_EDGE_SETTINGS],
+      ['edge', EDGE_DRAWING, {...DEFAULT_SETTINGS, light: 'downRight', boundary: 'hard'}, {shadow: 'form', width: 'wide', strokes: true}],
+    ];
+    for (const [kind, strokes, settings, edge] of cases) {
+      const store: WorkStore = new Map();
+      const log = workAll(store, inputsFor(kind, settings, edge, strokes), 'main');
+      const pieces = workOnPage(kind, 'main', true);
+      expect(log).toEqual(pieces.map(p => `screen: ${WORK_WORDS[p]} 0 ms`));
+      const now = stateOf(store, kind, settings, edge);
+      if (now.state !== 'ready') {
+        throw new Error('not ready: ' + now.state);
+      }
+      const made = fillMarks(kind, strokes, PAGE_SIZE, settings, edge);
+      expect(now.marks).toEqual(made.lines);
+      expect(now.count).toBe(drawnElements(made.lines).length);
+      expect(now.marks.length).toBeGreaterThan(10);
+      // Nothing is worked out again while the settings stay the same.
+      expect(workAll(store, inputsFor(kind, settings, edge, strokes), 'main')).toEqual([]);
+    }
+  });
+
+  it('gives the sample of TASK-0027: the same marks, the shade colour, the ground and the sun', () => {
+    const settings: ToneSettings = {...DEFAULT_SETTINGS, light: 'upRight', shade: WHITE_SHADE, boundary: 'hard'};
+    const store: WorkStore = new Map();
+    workAll(store, inputsFor('edge', settings, DEFAULT_EDGE_SETTINGS, null), 'shadow');
+    const drawn = latestWork(store, 'sample', 'edge', 1);
+    const {band} = edgeSample(BOX, {...settings, shadow: 'form', width: 'medium'});
+    expect(band).not.toBeNull();
+    expect(drawn).toEqual({
+      marks: band ? straightPieces(edgeToneLines(band, {...settings, strokes: false})) : [],
+      outlines: EDGE_SCENE.outlines,
+      sun: sunMarks(BOX, 'upRight'),
+      shade: SHADE_CHOICES.find(c => c.value === WHITE_SHADE)?.swatch,
+      ground: sampleGround(WHITE_SHADE),
+    });
+    const lit: ToneSettings = {...DEFAULT_SETTINGS, fade: 'lit', light: 'left'};
+    const toneStore: WorkStore = new Map();
+    workAll(toneStore, inputsFor('fill', lit, DEFAULT_EDGE_SETTINGS, null), 'fade');
+    expect(latestWork(toneStore, 'sample', 'fill', 1)?.marks).toEqual(straightPieces(toneFillLines(TONE_SCENE.region, lit)));
+    expect(latestWork(toneStore, 'sample', 'fill', 1)?.sun).toEqual(sunMarks(BOX, toneSampleLight(lit)));
+  });
+
+  it('works out again only the pieces a tap changed: Pattern makes the marks again, Boundary the band\'s share, not the lines', () => {
+    const store: WorkStore = new Map();
+    workAll(store, inputsFor('fill', DEFAULT_SETTINGS, DEFAULT_EDGE_SETTINGS, SQUARE), 'main');
+    expect(workAll(store, inputsFor('fill', {...DEFAULT_SETTINGS, pattern: 'dots'}, DEFAULT_EDGE_SETTINGS, SQUARE), 'main')).toEqual(['screen: sample 0 ms', 'screen: marks 0 ms', 'screen: element count 0 ms']);
+    expect(workAll(store, inputsFor('fill', {...DEFAULT_SETTINGS, pattern: 'dots', oldTone: 'keep'}, DEFAULT_EDGE_SETTINGS, SQUARE), 'main')).toEqual([]);
+    const edgeStore: WorkStore = new Map();
+    workAll(edgeStore, inputsFor('edge', DEFAULT_SETTINGS, DEFAULT_EDGE_SETTINGS, EDGE_DRAWING), 'main');
+    expect(workAll(edgeStore, inputsFor('edge', {...DEFAULT_SETTINGS, boundary: 'hard'}, DEFAULT_EDGE_SETTINGS, EDGE_DRAWING), 'main')).toEqual([
+      "screen: sample's band share 0 ms",
+      'screen: sample 0 ms',
+      "screen: band's share 0 ms",
+      'screen: marks 0 ms',
+      'screen: element count 0 ms',
+    ]);
+    // On the Shadow page only the sample is worked out.
+    expect(workAll(edgeStore, inputsFor('edge', {...DEFAULT_SETTINGS, light: 'right'}, DEFAULT_EDGE_SETTINGS, EDGE_DRAWING), 'shadow')).toEqual([
+      "screen: sample's band 0 ms",
+      "screen: sample's band share 0 ms",
+      'screen: sample 0 ms',
+    ]);
+  });
+
+  it('never gives Fill marks worked out for older settings: until the marks belong to the settings on the screen, Fill waits', () => {
+    const store: WorkStore = new Map();
+    const before = DEFAULT_SETTINGS;
+    workAll(store, inputsFor('fill', before, DEFAULT_EDGE_SETTINGS, SQUARE), 'main');
+    expect(stateOf(store, 'fill', before, DEFAULT_EDGE_SETTINGS).state).toBe('ready');
+    // A tap on Pattern: the store still holds the old marks, but they are not current.
+    const after: ToneSettings = {...before, pattern: 'crossed'};
+    const waiting = stateOf(store, 'fill', after, DEFAULT_EDGE_SETTINGS);
+    expect(waiting).toEqual({state: 'working'});
+    expect(fillLine('main', waiting)).toEqual({text: WORKING_OUT_TEXT, canFill: false});
+    expect(fillLine('sub', waiting)).toEqual({text: WORKED_OUT_LATER_TEXT, canFill: false});
+    // A piece worked out for older settings, stored after the tap (as a timer step that ran late would), is still not used.
+    const oldKeys = workKeys('fill', before, DEFAULT_EDGE_SETTINGS, 1);
+    store.delete('marks');
+    bringUpToDate(store, 'marks', oldKeys, inputsFor('fill', before, DEFAULT_EDGE_SETTINGS, SQUARE), () => undefined, () => 0);
+    expect(stateOf(store, 'fill', after, DEFAULT_EDGE_SETTINGS)).toEqual({state: 'working'});
+    expect(currentWork(store, workKeys('fill', after, DEFAULT_EDGE_SETTINGS, 1)).marks).toBeUndefined();
+    // Once the marks are worked out for the new settings, Fill gets exactly those.
+    workAll(store, inputsFor('fill', after, DEFAULT_EDGE_SETTINGS, SQUARE), 'main');
+    const ready = stateOf(store, 'fill', after, DEFAULT_EDGE_SETTINGS);
+    expect(ready.state === 'ready' && ready.marks).toEqual(fillMarks('fill', SQUARE, PAGE_SIZE, after, DEFAULT_EDGE_SETTINGS).lines);
+    // Nothing from an earlier opening is current, even with the same settings.
+    expect(stateOf(store, 'fill', after, DEFAULT_EDGE_SETTINGS, 2)).toEqual({state: 'working'});
+    expect(latestWork(store, 'area', 'fill', 2)).toBeUndefined();
+    expect(latestWork(store, 'area', 'edge', 1)).toBeUndefined();
+    expect(latestWork(store, 'area', 'fill', 1)).toBeDefined();
+  });
+
+  it('says what the line above Fill and the sub-pages\' footer show: being worked out, worked out, changed since, nothing to fill', () => {
+    const store: WorkStore = new Map();
+    workAll(store, inputsFor('fill', DEFAULT_SETTINGS, DEFAULT_EDGE_SETTINGS, SQUARE), 'main');
+    const ready = stateOf(store, 'fill', DEFAULT_SETTINGS, DEFAULT_EDGE_SETTINGS);
+    if (ready.state !== 'ready') {
+      throw new Error('not ready');
+    }
+    const cost = costLine(ready.count, 'lines');
+    expect(ready.cost).toEqual(cost);
+    expect(fillLine('main', ready)).toEqual({text: cost.text, canFill: true});
+    expect(fillLine('sub', ready)).toEqual({text: 'This fill: ' + cost.text, canFill: true});
+    // An outline that does not close: no cost line; the first line says why.
+    const open: WorkStore = new Map();
+    workAll(open, inputsFor('fill', DEFAULT_SETTINGS, DEFAULT_EDGE_SETTINGS, OPEN_SQUARE), 'main');
+    const none = stateOf(open, 'fill', DEFAULT_SETTINGS, DEFAULT_EDGE_SETTINGS);
+    expect(none).toEqual({state: 'none'});
+    expect(fillLine('main', none)).toEqual({text: null, canFill: false});
+    expect(fillLine('sub', none)).toEqual({text: null, canFill: false});
+    // Edge tone with the light at Front and a Cast shadow: a band of no cells, its message, and Fill off.
+    const cast: EdgeSettings = {...DEFAULT_EDGE_SETTINGS, shadow: 'cast'};
+    const front: ToneSettings = {...DEFAULT_SETTINGS, light: 'front'};
+    const edgeStore: WorkStore = new Map();
+    workAll(edgeStore, inputsFor('edge', front, cast, EDGE_DRAWING), 'main');
+    expect(fillLine('main', stateOf(edgeStore, 'edge', front, cast))).toEqual({text: emptyBandMessage('cast', 'front'), canFill: false});
+    // An error while working out the marks is shown in place of the cost line.
+    expect(fillLine('main', {state: 'error', error: 'Could not work out the tone. x'})).toEqual({text: 'Could not work out the tone. x', canFill: false});
+  });
+
+  it('keeps both new texts within ROW_DESCRIPTION_MAX', () => {
+    expect(WORKING_OUT_TEXT).toBe('Working out the tone…');
+    expect(WORKING_OUT_TEXT.length).toBe(21);
+    expect(WORKED_OUT_LATER_TEXT).toBe('The size of this fill is worked out when you go back to the main screen.');
+    expect(WORKED_OUT_LATER_TEXT.length).toBe(72);
+    for (const text of [WORKING_OUT_TEXT, WORKED_OUT_LATER_TEXT]) {
+      expect(text.length).toBeLessThanOrEqual(ROW_DESCRIPTION_MAX);
+    }
+  });
+
+  it('runs the steps one per turn of the timer, and a tap that stops them leaves the rest undone', () => {
+    const turns: {run: () => void; k: number; cancelled: boolean}[] = [];
+    const later = (run: () => void, k: number) => {
+      const turn = {run, k, cancelled: false};
+      turns.push(turn);
+      return () => {
+        turn.cancelled = true;
+      };
+    };
+    const ran: string[] = [];
+    let done = 0;
+    runInTurns(['a', 'b', 'c'].map(name => () => ran.push(name)), later, () => done++);
+    // Nothing runs in the render that started the steps.
+    expect([ran, done, turns.length]).toEqual([[], 0, 1]);
+    turns[0].run();
+    expect([ran, done, turns.map(t => t.k)]).toEqual([['a'], 0, [0, 1]]);
+    turns[1].run();
+    turns[2].run();
+    expect([ran, done]).toEqual([['a', 'b', 'c'], 1]);
+
+    // Stopped after the first step: the next turn is cancelled, and a turn that runs anyway does nothing.
+    const turns2: {run: () => void; k: number; cancelled: boolean}[] = [];
+    const ran2: string[] = [];
+    let done2 = 0;
+    const stop = runInTurns(
+      ['a', 'b'].map(name => () => ran2.push(name)),
+      (run, k) => {
+        const turn = {run, k, cancelled: false};
+        turns2.push(turn);
+        return () => {
+          turn.cancelled = true;
+        };
+      },
+      () => done2++,
+    );
+    turns2[0].run();
+    stop();
+    expect(turns2[1].cancelled).toBe(true);
+    turns2[1].run();
+    expect([ran2, done2]).toEqual([['a'], 0]);
+    // No steps: done at once.
+    let done3 = 0;
+    runInTurns([], () => () => undefined, () => done3++);
+    expect(done3).toBe(1);
+    // The first step waits long enough for the screen to show the tap.
+    expect(WORK_DELAY_MS).toBeGreaterThan(0);
+  });
+
+  it('writes the load, open and tap lines for the device log', () => {
+    expect(loadLine(1765700000000)).toBe('load: plugin code loaded, id 1765700000000');
+    expect(CODE_LOADED_AT).toBeGreaterThan(0);
+    const line = openLine('edge', 1765700000000, 1765700093400, DEFAULT_SETTINGS, DEFAULT_EDGE_SETTINGS);
+    expect(line.startsWith('open: Edge tone, code id 1765700000000, loaded 93 s ago, settings ')).toBe(true);
+    expect(openLine('fill', 1765700000000, 1765700000000, DEFAULT_SETTINGS, DEFAULT_EDGE_SETTINGS)).toMatch(/^open: Tone fill, code id 1765700000000, loaded 0 s ago, /);
+    // Every setting of both screens is in the line, by name.
+    const short = settingsInShort({...DEFAULT_SETTINGS, layerName: 'My tone'}, DEFAULT_EDGE_SETTINGS);
+    const names = [...Object.keys(DEFAULT_SETTINGS), ...Object.keys(DEFAULT_EDGE_SETTINGS)];
+    expect(names.length).toBe(23);
+    for (const name of names) {
+      expect([name, short.includes(name + '=')]).toEqual([name, true]);
+    }
+    expect(short).toContain('pattern=lines angle=45 density=30');
+    expect(short).toContain('layerName="My tone"');
+    expect(short).toContain('shadow=form width=medium strokes=false');
+    expect(tapLine(1000, 1840, 2)).toBe('screen: tap to result 840 ms, 2 taps');
+    expect(tapLine(1000, 1300, 1)).toBe('screen: tap to result 300 ms, 1 tap');
+  });
+
+  it('takes the fill time of the device run of 2026-12-14: 316 marks in about 35.8 s, within 1 s of the 36.2 s measured', () => {
+    expect(fillSeconds(316)).toBeCloseTo(11 + 316 * 0.0784, 9);
+    expect(fillSeconds(316)).toBeCloseTo(35.77, 2);
+    expect(Math.abs(fillSeconds(316) - 36.182)).toBeLessThan(1);
+    expect(costLine(316, 'lines').text).toBe('316 lines, about 36 seconds');
   });
 });

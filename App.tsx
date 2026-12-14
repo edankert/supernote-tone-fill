@@ -46,23 +46,16 @@ import {
   SIZE_CHOICES,
   STYLE_CHOICES,
   TOWARD_LIGHT_CHOICES,
-  WHITE_SHADE,
   applyEdgeStyle,
   applyStyle,
   changeRows,
   choiceRows,
   choicesPerRow,
   closesAfterFill,
-  costLine,
-  edgeCostLine,
   edgePatternOf,
-  edgeBandOf,
-  edgeSample,
   edgeSummary,
-  edgeToneLines,
   edgeToneSummary,
   drawShareAfter,
-  drawnElements,
   fadeApplies,
   fadePadOf,
   fadeRowApplies,
@@ -90,20 +83,13 @@ import {
   rowApplies,
   rowDescription,
   frameBox,
-  insideOf,
   ringBox,
   sampleBar,
   sampleBox,
-  sampleGround,
   shadowRowApplies,
   showsMoreBelow,
   stepDensity,
   stepFadeTo,
-  straightPieces,
-  subPageCost,
-  sunMarks,
-  toneFillLines,
-  toneSampleLight,
   toneSampleScene,
   toneSummary,
   type Choice,
@@ -122,9 +108,27 @@ import {
   type ShadowRowKey,
   type Style,
   type ToneSettings,
+  CODE_LOADED_AT,
+  WORK_DELAY_MS,
+  WORK_SHOWN,
+  bringUpToDate,
+  currentWork,
+  edgeSampleScene,
+  fillLine,
+  fillStateOf,
+  latestWork,
+  openLine,
+  runInTurns,
+  tapLine,
+  workKeys,
+  workOnPage,
+  type FillState,
+  type SampleDrawing,
+  type WorkInputs,
+  type WorkStore,
 } from './src/plan';
-import {closeScreen, drawTone, readCurrentPage, readLassoOutline, readLayers, setProgressListener, type LassoOutline, type PageInfo} from './src/supernote';
-import {type EdgePattern, type Region, type ToneLine, type ToneMark} from './src/tone';
+import {closeScreen, drawTone, logLine, readCurrentPage, readLassoOutline, readLayers, setProgressListener, type LassoOutline, type PageInfo} from './src/supernote';
+import {type EdgePattern, type ToneMark} from './src/tone';
 
 /**
  * The width of the control column at the right of every row, so every description wraps at the same place.
@@ -220,6 +224,11 @@ const SAMPLE_FRAME = 2;
 const SAMPLE_BOX = sampleBox((CONTROL_WIDTH - 2 * SAMPLE_FRAME) * PixelRatio.get());
 /** Tone fill's sample scene, a ball and a flat rectangle: the same for every setting, so it is made once. */
 const TONE_SAMPLE = toneSampleScene(SAMPLE_BOX);
+/** Edge tone's sample scene, a ball and a bent line: the same for every setting, so it is made once. */
+const EDGE_SAMPLE = edgeSampleScene(SAMPLE_BOX);
+/** What the sample row draws on opening, before the first sample is worked out: the scene without tone. */
+const TONE_SAMPLE_EMPTY: SampleDrawing = {marks: [], outlines: TONE_SAMPLE.outlines, sun: [], shade: '#000000', ground: '#ffffff'};
+const EDGE_SAMPLE_EMPTY: SampleDrawing = {marks: [], outlines: EDGE_SAMPLE.outlines, sun: [], shade: '#000000', ground: '#ffffff'};
 /** The colour of the sample's outlines and sun mark. */
 const SAMPLE_INK = '#000000';
 
@@ -384,16 +393,6 @@ function Tick(): React.JSX.Element {
   );
 }
 
-/** Runs one piece of tone maths and writes how long it took to the device log. */
-function timedSync<T>(label: string, run: () => T): T {
-  const t = Date.now();
-  try {
-    return run();
-  } finally {
-    console.log('TFTIME ' + label + ' ' + (Date.now() - t) + ' ms');
-  }
-}
-
 function App(): React.JSX.Element {
   const [subPage, setSubPage] = useState<'main' | 'tone' | 'fade' | 'shadow' | 'layer'>('main');
   /** Which screen the last button press opened: Tone fill or Edge tone. */
@@ -417,12 +416,27 @@ function App(): React.JSX.Element {
     label: string;
     fraction?: number;
   } | null>(null);
+  /** The elements the running fill draws, for its progress bar. */
+  const [fillCount, setFillCount] = useState(0);
+  /** Counts the openings: it is in the key of every piece of work, so nothing from an earlier opening is current. */
+  const [opening, setOpening] = useState(0);
+  /** The times of the taps not yet taken up by the work (see the work's effect below). */
+  const tapsWaiting = useRef<number[]>([]);
+  /** The taps the running work answers: the first one's time and how many. */
+  const tapsAnswered = useRef<{first: number; taps: number} | null>(null);
+  /** The taps whose result the screen is about to show, for the "tap to result" line. */
+  const tapsShown = useRef<{first: number; taps: number} | null>(null);
+  /** The pieces of tone maths worked out, each with the key of the settings it was worked out for (TASK-0028). */
+  const work = useRef<WorkStore>(new Map());
+  /** Counts the pieces worked out, so the screen draws again when one is ready. */
+  const [workShown, setWorkShown] = useState(0);
 
   /**
    * Changes some shared choices by hand, and keeps them for the next opening of either screen. A change of Hand or
    * "Toward the light" clears the chosen preset; any other row leaves it (changeRows).
    */
   const change = useCallback((patch: Partial<Omit<ToneSettings, 'preset'>>) => {
+    tapsWaiting.current.push(Date.now());
     setSettings(prev => {
       const next = changeRows(prev, patch);
       rememberSettings(next);
@@ -432,6 +446,7 @@ function App(): React.JSX.Element {
 
   /** A tap on a preset: sets its Pattern, Hand and "Toward the light", shows it as chosen, and keeps them (applyStyle). */
   const pickPreset = useCallback((preset: Style) => {
+    tapsWaiting.current.push(Date.now());
     setSettings(prev => {
       const next = applyStyle(prev, preset);
       rememberSettings(next);
@@ -441,6 +456,7 @@ function App(): React.JSX.Element {
 
   /** Changes some of Edge tone's own choices, and keeps them for the next opening. */
   const changeEdge = useCallback((patch: Partial<EdgeSettings>) => {
+    tapsWaiting.current.push(Date.now());
     setEdge(prev => {
       const next = {...prev, ...patch};
       rememberEdgeSettings(next);
@@ -476,6 +492,12 @@ function App(): React.JSX.Element {
         }
         setKind(opened);
         const start = recallSettings();
+        const startEdge = recallEdgeSettings();
+        logLine(openLine(opened, CODE_LOADED_AT, Date.now(), start, startEdge));
+        work.current.clear();
+        tapsWaiting.current = [];
+        tapsAnswered.current = null;
+        setOpening(n => n + 1);
         setSubPage('main');
         setMessage('');
         setStep(null);
@@ -483,7 +505,7 @@ function App(): React.JSX.Element {
         setOutline(null);
         setLayers(null);
         setSettings(start);
-        setEdge(recallEdgeSettings());
+        setEdge(startEdge);
         setLayerPick('new');
         setNewName(start.layerName);
         // One after the other, not together: both ask for the read permission, and two requests at once could show the
@@ -511,117 +533,83 @@ function App(): React.JSX.Element {
     return () => sub.remove();
   }, []);
 
-  // White tone stops at the edge of the outline's ink, or it would make the outline thinner; other shades reach under it.
-  const underInk = settings.shade !== WHITE_SHADE;
-  // The inside of the outline, found again whenever "Close gaps" or "Inner shapes" changes, or the shade changes to or
-  // from White.
-  const inside: InsideRead | null = useMemo(() => {
-    if (kind !== 'fill' || !page || !outline) {
-      return null;
-    }
-    try {
-      return {
-        result: timedSync('screen: findInside', () =>
-          insideOf(outline.strokes, page.size, {
-            closeGaps: settings.closeGaps,
-            inner: settings.inner,
-            underInk,
-          }),
-        ),
-      };
-    } catch (e) {
-      return {
-        error: 'Could not look for the area inside the outline. ' + (e as Error).message,
-      };
-    }
-  }, [kind, page, outline, settings.closeGaps, settings.inner, underInk]);
-  // Edge tone: the band beside the lines, found again whenever the light, Shadow, Width, Boundary, Core or Close gaps
-  // changes, or the shade changes to or from White.
-  const {closeGaps, shade, light, boundary, core} = settings;
-  const edgeRead: EdgeRead | null = useMemo(() => {
-    if (kind !== 'edge' || !page || !outline) {
-      return null;
-    }
-    try {
-      return {
-        result: timedSync('screen: findEdgeBand', () => edgeBandOf(outline.strokes, page.size, {light, shadow: edge.shadow, width: edge.width, closeGaps, shade, boundary, core})),
-      };
-    } catch (e) {
-      return {
-        error: 'Could not look for the lines. ' + (e as Error).message,
-      };
-    }
-  }, [kind, page, outline, light, edge.shadow, edge.width, closeGaps, shade, boundary, core]);
-  /** What this screen found: Tone fill's area or Edge tone's band. */
-  const read = kind === 'edge' ? edgeRead : inside;
-  const band = edgeRead && 'result' in edgeRead && edgeRead.result.ok ? edgeRead.result.band : null;
-  const region: Region | null = kind === 'edge' ? band : inside && 'result' in inside && inside.result.ok ? inside.result.region : null;
-
-  // The marks, made again whenever a setting that shapes them changes, so the cost line is right. Along and Hand Loose
-  // give bent lines. Hand's unevenness is seeded from the area, so the same area gives the same marks every time.
-  const {pattern, angle, density, size, hand, towardLight, fade, fadeDirection, fadeToward, fadeTo, reach} = settings;
+  const {pattern, density, hand, towardLight, fade, fadeDirection, fadeToward, fadeTo, light, boundary, reach, core} = settings;
   /** The pattern this screen draws: in Edge tone, Strokes when it was picked there. */
   const shownPattern: EdgePattern = kind === 'edge' ? edgePatternOf(pattern, edge.strokes) : pattern;
-  const marks: {marks: ToneLine[]} | {error: string} | null = useMemo(() => {
-    if (!region) {
-      return null;
-    }
-    try {
-      if (band) {
-        return {
-          marks: timedSync('screen: edgeLines', () => edgeToneLines(band, {pattern, angle, density, size, hand, towardLight, strokes: edge.strokes})),
-        };
-      }
-      return {
-        marks: timedSync('screen: toneLines', () =>
-          toneFillLines(region, {pattern, angle, density, size, hand, towardLight, fade, fadeDirection, fadeToward, fadeTo, light, boundary, reach, core}),
-        ),
-      };
-    } catch (e) {
-      return {
-        error: 'Could not work out the tone. ' + (e as Error).message,
-      };
-    }
-  }, [region, band, edge.strokes, pattern, angle, density, size, hand, towardLight, fade, fadeDirection, fadeToward, fadeTo, light, boundary, reach, core]);
-  const markList = marks && 'marks' in marks ? marks.marks : null;
-  // The elements the fill will really draw: a bent line counts as one polygon or as its straight pieces (BENT_LINE_AS).
-  const elementCount = useMemo(() => (markList ? drawnElements(markList).length : 0), [markList]);
 
-  // The sample: a small scene shaded by the same code a fill runs, made again with every change on the Tone, Fade or
-  // Shadow page. Edge tone's scene is a ball and a bent line; the band beside them is found with the light, Shadow,
-  // Width, Boundary, Core and shade, the sample box being the page. Tone fill's scene is a ball and a flat rectangle,
-  // each filled with the tone and its fade. A bent line comes as its straight pieces, so the sample draws it as a row
-  // of short boxes. The unevenness is seeded from each area by the same rule as the fill's.
-  const edgeSampleRead = useMemo(
-    () => (kind === 'edge' ? timedSync('screen: edge sample band', () => edgeSample(SAMPLE_BOX, {light, shade, boundary, core, shadow: edge.shadow, width: edge.width})) : null),
-    [kind, light, shade, boundary, core, edge.shadow, edge.width],
-  );
-  const sampleMarks: ToneMark[] = useMemo(() => {
-    try {
-      if (edgeSampleRead) {
-        const sampleBand = edgeSampleRead.band;
-        return sampleBand ? timedSync('screen: edge sample', () => straightPieces(edgeToneLines(sampleBand, {pattern, angle, density, size, hand, towardLight, strokes: edge.strokes}))) : [];
-      }
-      return timedSync('screen: sample', () =>
-        straightPieces(toneFillLines(TONE_SAMPLE.region, {pattern, angle, density, size, hand, towardLight, fade, fadeDirection, fadeToward, fadeTo, light, boundary, reach, core})),
-      );
-    } catch (e) {
-      return [];
+  // The tone maths runs after the screen has shown a tap (TASK-0028; the rules are in src/plan.ts, "The work after a
+  // tap"). `work` keeps each piece worked out with the key of the settings it was worked out for. The main screen works
+  // out the sample and the area or band with all its marks; the Tone, Fade and Shadow pages only the sample. A piece
+  // whose settings have not changed is not worked out again.
+  const selection = page && outline ? {strokes: outline.strokes, page: page.size} : null;
+  const keys = workKeys(kind, settings, edge, opening);
+  useEffect(() => {
+    // The taps made since the last run started join the taps the work answers; a cancelled run's taps carry over.
+    const waiting = new Set(tapsWaiting.current);
+    tapsWaiting.current = [];
+    if (waiting.size > 0) {
+      const before = tapsAnswered.current;
+      tapsAnswered.current = {first: before ? before.first : Math.min(...waiting), taps: (before ? before.taps : 0) + waiting.size};
     }
-  }, [edgeSampleRead, edge.strokes, pattern, angle, density, size, hand, towardLight, fade, fadeDirection, fadeToward, fadeTo, light, boundary, reach, core]);
-  const sampleOutlines: SampleOutlines = edgeSampleRead ? edgeSampleRead.outlines : TONE_SAMPLE.outlines;
-  // The sun mark: always in Edge tone; in Tone fill only with the Lit fade, the only fade that reads the light.
-  const sunLight = kind === 'edge' ? light : toneSampleLight({fade, light});
-  const sampleSun: ToneMark[] = useMemo(() => sunMarks(SAMPLE_BOX, sunLight), [sunLight]);
-  const shadeColour = SHADE_CHOICES.find(c => c.value === settings.shade)?.swatch ?? '#000000';
+    const inputs: WorkInputs = {
+      kind,
+      settings,
+      edge,
+      selection: page && outline ? {strokes: outline.strokes, page: page.size} : null,
+      sampleBox: SAMPLE_BOX,
+      toneScene: TONE_SAMPLE,
+      edgeScene: EDGE_SAMPLE,
+    };
+    const keysNow = workKeys(kind, settings, edge, opening);
+    const todo = workOnPage(kind, subPage, inputs.selection !== null).filter(piece => work.current.get(piece)?.key !== keysNow[piece]);
+    if (todo.length === 0) {
+      // Nothing to work out, such as after a tap on Old tone or Layer: those taps have no result to wait for.
+      tapsAnswered.current = null;
+      return;
+    }
+    // One piece per turn of a timer, the first WORK_DELAY_MS after this render. A tap in between draws the screen
+    // again, and this effect's cleanup stops the pieces not yet worked out; the next run starts from the new settings.
+    return runInTurns(
+      todo.map(piece => () => {
+        if (bringUpToDate(work.current, piece, keysNow, inputs, logLine, Date.now) > 0 && WORK_SHOWN.includes(piece)) {
+          setWorkShown(n => n + 1);
+        }
+      }),
+      (run, k) => {
+        const timer = setTimeout(run, k === 0 ? WORK_DELAY_MS : 0);
+        return () => clearTimeout(timer);
+      },
+      () => {
+        tapsShown.current = tapsAnswered.current;
+        tapsAnswered.current = null;
+        setWorkShown(n => n + 1);
+      },
+    );
+  }, [kind, settings, edge, page, outline, subPage, opening]);
+  // Once the screen shows the result of some taps, the device log gets the time from the first of them.
+  useEffect(() => {
+    const shown = tapsShown.current;
+    if (shown) {
+      tapsShown.current = null;
+      logLine(tapLine(shown.first, Date.now(), shown.taps));
+    }
+  }, [workShown]);
+
+  /** The marks Fill draws, ready only when every piece belongs to the settings on the screen. */
+  const fillNow: FillState = fillStateOf(kind, currentWork(work.current, keys), settings, edge);
+  // The first line and the sample show the latest ones worked out in this opening until the new ones are ready, so a
+  // tap does not blank them first and draw them again after. The cost line and Fill never use them.
+  const foundShown: InsideRead | EdgeRead | undefined = kind === 'edge' ? latestWork(work.current, 'bandShare', kind, opening) : latestWork(work.current, 'area', kind, opening);
+  const sampleShown = latestWork(work.current, 'sample', kind, opening) ?? (kind === 'edge' ? EDGE_SAMPLE_EMPTY : TONE_SAMPLE_EMPTY);
 
   /** The layer the tone goes on, as chosen in the layer row. */
   const layerChoice: LayerChoice = useMemo(() => (layerPick === 'new' ? {kind: 'new', name: newName} : {kind: 'existing', layerId: layerPick}), [layerPick, newName]);
   const layerTarget = layers ? resolveLayerChoice(layers, layerChoice) : null;
   const verdict = layersVerdict(layers);
   const noLayers = layers !== null && !verdict.canFill;
-  const cost = markList ? (band ? edgeCostLine(band, elementCount, shownPattern, {shadow: edge.shadow, light}) : costLine(elementCount, pattern)) : null;
-  const canFill = !!page && !busy && !!region && !!markList && !!cost?.canFill && verdict.canFill && layerTarget !== null;
+  /** The line above Fill: "Working out the tone…" until the marks belong to the settings on the screen, then the cost. */
+  const mainLine = fillLine('main', fillNow);
+  const canFill = !!page && !busy && fillNow.state === 'ready' && mainLine.canFill && verdict.canFill && layerTarget !== null;
 
   /** Picks a layer in the layer row, and keeps its name for the next opening. */
   const pickLayer = (pick: number | 'new', name?: string) => {
@@ -639,12 +627,15 @@ function App(): React.JSX.Element {
   };
 
   const fill = useCallback(async () => {
-    if (filling.current || !page || !region || !markList || markList.length === 0) {
+    // Only marks worked out for the settings on the screen are drawn: fillNow is ready only then.
+    if (filling.current || !page || fillNow.state !== 'ready' || fillNow.marks.length === 0) {
       return;
     }
+    const {marks: markList, region} = fillNow;
     filling.current = true;
     setBusy(true);
     setMessage('');
+    setFillCount(fillNow.count);
     try {
       const report = await drawTone(markList, page, {
         penColor: settings.shade,
@@ -665,7 +656,7 @@ function App(): React.JSX.Element {
       setBusy(false);
       setStep(null);
     }
-  }, [page, region, markList, settings, shownPattern, layerChoice, outline]);
+  }, [page, fillNow, settings, shownPattern, layerChoice, outline]);
 
   const choiceButton = (key: string, label: string, on: boolean, onPress: () => void) => (
     <Pressable key={key} accessibilityLabel={label} style={[styles.choice, on && styles.choiceOn]} onPress={onPress}>
@@ -831,13 +822,13 @@ function App(): React.JSX.Element {
   );
 
   /** The settings show once the lines and the layers are read, unless the note has no layers to fill on. */
-  const settingsShown = !!read && layers !== null && !noLayers;
+  const settingsShown = selection !== null && layers !== null && !noLayers;
 
   const firstLine = (() => {
-    if (!read) {
+    if (!selection) {
       return message !== '' && !busy ? '' : 'Reading the selection…';
     }
-    return foundLine(read);
+    return foundShown ? foundLine(foundShown) : 'Reading the selection…';
   })();
 
   /**
@@ -846,20 +837,23 @@ function App(): React.JSX.Element {
    */
   const sampleRow = (
     <SettingRow name={SAMPLE_NAME} description={SAMPLE_DESCRIPTION}>
-      <ToneSample marks={sampleMarks} shade={shadeColour} ground={sampleGround(settings.shade)} outlines={sampleOutlines} sun={sampleSun} />
+      <ToneSample marks={sampleShown.marks} shade={sampleShown.shade} ground={sampleShown.ground} outlines={sampleShown.outlines} sun={sampleShown.sun} />
     </SettingRow>
   );
 
-  /** Under the rows of the Tone and Fade pages: what the fill costs with the settings as they now are. */
+  /**
+   * Under the rows of the Tone, Fade and Shadow pages: what the fill costs, when the marks were worked out for the
+   * settings on the screen; after a change there, that it is worked out on the main screen.
+   */
+  const subLine = fillLine('sub', fillNow);
   const subPageFooter = (
     <View style={styles.footer}>
-      {marks && 'error' in marks && <Text style={styles.footerMessage}>{marks.error}</Text>}
-      {cost && <Text style={styles.footerMessage}>{subPageCost(cost)}</Text>}
+      {subLine.text !== null && <Text style={styles.footerMessage}>{subLine.text}</Text>}
     </View>
   );
 
   /** How far the whole fill is, for the one bar of squares: each step has its share of the bar. */
-  const fillShare = step ? fillProgress(step.stage, step.stage === 'draw' ? drawShareAfter(drawMs, elementCount) : step.fraction) : 0;
+  const fillShare = step ? fillProgress(step.stage, step.stage === 'draw' ? drawShareAfter(drawMs, fillCount) : step.fraction) : 0;
 
   /** The step in words and the one bar of squares, while a fill runs. */
   const progressRow = (
@@ -877,8 +871,7 @@ function App(): React.JSX.Element {
         progressRow
       ) : (
         <>
-          {settingsShown && marks && 'error' in marks && <Text style={styles.footerMessage}>{marks.error}</Text>}
-          {settingsShown && cost && <Text style={styles.footerMessage}>{cost.text}</Text>}
+          {settingsShown && mainLine.text !== null && <Text style={styles.footerMessage}>{mainLine.text}</Text>}
           {message !== '' && <Text style={styles.footerMessage}>{message}</Text>}
         </>
       )}

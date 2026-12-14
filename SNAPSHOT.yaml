@@ -127,7 +127,7 @@ items:
       depends: ["TASK-0026"]
     TASK-0028:
       file: docs/features/after-trying-build-0-1-11/plan/tasks/TASK-0028-A-Tap-Answers-At-Once.md
-      status: backlog
+      status: doing
       parent: FEAT-0005
       depends: ["TASK-0027"]
     TASK-0029:

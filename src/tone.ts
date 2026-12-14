@@ -2495,6 +2495,33 @@ export type EdgeResult = {ok: true; band: EdgeBand} | {ok: false; reason: 'nothi
  * eight cells round it. So the share does not jump from spot to spot near the line, as a direction read off the grid would.
  */
 export function findEdgeBand(strokes: OutlineStroke[], page: Size, opts: EdgeOptions): EdgeResult {
+  const ground = findEdgeGround(strokes, page, opts);
+  return ground ? {ok: true, band: edgeBandFrom(ground, opts)} : {ok: false, reason: 'nothing'};
+}
+
+/**
+ * What findEdgeGround finds once for the light, Shadow, Width, Close gaps and `underInk`: everything of the band but
+ * its Boundary and Core. `bandFor` gives the band for one Boundary and Core (edgeBandFrom).
+ */
+export type EdgeGround = {readonly bandFor: (boundary: Boundary, core: boolean) => EdgeBand};
+/** What findEdgeGround reads: the options of findEdgeBand without Boundary and Core. */
+export type EdgeGroundOptions = Omit<EdgeOptions, 'boundary' | 'core'>;
+
+/**
+ * The band for one Boundary and Core, from what findEdgeGround found. The same as findEdgeBand with these options,
+ * mark for mark, but it does not find the lines again: the cells of the band are those of Soft without Core whatever
+ * the profile, so only the shares and the cells under the ink next to the band are worked out again (TASK-0028).
+ */
+export function edgeBandFrom(ground: EdgeGround, profile: {boundary?: Boundary; core?: boolean}): EdgeBand {
+  return ground.bandFor(profile.boundary === 'hard' ? 'hard' : 'soft', profile.core === true);
+}
+
+/**
+ * The slow part of findEdgeBand, for the light, Shadow, Width, Close gaps and `underInk`: the nearest piece of line
+ * to every cell, the free ends, the enclosed areas, the ink, and which cells are in the band. Null when no usable lines
+ * were given. The rules are those of findEdgeBand.
+ */
+export function findEdgeGround(strokes: OutlineStroke[], page: Size, opts: EdgeGroundOptions): EdgeGround | null {
   const {ceil, floor, hypot, max, min, pow, sqrt} = Math;
   const used = usableStrokes(strokes);
 
@@ -2530,7 +2557,7 @@ export function findEdgeBand(strokes: OutlineStroke[], page: Size, opts: EdgeOpt
     lineLength.push(along);
   });
   if (px.length === 0) {
-    return {ok: false, reason: 'nothing'};
+    return null;
   }
   const sx = Float64Array.from(px);
   const sy = Float64Array.from(py);
@@ -2924,19 +2951,6 @@ export function findEdgeBand(strokes: OutlineStroke[], page: Size, opts: EdgeOpt
     const share = 1 - s;
     return share > 0 ? share : 0;
   };
-  const boundary: Boundary = opts.boundary === 'hard' ? 'hard' : 'soft';
-  const core = opts.core === true;
-  const profile: ShadowProfile = {reach: 1, boundary, core};
-  const squeeze = core && boundary === 'soft' ? CORE_SOFT_END : 1;
-  const castProfile: ShadowProfile = {reach: 1, boundary, core: false};
-  const profiled = cast
-    ? boundary === 'hard'
-      ? (s: number) => profileShare(s, castProfile)
-      : plainShare
-    : isPlainProfile(profile)
-      ? plainShare
-      : (s: number) => profileShare(s * squeeze, profile);
-  const ruleShare = (x: number, y: number): number => profiled(ruleS(x, y));
   /** Finds the nearest point to (x, y) among the pieces kept by its cell and the eight round it; false off the grid. */
   const nearestAt = (x: number, y: number): boolean => {
     hitSeg = -1;
@@ -2957,14 +2971,14 @@ export function findEdgeBand(strokes: OutlineStroke[], page: Size, opts: EdgeOpt
     return hitSeg >= 0;
   };
 
-  // The share at each cell centre, and the band.
+  // s at each cell centre, and the cells of Soft without Core: the band's cells, whatever the Boundary and Core.
   const onPage = (c: number, r: number) => {
     const x = origin.x + c * cell;
     const y = origin.y + r * cell;
     return x >= 0 && x < page.width && y >= 0 && y < page.height;
   };
-  const centreShare = new Float64Array(total);
-  const cells = new Uint8Array(total);
+  const centreS = new Float64Array(total);
+  const plainCells = new Uint8Array(total);
   for (let r = 0; r < rows; r++) {
     for (let c = 0; c < cols; c++) {
       const i = r * cols + c;
@@ -2979,82 +2993,15 @@ export function findEdgeBand(strokes: OutlineStroke[], page: Size, opts: EdgeOpt
         take(near[i], centreX(c), centreY(r));
         s = ruleS(centreX(c), centreY(r));
       }
-      centreShare[i] = profiled(s);
+      centreS[i] = s;
       if (plainShare(s) > 0 && (underInk || ink[i] === 0) && onPage(c, r)) {
-        cells[i] = 1;
+        plainCells[i] = 1;
       }
     }
   }
-  // One cell under the ink: an ink cell next to the band takes the largest share of its neighbours in the band.
-  const under = new Float64Array(total);
-  const underCells: number[] = [];
-  if (underInk) {
-    for (let r = 0; r < rows; r++) {
-      for (let c = 0; c < cols; c++) {
-        const i = r * cols + c;
-        if (ink[i] === 0 || cells[i] === 1 || !onPage(c, r)) {
-          continue;
-        }
-        let most = 0;
-        let next = false;
-        for (let rr = max(0, r - 1); rr <= min(rows - 1, r + 1); rr++) {
-          for (let cc = max(0, c - 1); cc <= min(cols - 1, c + 1); cc++) {
-            const j = rr * cols + cc;
-            if (cells[j] === 1) {
-              most = max(most, centreShare[j]);
-              next = true;
-            }
-          }
-        }
-        if (next) {
-          under[i] = most;
-          underCells.push(i);
-        }
-      }
-    }
-    for (const i of underCells) {
-      cells[i] = 1;
-    }
-  }
-
-  let count = 0;
-  let minC = cols;
-  let maxC = -1;
-  let minR = rows;
-  let maxR = -1;
-  for (let r = 0; r < rows; r++) {
-    for (let c = 0; c < cols; c++) {
-      if (cells[r * cols + c] === 1) {
-        count++;
-        minC = min(minC, c);
-        maxC = max(maxC, c);
-        minR = min(minR, r);
-        maxR = max(maxR, r);
-      }
-    }
-  }
-  // An empty band (a level line with the light along it) has bounds of no size at the first point of the lines.
-  const bounds =
-    count > 0
-      ? {left: origin.x + minC * cell, top: origin.y + minR * cell, right: origin.x + (maxC + 1) * cell, bottom: origin.y + (maxR + 1) * cell}
-      : {left: minX, top: minY, right: minX, bottom: minY};
-
-  const share = (x: number, y: number): number => {
-    const i = cellAt(x, y);
-    if (i < 0 || cells[i] === 0) {
-      return 0;
-    }
-    if (under[i] > 0) {
-      return under[i];
-    }
-    if (cast) {
-      return profiled(castS(x, y));
-    }
-    return nearestAt(x, y) ? ruleShare(x, y) : 0;
-  };
   const distance = (x: number, y: number): number => (nearestAt(x, y) ? sqrt(hitD2) : Infinity);
-  const band: EdgeBand = {cols, rows, cell, origin, cells, bounds, areaPx: count * cell * cell, areas, light, shadow, boundary, core: core && !cast, widthPx: W, lines: used, toLine, share, distance};
-  edgeInsides.set(band, {
+  // What Solid and Strokes need beyond the cells: the same for every Boundary and Core.
+  const solidAndStrokes: EdgeInside = {
     // Solid fills the band of Soft without Core, whatever the profile.
     rawShare: (x, y) => (cast ? plainShare(castS(x, y)) : nearestAt(x, y) ? plainShare(ruleS(x, y)) : 0),
     open: (x, y) => {
@@ -3070,8 +3017,100 @@ export function findEdgeBand(strokes: OutlineStroke[], page: Size, opts: EdgeOpt
           return {line: lineOf[castPiece], at: {x: x + castC * axis.x, y: y + castC * axis.y}};
         }
       : undefined,
-  });
-  return {ok: true, band};
+  };
+
+  /** The band for one Boundary and Core: the share at every cell, and the cells under the ink next to the band. */
+  const bandFor = (boundary: Boundary, core: boolean): EdgeBand => {
+    const profile: ShadowProfile = {reach: 1, boundary, core};
+    const squeeze = core && boundary === 'soft' ? CORE_SOFT_END : 1;
+    const castProfile: ShadowProfile = {reach: 1, boundary, core: false};
+    const profiled = cast
+      ? boundary === 'hard'
+        ? (s: number) => profileShare(s, castProfile)
+        : plainShare
+      : isPlainProfile(profile)
+        ? plainShare
+        : (s: number) => profileShare(s * squeeze, profile);
+    const ruleShare = (x: number, y: number): number => profiled(ruleS(x, y));
+    const centreShare = new Float64Array(total);
+    for (let i = 0; i < total; i++) {
+      if (near[i] >= 0) {
+        centreShare[i] = profiled(centreS[i]);
+      }
+    }
+    const cells = plainCells.slice();
+    // One cell under the ink: an ink cell next to the band takes the largest share of its neighbours in the band.
+    const under = new Float64Array(total);
+    const underCells: number[] = [];
+    if (underInk) {
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const i = r * cols + c;
+          if (ink[i] === 0 || cells[i] === 1 || !onPage(c, r)) {
+            continue;
+          }
+          let most = 0;
+          let next = false;
+          for (let rr = max(0, r - 1); rr <= min(rows - 1, r + 1); rr++) {
+            for (let cc = max(0, c - 1); cc <= min(cols - 1, c + 1); cc++) {
+              const j = rr * cols + cc;
+              if (cells[j] === 1) {
+                most = max(most, centreShare[j]);
+                next = true;
+              }
+            }
+          }
+          if (next) {
+            under[i] = most;
+            underCells.push(i);
+          }
+        }
+      }
+      for (const i of underCells) {
+        cells[i] = 1;
+      }
+    }
+
+    let count = 0;
+    let minC = cols;
+    let maxC = -1;
+    let minR = rows;
+    let maxR = -1;
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        if (cells[r * cols + c] === 1) {
+          count++;
+          minC = min(minC, c);
+          maxC = max(maxC, c);
+          minR = min(minR, r);
+          maxR = max(maxR, r);
+        }
+      }
+    }
+    // An empty band (a level line with the light along it) has bounds of no size at the first point of the lines.
+    const bounds =
+      count > 0
+        ? {left: origin.x + minC * cell, top: origin.y + minR * cell, right: origin.x + (maxC + 1) * cell, bottom: origin.y + (maxR + 1) * cell}
+        : {left: minX, top: minY, right: minX, bottom: minY};
+
+    const share = (x: number, y: number): number => {
+      const i = cellAt(x, y);
+      if (i < 0 || cells[i] === 0) {
+        return 0;
+      }
+      if (under[i] > 0) {
+        return under[i];
+      }
+      if (cast) {
+        return profiled(castS(x, y));
+      }
+      return nearestAt(x, y) ? ruleShare(x, y) : 0;
+    };
+    const band: EdgeBand = {cols, rows, cell, origin, cells, bounds, areaPx: count * cell * cell, areas, light, shadow, boundary, core: core && !cast, widthPx: W, lines: used, toLine, share, distance};
+    edgeInsides.set(band, solidAndStrokes);
+    return band;
+  };
+  return {bandFor};
 }
 
 /**

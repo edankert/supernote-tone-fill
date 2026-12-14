@@ -67,6 +67,7 @@ The latest build is in `MyStyle` (`npm run install:device`) and installed under 
 32. Draw a bent pipe and fill it with Pattern Along and no fade. Time the fill.
 33. Fill it again with Fade shape Lit, the light to the top left, Reach All.
 34. Use "Old tone: Replace" on the filled pipe with another pattern.
+35. Draw a closed outline about a third of the page wide and lasso it. Tap "Tone fill". On the Tone page tap through every choice of every row, one at a time; do the same on the Fade page. Go back to the main screen after each page and watch the line above Fill. Tap Close gaps Small and Off. Close the screen with ✕, open it again with "Tone fill", then run `adb logcat -d -s ReactNativeJS | grep TFTIME` on the Mac.
 
 ## Expect
 1. The lasso menu shows "Tone fill" and "Edge tone", each with its own picture, and no "Repeat tone".
@@ -103,6 +104,7 @@ The latest build is in `MyStyle` (`npm run install:device`) and installed under 
 32. Lines run along both walls round every bend, evenly spaced, each drawn once and not thicker than a straight tone line of the same width. The fill takes seconds, not half a minute. The log's `fill: made` and `fill: inserted` lines give the time per polygon; tell back the times.
 33. Lines run only at the walls away from the top left; their ends are clean.
 34. The bent lines are gone and the outline is kept. If a polygon looks wrong (doubled, thicker, closed where it should be open, smoothed), or the log says "the device refused the polygons", `BENT_LINE_AS` in `src/plan.ts` goes to `'pieces'` in the next build.
+35. Each tapped choice turns black at once, before anything else on the screen changes; the sample follows a moment later. On the main screen the line above Fill reads "Working out the tone…" and Fill is greyed out, and then the line shows the count and the time and Fill is on. On the Tone and Fade pages the line under the rows reads "The size of this fill is worked out when you go back to the main screen." after a change. The log holds, each line starting "TFTIME": one "load: plugin code loaded, id &lt;id&gt;" line for each time the plugin's code is loaded; one "open: Tone fill, code id &lt;id&gt;, loaded &lt;n&gt; s ago, settings ..." line for each opening, with every setting after "settings"; "screen: &lt;step&gt; &lt;ms&gt; ms" lines for the steps worked out (area or band, band's share, marks, element count, sample); and "screen: tap to result &lt;ms&gt; ms, &lt;n&gt; taps" lines. If the code id differs between the two openings, the Supernote loaded the code again in between; tell that back. Write the times of the screen lines, the tap-to-result times, and both code ids into the Evidence.
 
 ## Not this check
 Tone in PDFs and documents is not in this version.
