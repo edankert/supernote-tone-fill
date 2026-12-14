@@ -1,6 +1,6 @@
 {
   "name": "Tone Fill",
-  "desc": "Fills an outline with tone, as in manga: lines, crossed lines or dots. Lasso a closed outline you drew and tap Tone fill.",
+  "desc": "Fills an outline with tone, as in manga: lines, crossed lines or dots. Lasso a closed outline you drew and tap Shape tone.",
   "iconPath": "assets/icon@3x.png",
   "versionName": "0.1.12",
   "versionCode": "12",

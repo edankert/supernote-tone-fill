@@ -9,7 +9,7 @@ updated: 2026-12-14
 source: ["Edwin, 2026-12-12: \"I have another idea for a plugin, this would fill a selection with a colour or a gradient, similar to how manga used to be 'coloured'. Review and suggest.\"", "Edwin, 2026-12-12, cockpit card cd31f679e47e in supernote-perspective-guides: its own plugin in a new repo, \"Yes, probe first\", and on what to fill: \"Not sure, what do the original manga apps do, I assume they draw on a lower layer and then how do they enable this can you review this? Also I am not sure how to actually select a free hand outline ... will need to test? We should be able to use dots ... not sure how to handle gradients as you suggest, I like the lines and crossed lines as well but we probably need to be able to select the density? I think we need lots of options for this to be useful.\"", "Edwin, 2026-12-12: \"Create the Tone Fill project and the initial plugin. (do not use any of the Palette code!)\"", "Edwin, 2026-12-12: \"Make sure to create a project icon\""]
 scope: feature
 level: acceptance
-entrypoint: "Tone fill lasso button"
+entrypoint: "Shape tone lasso button"
 command: ""
 last_verified: ""
 covers: ["[[FEAT-0001-Tone-Fill-First-Version]]", "[[FEAT-0005-Fixes-After-Trying-Build-0-1-11]]"]
@@ -34,13 +34,13 @@ The latest build is in `MyStyle` (`npm run install:device`) and installed under 
 
 ## Steps
 1. Draw a closed freehand outline about a third of the page wide. Select it with the lasso and open the lasso menu.
-2. Tap "Tone fill". Read the first line of the screen.
+2. Tap "Shape tone". Read the first line of the screen.
 3. Leave every setting as it is and tap Fill. Time it, and watch the bar of squares.
 4. Lasso the same outline again. Tap the Tone row, set Pattern to Crossed, go back with ‹, and Fill.
 5. Again with Pattern Dots, Size Coarse, both on the Tone page. Look closely at the dots.
 6. Again with Lines, Density 60 %, then 100 %.
 7. Again with Lines at 0°: tap the Shading row, set Shading to Flat, the light to ↓ and Reach All, go back with ‹, and Fill. Then 45° with →; then Dots with ↑.
-8. Draw an outline with a gap of a few millimetres. Lasso it and tap "Tone fill". Then set Close gaps to Small, and to Large.
+8. Draw an outline with a gap of a few millimetres. Lasso it and tap "Shape tone". Then set Close gaps to Small, and to Large.
 9. Draw a face with two closed eyes inside. Fill with Inner shapes on Fill, then on Skip.
 10. Draw an outline from straight lines (Smart Straight Line) and fill it.
 11. Fill one outline twice with Old tone on Keep.
@@ -52,31 +52,32 @@ The latest build is in `MyStyle` (`npm run install:device`) and installed under 
 17. Fill a round outline with Dots, Flat, the light at Front, Boundary Soft, Reach All, Fades toward Edges; then Fades toward Middle; then Lines, Edges.
 18. Fill with Dots, Density 60 %, Flat, the light at ↓, Reach All, Fade to 20 %.
 19. Open the screen and look at the main screen without scrolling. Look at the Sample row and compare the sample with a fill on the page. Open the Tone page and change Pattern, Angle, Density, Size and Shade one at a time, watching the sample. Do the same on the Shading page. Open the Layer page. Go back with ‹ each time.
-20. Draw an outline with Smart Straight Line on the Main Layer. Lasso it, open Tone fill, set Layer to "Main Layer" and Old tone to Replace, and Fill. Lasso the same outline again and Fill a second time with other settings.
+20. Draw an outline with Smart Straight Line on the Main Layer. Lasso it, open Shape tone, set Layer to "Main Layer" and Old tone to Replace, and Fill. Lasso the same outline again and Fill a second time with other settings.
 21. Fill an outline with Solid, Black. Then lasso another outline and fill it with Solid, Light grey.
 22. Fill an outline with Solid, Black; then fill the same outline on a layer above it with Solid, White.
 23. Fill an outline with Lines, Dark grey; then on a layer above fill it with Dots, White.
 24. On the Tone page choose Solid and look at the rows and the sample; then choose White and look at the sample and the four shade squares. Go back and look at the Tone, Shading and Layer rows.
 25. Install this build over build 0.1.11 or older, which had "Repeat tone". Lasso an outline and open the lasso menu, the "⋯" list too.
-26. Restart the Supernote. Lasso an outline and open the lasso menu. Tap "Tone fill", close it with ✕, then tap "Edge tone".
+26. Restart the Supernote. Lasso an outline and open the lasso menu. Tap "Shape tone", close it with ✕, then tap "Edge tone".
 27. Read the device log for the line that starts "TFTIME unregister button 101 (Repeat tone):".
-28. Draw an outline on the Main Layer. Lasso it, open Tone fill, leave Layer on "Tone" and Old tone on Replace, and Fill. Lasso the outline again and Fill with other settings. Repeat on an outline whose "Tone" layer holds tone drawn by build 0.1.4, if a note still has one.
+28. Draw an outline on the Main Layer. Lasso it, open Shape tone, leave Layer on "Tone" and Old tone on Replace, and Fill. Lasso the outline again and Fill with other settings. Repeat on an outline whose "Tone" layer holds tone drawn by build 0.1.4, if a note still has one.
 29. Draw a bent pipe. Fill it with Dots, Shading Form, the light at Front (the middle of the Light pad), Fades toward Middle, Fade to 0 %, Reach All.
 30. Fill the same pipe with Shading Form, the light to the top left, Reach All.
 31. Do steps 29 and 30 on a ball, and on a pipe that joins a wider part. Open the Shading page and change the shading a few times.
 32. Draw a bent pipe and fill it with Pattern Along and no fade. Time the fill.
 33. Fill it again with Shading Form, the light to the top left, Reach All.
 34. Use "Old tone: Replace" on the filled pipe with another pattern.
-35. Draw a closed outline about a third of the page wide and lasso it. Tap "Tone fill". On the Tone page tap through every choice of every row, one at a time; do the same on the Shading page. Go back to the main screen after each page and watch the line above Fill. Tap Close gaps Small and Off. Close the screen with ✕, open it again with "Tone fill", then run `adb logcat -d -s ReactNativeJS | grep TFTIME` on the Mac.
+35. Draw a closed outline about a third of the page wide and lasso it. Tap "Shape tone". On the Tone page tap through every choice of every row, one at a time; do the same on the Shading page. Go back to the main screen after each page and watch the line above Fill. Tap Close gaps Small and Off. Close the screen with ✕, open it again with "Shape tone", then run `adb logcat -d -s ReactNativeJS | grep TFTIME` on the Mac.
 
-36. Lasso an outline, tap "Tone fill" and open the Shading page with Shading on None. Look at the bottom of the page. Then tap Flat, and Form.
-37. Draw a rectangle about a third of the page wide. Fill it with Dots, Shading Flat, the light at ↖, Reach Half, Boundary Soft, Core Off. Fill it again with Boundary Hard; then once more with Boundary Hard and Core On.
-38. Draw a ball. Fill it with Dots, Shading Flat, the light at Front, Fades toward Middle, Reach Half, Boundary Soft; then with Boundary Hard.
-39. Do steps 37 and 38 again with Shading Form, on the same rectangle and the same ball.
-40. Set Shading Flat, the light at ↖, and every other row of the Shading page at its starting value. Go back and read the Shading row on the main screen.
+36. After installing this build, lasso an outline and open the lasso menu, and the "⋯" list if the menu is full.
+37. Lasso an outline, tap "Shape tone" and open the Shading page with Shading on None. Look at the bottom of the page. Then tap Flat, and Form.
+38. Draw a rectangle about a third of the page wide. Fill it with Dots, Shading Flat, the light at ↖, Reach Half, Boundary Soft, Core Off. Fill it again with Boundary Hard; then once more with Boundary Hard and Core On.
+39. Draw a ball. Fill it with Dots, Shading Flat, the light at Front, Fades toward Middle, Reach Half, Boundary Soft; then with Boundary Hard.
+40. Do steps 38 and 39 again with Shading Form, on the same rectangle and the same ball.
+41. Set Shading Flat, the light at ↖, and every other row of the Shading page at its starting value. Go back and read the Shading row on the main screen.
 
 ## Expect
-1. The lasso menu shows "Tone fill" and "Edge tone", each with its own picture, and no "Repeat tone".
+1. The lasso menu shows "Shape tone" and "Edge tone", each with its own picture, and no "Repeat tone".
 2. The screen says "Found 1 closed area" with a size close to the outline's.
 3. The inside is filled with 45° lines; no line leaves the outline; the screen closed by itself. The time is close to the screen's estimate. The bar of squares shows from the first step to the last and only moves forward.
 4. Only crossed lines are in the outline: the first fill is gone.
@@ -88,7 +89,7 @@ The latest build is in `MyStyle` (`npm run install:device`) and installed under 
 10. The straight-line outline is filled like the freehand one.
 11. Both fills are on the page together.
 12. The tone is on the "Tone" layer only; hiding it hides all tone.
-13. The plugin list shows the plugin's icon, a hatched shape. In the lasso menu, "Tone fill" shows a circle hatched with slanted lines, and "Edge tone" a bent line with short strokes inside its bend. Both can be told apart at the menu's size.
+13. The plugin list shows the plugin's icon, a hatched shape. In the lasso menu, "Shape tone" shows a circle hatched with slanted lines, and "Edge tone" a bent line with short strokes inside its bend. Both can be told apart at the menu's size.
 14. All eight arrows show as arrows, with "Front" in the middle. With None only Shading can be tapped; Flat and Form add Light, Fade to, Boundary, Reach and Core; "Fades toward" can be tapped only with the light at Front. The Shading row on the main screen shows the shading as named values, for example Shading "Flat", Light "↖ Top left", Fade to "0 %", Reach "Half".
 15. The lines move apart toward the bottom right corner; the dots get smaller toward the top right corner. Both end in white at that corner.
 16. The middle of the outline is a round patch of paper, and around it the outer half is one even dark tone that stops at a clean ring.
@@ -100,8 +101,8 @@ The latest build is in `MyStyle` (`npm run install:device`) and installed under 
 22. The area turns white, and the outline keeps its full width.
 23. White dots are cut into the grey.
 24. With Solid, Angle, Density and Size are greyed out and cannot be tapped; the Pattern row shows five buttons in two rows of three, Lines, Crossed, Dots, Solid and Along, none cut off. With Along only Angle is greyed out, and the sample's rectangle shows rectangles one inside the other. The Shade row shows four squares, the white one with a border. With White the sample shows white marks on a grey ground. On the main screen the Tone row shows only Pattern and Shade; the Shading row is greyed out, does not open, and reads "A solid tone has no shading."; with White the Layer row says to keep the layer above the drawing it covers.
-25. The lasso menu has two items of this plugin, "Tone fill" and "Edge tone"; "Repeat tone" is in neither the menu nor the "⋯" list.
-26. After the restart the menu still has the same two items and no "Repeat tone". "Tone fill" opens the screen titled "Tone fill", and "Edge tone" the screen titled "Edge tone".
+25. The lasso menu has two items of this plugin, "Shape tone" and "Edge tone"; "Repeat tone" is in neither the menu nor the "⋯" list.
+26. After the restart the menu still has the same two items and no "Repeat tone". "Shape tone" opens the screen titled "Shape tone", and "Edge tone" the screen titled "Edge tone".
 27. The line is there, once for each start of the plugin's code, and ends in "true", "false" or "failed, ..." followed by a reason. Tell back how it ends. If "Repeat tone" was still in the menu in step 25 or 26, tell that back too.
 28. Only the second tone is left, and the log's `replace:` line says "rule all". Tone drawn by build 0.1.4 on the "Tone" layer is removed too. In step 20, with the tone on the outline's own layer, the line says "rule tagged".
 29. The dots are large at both walls and small or absent on the middle line, round every bend.
@@ -110,13 +111,14 @@ The latest build is in `MyStyle` (`npm run install:device`) and installed under 
 32. Lines run along both walls round every bend, evenly spaced, each drawn once and not thicker than a straight tone line of the same width. The fill takes seconds, not half a minute. The log's `fill: made` and `fill: inserted` lines give the time per polygon; tell back the times.
 33. Lines run only at the walls away from the top left; their ends are clean.
 34. The bent lines are gone and the outline is kept. If a polygon looks wrong (doubled, thicker, closed where it should be open, smoothed), or the log says "the device refused the polygons", `BENT_LINE_AS` in `src/plan.ts` goes to `'pieces'` in the next build.
-35. Each tapped choice turns black at once, before anything else on the screen changes; the sample follows a moment later. On the main screen the line above Fill reads "Working out the tone…" and Fill is greyed out, and then the line shows the count and the time and Fill is on. On the Tone and Shading pages the line under the rows reads "The size of this fill is worked out when you go back to the main screen." after a change. The log holds, each line starting "TFTIME": one "load: plugin code loaded, id &lt;id&gt;" line for each time the plugin's code is loaded; one "open: Tone fill, code id &lt;id&gt;, loaded &lt;n&gt; s ago, settings ..." line for each opening, with every setting after "settings"; "screen: &lt;step&gt; &lt;ms&gt; ms" lines for the steps worked out (area or band, band's share, marks, element count, sample); and "screen: tap to result &lt;ms&gt; ms, &lt;n&gt; taps" lines. If the code id differs between the two openings, the Supernote loaded the code again in between; tell that back. Write the times of the screen lines, the tap-to-result times, and both code ids into the Evidence.
+35. Each tapped choice turns black at once, before anything else on the screen changes; the sample follows a moment later. On the main screen the line above Fill reads "Working out the tone…" and Fill is greyed out, and then the line shows the count and the time and Fill is on. On the Tone and Shading pages the line under the rows reads "The size of this fill is worked out when you go back to the main screen." after a change. The log holds, each line starting "TFTIME": one "load: plugin code loaded, id &lt;id&gt;" line for each time the plugin's code is loaded; one "open: Shape tone, code id &lt;id&gt;, loaded &lt;n&gt; s ago, settings ..." line for each opening, with every setting after "settings"; "screen: &lt;step&gt; &lt;ms&gt; ms" lines for the steps worked out (area or band, band's share, marks, element count, sample); and "screen: tap to result &lt;ms&gt; ms, &lt;n&gt; taps" lines. If the code id differs between the two openings, the Supernote loaded the code again in between; tell that back. Write the times of the screen lines, the tap-to-result times, and both code ids into the Evidence.
 
-36. The page shows the Sample, then Shading, Light, Fades toward, Fade to, Boundary, Reach and Core, and the line under them, without "▼ More below". With None every row but Shading is greyed out and cannot be tapped. "Front" fits inside its cell of the Light pad. With Flat and Form the rows of step 14 can be tapped, and the sample shows a small sun.
-37. With Soft the dots are largest at the bottom-right corner and shrink to nothing about halfway across the rectangle, along a diagonal from bottom left to top right; the top-left half is paper. With Hard the bottom-right half is one even tone that stops at a clean straight diagonal line. With Core On the tone is darkest just inside that line and half as dark behind it, toward the bottom right.
-38. With Soft the ball is dark at its outline and fades to paper about halfway to its middle; the middle is paper. With Hard the outer half is one even ring of tone with a clean round inner edge.
-39. On the rectangle, Form puts the tone in a band along the bottom and right walls, the walls away from the light, where Flat shaded the whole bottom-right half across. On the ball, Form with Front looks much like Flat with Front.
-40. The Shading row reads Shading "Flat", Light "↖ Top left", Fade to "0 %", Reach "Half", with no Boundary and no Core, on one line.
+36. The menu has two items of this plugin, "Shape tone" and "Edge tone", each with its own picture. If the first item still says "Tone fill", the Supernote keeps the name it knew for button id 100: write that down on [[RISK-0002-Device-Calls-Not-Yet-Run]], under "What the device has shown".
+37. The page shows the Sample, then Shading, Light, Fades toward, Fade to, Boundary, Reach and Core, and the line under them, without "▼ More below". With None every row but Shading is greyed out and cannot be tapped. "Front" fits inside its cell of the Light pad. With Flat and Form the rows of step 14 can be tapped, and the sample shows a small sun.
+38. With Soft the dots are largest at the bottom-right corner and shrink to nothing about halfway across the rectangle, along a diagonal from bottom left to top right; the top-left half is paper. With Hard the bottom-right half is one even tone that stops at a clean straight diagonal line. With Core On the tone is darkest just inside that line and half as dark behind it, toward the bottom right.
+39. With Soft the ball is dark at its outline and fades to paper about halfway to its middle; the middle is paper. With Hard the outer half is one even ring of tone with a clean round inner edge.
+40. On the rectangle, Form puts the tone in a band along the bottom and right walls, the walls away from the light, where Flat shaded the whole bottom-right half across. On the ball, Form with Front looks much like Flat with Front.
+41. The Shading row reads Shading "Flat", Light "↖ Top left", Fade to "0 %", Reach "Half", with no Boundary and no Core, on one line.
 
 ## Not this check
 Tone in PDFs and documents is not in this version.

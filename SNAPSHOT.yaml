@@ -146,7 +146,7 @@ items:
       depends: ["TASK-0030"]
     TASK-0032:
       file: docs/features/after-trying-build-0-1-11/plan/tasks/TASK-0032-Tone-Fill-Renamed-Shape-Tone.md
-      status: backlog
+      status: doing
       parent: FEAT-0005
       depends: ["TASK-0031"]
     TASK-0022:

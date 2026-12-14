@@ -25,7 +25,7 @@ related: ["[[FEAT-0001-Tone-Fill-First-Version]]", "[[FEAT-0002-Line-Styles]]", 
 # After trying build 0.1.11: presets that stay chosen, a picture for each lasso item, samples that show the light, taps that answer at once, settings that are kept, a Shading page built on the light, and the name Shape tone
 
 ## Goal
-Edwin tried build 0.1.11 on his Supernote on 2026-12-14 and listed what felt wrong. This feature fixes what he settled, in eight tasks. A preset on the Tone page stays chosen when the pattern changes. "Tone fill" and "Edge tone" each get their own picture in the lasso menu, and "Repeat tone" is removed. The samples show a small scene shaded by the real code with the light, so they look like what Fill draws. A tap on a choice shows at once, and the slow work runs after it. The settings are kept between runs of the plugin's code, if the Supernote offers a way to store them.
+Edwin tried build 0.1.11 on his Supernote on 2026-12-14 and listed what felt wrong. This feature fixes what he settled, in eight tasks. A preset on the Tone page stays chosen when the pattern changes. "Shape tone" and "Edge tone" each get their own picture in the lasso menu, and "Repeat tone" is removed. The samples show a small scene shaded by the real code with the light, so they look like what Fill draws. A tap on a choice shows at once, and the slow work runs after it. The settings are kept between runs of the plugin's code, if the Supernote offers a way to store them.
 
 Three more tasks answer his questions about the Fade page and his name for the first lasso item. The Fade page becomes a Shading page: None, Flat or Form, shaded from the one light, with Reach, Boundary and Core for Flat and Form alike. The lasso item "Tone fill" is named "Shape tone". See "Decided: the Shading page and the name Shape tone".
 
@@ -82,7 +82,7 @@ Eight tasks, built one after another in this order. Each changes `src/tone.ts`, 
 
 1. [[TASK-0025-Presets-Stay-Chosen-When-The-Pattern-Changes]]: the Style row becomes the Preset row. A preset stays chosen when the pattern changes, and is cleared by a change of Hand or "Toward the light".
 2. [[TASK-0026-A-Picture-For-Each-Lasso-Item-And-No-Repeat-Tone]]: a picture of its own for "Tone fill" and for "Edge tone"; "Repeat tone" and the code only it uses are removed.
-3. [[TASK-0027-Samples-That-Show-What-Will-Be-Drawn]]: Edge tone's sample shows a ball and a bent line shaded with the light; Tone fill's shows a ball and a flat rectangle. One function in `src/plan.ts` gives the marks Fill draws, and a unit test shows that every shadow choice changes them.
+3. [[TASK-0027-Samples-That-Show-What-Will-Be-Drawn]]: Edge tone's sample shows a ball and a bent line shaded with the light; Shape tone's shows a ball and a flat rectangle. One function in `src/plan.ts` gives the marks Fill draws, and a unit test shows that every shadow choice changes them.
 4. [[TASK-0028-A-Tap-Answers-At-Once]]: a tap shows at once; the sub-pages work out only the sample; the whole fill's marks are worked out on the main screen; every step writes a timing line to the device log; the fill time estimate takes the measured figures.
 5. [[TASK-0029-Settings-Kept-Between-Runs-Of-The-Plugin]]: find a way to keep a small text between runs of the plugin's code, and if a documented one exists, save every setting with it.
 6. [[TASK-0030-Reach-Boundary-And-Core-On-The-Straight-And-Round-Fades]]: the straight fade and the round fade in `src/tone.ts` take Reach, Boundary and Core, as the Lit fade does. A picture, `docs/images/flat-shading.png`, sets Flat beside Form.
@@ -113,9 +113,9 @@ The card's wording came before his two later questions. The coordinator told Edw
 ## Acceptance
 - [ ] The Tone page's first row is named "Preset" on both screens, and its text says it is a preset and what one tap sets.
 - [ ] After a tap on a preset, changing Pattern leaves it shown as chosen; changing Hand or "Toward the light" clears it.
-- [ ] The lasso menu shows two items of this plugin, "Tone fill" and "Edge tone", each with a picture of its own; "Repeat tone" is gone.
+- [ ] The lasso menu shows two items of this plugin, "Shape tone" and "Edge tone", each with a picture of its own; "Repeat tone" is gone.
 - [ ] Edge tone's sample shows a ball and a bent line, with tone on the side away from the light, and a sun mark on the side the light comes from; turning the light turns the shading.
-- [ ] Tone fill's sample shows a ball and a flat rectangle with the tone and its fade; the sun mark shows for the Lit fade only.
+- [ ] Shape tone's sample shows a ball and a flat rectangle with the tone and its shading; the sun mark shows for Flat and Form only ([[TASK-0031-The-Shading-Page]]).
 - [ ] A unit test shows that changing each of the light, Shadow, Width, Boundary and Core changes the marks Fill draws.
 - [ ] A tap on any choice shows as chosen at once, on the main screen and on the Tone, Fade and Shadow pages.
 - [ ] The device log shows a timing line for each step of the screen, one when the plugin's code is loaded and one at each opening.

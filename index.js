@@ -1,5 +1,5 @@
 /**
- * Plugin entry: registers the screen and the two lasso buttons, "Tone fill" and "Edge tone", each with a picture of its
+ * Plugin entry: registers the screen and the two lasso buttons, "Shape tone" and "Edge tone", each with a picture of its
  * own.
  * @format
  */
@@ -31,17 +31,17 @@ try {
   failed(e);
 }
 
-// The "Tone fill" item in the lasso menu, in notes only: a closed outline filled with slanted lines. It shows when the
+// The "Shape tone" item in the lasso menu, in notes only: a closed outline filled with slanted lines. It shows when the
 // selection holds handwriting (type 0) or straight lines and shapes (type 5), the lines an outline is drawn with.
 PluginManager.registerButton(2, ['NOTE'], {
   id: BUTTON_TONE_FILL,
-  name: 'Tone fill',
+  name: 'Shape tone',
   icon: Image.resolveAssetSource(require('./assets/icon-tone-fill.png')).uri,
   editDataTypes: [0, 5],
   showType: 1,
 });
 
-// The "Edge tone" item, shown with "Tone fill": a bent line with short strokes along one side. It puts tone in a band
+// The "Edge tone" item, shown with "Shape tone": a bent line with short strokes along one side. It puts tone in a band
 // beside the lassoed lines; the lines need not be closed.
 PluginManager.registerButton(2, ['NOTE'], {
   id: BUTTON_EDGE_TONE,

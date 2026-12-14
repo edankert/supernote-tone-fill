@@ -11,7 +11,7 @@ tags: [roadmap]
 # Roadmap
 
 ## Now
-- The first version: lasso a closed outline, tap "Tone fill", and the inside is filled with lines, crossed lines or dots ([[FEAT-0001-Tone-Fill-First-Version]]).
+- The first version: lasso a closed outline, tap "Shape tone", and the inside is filled with lines, crossed lines or dots ([[FEAT-0001-Tone-Fill-First-Version]]).
 - Try it on Edwin's Supernote and record what the device does: how long a fill takes, whether wide dots come out round, and whether lassoed freehand lines can be read ([[TASK-0004-Run-The-First-Build-On-A-Supernote]]).
 
 ## Later

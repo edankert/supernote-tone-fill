@@ -1950,7 +1950,7 @@ function addAlongLines(region: Region, coverage: number, to: number, width: numb
 
 /**
  * The lines of Along where `value` (one number per cell centre of `grid`) is 1, 2, 3 ... gaps, below `deepest`, as
- * addAlongLines describes. Tone fill's value is the distance to the wall; Edge tone's the distance to the nearest line.
+ * addAlongLines describes. Shape tone's value is the distance to the wall; Edge tone's the distance to the nearest line.
  */
 function traceAlong(
   grid: {cols: number; rows: number; cell: number; origin: Point},
@@ -3172,7 +3172,7 @@ const SOLID_EDGE_REACH_PX = 4;
  * Solid in a band: the level lines of addSolid, walked a pixel at a time over the band's cells. An end that lies open
  * on the paper is moved to where the share reaches 0, found by halving to well under half a pixel, so the band's outer
  * edge is not a staircase of 2 px cells. An end at the ink, at the edge of the page, or where the band was found
- * without its insides, stays at the cell's edge as in Tone fill. Each end is pulled in by half the line width, so the
+ * without its insides, stays at the cell's edge as in Shape tone. Each end is pulled in by half the line width, so the
  * pen's round end reaches the edge and no further.
  */
 function addEdgeSolid(band: EdgeBand, out: ToneMark[]): void {
@@ -3298,11 +3298,11 @@ export function edgeMarks(band: EdgeBand, options: EdgeToneOptions): ToneMark[] 
 }
 
 // ---- Strokes: short strokes off the line (Edge tone only) -------------------------------------------------------------
-// The rule is in TASK-0020, "The behaviour". Tone fill never draws Strokes: its Pattern type does not include it.
+// The rule is in TASK-0020, "The behaviour". Shape tone never draws Strokes: its Pattern type does not include it.
 
-/** The patterns of Edge tone: the six of Tone fill and 'strokes', short straight strokes off the line. */
+/** The patterns of Edge tone: the six of Shape tone and 'strokes', short straight strokes off the line. */
 export type EdgePattern = Pattern | 'strokes';
-/** The options of edgeLines: those of Tone fill, with Strokes as a seventh pattern. */
+/** The options of edgeLines: those of Shape tone, with Strokes as a seventh pattern. */
 export type EdgeToneOptions = Omit<ToneOptions, 'pattern'> & {pattern: EdgePattern};
 /** Strokes: each stroke is turned this many degrees anticlockwise on the page from straight away from the line. */
 export const STROKE_SLANT_DEGREES = 25;

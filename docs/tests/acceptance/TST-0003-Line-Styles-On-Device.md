@@ -9,7 +9,7 @@ updated: 2026-12-14
 source: ["Edwin, 2026-12-12: \"Looking at this, it looks like it might be possible to become even more expressive and try to potentially fill in a whole drawing using a certain line style (moebius, rembrandt, kley, etc ...), what do you think would this be possible?\"", "Edwin, 2026-12-13, after the answer summarised under Goal: \"Go for it, make it so.\""]
 scope: feature
 level: acceptance
-entrypoint: "Tone fill lasso button"
+entrypoint: "Shape tone lasso button"
 command: ""
 last_verified: ""
 covers: ["[[FEAT-0002-Line-Styles]]", "[[FEAT-0005-Fixes-After-Trying-Build-0-1-11]]"]
@@ -22,7 +22,7 @@ reviewed_by: ""
 review_date: ""
 review_verdict: ""
 review_round: ""
-area: "Tone fill"
+area: "Shape tone"
 after: ["[[TST-0002-Tone-Fill-On-Device]]"]
 ---
 
@@ -37,7 +37,7 @@ Each task adjusts its own steps to what it built: steps 1 to 5 belong to [[TASK-
 The latest build is in `MyStyle` (`npm run install:device`) and installed under Settings → Apps → Plugins. A note is open. The Supernote is connected by USB, so the times can be read from its log. Draw a bent pipe and a ball, each about a third of the page wide.
 
 ## Steps
-1. Lasso the pipe, tap "Tone fill", open the Tone page. Set Pattern Lines, Hand Even, and Fill.
+1. Lasso the pipe, tap "Shape tone", open the Tone page. Set Pattern Lines, Hand Even, and Fill.
 2. Lasso the pipe again. Set Hand Steady and Fill; then Hand Loose and Fill. Time the Loose fill.
 3. Lasso the pipe again and Fill with the same Loose settings once more.
 4. Fill the ball with Lines at Angle 135°, Shading Form, the light to the top left, Reach All, "Toward the light" on Stops. Then again with Breaks up, and read the count on the screen before the fill.
@@ -45,8 +45,8 @@ The latest build is in `MyStyle` (`npm run install:device`) and installed under 
 6. On the Tone page choose Pattern Layered, Angle 45°, Size Medium, no fade. Look at the sample at Density 30 %, 60 % and 90 %. Fill the pipe at each of the three, lassoing it again each time.
 7. Fill the ball with Layered at 90 %, Shading Form, the light to the top left, Reach All, "Toward the light" on Stops.
 8. Lasso the ball again. Set Hand Loose and "Toward the light" Breaks up, keep the rest of step 7, read the count on the screen, and Fill. Time the fill.
-9. Lasso the pipe, tap "Tone fill" and open the Shading page: Shading Form, the light to the top left, Reach All. On the Tone page set Density 60 %, Size Coarse and Shade Dark grey. Then tap each preset in turn (Plain, Clean lines, Etching, Loose pen) and watch the other rows and the sample. After Etching, change Pattern to Lines, then to Dots. Then set Hand to Loose by hand, then to Even.
-10. Tap Loose pen, go back to the main screen and Fill the pipe. Then lasso the ball, tap "Tone fill" and Fill without changing anything.
+9. Lasso the pipe, tap "Shape tone" and open the Shading page: Shading Form, the light to the top left, Reach All. On the Tone page set Density 60 %, Size Coarse and Shade Dark grey. Then tap each preset in turn (Plain, Clean lines, Etching, Loose pen) and watch the other rows and the sample. After Etching, change Pattern to Lines, then to Dots. Then set Hand to Loose by hand, then to Even.
+10. Tap Loose pen, go back to the main screen and Fill the pipe. Then lasso the ball, tap "Shape tone" and Fill without changing anything.
 11. Draw a figure of several closed areas: a head, a body, two arms, and a fold line inside the body. Lasso all of it and look at the Inner shapes row. Set Inner shapes to Each, Pattern Dots, Size Fine, Density 60 %, Shading Form with the light at Front, Fades toward Middle, Reach All, and Fill.
 12. Fill the same figure again with Shading Form, the light to the top left, Reach All; then with Pattern Along and Shading None. Then once more with Inner shapes Fill and Along, to compare.
 13. Lasso a large drawing with many areas, set Each, Pattern Dots, Size Fine, Density 60 %, and read the cost line. Then set Size Coarse and read it again.
@@ -61,7 +61,7 @@ The latest build is in `MyStyle` (`npm run install:device`) and installed under 
 7. Toward the top left the ball loses whole directions of lines: four sets at the dark side, then three, two, one, and bare paper at the lightest edge. The lines of a set that remains do not move further apart toward the light. With Hand Even each set ends along a clean edge.
 8. The layered lines are uneven and drawn as straight strokes, and every set turns into dashes and then dots where it ends. The lines of one set end at different places, so no set has a straight or smoothly curved border, yet the zones of one, two, three and four directions can still be told apart. No stroke crosses the outline. The count is about four to five times that of step 7 (on the Mac, 1064 against 225 for a ball 260 px across), and the time is close to the estimate.
 9. Preset is the first row of the Tone page, under the Sample, with its four buttons side by side; "Clean lines" and "Loose pen" may each take two lines inside their button. Its text says it is a preset and that one tap sets Pattern, Hand and Toward the light. Each preset sets Pattern, Hand and "Toward the light": Plain keeps the pattern and sets Even and Stops; Clean lines sets Lines, Steady, Breaks up; Etching Layered, Steady, Stops; Loose pen Along, Loose, Breaks up. Density stays 60 %, Size Coarse, Shade Dark grey and Shading Form with the light to the top left. The tapped preset shows black, and the sample changes with each tap. After Etching, Etching stays black while Pattern changes to Lines and to Dots. After Hand Loose no preset shows black, and after Hand Even none does either: only a tap chooses a preset. The page fits the screen without scrolling, and "▼ More below" does not show. No button or text names an artist.
-10. The pipe gets lines that follow its walls in loose strokes, breaking into dashes and dots toward the top left. The Tone row on the main screen shows Pattern Along, Hand Loose and "Toward the light" Breaks up. "Tone fill" on the ball opens with the same settings, and the ball is filled with them.
+10. The pipe gets lines that follow its walls in loose strokes, breaking into dashes and dots toward the top left. The Tone row on the main screen shows Pattern Along, Hand Loose and "Toward the light" Breaks up. "Shape tone" on the ball opens with the same settings, and the ball is filled with them.
 11. The Inner shapes row has three choices, Fill, Skip and Each, in one row, and its text names all three. The "Found ..." line says how many areas it found (four for the head, body and arms). Every area is filled, and each area is light along its own middle line. No tone crosses a line of the drawing. The fold line is a wall: the dots stop on both sides of it and are dark next to it, and a sliver of paper may show along it. Where two areas meet, the tone reaches under the line from both sides.
 12. With Form every area is darkest at its walls away from the top left, the side of the fold away from the light too. With Along the lines run round each area by itself and round the fold, as in `docs/images/each-area.png`; with Fill they run from the body into the arms and the head. Each fill takes about as long as the estimate.
 13. Above 3000 marks the screen refuses the fill and advises a coarser Size or a lower Density; with Coarse the count falls under the limit and Fill is on. Tell back both counts.

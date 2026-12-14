@@ -19,7 +19,7 @@ This repo is a Supernote plugin. A plugin is a React Native app that Supernote's
 - Install: copy the `.snplg` file to `MyStyle` on the device, then Settings → Apps → Plugins → Select Plugin Package.
 
 ## Key directories
-- `index.js`: plugin entry; registers the UI and the "Tone fill" lasso button.
+- `index.js`: plugin entry; registers the UI and the "Shape tone" lasso button.
 - `App.tsx`: the plugin screen.
 - `src/tone.ts`: finds the inside of an outline and makes the tone marks; no device calls.
 - `src/plan.ts`: the screen's choices, texts and layer rules; no device calls.

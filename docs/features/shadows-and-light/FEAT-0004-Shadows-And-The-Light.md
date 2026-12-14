@@ -8,7 +8,7 @@ owner: user:edwin
 created: 2026-12-13
 updated: 2026-12-13
 source: ["Edwin, 2026-12-13: \"Since all of this has to do with shadows, can you consider if we should change anything to allow for the different shadow and light types ... for both the shape fill and the edge shading\"","Edwin, 2026-12-13: \"Can you also consider core shadow?\"","Edwin, 2026-12-13: \"How would the light arrow work? How does this work with the 8 direction buttons, and would it need to be selected each time? Also how would it work with the guides ???\"","Edwin, 2026-12-13: \"But don't we already have that arrow in the settings (apart from front)? Does this replace that?\"","Edwin, 2026-12-13: \"So now we can have a light set to top left and we can outline fade like we have the light set from the front, that feels wrong\"","Edwin, 2026-12-13, after the revised suggestion: \"Go for it, make it so.\""]
-goal: "Edwin sets where the light comes from once, a side, a corner or Front, and both the Lit fade of Tone fill and Edge tone shade by it, with a shadow that covers a chosen part of the form, a soft or hard boundary, an optional core shadow, and in Edge tone a cast shadow as well as a form shadow."
+goal: "Edwin sets where the light comes from once, a side, a corner or Front, and both the Lit fade of Shape tone and Edge tone shade by it, with a shadow that covers a chosen part of the form, a soft or hard boundary, an optional core shadow, and in Edge tone a cast shadow as well as a form shadow."
 requirements: []
 tasks: ["[[TASK-0022-Shadow-Profile-Reach-Boundary-And-Core]]", "[[TASK-0023-Edge-Tone-Reads-The-Light-Form-And-Cast]]", "[[TASK-0024-The-Light-And-Shadow-Rows-On-The-Screen]]"]
 release: ""
@@ -25,7 +25,7 @@ related: ["[[FEAT-0001-Tone-Fill-First-Version]]", "[[FEAT-0002-Line-Styles]]", 
 # Shadows and the light: one light for Lit and Edge tone, with reach, a hard or soft boundary, a core shadow and cast shadows
 
 ## Goal
-The plugin gets one setting for where the light comes from: one of the eight directions, or Front. The Lit fade of Tone fill and the whole of Edge tone shade by it, so the light is set once and both agree. The Outline fade goes from the list of fade shapes, because Lit with the light at Front does what it did. Three new choices shape the shadow itself: how much of the form it covers (Reach, Lit only), whether its edge is soft or hard (Boundary), and whether it has a core shadow (Core). Edge tone also gets a cast shadow: the shadow a line or a closed outline throws away from the light.
+The plugin gets one setting for where the light comes from: one of the eight directions, or Front. The Lit fade of Shape tone and the whole of Edge tone shade by it, so the light is set once and both agree. The Outline fade goes from the list of fade shapes, because Lit with the light at Front does what it did. Three new choices shape the shadow itself: how much of the form it covers (Reach, Lit only), whether its edge is soft or hard (Boundary), and whether it has a core shadow (Core). Edge tone also gets a cast shadow: the shadow a line or a closed outline throws away from the light.
 
 Edwin's six prompts of 2026-12-13 are in `source`. The suggestions he saw are in [[TASK-0004-Run-The-First-Build-On-A-Supernote]], "Next Actions (handoff)", the paragraph "Shadow and light kinds (2026-12-13)". Its last sentences, (a) to (d), are the version that stands; the earlier ones were corrected after his fourth and fifth prompts. Two pictures were drawn by quick scripts, not by the plugin's code: `docs/images/shadow-kinds-sketch.png` (form, cast and contact shadows, soft and hard) and `docs/images/core-shadow-sketch.png` (a core shadow on a ball and a pipe). He answered "Go for it, make it so."
 
@@ -36,7 +36,7 @@ This is a new capability across both lasso items, so it is a feature of its own,
 
 ## Terms used in this feature
 - **The light**: one remembered value saying where the light comes from: one of the eight directions of the pad, or Front.
-- **Share**: how strong the tone is at a spot, from 1 (the chosen density) to 0 (the "Fade to" density in Tone fill, paper in Edge tone). The tone maths already works this way.
+- **Share**: how strong the tone is at a spot, from 1 (the chosen density) to 0 (the "Fade to" density in Shape tone, paper in Edge tone). The tone maths already works this way.
 - **s**: where a spot lies across the shadow, from 0 (where the shadow is darkest today) to 1. How s is measured depends on the fade; see "The shadow's profile".
 - **Reach, r**: how much of the form lies in shadow, as a part of s: a third, half, most or all.
 - **Profile**: the rule that turns s into the share. Today it is always 1 − s.
@@ -74,10 +74,10 @@ The three new choices:
   - In Edge tone's Form shadow the same with r = 1: half as dense at the line, darkest in the outer third of the band.
 - Boundary and Core are one value each, shared by Lit and Edge tone (assumption: a drawing has one manner). Reach belongs to Lit.
 
-**What must not change.** Tone fill's marks stay the same for what exists today:
+**What must not change.** Shape tone's marks stay the same for what exists today:
 - Lit with an arrow, Reach All, Soft and Core off draws mark for mark what build 0.1.10 draws for Lit with that arrow as its Direction.
 - Lit with Front, Reach All, Soft and Core off draws mark for mark what Outline draws today, for both values of "Fades toward".
-- The fingerprint tests of build 0.1.8 in `__tests__/tone.test.ts` stay and pass untouched. Tone fill's marks have not changed since 0.1.8.
+- The fingerprint tests of build 0.1.8 in `__tests__/tone.test.ts` stay and pass untouched. Shape tone's marks have not changed since 0.1.8.
 
 ## Edge tone
 - **The Side row goes.** Edge tone reads the light. Today's Side "Both" is the light at Front.
@@ -124,7 +124,7 @@ Not in this feature:
 - [ ] Edge tone Form with the light at a side, Soft and Core off draws what Side did with the same arrow; with Front, what Both did.
 - [ ] Cast puts tone behind a ball, a box and an open line, away from the light, within the Width; none inside a closed outline from its own wall; a fold inside an outline casts inside it.
 - [ ] Cast with the light at Front shows the empty-band message and Fill is off.
-- [ ] One light change shows in both Tone fill's Lit and Edge tone.
+- [ ] One light change shows in both Shape tone's Lit and Edge tone.
 - [ ] The Fade page, the Shadow page and Edge tone's main screen fit without scrolling.
 - [ ] Every one of the above also works with `BENT_LINE_AS` set to `'pieces'`.
 
@@ -146,7 +146,7 @@ Recorded where Edwin's words leave a choice open. Each is the reading his words 
 - **The main screen's Shadow row shows a summary**, as the Fade row does.
 - **With Soft and Core on, Edge tone's band reaches 1.25 × the Width** where the line faces the light squarely, because the brief sets r = 1 and Soft Core fades out at 1.25 r. The Width row's text ("How far the tone reaches from the line") is then a little short of the truth. See the open questions.
 - **The boundary is s < r for Hard with and without Core.** The brief wrote s < r for Hard and s ≤ r for Hard with Core; the two differ only on the line s = r itself.
-- **Solid ignores Boundary and Core.** In Tone fill a solid tone has no fade, so the Fade page is closed to it, as today. In Edge tone Solid fills the band of Soft, Core off, and the Boundary and Core rows are greyed for it.
+- **Solid ignores Boundary and Core.** In Shape tone a solid tone has no fade, so the Fade page is closed to it, as today. In Edge tone Solid fills the band of Soft, Core off, and the Boundary and Core rows are greyed for it.
 
 ## Open questions for Edwin (none blocks the work)
 1. With Soft and Core on, should Edge tone's band end at the Width (r = 0.8, so the fade-out ends at W) instead of 1.25 × W? Built with r = 1 until he answers.

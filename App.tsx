@@ -1,6 +1,6 @@
 /**
- * The Tone Fill screen, opened from the "Tone fill" and "Edge tone" items in the lasso menu.
- * It reads the lassoed lines. "Tone fill" shows one row per setting and fills the inside of the outline on "Fill".
+ * The Tone Fill screen, opened from the "Shape tone" and "Edge tone" items in the lasso menu.
+ * It reads the lassoed lines. "Shape tone" shows one row per setting and fills the inside of the outline on "Fill".
  * "Edge tone" shows its own rows (Shadow, which opens the Shadow page; no Shading or Inner shapes) and puts tone in a
  * band beside the lines.
  * @format
@@ -220,7 +220,7 @@ const PAGE_PX = 1 / PixelRatio.get();
 const SAMPLE_FRAME = 2;
 /** The sample box, in page pixels: as wide as the buttons of the other rows, SAMPLE_HEIGHT_PX high. */
 const SAMPLE_BOX = sampleBox((CONTROL_WIDTH - 2 * SAMPLE_FRAME) * PixelRatio.get());
-/** Tone fill's sample scene, a ball and a flat rectangle: the same for every setting, so it is made once. */
+/** Shape tone's sample scene, a ball and a flat rectangle: the same for every setting, so it is made once. */
 const TONE_SAMPLE = toneSampleScene(SAMPLE_BOX);
 /** Edge tone's sample scene, a ball and a bent line: the same for every setting, so it is made once. */
 const EDGE_SAMPLE = edgeSampleScene(SAMPLE_BOX);
@@ -393,7 +393,7 @@ function Tick(): React.JSX.Element {
 
 function App(): React.JSX.Element {
   const [subPage, setSubPage] = useState<'main' | 'tone' | 'fade' | 'shadow' | 'layer'>('main');
-  /** Which screen the last button press opened: Tone fill or Edge tone. */
+  /** Which screen the last button press opened: Shape tone or Edge tone. */
   const [kind, setKind] = useState<ScreenKind>('fill');
   /** True while a fill runs. A ref, not state, so two starts in the same moment cannot both get through. */
   const filling = useRef(false);
@@ -740,7 +740,7 @@ function App(): React.JSX.Element {
 
   /**
    * The Light pad: the eight arrows with "Front" in the middle, the chosen one black. It sets the one shared light, so
-   * Tone fill's shading and Edge tone always agree. On the Shading page, Front also sets "Fades toward" to Middle
+   * Shape tone's shading and Edge tone always agree. On the Shading page, Front also sets "Fades toward" to Middle
    * (pickLight).
    */
   const lightPad = (lightPage: LightPage) => (

@@ -2605,7 +2605,7 @@ describe('Edge tone: findEdgeBand and edgeLines (TASK-0019)', () => {
     }
   });
 
-  it('applies Hand and "Toward the light" as with a Tone fill fade', () => {
+  it('applies Hand and "Toward the light" as with a Shape tone fade', () => {
     const band = edgeBandOf(DRAWING, 'upLeft');
     const stops = edgeLines(band, opts({pattern: 'lines', density: 40}));
     const breaks = edgeLines(band, opts({pattern: 'lines', density: 40, towardLight: 'breaksUp'}));
@@ -2898,8 +2898,8 @@ describe('Edge tone: Strokes, short strokes off the line (TASK-0020)', () => {
     expect(pieces.every(e => e.kind === 'line')).toBe(true);
   });
 
-  it('is not a pattern of Tone fill: toneLines draws only its own six patterns', () => {
-    // Tone fill's Pattern type has no 'strokes'; the six patterns draw as they did, and Strokes needs a band.
+  it('is not a pattern of Shape tone: toneLines draws only its own six patterns', () => {
+    // Shape tone's Pattern type has no 'strokes'; the six patterns draw as they did, and Strokes needs a band.
     const marks = toneMarks(SQUARE, opts({pattern: 'lines'}));
     expect(marks.length).toBeGreaterThan(0);
     const patterns: ToneOptions['pattern'][] = ['lines', 'crossed', 'dots', 'solid', 'along', 'layered'];
@@ -3295,7 +3295,7 @@ describe("The shadow's profile: Reach, a hard or soft boundary, and a core shado
     expect(inCore.size).toBe(2);
   });
 
-  it("draws Along with Hard and with Core as polygons or as straight pieces (BENT_LINE_AS 'pieces'), in Tone fill and Edge tone", () => {
+  it("draws Along with Hard and with Core as polygons or as straight pieces (BENT_LINE_AS 'pieces'), in Shape tone and Edge tone", () => {
     for (const profile of [HARD, SOFT_CORE, HARD_CORE]) {
       const fillLines = toneLines(BENT, opts({pattern: 'along', density: 60, fade: lit(profile)}));
       const band = profileBandOf(DRAWING, 'upLeft', {boundary: profile.boundary, core: profile.core});

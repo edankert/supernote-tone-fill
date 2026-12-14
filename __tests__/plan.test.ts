@@ -416,13 +416,13 @@ describe('remembered choices', () => {
 describe('A picture for each lasso item, and button 101 removed (TASK-0026)', () => {
   const root = join(__dirname, '..');
 
-  it('keeps the button ids of Tone fill and Edge tone, and keeps 101, the id of a removed item, out of use', () => {
+  it('keeps the button ids of Shape tone and Edge tone, and keeps 101, the id of a removed item, out of use', () => {
     expect(BUTTON_TONE_FILL).toBe(100);
     expect(BUTTON_EDGE_TONE).toBe(102);
     expect(REMOVED_BUTTON_ID).toBe(101);
   });
 
-  it('opens Tone fill for 100, Edge tone for 102, and nothing for 101 or any other id', () => {
+  it('opens Shape tone for 100, Edge tone for 102, and nothing for 101 or any other id', () => {
     expect(openingFor(BUTTON_TONE_FILL)).toBe('fill');
     expect(openingFor(BUTTON_EDGE_TONE)).toBe('edge');
     expect(openingFor(REMOVED_BUTTON_ID)).toBeNull();
@@ -438,12 +438,12 @@ describe('A picture for each lasso item, and button 101 removed (TASK-0026)', ()
       ),
     ].map(m => [m[1], m[2], m[3]]);
     expect(items).toEqual([
-      ['BUTTON_TONE_FILL', 'Tone fill', 'icon-tone-fill.png'],
+      ['BUTTON_TONE_FILL', 'Shape tone', 'icon-tone-fill.png'],
       ['BUTTON_EDGE_TONE', 'Edge tone', 'icon-edge-tone.png'],
     ]);
     expect(index.match(/\bregisterButton\(/g)).toHaveLength(2);
     expect(index).toMatch(/PluginManager\.unregisterButton\(REMOVED_BUTTON_ID\)/);
-    expect(SCREEN_TITLES).toEqual({fill: 'Tone fill', edge: 'Edge tone'});
+    expect(SCREEN_TITLES).toEqual({fill: 'Shape tone', edge: 'Edge tone'});
     // The plugin's own icon is unchanged.
     expect(JSON.parse(readFileSync(join(root, 'PluginConfig.json'), 'utf8')).iconPath).toBe('assets/icon@3x.png');
   });
@@ -1162,7 +1162,7 @@ describe('the drawn sample', () => {
   });
 
   it('stays light enough to draw: at most 2500 marks with the settings that give the most', () => {
-    // Counted for Tone fill's scene 780 px wide (TASK-0027): 71 marks with the settings the screen starts on, 466 with
+    // Counted for Shape tone's scene 780 px wide (TASK-0027): 71 marks with the settings the screen starts on, 466 with
     // fine dots, and 1502 at the most, from fine crossed lines at 100 % with a mirrored or round fade.
     // Build 0.1.11's plain rectangle gave 97, 1035 and 2294.
     const region = toneSampleScene(sampleBox(780)).region;
@@ -1453,7 +1453,7 @@ describe('Presets stay chosen when the pattern changes (TASK-0025)', () => {
     }
   });
 
-  it('keeps each preset chosen through every pattern change of Tone fill', () => {
+  it('keeps each preset chosen through every pattern change of Shape tone', () => {
     for (const choice of STYLE_CHOICES) {
       let settings = applyStyle(start, choice.value);
       for (const pattern of patterns) {
@@ -1552,7 +1552,7 @@ describe('Presets stay chosen when the pattern changes (TASK-0025)', () => {
 });
 
 describe('Strokes, the seventh pattern of Edge tone (TASK-0020)', () => {
-  it('offers Strokes in the Edge tone list after the six of Tone fill, and not in PATTERN_CHOICES', () => {
+  it('offers Strokes in the Edge tone list after the six of Shape tone, and not in PATTERN_CHOICES', () => {
     expect(EDGE_PATTERN_CHOICES.map(c => [c.value, c.label])).toEqual([...PATTERN_CHOICES.map(c => [c.value, c.label]), ['strokes', 'Strokes']]);
     expect(PATTERN_CHOICES.map(c => c.value)).not.toContain('strokes');
     expect(PATTERN_CHOICES).toHaveLength(6);
@@ -1605,7 +1605,7 @@ describe('Edge tone, the third lasso item (TASK-0021)', () => {
     expect(EDGE_ROW_NAMES).toEqual({shadow: 'Shadow'});
     expect(Object.keys(EDGE_ROW_DESCRIPTIONS)).not.toContain('fade');
     expect(Object.keys(EDGE_ROW_DESCRIPTIONS)).not.toContain('inner');
-    // Tone fill's rows stay as they were.
+    // Shape tone's rows stay as they were.
     expect(MAIN_ROWS).toEqual(['tone', 'fade', 'closeGaps', 'inner', 'oldTone', 'layer']);
   });
 
@@ -1648,7 +1648,7 @@ describe('Edge tone, the third lasso item (TASK-0021)', () => {
     for (const message of [EMPTY_CAST_FRONT_MESSAGE, EMPTY_CAST_MESSAGE, EMPTY_FORM_MESSAGE]) {
       expect(message.length).toBeLessThanOrEqual(ROW_DESCRIPTION_MAX);
     }
-    // The texts that are untrue for Edge tone differ from Tone fill's; the others are Tone fill's own.
+    // The texts that are untrue for Edge tone differ from Shape tone's; the others are Shape tone's own.
     expect(EDGE_ROW_DESCRIPTIONS.oldTone).not.toBe(ROW_DESCRIPTIONS.oldTone);
     expect(EDGE_ROW_DESCRIPTIONS.closeGaps).not.toBe(ROW_DESCRIPTIONS.closeGaps);
     expect(EDGE_ROW_DESCRIPTIONS.style).not.toMatch(/Fade/);
@@ -1663,7 +1663,7 @@ describe('Edge tone, the third lasso item (TASK-0021)', () => {
     }
   });
 
-  it('greys the Tone page rows as Tone fill does with a fade on; for Strokes, Angle and "Toward the light"', () => {
+  it('greys the Tone page rows as Shape tone does with a fade on; for Strokes, Angle and "Toward the light"', () => {
     const rows: RowKey[] = ['style', 'pattern', 'angle', 'density', 'size', 'hand', 'towardLight', 'shade'];
     for (const pattern of EDGE_PATTERN_CHOICES.map(c => c.value)) {
       for (const row of rows) {
@@ -1677,7 +1677,7 @@ describe('Edge tone, the third lasso item (TASK-0021)', () => {
     for (const row of ['style', 'pattern', 'density', 'size', 'hand', 'shade'] as const) {
       expect(rowApplies('edge', 'strokes', row)).toBe(true);
     }
-    // Tone fill keeps its own rule, with its own fade.
+    // Shape tone keeps its own rule, with its own fade.
     for (const pattern of PATTERN_CHOICES.map(c => c.value)) {
       for (const fade of SCREEN_FADES) {
         for (const row of rows) {
@@ -1716,7 +1716,7 @@ describe('Edge tone, the third lasso item (TASK-0021)', () => {
       expect(fresh.recallEdgeSettings()).toEqual(fresh.DEFAULT_EDGE_SETTINGS);
       fresh.rememberEdgeSettings({shadow: 'cast', width: 'wide', strokes: true});
       expect(fresh.recallEdgeSettings()).toEqual({shadow: 'cast', width: 'wide', strokes: true});
-      // Tone fill's shared settings are untouched, and its pattern is never Strokes.
+      // Shape tone's shared settings are untouched, and its pattern is never Strokes.
       expect(fresh.recallSettings()).toEqual(fresh.DEFAULT_SETTINGS);
       // A copy is handed out.
       const e = fresh.recallEdgeSettings();
@@ -1810,7 +1810,7 @@ describe('Edge tone, the third lasso item (TASK-0021)', () => {
     }
   });
 
-  it('removes old tone near the band with Replace, with the same slack and rule as Tone fill', () => {
+  it('removes old tone near the band with Replace, with the same slack and rule as Shape tone', () => {
     // The S-line with the arrow right: old tone on its right is removed, tone on its left stays, the line itself stays.
     const band = bandOf([sLine], 'right');
     const tagged = (n: number, a: {x: number; y: number}, b: {x: number; y: number}) => ({type: 700, layerNum: 1, numInPage: n, userData: TONE_TAG, geometry: {type: 'straightLine', points: [a, b]}});
@@ -1820,7 +1820,7 @@ describe('Edge tone, the third lasso item (TASK-0021)', () => {
     const userLine = {type: 700, layerNum: 1, numInPage: 3, geometry: {type: 'straightLine', points: [{x: 410, y: 206}, {x: 430, y: 206}]}};
     expect(toneElementsToRemove([right, left, userLine], 1, band, replaceRule([0], 1))).toEqual([1, 3]);
     expect(toneElementsToRemove([right, left, userLine], 1, band, replaceRule([1], 1))).toEqual([1]);
-    // The slack is REMOVE_SLACK_CELLS cells past the band's edge, as for Tone fill's region.
+    // The slack is REMOVE_SLACK_CELLS cells past the band's edge, as for Shape tone's region.
     const edgeX = band.bounds.right;
     expect(nearRegion(band, {x: edgeX + 200, y: 205})).toBe(false);
   });
@@ -1836,14 +1836,14 @@ describe('Edge tone, the third lasso item (TASK-0021)', () => {
     }
   });
 
-  it('lays its seven patterns out four to a row, so its Tone page has two rows of pattern buttons as Tone fill has', () => {
+  it('lays its seven patterns out four to a row, so its Tone page has two rows of pattern buttons as Shape tone has', () => {
     expect([MAX_CHOICES_IN_ONE_ROW, CHOICES_PER_ROW, EDGE_PATTERN_PER_ROW]).toEqual([4, 3, 4]);
     expect(choicesPerRow('edge', 'pattern')).toBe(4);
     expect(choiceRows(EDGE_PATTERN_CHOICES.map(c => c.label), choicesPerRow('edge', 'pattern'))).toEqual([
       ['Lines', 'Crossed', 'Dots', 'Solid'],
       ['Along', 'Layered', 'Strokes'],
     ]);
-    // Tone fill's Pattern row stays three to a row, and every other row of both screens too.
+    // Shape tone's Pattern row stays three to a row, and every other row of both screens too.
     expect(choicesPerRow('fill', 'pattern')).toBe(3);
     expect(choiceRows(PATTERN_CHOICES.map(c => c.label), choicesPerRow('fill', 'pattern'))).toEqual([
       ['Lines', 'Crossed', 'Dots'],
@@ -1984,7 +1984,7 @@ describe('The light and the shadow rows on the screen (TASK-0024)', () => {
     }
   });
 
-  it('greys "Toward the light" with a Hard boundary, for Flat and Form in Tone fill and in Edge tone', () => {
+  it('greys "Toward the light" with a Hard boundary, for Flat and Form in Shape tone and in Edge tone', () => {
     for (const pattern of ['lines', 'crossed', 'along', 'layered'] as Pattern[]) {
       for (const fade of ['straight', 'round', 'lit', 'outline'] as FadeShape[]) {
         expect(toneRowApplies(pattern, 'towardLight', fade, 'soft')).toBe(true);
@@ -2014,7 +2014,7 @@ describe('The light and the shadow rows on the screen (TASK-0024)', () => {
     expect(SHADOW_PAGE_TITLE).toBe('Shadow');
     expect(SHADOW_PAGE_ROWS.map(r => SHADOW_ROW_NAMES[r])).toEqual(['Light', 'Shadow', 'Width', 'Boundary', 'Core']);
     expect(SHADOW_ROW_DESCRIPTIONS).toEqual({
-      light: 'Where the light comes from: a side, a corner, or Front. Tone fill shades by it too.',
+      light: 'Where the light comes from: a side, a corner, or Front. Shape tone shades by it too.',
       shadowKind: 'Form: the shaded side of a form, inside it. Cast: the shadow a line throws.',
       width: 'How far the tone reaches from the line.',
       boundary: FADE_ROW_DESCRIPTIONS.boundary,
@@ -2211,7 +2211,7 @@ describe('Samples that show what will be drawn (TASK-0027)', () => {
       expect(edge.strokes[0].points[0]).toEqual(edge.strokes[0].points[edge.strokes[0].points.length - 1]);
       expect(edge.outlines.pieces.map(m => m.a)).toEqual(line.slice(0, -1));
       expect(edge.strokes.every(s => s.widthPx === EDGE_SAMPLE_LINE_PX)).toBe(true);
-      // Tone fill: the ball on the left and the flat rectangle on the right, two areas.
+      // Shape tone: the ball on the left and the flat rectangle on the right, two areas.
       expect(tone.outlines.rings[0].x).toBeLessThan(tone.outlines.frames[0].left);
       expect(tone.region.areas).toBe(2);
       expect(tone.region.parts).toHaveLength(2);
@@ -2311,14 +2311,14 @@ describe('Samples that show what will be drawn (TASK-0027)', () => {
     expect(sunMarks(BOX, null)).toEqual([]);
   });
 
-  it('shows the sun in Tone fill only with Flat and Form (since TASK-0031)', () => {
+  it('shows the sun in Shape tone only with Flat and Form (since TASK-0031)', () => {
     for (const shading of SHADING_CHOICES.map(c => c.value)) {
       expect([shading, toneSampleLight({shading, light: 'upLeft'})]).toEqual([shading, shading === 'none' ? null : 'upLeft']);
     }
     expect(toneSampleLight({shading: 'form', light: 'front'})).toBe('front');
   });
 
-  it('puts Tone fill\'s tone on both the ball and the rectangle, for every pattern and every choice of Shading', () => {
+  it('puts Shape tone\'s tone on both the ball and the rectangle, for every pattern and every choice of Shading', () => {
     const {region, outlines} = toneSampleScene(BOX);
     const ball = outlines.rings[0];
     const flat = outlines.frames[0];
@@ -2375,7 +2375,7 @@ describe('Samples that show what will be drawn (TASK-0027)', () => {
     }
   });
 
-  it('fillMarks: in Tone fill with Form, each of the light, Boundary, Reach and Core changes the marks Fill draws', () => {
+  it('fillMarks: in Shape tone with Form, each of the light, Boundary, Reach and Core changes the marks Fill draws', () => {
     const settings: ToneSettings = {...DEFAULT_SETTINGS, shading: 'form', light: 'upLeft'};
     const base = fillMarks('fill', TONE_DRAWING, PAGE_SIZE, settings, DEFAULT_EDGE_SETTINGS);
     expect(base.kind).toBe('fill');
@@ -2540,7 +2540,7 @@ describe('A tap answers at once (TASK-0028)', () => {
       const keys = workKeys('edge', {...DEFAULT_SETTINGS, ...s}, {...DEFAULT_EDGE_SETTINGS, ...e}, 1);
       return workOnPage('edge', 'main', true).filter(p => keys[p] !== base[p]);
     };
-    // Tone fill: Close gaps and Inner shapes find the area again; the Tone and Shading pages make the marks again.
+    // Shape tone: Close gaps and Inner shapes find the area again; the Tone and Shading pages make the marks again.
     expect(fillChanged({closeGaps: 'small'})).toEqual(['area', 'marks', 'count']);
     expect(fillChanged({inner: 'each'})).toEqual(['area', 'marks', 'count']);
     expect(fillChanged({shade: WHITE_SHADE})).toEqual(['sample', 'area', 'marks', 'count']);
@@ -2556,7 +2556,7 @@ describe('A tap answers at once (TASK-0028)', () => {
     expect(edgeChanged({closeGaps: 'small'})).toEqual(['band', 'bandShare', 'marks', 'count']);
     expect(edgeChanged({pattern: 'crossed'})).toEqual(['sample', 'marks', 'count']);
     expect(edgeChanged({}, {strokes: true})).toEqual(['sample', 'marks', 'count']);
-    // The Shading page is Tone fill's: it changes nothing in Edge tone.
+    // The Shading page is Shape tone's: it changes nothing in Edge tone.
     expect(edgeChanged({shading: 'form', fadeToward: 'middle', fadeTo: 40, reach: 'most'})).toEqual([]);
   });
 
@@ -2745,7 +2745,7 @@ describe('A tap answers at once (TASK-0028)', () => {
     expect(CODE_LOADED_AT).toBeGreaterThan(0);
     const line = openLine('edge', 1765700000000, 1765700093400, DEFAULT_SETTINGS, DEFAULT_EDGE_SETTINGS);
     expect(line.startsWith('open: Edge tone, code id 1765700000000, loaded 93 s ago, settings ')).toBe(true);
-    expect(openLine('fill', 1765700000000, 1765700000000, DEFAULT_SETTINGS, DEFAULT_EDGE_SETTINGS)).toMatch(/^open: Tone fill, code id 1765700000000, loaded 0 s ago, /);
+    expect(openLine('fill', 1765700000000, 1765700000000, DEFAULT_SETTINGS, DEFAULT_EDGE_SETTINGS)).toMatch(/^open: Shape tone, code id 1765700000000, loaded 0 s ago, /);
     // Every setting of both screens is in the line, by name.
     const short = settingsInShort({...DEFAULT_SETTINGS, layerName: 'My tone'}, DEFAULT_EDGE_SETTINGS);
     const names = [...Object.keys(DEFAULT_SETTINGS), ...Object.keys(DEFAULT_EDGE_SETTINGS)];
@@ -2885,7 +2885,7 @@ describe('The Shading page (TASK-0031)', () => {
     }
   });
 
-  it('changing each of the seven settings of the page changes the keys of Tone fill\'s marks and sample', () => {
+  it('changing each of the seven settings of the page changes the keys of Shape tone\'s marks and sample', () => {
     const base = settings({shading: 'flat', light: 'upLeft'});
     const changes: [string, Partial<ToneSettings>][] = [
       ['shading', {shading: 'form'}],
@@ -2911,12 +2911,41 @@ describe('The Shading page (TASK-0031)', () => {
       [FADE_ROW_DESCRIPTIONS.fadeToward, 'With the light at Front: lighter toward the edges, or toward the middle.'],
       [FADE_ROW_DESCRIPTIONS.reach, 'How much of the area lies in shadow, from the side away from the light.'],
       [NO_FADE_NOTE, 'A solid tone has no shading.'],
-      [SHADOW_ROW_DESCRIPTIONS.light, 'Where the light comes from: a side, a corner, or Front. Tone fill shades by it too.'],
+      [SHADOW_ROW_DESCRIPTIONS.light, 'Where the light comes from: a side, a corner, or Front. Shape tone shades by it too.'],
     ];
     for (const [text, expected] of texts) {
       expect(text).toBe(expected);
       expect([text, text.length <= ROW_DESCRIPTION_MAX]).toEqual([text, true]);
       expect(text).not.toMatch(/shape tool|Mirrored|Straight|Round|Lit\b|Direction/);
+    }
+  });
+});
+
+describe('Tone fill renamed Shape tone (TASK-0032)', () => {
+  const root = join(__dirname, '..');
+
+  it('keeps the plugin named Tone Fill, and its description names the lasso item Shape tone', () => {
+    const config = JSON.parse(readFileSync(join(root, 'PluginConfig.json'), 'utf8'));
+    expect(config.name).toBe('Tone Fill');
+    expect(config.desc).toMatch(/tap Shape tone\.$/);
+    expect(config.desc).not.toMatch(/Tone fill/);
+  });
+
+  it('names the item Shape tone on the screen and in Edge tone\'s Light text, within the row text limit', () => {
+    expect(SCREEN_TITLES.fill).toBe('Shape tone');
+    const light = SHADOW_ROW_DESCRIPTIONS.light;
+    expect(light).toBe('Where the light comes from: a side, a corner, or Front. Shape tone shades by it too.');
+    expect(light.length).toBeLessThanOrEqual(ROW_DESCRIPTION_MAX);
+  });
+
+  it('keeps the tag on drawn marks, so Replace still finds tone drawn by earlier builds', () => {
+    expect(TONE_TAG).toBe('tone-fill');
+  });
+
+  it('leaves no "Tone fill" in the code, the lasso items, the plugin description or the pictures', () => {
+    const names = ['src/plan.ts', 'src/tone.ts', 'src/supernote.ts', 'src/buttons.ts', 'App.tsx', 'index.js', 'PluginConfig.json', 'assets/icon-tone-fill.svg', 'README.md'];
+    for (const name of names) {
+      expect([name, readFileSync(join(root, name), 'utf8').includes('Tone fill')]).toEqual([name, false]);
     }
   });
 });

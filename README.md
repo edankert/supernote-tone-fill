@@ -1,6 +1,6 @@
 # <img src="assets/icon.svg" alt="" width="40" height="40"> Tone Fill for Supernote
 
-Tone Fill is a plugin for Supernote tablets that fills an area of your drawing with tone, the way manga pages are shaded. You draw a closed outline, select it with the lasso, and tap "Tone fill". The plugin then fills the inside with lines, crossed lines, dots, a solid tone, lines that run along the walls of the area, or crossed lines built up in layers, in the shade and density you choose, on a layer of its own. A second item, "Edge tone", puts tone beside the lines you select instead: on the shaded side of a form, or as the shadow the lines cast, placed by where the light comes from. The lines need not be closed.
+Tone Fill is a plugin for Supernote tablets that fills an area of your drawing with tone, the way manga pages are shaded. You draw a closed outline, select it with the lasso, and tap "Shape tone". The plugin then fills the inside with lines, crossed lines, dots, a solid tone, lines that run along the walls of the area, or crossed lines built up in layers, in the shade and density you choose, on a layer of its own. A second item, "Edge tone", puts tone beside the lines you select instead: on the shaded side of a form, or as the shadow the lines cast, placed by where the light comes from. The lines need not be closed.
 
 ![Nine example fills: lines, crossed lines and dots at several densities and sizes, three of them fading to one side, and one with two inner shapes left empty](docs/images/patterns.png)
 
@@ -15,8 +15,8 @@ A Supernote page has no fill and only four pen shades: black, dark grey, light g
 ## Fill an outline
 
 1. Draw the outline of the area: freehand, or with straight lines. It must be closed.
-2. Select the outline with the lasso. The lasso menu has two items of this plugin, "Tone fill" and "Edge tone", each with a picture of its own (in the "⋯" list when the menu is full).
-3. Tap "Tone fill". The screen opens and says what it found, for example "Found 1 closed area, 312 × 280 px."
+2. Select the outline with the lasso. The lasso menu has two items of this plugin, "Shape tone" and "Edge tone", each with a picture of its own (in the "⋯" list when the menu is full).
+3. Tap "Shape tone". The screen opens and says what it found, for example "Found 1 closed area, 312 × 280 px."
 4. Choose the settings (see below), then tap "Fill".
 5. The screen closes and the tone is on the page. If something failed, the screen stays open and says what.
 
@@ -24,7 +24,7 @@ Lines inside the outline count too. A closed shape inside the outline, such as a
 
 ## Fill another outline with the same tone
 
-Lasso the next outline and tap "Tone fill" again. The screen opens with the settings you used last, so Fill draws the same tone. "Edge tone" does the same with its own settings.
+Lasso the next outline and tap "Shape tone" again. The screen opens with the settings you used last, so Fill draws the same tone. "Edge tone" does the same with its own settings.
 
 ## Tone beside a line: Edge tone
 
@@ -36,20 +36,20 @@ Lasso the next outline and tap "Tone fill" again. The screen opens with the sett
 
 The Edge tone screen has five rows: Tone, Shadow, Close gaps, Old tone and Layer. It has no Shading row, because the band is its own fade, and no Inner shapes row, because lines inside a closed outline always count as inside it.
 
-- **Tone.** Opens the same Tone page as Tone fill, with a seventh pattern, Strokes. The tone settings are shared: a change in Edge tone shows in Tone fill and the other way round. "Toward the light" applies to Lines, Crossed, Along and Layered, because the band always fades, unless the boundary is Hard.
-- **Strokes.** Short straight strokes that start at the edge of the line's ink and run away from it, slanted a little. Each stroke ends at a length of its own, so they read as hand-drawn hatching beside the line. Density and Size set how close together the strokes are; Hand moves and turns them a little. Angle and "Toward the light" do nothing and are greyed out. Strokes is offered in Edge tone only. Picking it there does not change the pattern Tone fill opens with, and picking another pattern, or a preset that sets one, leaves Strokes. A preset stays chosen when you pick Strokes or leave it.
+- **Tone.** Opens the same Tone page as Shape tone, with a seventh pattern, Strokes. The tone settings are shared: a change in Edge tone shows in Shape tone and the other way round. "Toward the light" applies to Lines, Crossed, Along and Layered, because the band always fades, unless the boundary is Hard.
+- **Strokes.** Short straight strokes that start at the edge of the line's ink and run away from it, slanted a little. Each stroke ends at a length of its own, so they read as hand-drawn hatching beside the line. Density and Size set how close together the strokes are; Hand moves and turns them a little. Angle and "Toward the light" do nothing and are greyed out. Strokes is offered in Edge tone only. Picking it there does not change the pattern Shape tone opens with, and picking another pattern, or a preset that sets one, leaves Strokes. A preset stays chosen when you pick Strokes or leave it.
 - **Shadow.** Shows the light, the kind of shadow and the width under a "Change" button, and Boundary and Core when they are Hard and On. A tap opens the Shadow page.
-- **Close gaps.** As in Tone fill. Here it decides whether a nearly closed outline counts as closed, so it gets tone inside only.
-- **Old tone.** Replace first removes old tone on the tone's layer where the new tone goes, with the same rules as Tone fill. Keep adds the new tone.
-- **Layer.** As in Tone fill.
+- **Close gaps.** As in Shape tone. Here it decides whether a nearly closed outline counts as closed, so it gets tone inside only.
+- **Old tone.** Replace first removes old tone on the tone's layer where the new tone goes, with the same rules as Shape tone. Keep adds the new tone.
+- **Layer.** As in Shape tone.
 
 On the Shadow page:
 
-- **Light.** A pad of eight arrows with "Front" in the middle: where the light comes from. It starts on the top left. The light is one setting for the whole plugin. Tone fill's shading uses the same light, so a change on either screen shows on the other.
+- **Light.** A pad of eight arrows with "Front" in the middle: where the light comes from. It starts on the top left. The light is one setting for the whole plugin. Shape tone's shading uses the same light, so a change on either screen shows on the other.
 - **Shadow.** Form or Cast. It starts on Form. *Form* is the shaded side of a form, on the form itself. Each line gets tone on the side that faces the light, and a closed outline gets tone only inside. So a cloud lit from the top left is shaded inside along its bottom right. With Front, both sides of every line get tone. *Cast* is the shadow a line throws, away from the light. A spot gets tone when a lassoed line lies between it and the light, within the Width. An outline throws no shadow into its own inside, but a loose line inside it does. With Front nothing casts a shadow. For a fold in a curtain or a sleeve, use Cast.
 - **Width.** Narrow, Medium or Wide: the tone reaches about 30, 60 or 120 pixels from the line where the line faces the light squarely. It starts on Medium.
-- **Boundary.** Soft or Hard. Soft fades out. Hard is one flat tone that stops at a clean line. It starts on Soft, and it is the same setting as the Boundary on Tone fill's Shading page.
-- **Core.** Off or On, for Form only. With On the tone is half as dark near the line and darkest in a band further out, just inside the edge of the shadow. It starts on Off, and it is the same setting as the Core on Tone fill's Shading page.
+- **Boundary.** Soft or Hard. Soft fades out. Hard is one flat tone that stops at a clean line. It starts on Soft, and it is the same setting as the Boundary on Shape tone's Shading page.
+- **Core.** Off or On, for Form only. With On the tone is half as dark near the line and darkest in a band further out, just inside the edge of the shadow. It starts on Off, and it is the same setting as the Core on Shape tone's Shading page.
 
 With Solid, Boundary and Core do nothing and are greyed out. The sample shows the outline of a ball and a gently bent line, with the tone a fill would put beside them with the chosen light, Shadow, Width, Boundary and Core. A small sun sits on the side the light comes from: in a corner, in the middle of a side, or in the middle of the sample for Front. So turning the light turns the shading in the sample.
 
@@ -59,7 +59,7 @@ When no tone lands beside the lines, the screen says why in place of the line ab
 - Cast with a light that gives no shadow, such as lines that run along the light: "No shadow falls from these lines with this light. Turn the light."
 - Form with no tone, such as a level line with the light from the side: "No tone lands beside these lines with this light. Turn the light, or set it to Front."
 
-Shadow, Width and Strokes are remembered for Edge tone alone. The light, Boundary, Core and everything else are shared with Tone fill.
+Shadow, Width and Strokes are remembered for Edge tone alone. The light, Boundary, Core and everything else are shared with Shape tone.
 
 ## The settings
 
@@ -71,7 +71,7 @@ While a fill runs, a bar of squares shows how far it is.
 
 On the Tone page:
 
-- **Preset.** Plain, Clean lines, Etching or Loose pen, the first row of the Tone page. A tap on a preset sets Pattern, Hand and "Toward the light" at once; Density, Size, Shade and the shading stay as they are. *Plain* keeps the pattern and draws exact lines that end where the tone gets too light (Hand Even, Stops). *Clean lines* draws lines at one angle, a little uneven, that break into dashes and dots toward the light (Lines, Steady, Breaks up). *Etching* builds the tone from sets of crossing lines, a little uneven, so a darker tone has more directions of lines (Layered, Steady, Stops). *Loose pen* draws lines that follow the walls, loosely and in separate strokes, breaking up toward the light (Along, Loose, Breaks up). The tapped preset stays shown as chosen when you change Pattern, or any other row except Hand and "Toward the light". Changing Hand or "Toward the light" yourself clears it: no preset shows as chosen until you tap one again, even when the rows happen to equal a preset's. Tone fill and Edge tone show the same chosen preset. Breaking up toward the light needs a fade, so Clean lines and Loose pen show it only with Flat or Form shading.
+- **Preset.** Plain, Clean lines, Etching or Loose pen, the first row of the Tone page. A tap on a preset sets Pattern, Hand and "Toward the light" at once; Density, Size, Shade and the shading stay as they are. *Plain* keeps the pattern and draws exact lines that end where the tone gets too light (Hand Even, Stops). *Clean lines* draws lines at one angle, a little uneven, that break into dashes and dots toward the light (Lines, Steady, Breaks up). *Etching* builds the tone from sets of crossing lines, a little uneven, so a darker tone has more directions of lines (Layered, Steady, Stops). *Loose pen* draws lines that follow the walls, loosely and in separate strokes, breaking up toward the light (Along, Loose, Breaks up). The tapped preset stays shown as chosen when you change Pattern, or any other row except Hand and "Toward the light". Changing Hand or "Toward the light" yourself clears it: no preset shows as chosen until you tap one again, even when the rows happen to equal a preset's. Shape tone and Edge tone show the same chosen preset. Breaking up toward the light needs a fade, so Clean lines and Loose pen show it only with Flat or Form shading.
 - **Pattern.** Lines, Crossed (two sets of lines at right angles), Dots, Solid, Along or Layered, in two rows of three. Dots take the longest, because every dot is one mark. Solid covers the area evenly. It is drawn as level lines 4 pixels wide that overlap, because a Supernote page has no fill. With Solid, Angle, Density and Size do nothing and are greyed out, and so is the Shading row on the main screen. For a solid tone that fades, choose Lines at 100 % with Flat or Form shading.
 - **Along.** Lines that run parallel to the walls of the area, so on a bent pipe they run the way the pipe goes and turn with every bend. The first line is one gap from the wall, and the next ones follow one gap further in each, until the middle; the outline itself is the line at the wall. Density and Size set the gap and the line width as they do for Lines; Angle does nothing and is greyed out. Every shading works with it: with *Form* and the light at a side the lines run only along the walls away from the light, and thin out toward it; with Form, the light at Front and "Fades toward" Middle they run near the walls and leave the middle empty. In the sample the rectangle is filled with rectangles one inside the other, and the ball with circles. Each line is drawn as one item on the page, so a fill of a pipe is a handful of items and should take only seconds.
 - **Layered.** Crossed lines built up in sets. The lightest tone has one set of lines at the chosen angle. A darker tone adds a second set across it, then a third and a fourth on the two diagonals between those. Without a fade, Density decides how many sets there are: 10 to 30 % gives one, 40 to 60 % two, 70 and 80 % three, 90 and 100 % four. With a fade, each set ends where the tone gets lighter than its own threshold: 5 %, 40 %, 65 % and 85 %. With Hand Even every line of a set ends at that same tone, so each set has a sharp border. With Steady or Loose each line ends at a tone of its own, up to 6 % (Steady) or 10 % (Loose) either side of the threshold, so the border is ragged and neighbouring sets overlap a little, as when hatching by hand. So the tone gets lighter by losing whole directions of lines, not by spreading the lines of a set apart: within a set the lines lie the same distance apart everywhere. Size sets the line width, as for Lines. Hand and "Toward the light" work as they do for Lines: with Breaks up, each set turns into dashes and then dots where it ends. At 90 % Layered draws about 1.1 to 1.3 times as many items as Crossed, so it takes a little longer.

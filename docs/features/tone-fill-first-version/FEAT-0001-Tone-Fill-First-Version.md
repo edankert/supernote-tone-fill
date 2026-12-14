@@ -8,7 +8,7 @@ owner: user:edwin
 created: 2026-12-12
 updated: 2026-12-13
 source: ["Edwin, 2026-12-12: \"I have another idea for a plugin, this would fill a selection with a colour or a gradient, similar to how manga used to be 'coloured'. Review and suggest.\"", "Edwin, 2026-12-12, cockpit card cd31f679e47e in supernote-perspective-guides: its own plugin in a new repo, \"Yes, probe first\", and on what to fill: \"Not sure, what do the original manga apps do, I assume they draw on a lower layer and then how do they enable this can you review this? Also I am not sure how to actually select a free hand outline ... will need to test? We should be able to use dots ... not sure how to handle gradients as you suggest, I like the lines and crossed lines as well but we probably need to be able to select the density? I think we need lots of options for this to be useful.\"", "Edwin, 2026-12-12: \"Create the Tone Fill project and the initial plugin. (do not use any of the Palette code!)\"", "Edwin, 2026-12-12: \"Make sure to create a project icon\"", "Edwin, 2026-12-12, after a fill with build 0.1.4: \"I noticed when filling on the main layer that the selected lines are replaced with the tone\"", "Edwin, 2026-12-12: \"add a solid fill and a white shade (how does this manifest itself?) Also add a menu option which uses the last picked tone and does not bring up the dialog if this is possible? If that is what is meant by one tap? How useful would it be to enable this in pdfs? (I assume selecting the layer where the selected shape is will simply update the current layer?)\""]
-goal: "On a Supernote, the user lassos a closed outline they drew, taps \"Tone fill\", picks a pattern and a density, and the inside of the outline is filled with tone on a layer of its own."
+goal: "On a Supernote, the user lassos a closed outline they drew, taps \"Shape tone\", picks a pattern and a density, and the inside of the outline is filled with tone on a layer of its own."
 requirements: []
 tasks: ["[[TASK-0001-New-Repo-Build-Scaffold-And-Icons]]", "[[TASK-0002-Inside-Of-An-Outline-And-Tone-Marks]]", "[[TASK-0003-Tone-Fill-Button-Screen-And-Drawing]]", "[[TASK-0004-Run-The-First-Build-On-A-Supernote]]", "[[TASK-0005-More-Fades-On-A-Fade-Page]]", "[[TASK-0006-Tone-Page-And-Named-Values]]", "[[TASK-0007-Tidy-The-Main-Screen]]", "[[TASK-0008-Replace-Removes-Only-Tone-The-Plugin-Drew]]", "[[TASK-0009-Solid-Pattern-And-White-Shade]]", "[[TASK-0010-Repeat-Tone-Menu-Item]]", "[[TASK-0011-Replace-Uses-The-Old-Rule-On-A-Separate-Tone-Layer]]", "[[TASK-0012-Fades-That-Follow-The-Outline]]", "[[TASK-0013-Lines-That-Run-Along-The-Walls]]", "[[TASK-0018-Round-Zones-For-The-Outline-Fade]]"]
 tests: ["[[TST-0001-Unit-Tests]]", "[[TST-0002-Tone-Fill-On-Device]]"]
@@ -26,7 +26,7 @@ related: ["[[RISK-0001-A-Fill-May-Take-Too-Long]]", "[[RISK-0002-Device-Calls-No
 # Tone Fill, first version: fill a lassoed outline with lines, crossed lines or dots
 
 ## Goal
-On a Supernote, the user lassos a closed outline they drew and taps "Tone fill". A screen offers a pattern (lines, crossed lines, dots or solid), an angle, a density, a size, a shade and a fade. On "Fill", the inside of the outline is filled with that tone on a layer of its own, the way manga pages are shaded.
+On a Supernote, the user lassos a closed outline they drew and taps "Shape tone". A screen offers a pattern (lines, crossed lines, dots or solid), an angle, a density, a size, a shade and a fade. On "Fill", the inside of the outline is filled with that tone on a layer of its own, the way manga pages are shaded.
 
 Edwin's idea, 2026-12-12: "I have another idea for a plugin, this would fill a selection with a colour or a gradient, similar to how manga used to be 'coloured'." And on the options: "We should be able to use dots ... I like the lines and crossed lines as well but we probably need to be able to select the density? I think we need lots of options for this to be useful."
 
@@ -44,7 +44,7 @@ A second plugin, Canvas (github.com/j-raghavan/sn-canvas, MIT), has fills too: n
 ## Scope
 - A new repo, `supernote-tone-fill`, with the build scaffold, the project notes and a plugin icon ([[TASK-0001-New-Repo-Build-Scaffold-And-Icons]]).
 - The tone maths: the inside of an outline, and the marks for each pattern ([[TASK-0002-Inside-Of-An-Outline-And-Tone-Marks]]).
-- The "Tone fill" lasso button, its screen, and drawing the marks on a layer ([[TASK-0003-Tone-Fill-Button-Screen-And-Drawing]]).
+- The "Tone fill" lasso button (named "Shape tone" since [[TASK-0032-Tone-Fill-Renamed-Shape-Tone]]), its screen, and drawing the marks on a layer ([[TASK-0003-Tone-Fill-Button-Screen-And-Drawing]]).
 - A run on Edwin's Supernote that answers what cannot be known from the Mac ([[TASK-0004-Run-The-First-Build-On-A-Supernote]]).
 - More fades, asked for by Edwin after the first run: toward the four corners, mirrored and round, with a density the fade ends at, on a Fade page of their own ([[TASK-0005-More-Fades-On-A-Fade-Page]]). Since [[FEAT-0005-Fixes-After-Trying-Build-0-1-11]] that page is the Shading page, and the mirrored fade is no longer offered.
 - "Old tone: Replace" removes only marks the plugin drew, which carry a tag, when the tone goes on the outline's own layer; a fill there removed the outline ([[TASK-0008-Replace-Removes-Only-Tone-The-Plugin-Drew]]). When the outline is on another layer, Replace removes every straight line on the tone layer inside the area, as before ([[TASK-0011-Replace-Uses-The-Old-Rule-On-A-Separate-Tone-Layer]]).
@@ -57,7 +57,7 @@ Not in this version: tone in PDFs and documents (notes only), solid tone as one 
 "Agreed" covers Edwin's choices on the card: its own plugin, the inside of a lassoed outline, lines, crossed lines and dots, a density setting, and many options. The numbers and the exact rules below are my choices, listed under "Assumptions"; Edwin tunes them on the device.
 
 ### The screen
-The lasso menu gets two items of this plugin when the selection holds handwriting or straight lines, each with a picture of its own ([[TASK-0026-A-Picture-For-Each-Lasso-Item-And-No-Repeat-Tone]]). "Tone fill" opens the screen. The screen's layout is from [[TASK-0006-Tone-Page-And-Named-Values]] and [[TASK-0007-Tidy-The-Main-Screen]]. The second item, "Edge tone", belongs to [[FEAT-0003-Edge-Tone]]: it puts tone beside lassoed lines and shares this screen's tone settings ([[TASK-0021-Edge-Tone-Lasso-Item-And-Screen]]). A third item, "Repeat tone", is gone (below).
+The lasso menu gets two items of this plugin when the selection holds handwriting or straight lines, each with a picture of its own ([[TASK-0026-A-Picture-For-Each-Lasso-Item-And-No-Repeat-Tone]]). "Shape tone" opens the screen. The screen's layout is from [[TASK-0006-Tone-Page-And-Named-Values]] and [[TASK-0007-Tidy-The-Main-Screen]]. The second item, "Edge tone", belongs to [[FEAT-0003-Edge-Tone]]: it puts tone beside lassoed lines and shares this screen's tone settings ([[TASK-0021-Edge-Tone-Lasso-Item-And-Screen]]). A third item, "Repeat tone", is gone (below).
 
 From top to bottom the main screen has:
 
@@ -156,7 +156,7 @@ Mine, not Edwin's; each is a first guess to tune on the device.
 - The plugin shows in notes only.
 
 ## Acceptance
-- [ ] Lassoing a closed freehand outline and tapping "Tone fill" opens the screen, and it says an area was found.
+- [ ] Lassoing a closed freehand outline and tapping "Shape tone" opens the screen, and it says an area was found.
 - [ ] "Fill" with Lines, with Crossed and with Dots each fills the inside and stays inside the outline.
 - [ ] A higher density gives visibly darker tone; a fade gets lighter toward the chosen side.
 - [ ] Flat shading with the light at a corner and Flat with the light at Front each get lighter where the Shading page says, and "Fade to" 20 % leaves a light tone at the end of the shading (the mirrored fade is no longer offered, [[FEAT-0005-Fixes-After-Trying-Build-0-1-11]]).

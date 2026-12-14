@@ -51,7 +51,7 @@ export const PATTERN_CHOICES: Choice<Pattern>[] = [
 ];
 
 /**
- * The patterns of Edge tone: the six of Tone fill and Strokes, short strokes off the line. Tone fill never offers
+ * The patterns of Edge tone: the six of Shape tone and Strokes, short strokes off the line. Shape tone never offers
  * Strokes; how the screen keeps it apart from the shared Pattern is TASK-0021's.
  */
 export const EDGE_PATTERN_CHOICES: Choice<EdgePattern>[] = [...PATTERN_CHOICES, {value: 'strokes', label: 'Strokes'}];
@@ -165,7 +165,7 @@ export const LIGHT_PAD: LightCell[][] = [
   ],
 ];
 
-/** The pages with a Light pad: Tone fill's Shading page ('fade') and Edge tone's Shadow page. */
+/** The pages with a Light pad: Shape tone's Shading page ('fade') and Edge tone's Shadow page. */
 export type LightPage = 'fade' | 'shadow';
 
 /**
@@ -332,7 +332,7 @@ export function recallSettings(): ToneSettings {
   return {...rememberedSettings};
 }
 
-/** Keeps the choices for the next opening of either screen: Tone fill, or Edge tone, which shares these choices. */
+/** Keeps the choices for the next opening of either screen: Shape tone, or Edge tone, which shares these choices. */
 export function rememberSettings(settings: ToneSettings): void {
   rememberedSettings = {...settings};
 }
@@ -399,7 +399,7 @@ export function layerDescription(shade: number): string {
  * applies: it sets other rows and has no effect of its own. Strokes (Edge tone only) has no angle and no "Toward the
  * light": each stroke runs away from the line and ends at its own length. With a Hard boundary the straight, round, lit
  * and outline fades (Flat and Form on the screen) have no "Toward the light" either: their tone is flat up to the
- * boundary, so no line gets too light. `fade` is the maths' fade shape, fadeOf(settings).shape in Tone fill.
+ * boundary, so no line gets too light. `fade` is the maths' fade shape, fadeOf(settings).shape in Shape tone.
  */
 export function toneRowApplies(pattern: EdgePattern, row: RowKey, fade: FadeShape = 'none', boundary: Boundary = 'soft'): boolean {
   if (pattern === 'strokes') {
@@ -635,7 +635,7 @@ export function sampleBar(mark: ToneMark): SampleBar {
 }
 
 // ---- The sample scene ------------------------------------------------------------------------------------------------
-// Both samples show a small scene, shaded by the same code a fill runs: Edge tone a ball and a bent line, Tone fill a
+// Both samples show a small scene, shaded by the same code a fill runs: Edge tone a ball and a bent line, Shape tone a
 // ball and a flat rectangle. The sample draws the outlines itself, in black, over the tone. TASK-0027.
 
 /** A circle outline the sample draws: its centre and radius in page pixels, and the line's width. */
@@ -651,7 +651,7 @@ export const SAMPLE_BALL_RADIUS_PX = 50;
 const SAMPLE_BALL_PIECES = 48;
 /** The bent line of Edge tone's scene: this many straight pieces, from its lower left end to its upper right end. */
 const SAMPLE_BENT_PIECES = 6;
-/** The width of the outlines of Tone fill's scene, in page pixels: thin, to show where each area ends. */
+/** The width of the outlines of Shape tone's scene, in page pixels: thin, to show where each area ends. */
 export const TONE_SAMPLE_LINE_PX = 2;
 
 /** The points of a circle, the first repeated at the end, so the outline closes. */
@@ -766,7 +766,7 @@ function rectRegion(rect: Rect, inside: (p: Point) => boolean): Region {
 }
 
 /**
- * Tone fill's scene in a sample box of this size: a ball on the left and a flat rectangle on the right, each an area of
+ * Shape tone's scene in a sample box of this size: a ball on the left and a flat rectangle on the right, each an area of
  * its own (as Inner shapes Each makes them), so each gets the tone and its fade by itself. `region` is what toneMarks
  * fills; `outlines` is what the sample draws, TONE_SAMPLE_LINE_PX wide.
  */
@@ -845,7 +845,7 @@ export function sunMarks(box: Size, light: Light | null): ToneMark[] {
   return marks;
 }
 
-/** The light the sun mark of Tone fill's sample shows: the light for Flat and Form, else none. */
+/** The light the sun mark of Shape tone's sample shows: the light for Flat and Form, else none. */
 export const toneSampleLight = (settings: Pick<ToneSettings, 'shading' | 'light'>): Light | null => (settings.shading === 'none' ? null : settings.light);
 
 // ---- The marks Fill draws --------------------------------------------------------------------------------------------
@@ -855,7 +855,7 @@ export const toneSampleLight = (settings: Pick<ToneSettings, 'shading' | 'light'
 /** Whether the tone reaches under the outline's ink: not for White, which would make the outline thinner. */
 export const underInkFor = (shade: number): boolean => shade !== WHITE_SHADE;
 
-/** What Tone fill fills: the inside of the outline, found with Close gaps and Inner shapes; `underInk` is underInkFor(shade). */
+/** What Shape tone fills: the inside of the outline, found with Close gaps and Inner shapes; `underInk` is underInkFor(shade). */
 export function insideOf(strokes: OutlineStroke[], page: Size, choices: Pick<ToneSettings, 'closeGaps' | 'inner'> & {underInk: boolean}): InsideResult {
   return findInside(strokes, page, {closeGaps: choices.closeGaps, inner: choices.inner, underInk: choices.underInk});
 }
@@ -875,7 +875,7 @@ export function edgeGroundOf(strokes: OutlineStroke[], page: Size, choices: Pick
   return findEdgeGround(strokes, page, {light, shadow, width, closeGaps, underInk: underInkFor(shade)});
 }
 
-/** Tone fill's marks in the area found: the tone of the Tone page, shaded as the Shading page says. */
+/** Shape tone's marks in the area found: the tone of the Tone page, shaded as the Shading page says. */
 export function toneFillLines(region: Region, choices: Pick<ToneSettings, 'pattern' | 'angle' | 'density' | 'size' | 'hand' | 'towardLight'> & FadeSettings): ToneLine[] {
   return toneLines(region, toneOptionsOf(choices));
 }
@@ -886,11 +886,11 @@ export function edgeToneLines(band: EdgeBand, choices: Pick<ToneSettings, 'patte
   return edgeLines(band, edgeToneOptionsOf({pattern: edgePatternOf(choices.pattern, choices.strokes), angle, density, size, hand, towardLight}));
 }
 
-/** What Fill draws on one screen, and what it was found in: Tone fill's area or Edge tone's band. No marks if none was found. */
+/** What Fill draws on one screen, and what it was found in: Shape tone's area or Edge tone's band. No marks if none was found. */
 export type FillMarks = {kind: 'fill'; found: InsideResult; lines: ToneLine[]} | {kind: 'edge'; found: EdgeResult; lines: ToneLine[]};
 
 /**
- * The marks Fill draws on this screen, from the lassoed strokes, the page size and the settings: for Tone fill
+ * The marks Fill draws on this screen, from the lassoed strokes, the page size and the settings: for Shape tone
  * insideOf then toneFillLines, for Edge tone edgeBandOf then edgeToneLines.
  */
 export function fillMarks(kind: ScreenKind, strokes: OutlineStroke[], page: Size, settings: ToneSettings, edge: EdgeSettings): FillMarks {
@@ -1168,7 +1168,7 @@ export function fillMessage(report: FillReport, pattern: EdgePattern): string {
 // ---- Which screen a lasso button opens ---------------------------------------------------------------------------------
 
 /**
- * What a press of a lasso button opens: "Tone fill" (BUTTON_TONE_FILL) opens Tone fill, "Edge tone" (BUTTON_EDGE_TONE)
+ * What a press of a lasso button opens: "Shape tone" (BUTTON_TONE_FILL) opens Shape tone, "Edge tone" (BUTTON_EDGE_TONE)
  * opens Edge tone. Any other id opens nothing (null).
  */
 export function openingFor(buttonId: number): ScreenKind | null {
@@ -1189,13 +1189,13 @@ export type InsideRead = {result: InsideResult} | {error: string};
 // shadow. The rules of its screen are in TASK-0021 and TASK-0024; the design is on FEAT-0003 and FEAT-0004. The band and
 // its marks are made in src/tone.ts.
 
-/** Which screen a lasso button opens: Tone fill fills the inside of an outline; Edge tone puts tone beside lines. */
+/** Which screen a lasso button opens: Shape tone fills the inside of an outline; Edge tone puts tone beside lines. */
 export type ScreenKind = 'fill' | 'edge';
 
 /** The title of each screen's main page. */
-export const SCREEN_TITLES: Record<ScreenKind, string> = {fill: 'Tone fill', edge: 'Edge tone'};
+export const SCREEN_TITLES: Record<ScreenKind, string> = {fill: 'Shape tone', edge: 'Edge tone'};
 
-/** The row of the Edge tone main screen that Tone fill does not have: Shadow, which opens the Shadow page. */
+/** The row of the Edge tone main screen that Shape tone does not have: Shadow, which opens the Shadow page. */
 export type EdgeOnlyRow = 'shadow';
 /** Every row Edge tone shows: its main screen and the Tone page. It has no Shading row and no Inner shapes row. */
 export type EdgeRowKey = Exclude<RowKey, 'fade' | 'inner'> | EdgeOnlyRow;
@@ -1204,7 +1204,7 @@ export const EDGE_MAIN_ROWS: EdgeRowKey[] = ['tone', 'shadow', 'closeGaps', 'old
 export const EDGE_ROW_NAMES: Record<EdgeOnlyRow, string> = {shadow: 'Shadow'};
 
 /**
- * The one line under each row in Edge tone. Most are Tone fill's own. Four differ: Shadow is new; Pattern and Angle
+ * The one line under each row in Edge tone. Most are Shape tone's own. Four differ: Shadow is new; Pattern and Angle
  * would leave out Strokes or speak of walls; Close gaps and Old tone would speak of filling an outline.
  */
 export const EDGE_ROW_DESCRIPTIONS: Record<EdgeRowKey, string> = {
@@ -1223,7 +1223,7 @@ export const EDGE_ROW_DESCRIPTIONS: Record<EdgeRowKey, string> = {
   shade: ROW_DESCRIPTIONS.shade,
 };
 
-/** The line under a row on this screen: Edge tone's own text where it has one, else Tone fill's. */
+/** The line under a row on this screen: Edge tone's own text where it has one, else Shape tone's. */
 export function rowDescription(kind: ScreenKind, row: RowKey | EdgeOnlyRow): string {
   if (kind === 'edge' && row in EDGE_ROW_DESCRIPTIONS) {
     return EDGE_ROW_DESCRIPTIONS[row as EdgeRowKey];
@@ -1250,11 +1250,11 @@ export const SHADOW_ROW_NAMES: Record<ShadowRowKey, string> = {
 
 /**
  * The one line under each row of the Shadow page. Boundary and Core have the Shading page's texts. The Light row's
- * text names Tone fill where the Shading page's names Edge tone, so neither page names itself as the other user of the
+ * text names Shape tone where the Shading page's names Edge tone, so neither page names itself as the other user of the
  * light.
  */
 export const SHADOW_ROW_DESCRIPTIONS: Record<ShadowRowKey, string> = {
-  light: 'Where the light comes from: a side, a corner, or Front. Tone fill shades by it too.',
+  light: 'Where the light comes from: a side, a corner, or Front. Shape tone shades by it too.',
   shadowKind: 'Form: the shaded side of a form, inside it. Cast: the shadow a line throws.',
   width: 'How far the tone reaches from the line.',
   boundary: FADE_ROW_DESCRIPTIONS.boundary,
@@ -1286,8 +1286,8 @@ export const EDGE_WIDTH_CHOICES: Choice<EdgeWidth>[] = [
 ];
 
 /**
- * Edge tone's own choices; every other choice is shared with Tone fill (ToneSettings), the light, Boundary and Core
- * among them. `strokes` is true when Strokes was picked in Edge tone: Tone fill has no Strokes, so it is kept here and
+ * Edge tone's own choices; every other choice is shared with Shape tone (ToneSettings), the light, Boundary and Core
+ * among them. `strokes` is true when Strokes was picked in Edge tone: Shape tone has no Strokes, so it is kept here and
  * the shared Pattern keeps its value.
  */
 export type EdgeSettings = {shadow: Shadow; width: EdgeWidth; strokes: boolean};
@@ -1315,7 +1315,7 @@ export function edgePatternOf(pattern: Pattern, strokes: boolean): EdgePattern {
 
 /**
  * What a tap on a pattern in Edge tone changes. Strokes sets only Edge tone's own `strokes`, so the shared Pattern keeps
- * its value and Tone fill never opens on a pattern it does not offer. Any other pattern sets the shared Pattern and
+ * its value and Shape tone never opens on a pattern it does not offer. Any other pattern sets the shared Pattern and
  * leaves Strokes.
  */
 export function pickEdgePattern(picked: EdgePattern): {settings: Partial<Pick<ToneSettings, 'pattern'>>; strokes: boolean} {
@@ -1336,8 +1336,8 @@ export function applyEdgeStyle<S extends StyledRows>(settings: S, strokes: boole
 export const EDGE_FADE_SHAPE: FadeShape = 'straight';
 
 /**
- * Whether a row of the Tone page applies on this screen. Tone fill: toneRowApplies with its own fade and Boundary.
- * Edge tone: as Tone fill with a fade on, because the band always fades; for Strokes, Angle and "Toward the light" do
+ * Whether a row of the Tone page applies on this screen. Shape tone: toneRowApplies with its own fade and Boundary.
+ * Edge tone: as Shape tone with a fade on, because the band always fades; for Strokes, Angle and "Toward the light" do
  * not apply; with a Hard boundary "Toward the light" does not apply either, because the band's tone is flat.
  */
 export function rowApplies(kind: ScreenKind, pattern: EdgePattern, row: RowKey, fade: FadeShape = 'none', boundary: Boundary = 'soft'): boolean {
@@ -1348,7 +1348,7 @@ export function rowApplies(kind: ScreenKind, pattern: EdgePattern, row: RowKey, 
 }
 
 /**
- * The Tone row of Edge tone: as Tone fill's, with Strokes when it was picked and the rows judged as rowApplies judges
+ * The Tone row of Edge tone: as Shape tone's, with Strokes when it was picked and the rows judged as rowApplies judges
  * them in Edge tone.
  */
 export function edgeToneSummary(
@@ -1380,7 +1380,7 @@ export function edgeSummary(choices: Pick<ToneSettings, 'light' | 'boundary' | '
 
 /**
  * What findEdgeBand takes, from the choices: the shared light, Boundary and Core, and Edge tone's own Shadow and Width.
- * White tone stops at the edge of the ink, as in Tone fill.
+ * White tone stops at the edge of the ink, as in Shape tone.
  */
 export function edgeOptionsOf(choices: {
   light: Light;
@@ -1485,7 +1485,7 @@ export const MAX_CHOICES_IN_ONE_ROW = 4;
 export const CHOICES_PER_ROW = 3;
 /**
  * Edge tone's seven patterns go four to a row (Lines, Crossed, Dots, Solid / Along, Layered, Strokes). Two rows of
- * buttons, as in Tone fill, keep its Tone page about as high as Tone fill's; three rows of three would leave only about
+ * buttons, as in Shape tone, keep its Tone page about as high as Shape tone's; three rows of three would leave only about
  * 19 of 1,365 layout units spare (TASK-0021).
  */
 export const EDGE_PATTERN_PER_ROW = 4;
@@ -1733,7 +1733,7 @@ export function showsMoreBelow(contentHeight: number, windowHeight: number, scro
 // key of the settings on the screen is not current: the cost line and Fill never use it.
 
 /**
- * One piece of the screen's work. Tone fill: `area` (the inside of the outline), `marks` and `count` (the elements
+ * One piece of the screen's work. Shape tone: `area` (the inside of the outline), `marks` and `count` (the elements
  * Fill draws). Edge tone: `band` (the slow part of finding the band), `bandShare` (the band for Boundary and Core),
  * `marks` and `count`. Both: `sample`, and in Edge tone first the sample's own `sampleBand` and `sampleShare`.
  */
