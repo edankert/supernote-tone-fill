@@ -55,15 +55,15 @@ counters:
   REQ: 0
   RISK: 2
   REL: 0
-  TASK: 29
+  TASK: 32
   TST: 5
   WF: 0
 
 # Current focus (set when something is actively being worked).
 focus:
   phase: ""        # Active development phase (PHASE-### note link/ID preferred)
-  feature: "FEAT-0001"
-  task: "TASK-0004"
+  feature: "FEAT-0005"
+  task: "TASK-0030"
   issue: ""
   release: ""
 
@@ -104,10 +104,10 @@ items:
       risks: ["RISK-0001", "RISK-0002"]
     FEAT-0005:
       file: "docs/features/after-trying-build-0-1-11/FEAT-0005-Fixes-After-Trying-Build-0-1-11.md"
-      title: "After trying build 0.1.11: presets that stay chosen, a picture for each lasso item, samples that show the light, taps that answer at once, and settings that are kept"
+      title: "After trying build 0.1.11: presets that stay chosen, a picture for each lasso item, samples that show the light, taps that answer at once, settings that are kept, a Shading page built on the light, and the name Shape tone"
       status: doing
       owner: "user:edwin"
-      tasks: ["TASK-0025", "TASK-0026", "TASK-0027", "TASK-0028", "TASK-0029"]
+      tasks: ["TASK-0025", "TASK-0026", "TASK-0027", "TASK-0028", "TASK-0029", "TASK-0030", "TASK-0031", "TASK-0032"]
       tests: ["TST-0001", "TST-0002", "TST-0003", "TST-0004", "TST-0005"]
       risks: ["RISK-0001", "RISK-0002"]
   tasks:
@@ -135,6 +135,20 @@ items:
       status: doing
       parent: FEAT-0005
       depends: ["TASK-0028"]
+    TASK-0030:
+      file: docs/features/after-trying-build-0-1-11/plan/tasks/TASK-0030-Reach-Boundary-And-Core-On-The-Straight-And-Round-Fades.md
+      status: backlog
+      parent: FEAT-0005
+    TASK-0031:
+      file: docs/features/after-trying-build-0-1-11/plan/tasks/TASK-0031-The-Shading-Page.md
+      status: backlog
+      parent: FEAT-0005
+      depends: ["TASK-0030"]
+    TASK-0032:
+      file: docs/features/after-trying-build-0-1-11/plan/tasks/TASK-0032-Tone-Fill-Renamed-Shape-Tone.md
+      status: backlog
+      parent: FEAT-0005
+      depends: ["TASK-0031"]
     TASK-0022:
       file: docs/features/shadows-and-light/plan/tasks/TASK-0022-Shadow-Profile-Reach-Boundary-And-Core.md
       status: doing
@@ -283,7 +297,7 @@ metrics:
     features_done: 0
     phases_total: 1
     phases_done: 0
-    tasks_total: 29
+    tasks_total: 32
     tasks_done: 13
     tests_total: 1
     tests_passing: 0

@@ -1,16 +1,16 @@
 ---
 type: "[[feature]]"
 id: FEAT-0005
-title: "After trying build 0.1.11: presets that stay chosen, a picture for each lasso item, samples that show the light, taps that answer at once, and settings that are kept"
+title: "After trying build 0.1.11: presets that stay chosen, a picture for each lasso item, samples that show the light, taps that answer at once, settings that are kept, a Shading page built on the light, and the name Shape tone"
 status: doing
 phase: 
 owner: user:edwin
 created: 2026-12-14
 updated: 2026-12-14
-source: ["Edwin, 2026-12-14, after trying build 0.1.11, on Edge tone: \"The logic is unclear now: we have style which (apart from plain which seems to work as intended) gets unset when you select different patterns (even though the patterns seem different for these styles) I think these presets are fine as long as they are identified as such and do not get cleared when the pattern changes.\"", "Edwin, 2026-12-14, on Edge tone: \"The sample does not look representative, when I change the light it does not change the sample direction. Review and suggest how to make this better\"", "Edwin, 2026-12-14, on Edge tone: \"it needs its own distinct icon\"", "Edwin, 2026-12-14, on Edge tone: \"it takes significant amounts of time changing an option. (probably because it needs to redraw the sample?)\"", "Edwin, 2026-12-14, on Edge tone: \"I don't think the shadow options are saved between opening of the page\"", "Edwin, 2026-12-14, on Edge tone: \"the end result looks different to what was selected (can you recheck that the actual drawing uses the options selected?)\"", "Edwin, 2026-12-14, on Tone fill: \"Fade shape and the direction seem to clash, not all the options are shapes and can we not handle this with different light options instead? Should the shape not come from the shape itself?\"", "Edwin, 2026-12-14, on Tone fill: \"Why are the light options not possible when chosing a certain shape?\"", "Edwin, 2026-12-14, on Tone fill: \"The end result seems to be the same as selected, not sure if I had it wrong with the edge tone option?\"", "Edwin, 2026-12-14, on Tone fill: \"the sample is not very clear, suggest how to make this better\"", "Edwin, 2026-12-14, on Tone fill: \"quite slow\"", "Edwin, 2026-12-14, on Tone fill (his \"Shape Tone\"): \"distinct icon\"", "Edwin, 2026-12-14: \"Repeat icon also needs to be different (what does it repeat, edge or shape or both??) ... probably needs to be removed.\""]
-goal: "After Edwin tried build 0.1.11 on his Supernote, the screens behave as he expected: a preset stays chosen when the pattern changes, each lasso item has its own picture and Repeat tone is gone, the samples show what Fill will draw with the light, a tap shows at once, and the settings are kept between runs of the plugin if the Supernote allows it."
+source: ["Edwin, 2026-12-14, after trying build 0.1.11, on Edge tone: \"The logic is unclear now: we have style which (apart from plain which seems to work as intended) gets unset when you select different patterns (even though the patterns seem different for these styles) I think these presets are fine as long as they are identified as such and do not get cleared when the pattern changes.\"", "Edwin, 2026-12-14, on Edge tone: \"The sample does not look representative, when I change the light it does not change the sample direction. Review and suggest how to make this better\"", "Edwin, 2026-12-14, on Edge tone: \"it needs its own distinct icon\"", "Edwin, 2026-12-14, on Edge tone: \"it takes significant amounts of time changing an option. (probably because it needs to redraw the sample?)\"", "Edwin, 2026-12-14, on Edge tone: \"I don't think the shadow options are saved between opening of the page\"", "Edwin, 2026-12-14, on Edge tone: \"the end result looks different to what was selected (can you recheck that the actual drawing uses the options selected?)\"", "Edwin, 2026-12-14, on Tone fill: \"Fade shape and the direction seem to clash, not all the options are shapes and can we not handle this with different light options instead? Should the shape not come from the shape itself?\"", "Edwin, 2026-12-14, on Tone fill: \"Why are the light options not possible when chosing a certain shape?\"", "Edwin, 2026-12-14, on Tone fill: \"The end result seems to be the same as selected, not sure if I had it wrong with the edge tone option?\"", "Edwin, 2026-12-14, on Tone fill: \"the sample is not very clear, suggest how to make this better\"", "Edwin, 2026-12-14, on Tone fill: \"quite slow\"", "Edwin, 2026-12-14, on Tone fill (his \"Shape Tone\"): \"distinct icon\"", "Edwin, 2026-12-14: \"Repeat icon also needs to be different (what does it repeat, edge or shape or both??) ... probably needs to be removed.\"", "Edwin, 2026-12-14, on the suggested Shading row: \"Why do boundary reach and core only influence form, they should also be able to influence flat? Evaluate each of them and suggest.\"", "Edwin, 2026-12-14: \"Flat with light at the front, can we not then have the shade radiant out from the middle or is this too much like the shape?\"", "Edwin, 2026-12-14, on cockpit card 776d9fb72571, asked whether to rebuild the Fade page around the light (a Shading row of None, Flat and Form in place of the Shape list, the light pad always available, Mirrored and Round removed): \"Yes, build it (Recommended)\"", "Edwin, 2026-12-14, on cockpit card 776d9fb72571, asked whether to rename 'Tone fill' to 'Shape tone': \"Rename to 'Shape tone'\""]
+goal: "After Edwin tried build 0.1.11 on his Supernote, the screens behave as he expected: a preset stays chosen when the pattern changes, each lasso item has its own picture and Repeat tone is gone, the samples show what Fill will draw with the light, a tap shows at once, the settings are kept between runs of the plugin if the Supernote allows it, the Fade page becomes a Shading page (None, Flat, Form) built on the one light, and the lasso item Tone fill is named Shape tone."
 requirements: []
-tasks: ["[[TASK-0025-Presets-Stay-Chosen-When-The-Pattern-Changes]]", "[[TASK-0026-A-Picture-For-Each-Lasso-Item-And-No-Repeat-Tone]]", "[[TASK-0027-Samples-That-Show-What-Will-Be-Drawn]]", "[[TASK-0028-A-Tap-Answers-At-Once]]", "[[TASK-0029-Settings-Kept-Between-Runs-Of-The-Plugin]]"]
+tasks: ["[[TASK-0025-Presets-Stay-Chosen-When-The-Pattern-Changes]]", "[[TASK-0026-A-Picture-For-Each-Lasso-Item-And-No-Repeat-Tone]]", "[[TASK-0027-Samples-That-Show-What-Will-Be-Drawn]]", "[[TASK-0028-A-Tap-Answers-At-Once]]", "[[TASK-0029-Settings-Kept-Between-Runs-Of-The-Plugin]]", "[[TASK-0030-Reach-Boundary-And-Core-On-The-Straight-And-Round-Fades]]", "[[TASK-0031-The-Shading-Page]]", "[[TASK-0032-Tone-Fill-Renamed-Shape-Tone]]"]
 release: ""
 acceptance_exception: ""
 acceptance: ""
@@ -22,12 +22,12 @@ review_round: ""
 related: ["[[FEAT-0001-Tone-Fill-First-Version]]", "[[FEAT-0002-Line-Styles]]", "[[FEAT-0003-Edge-Tone]]", "[[FEAT-0004-Shadows-And-The-Light]]", "[[TASK-0004-Run-The-First-Build-On-A-Supernote]]", "[[RISK-0001-A-Fill-May-Take-Too-Long]]", "[[RISK-0002-Device-Calls-Not-Yet-Run]]"]
 ---
 
-# After trying build 0.1.11: presets that stay chosen, a picture for each lasso item, samples that show the light, taps that answer at once, and settings that are kept
+# After trying build 0.1.11: presets that stay chosen, a picture for each lasso item, samples that show the light, taps that answer at once, settings that are kept, a Shading page built on the light, and the name Shape tone
 
 ## Goal
-Edwin tried build 0.1.11 on his Supernote on 2026-12-14 and listed what felt wrong. This feature fixes the five things that are settled. A preset on the Tone page stays chosen when the pattern changes. "Tone fill" and "Edge tone" each get their own picture in the lasso menu, and "Repeat tone" is removed. The samples show a small scene shaded by the real code with the light, so they look like what Fill draws. A tap on a choice shows at once, and the slow work runs after it. The settings are kept between runs of the plugin's code, if the Supernote offers a way to store them.
+Edwin tried build 0.1.11 on his Supernote on 2026-12-14 and listed what felt wrong. This feature fixes what he settled, in eight tasks. A preset on the Tone page stays chosen when the pattern changes. "Tone fill" and "Edge tone" each get their own picture in the lasso menu, and "Repeat tone" is removed. The samples show a small scene shaded by the real code with the light, so they look like what Fill draws. A tap on a choice shows at once, and the slow work runs after it. The settings are kept between runs of the plugin's code, if the Supernote offers a way to store them.
 
-His Fade page questions are not planned. A suggestion for them waits for his answer (see "Waiting for Edwin: the Fade page").
+Three more tasks answer his questions about the Fade page and his name for the first lasso item. The Fade page becomes a Shading page: None, Flat or Form, shaded from the one light, with Reach, Boundary and Core for Flat and Form alike. The lasso item "Tone fill" is named "Shape tone". See "Decided: the Shading page and the name Shape tone".
 
 ## What Edwin said
 > [!quote] As reported: Edwin, 2026-12-14, after trying build 0.1.11 on the Supernote
@@ -78,23 +78,37 @@ The Replace line said: rule all, the page has 5,931 elements, 841 tagged tone-fi
 - **The plugin's code is loaded**: the Supernote starts the plugin's JavaScript. Everything kept in memory starts again from the defaults then.
 
 ## Scope
-Five tasks, built one after another in this order. Each changes `src/plan.ts` or `App.tsx`, so each starts when the one before is done.
+Eight tasks, built one after another in this order. Each changes `src/tone.ts`, `src/plan.ts` or `App.tsx`, so each starts when the one before is done. Tasks 1 to 5 are built (build 0.1.12) and wait for the device run; tasks 6 to 8 are planned.
 
 1. [[TASK-0025-Presets-Stay-Chosen-When-The-Pattern-Changes]]: the Style row becomes the Preset row. A preset stays chosen when the pattern changes, and is cleared by a change of Hand or "Toward the light".
 2. [[TASK-0026-A-Picture-For-Each-Lasso-Item-And-No-Repeat-Tone]]: a picture of its own for "Tone fill" and for "Edge tone"; "Repeat tone" and the code only it uses are removed.
 3. [[TASK-0027-Samples-That-Show-What-Will-Be-Drawn]]: Edge tone's sample shows a ball and a bent line shaded with the light; Tone fill's shows a ball and a flat rectangle. One function in `src/plan.ts` gives the marks Fill draws, and a unit test shows that every shadow choice changes them.
 4. [[TASK-0028-A-Tap-Answers-At-Once]]: a tap shows at once; the sub-pages work out only the sample; the whole fill's marks are worked out on the main screen; every step writes a timing line to the device log; the fill time estimate takes the measured figures.
 5. [[TASK-0029-Settings-Kept-Between-Runs-Of-The-Plugin]]: find a way to keep a small text between runs of the plugin's code, and if a documented one exists, save every setting with it.
+6. [[TASK-0030-Reach-Boundary-And-Core-On-The-Straight-And-Round-Fades]]: the straight fade and the round fade in `src/tone.ts` take Reach, Boundary and Core, as the Lit fade does. A picture, `docs/images/flat-shading.png`, sets Flat beside Form.
+7. [[TASK-0031-The-Shading-Page]]: the Fade page becomes the Shading page, with the rows Shading (None, Flat, Form), Light, "Fades toward", "Fade to", Boundary, Reach and Core. The Direction pad and Mirrored leave the screen.
+8. [[TASK-0032-Tone-Fill-Renamed-Shape-Tone]]: the lasso item, its screen title, the README and the screen texts say "Shape tone"; the plugin stays "Tone Fill".
 
 Not in this feature:
-- Any change to the Fade page's rows (see "Waiting for Edwin: the Fade page").
+- Removing the mirrored fade's maths from `src/tone.ts`. It leaves the screen only.
 - Faster inserting of marks. Inserting is the device's own call and takes 73 ms a mark; nothing here changes it.
 - A new device test note. Each task writes its device steps into the device tests that exist: [[TST-0002-Tone-Fill-On-Device]], [[TST-0003-Line-Styles-On-Device]], [[TST-0004-Edge-Tone-On-Device]] and [[TST-0005-Shadows-And-The-Light-On-Device]].
 
-## Waiting for Edwin: the Fade page
+## Decided: the Shading page and the name Shape tone
 Edwin asked two questions about Tone fill's Fade page: "Fade shape and the direction seem to clash, not all the options are shapes and can we not handle this with different light options instead? Should the shape not come from the shape itself?" and "Why are the light options not possible when chosing a certain shape?"
 
-The coordinator suggests an answer, and Edwin has not replied to it. The Shape list (None, Straight, Mirrored, Round, Lit) would be replaced by a Shading row with three choices: None, Flat and Form. The one light pad would always be available. Mirrored and Round would go, because Form, shading by the area's own outline, covers them. No task is planned for it until Edwin answers.
+The coordinator suggested a Shading row with three choices, None, Flat and Form, in place of the Shape list, with the one light pad always available. Edwin then asked two more questions:
+- "Why do boundary reach and core only influence form, they should also be able to influence flat? Evaluate each of them and suggest."
+- "Flat with light at the front, can we not then have the shade radiant out from the middle or is this too much like the shape?"
+
+On cockpit card 776d9fb72571 he answered "Yes, build it (Recommended)" to rebuilding the Fade page around the light. He answered "Rename to 'Shape tone'" to renaming the lasso item. Both answers are in [[TASK-0004-Run-The-First-Build-On-A-Supernote]], "Decision record".
+
+The card's wording came before his two later questions. The coordinator told Edwin that a yes now means the widened suggestion, and that is the reading built here:
+- **Flat** treats the area as one flat surface. With a side light it is the straight fade, lightest on the light's side. With the light at Front it shades in rings around the middle, as today's Round fade.
+- **Form** lets the shadow follow the outline: today's Lit fade with a side light, and Lit with Front.
+- Light, "Fade to", Boundary, Reach and Core act on Flat and Form alike. "Fades toward" applies whenever the light is at Front.
+- Only Mirrored leaves the screen. Round stays, as Flat with Front.
+- The lasso item, its screen title and the README say "Shape tone". The plugin itself stays "Tone Fill".
 
 ## Acceptance
 - [ ] The Tone page's first row is named "Preset" on both screens, and its text says it is a preset and what one tap sets.
@@ -106,11 +120,18 @@ The coordinator suggests an answer, and Edwin has not replied to it. The Shape l
 - [ ] A tap on any choice shows as chosen at once, on the main screen and on the Tone, Fade and Shadow pages.
 - [ ] The device log shows a timing line for each step of the screen, one when the plugin's code is loaded and one at each opening.
 - [ ] The settings of both screens are kept between runs of the plugin's code, or [[TASK-0029-Settings-Kept-Between-Runs-Of-The-Plugin]]'s Outcome says why they cannot be.
+- [ ] Reach, Boundary and Core change the straight and the round fade as they change Lit; without them every mark is as before ([[TASK-0030-Reach-Boundary-And-Core-On-The-Straight-And-Round-Fades]]).
+- [ ] The main screen's second row and its page are named "Shading". The page's rows are Shading (None, Flat, Form), Light, "Fades toward", "Fade to", Boundary, Reach and Core; there is no Direction pad and no Mirrored.
+- [ ] Under None every row of the Shading page but Shading is greyed. Under Flat and Form, Light, "Fade to", Boundary, Reach and Core apply, and "Fades toward" applies with the light at Front.
+- [ ] Flat with a side light shades straight across the area, lightest on the light's side; Flat with Front shades in rings around the middle; Form shades as Lit did, with the light and with Front.
+- [ ] The Shading page fits the screen without "▼ More below".
+- [ ] The lasso menu shows "Shape tone" and "Edge tone"; the screen's title says "Shape tone"; the plugin is still listed as "Tone Fill"; Replace still removes tone drawn by earlier builds.
 
 ## Verification
 - [[TST-0001-Unit-Tests]]: the screen's rules, run with `npm test`. Each task adds its tests to `__tests__/plan.test.ts` (and `__tests__/tone.test.ts` where it changes `src/tone.ts`).
 - [[TST-0002-Tone-Fill-On-Device]], [[TST-0003-Line-Styles-On-Device]], [[TST-0004-Edge-Tone-On-Device]] and [[TST-0005-Shadows-And-The-Light-On-Device]]: the device steps, on Edwin's Supernote. The task that changes a behaviour writes its steps there.
 - `docs/images/samples-after-device-run.png`: both samples at several lights and settings, beside build 0.1.11's, made with the real code by [[TASK-0027-Samples-That-Show-What-Will-Be-Drawn]].
+- `docs/images/flat-shading.png`: Flat beside Form on a rectangle, a ball and an L-shaped pipe, with a side light and with Front, Soft, Hard and Core, made with the real code by [[TASK-0030-Reach-Boundary-And-Core-On-The-Straight-And-Round-Fades]].
 
 The tasks stay `doing` after they are built until their device steps have run, as in [[FEAT-0004-Shadows-And-The-Light]].
 
@@ -120,11 +141,17 @@ Each is the reading Edwin's words most directly support. He can dispute any of t
 - **"Repeat tone" is removed** (coordinator). It repeats whichever screen was used last, and nothing on the menu says which. Edwin wrote "probably needs to be removed".
 - **The new samples answer Edwin's "Review and suggest how to make this better"** (coordinator). They are built, not only suggested. Edwin judges them in the picture and on the device.
 - **The fill time estimate follows the one fill of 2026-12-14** (coordinator), including the part that does not grow with the marks (planner; see [[TASK-0028-A-Tap-Answers-At-Once]]).
+- **Edwin's "Yes, build it" means the widened suggestion** (coordinator): Boundary, Reach and Core act on Flat and Form, and Flat with Front shades in rings from the middle, so only Mirrored leaves the screen. The coordinator told Edwin so after he answered the card.
+- **The main row "Fade" and its page are named "Shading"** (coordinator).
+- **Reach is one value for Flat and Form, and starts on Half** (coordinator). So a fresh Flat fill with Soft shades the half of the area away from the light, until Reach is set to All.
+- **The setting is named `shading`, with the values 'none', 'flat' and 'form'**, and `fadeDirection` goes (planner; [[TASK-0031-The-Shading-Page]]).
+- **The rename comes last** (planner), so it runs over the texts [[TASK-0031-The-Shading-Page]] rewrites.
 
 ## Open questions for Edwin (none blocks the work)
-1. The Fade page suggestion above: a Shading row (None, Flat, Form) with the light always available.
-2. Is it right to remove "Repeat tone"? It is built as removed.
-3. Did you restart the Supernote, or close the note, between the openings where the shadow options seemed lost? The log lines of [[TASK-0028-A-Tap-Answers-At-Once]] will show it on the next run either way.
+1. Is it right to remove "Repeat tone"? It is built as removed.
+2. Did you restart the Supernote, or close the note, between the openings where the shadow options seemed lost? The log lines of [[TASK-0028-A-Tap-Answers-At-Once]] will show it on the next run either way.
+3. Reach starts on Half for Flat as for Form, so a fresh Flat fill shades only the half of the area away from the light. Would you rather Flat start on All? It is built as Half.
+4. If the Supernote keeps showing "Tone fill" for the renamed item, may a later build unregister the old item first ([[TASK-0032-Tone-Fill-Renamed-Shape-Tone]], step 8)?
 
 ## Constraints every task carries
 - Only the coordinator builds, with `npm run build:plugin`, never `./buildPlugin.sh` alone; copies with `npm run install:device`; and tells Edwin the version.
@@ -140,6 +167,11 @@ Each is the reading Edwin's words most directly support. He can dispute any of t
 - **Edge tone's sample** ignores the light by FEAT-0004's design ([[TASK-0024-The-Light-And-Shadow-Rows-On-The-Screen]], step 20, an assumption there). Edwin's report overrules that assumption; [[TASK-0027-Samples-That-Show-What-Will-Be-Drawn]] replaces it.
 - **"Settings are lost when the plugin restarts"** is a known limit of FEAT-0004 and the README. [[TASK-0029-Settings-Kept-Between-Runs-Of-The-Plugin]] rewrites it if it builds a store.
 
+Checked again on 2026-12-14 for [[TASK-0030-Reach-Boundary-And-Core-On-The-Straight-And-Round-Fades]] to [[TASK-0032-Tone-Fill-Renamed-Shape-Tone]]:
+- **Mirrored** was Edwin's own request of 2026-12-12 ("Can we also have mirrored fade ...", [[TASK-0005-More-Fades-On-A-Fade-Page]]). Removing it from the screen contradicts [[FEAT-0001-Tone-Fill-First-Version]]'s Fade table and an acceptance line. The card he answered on 2026-12-14 named Mirrored's removal, and he said yes. [[TASK-0031-The-Shading-Page]] rewrites FEAT-0001 to what is true now.
+- **Boundary, Reach and Core for Lit only** is the design of [[FEAT-0004-Shadows-And-The-Light]] and [[TASK-0022-Shadow-Profile-Reach-Boundary-And-Core]]. Edwin's question about Flat overrules it. TASK-0030 widens the maths; TASK-0031 adds one pointer sentence to FEAT-0004.
+- **The name "Tone fill"** is in the README, the device tests and every feature note's acceptance lines. [[TASK-0032-Tone-Fill-Renamed-Shape-Tone]] rewrites the live ones; finished notes and change notes keep their history. The `userData` tag 'tone-fill' is not renamed, so Replace still finds old tone.
+
 No conflict needs Edwin's decision beyond the assumptions above.
 
 ## Risks
@@ -148,6 +180,8 @@ Risk scan, 2026-12-14:
 - [[TASK-0026-A-Picture-For-Each-Lasso-Item-And-No-Repeat-Tone]] removes a registered lasso button (id 101). A Supernote that keeps buttons by id might still show it; the task checks for an unregister call.
 - [[TASK-0028-A-Tap-Answers-At-Once]] changes the fill time estimate. It is covered by [[RISK-0001-A-Fill-May-Take-Too-Long]].
 - No new dependency, permission or environment variable is planned. A store that needs one is out of scope for TASK-0029.
+- [[TASK-0032-Tone-Fill-Renamed-Shape-Tone]] gives button id 100 a new name. The plugin API does not say whether a Supernote takes a new name for an id it knows. The task's device step finds out; the answer goes on [[RISK-0002-Device-Calls-Not-Yet-Run]].
+- [[TASK-0030-Reach-Boundary-And-Core-On-The-Straight-And-Round-Fades]] and [[TASK-0031-The-Shading-Page]] add no dependency, configuration, path or long-running step. A Flat fill at Reach Half draws fewer marks than a full fade, so no fill gets slower ([[RISK-0001-A-Fill-May-Take-Too-Long]]).
 
 ## Links
 - Plan: `docs/features/after-trying-build-0-1-11/plan/PLAN.md`
