@@ -103,7 +103,7 @@ The coordinator suggested a Shading row with three choices, None, Flat and Form,
 
 On cockpit card 776d9fb72571 he answered "Yes, build it (Recommended)" to rebuilding the Fade page around the light. He answered "Rename to 'Shape tone'" to renaming the lasso item. Both answers are in [[TASK-0004-Run-The-First-Build-On-A-Supernote]], "Decision record".
 
-The card's wording came before his two later questions. The coordinator told Edwin that a yes now means the widened suggestion, and that is the reading built here:
+The card's wording came before his two later questions. The coordinator told Edwin that a yes now means the widened suggestion, and Edwin confirmed that reading on 2026-12-14, after the planning had started: "go for it make it so with the new flat lid from the front option as well." What is built:
 - **Flat** treats the area as one flat surface. With a side light it is the straight fade, lightest on the light's side. With the light at Front it shades in rings around the middle, as today's Round fade.
 - **Form** lets the shadow follow the outline: today's Lit fade with a side light, and Lit with Front.
 - Light, "Fade to", Boundary, Reach and Core act on Flat and Form alike. "Fades toward" applies whenever the light is at Front.

@@ -137,7 +137,7 @@ items:
       depends: ["TASK-0028"]
     TASK-0030:
       file: docs/features/after-trying-build-0-1-11/plan/tasks/TASK-0030-Reach-Boundary-And-Core-On-The-Straight-And-Round-Fades.md
-      status: backlog
+      status: doing
       parent: FEAT-0005
     TASK-0031:
       file: docs/features/after-trying-build-0-1-11/plan/tasks/TASK-0031-The-Shading-Page.md

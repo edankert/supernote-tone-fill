@@ -3082,8 +3082,8 @@ describe("The shadow's profile: Reach, a hard or soft boundary, and a core shado
     }
   });
 
-  it('Straight, Mirrored and Round ignore the profile', () => {
-    for (const shape of ['straight', 'mirrored', 'round'] as const) {
+  it('Mirrored ignores the profile (Straight and Round read it since TASK-0030)', () => {
+    for (const shape of ['mirrored'] as const) {
       const fade: Fade = {shape, direction: 'upLeft', toward: 'middle', to: 0};
       const o = opts({density: 40, fade});
       expect(toneLines(BALL, {...o, fade: {...fade, profile: HARD_CORE}})).toEqual(toneLines(BALL, o));
@@ -3786,3 +3786,268 @@ function crosses(p: ToneMark, q: ToneMark): boolean {
   const side = (a: Point, b: Point, c: Point) => Math.sign((b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x));
   return side(p.a, p.b, q.a) * side(p.a, p.b, q.b) < 0 && side(q.a, q.b, p.a) * side(q.a, q.b, p.b) < 0;
 }
+
+describe('Reach, Boundary and Core on the straight and the round fade (TASK-0030)', () => {
+  const PROFILES: [string, Boundary, boolean][] = [
+    ['Soft', 'soft', false],
+    ['Hard', 'hard', false],
+    ['Soft with Core', 'soft', true],
+    ['Hard with Core', 'hard', true],
+  ];
+  const REACHES = [REACH_SHARE.third, REACH_SHARE.half, REACH_SHARE.all];
+  const withProfile = (fade: Fade, profile?: ShadowProfile): Fade => (profile ? {...fade, profile} : fade);
+  /** 300 x 200 px. */
+  const RECT = regionOf([squareLoop(100, 100, 400, 300)]);
+  const BALL = regionOf([circleLoop(300, 300, 120)]);
+  function shareOfFade(region: Region, fade: Fade): (p: Point) => number {
+    const share = fadeShare(region, fade);
+    if (!share) {
+      throw new Error('expected a fade');
+    }
+    return share;
+  }
+  /** The corners of each row's filled span, as the fades measure the area. */
+  function spanCorners(region: Region): Point[] {
+    const {cols, rows, cell, origin, cells} = region;
+    const out: Point[] = [];
+    for (let r = 0; r < rows; r++) {
+      let first = -1;
+      let last = -1;
+      for (let c = 0; c < cols; c++) {
+        if (cells[r * cols + c] === 1) {
+          first = first < 0 ? c : first;
+          last = c;
+        }
+      }
+      if (first >= 0) {
+        for (const x of [origin.x + first * cell, origin.x + (last + 1) * cell]) {
+          for (const y of [origin.y + r * cell, origin.y + (r + 1) * cell]) {
+            out.push({x, y});
+          }
+        }
+      }
+    }
+    return out;
+  }
+  /** The straight fade's extent along its direction: s = (p · axis − min) / (max − min). */
+  function extentAlong(region: Region, direction: FadeDirection): {axis: Point; min: number; max: number} {
+    const axis = TOWARD[direction];
+    const values = spanCorners(region).map(p => p.x * axis.x + p.y * axis.y);
+    return {axis, min: Math.min(...values), max: Math.max(...values)};
+  }
+  const marksOf = (lines: ToneLine[]): ToneMark[] => lines.flatMap(l => (isBentLine(l) ? piecesOf(l) : [l]));
+  const middleOf = (m: ToneMark): Point => ({x: (m.a.x + m.b.x) / 2, y: (m.a.y + m.b.y) / 2});
+
+  it.each(['right', 'upLeft'] as FadeDirection[])('straight fade toward %s on a rectangle: share = profileShare(s) at s = 0, 0.2, 0.4, 0.6 and 0.9', direction => {
+    const {axis, min, max} = extentAlong(RECT, direction);
+    const plain = shareOfFade(RECT, straight(direction));
+    // Points on the line through the middle of the rectangle along the axis, at the wanted s.
+    const centre = {x: 250, y: 200};
+    const c = centre.x * axis.x + centre.y * axis.y;
+    const at = (s: number): Point => {
+      const v = min + s * (max - min) - c;
+      return {x: centre.x + v * axis.x, y: centre.y + v * axis.y};
+    };
+    for (const s of [0, 0.2, 0.4, 0.6, 0.9]) {
+      // Without a profile the share is 1 − s, so the measure is the one the plain fade has.
+      expect(1 - plain(at(s))).toBeCloseTo(s, 9);
+      for (const reach of REACHES) {
+        for (const [, boundary, core] of PROFILES) {
+          const profile: ShadowProfile = {reach, boundary, core};
+          expect(shareOfFade(RECT, withProfile(straight(direction), profile))(at(s))).toBeCloseTo(profileShare(s, profile), 9);
+        }
+      }
+    }
+    // Everywhere in the rectangle it is profileShare of the plain fade's s.
+    for (let y = 103; y < 300; y += 11) {
+      for (let x = 103; x < 400; x += 11) {
+        const profile: ShadowProfile = {reach: 1 / 2, boundary: 'soft', core: true};
+        expect(shareOfFade(RECT, withProfile(straight(direction), profile))({x, y})).toBeCloseTo(profileShare(1 - plain({x, y}), profile), 9);
+      }
+    }
+  });
+
+  it.each(['middle', 'edges'] as FadeToward[])('round fade toward %s on a ball: s = 0 and s = 1 at the farthest filled point and in the middle', toward => {
+    const {bounds} = BALL;
+    const cx = (bounds.left + bounds.right) / 2;
+    const cy = (bounds.top + bounds.bottom) / 2;
+    const hw = (bounds.right - bounds.left) / 2;
+    const hh = (bounds.bottom - bounds.top) / 2;
+    const corners = spanCorners(BALL);
+    const distance = (p: Point) => Math.hypot((p.x - cx) / hw, (p.y - cy) / hh);
+    const farthest = corners.reduce((a, b) => (distance(b) > distance(a) ? b : a));
+    const middle = {x: cx, y: cy};
+    const plain = shareOfFade(BALL, round(toward));
+    for (const reach of REACHES) {
+      for (const [, boundary, core] of PROFILES) {
+        const profile: ShadowProfile = {reach, boundary, core};
+        const share = shareOfFade(BALL, withProfile(round(toward), profile));
+        // Middle: s is 0 at the farthest point and 1 in the middle. Edges: the other way.
+        expect(share(farthest)).toBeCloseTo(profileShare(toward === 'middle' ? 0 : 1, profile), 9);
+        expect(share(middle)).toBeCloseTo(profileShare(toward === 'middle' ? 1 : 0, profile), 9);
+        for (let y = 190; y < 410; y += 13) {
+          for (let x = 190; x < 410; x += 13) {
+            expect(share({x, y})).toBeCloseTo(profileShare(1 - plain({x, y}), profile), 9);
+          }
+        }
+      }
+    }
+  });
+
+  it('with PLAIN_PROFILE the straight and round fades draw mark for mark what they draw without a profile', () => {
+    const patterns: Partial<ToneOptions>[] = [
+      {pattern: 'lines', angle: 45, density: 50},
+      {pattern: 'lines', angle: 135, density: 40},
+      {pattern: 'crossed', angle: 45, density: 50},
+      {pattern: 'dots', angle: 45, density: 50},
+      {pattern: 'solid'},
+      {pattern: 'along', density: 40},
+      {pattern: 'layered', angle: 45, density: 60},
+    ];
+    const fades: Fade[] = [straight('upLeft'), straight('right', 20), round('middle'), round('edges')];
+    for (const region of [RECT, BALL]) {
+      for (const p of patterns) {
+        for (const fade of fades) {
+          for (const style of [{}, {towardLight: 'breaksUp' as const, hand: 'loose' as const}]) {
+            const o = opts({...p, ...style, fade});
+            const before = toneLines(region, o);
+            expect(fingerprint(toneLines(region, {...o, fade: withProfile(fade, PLAIN_PROFILE)}))).toBe(fingerprint(before));
+          }
+        }
+      }
+    }
+  });
+
+  it('Soft with "Fade to" 0 %: no mark of the straight fade reaches past s = r by more than one line width', () => {
+    const patterns: Partial<ToneOptions>[] = [
+      {pattern: 'lines', angle: 45},
+      {pattern: 'lines', angle: 135},
+      {pattern: 'lines', angle: 0},
+      {pattern: 'crossed', angle: 45},
+      {pattern: 'dots', angle: 45},
+      {pattern: 'along'},
+      {pattern: 'layered', angle: 45},
+    ];
+    for (const direction of ['right', 'upLeft'] as FadeDirection[]) {
+      const {axis, min, max} = extentAlong(RECT, direction);
+      for (const reach of [REACH_SHARE.third, REACH_SHARE.half, REACH_SHARE.most]) {
+        const fade = withProfile(straight(direction), {reach, boundary: 'soft', core: false});
+        for (const p of patterns) {
+          const marks = marksOf(toneLines(RECT, opts({density: 50, ...p, fade})));
+          expect(marks.length).toBeGreaterThan(5);
+          const limit = min + reach * (max - min);
+          for (const m of marks) {
+            for (const q of [m.a, m.b]) {
+              expect(q.x * axis.x + q.y * axis.y).toBeLessThanOrEqual(limit + m.widthPx);
+            }
+          }
+        }
+      }
+    }
+  });
+
+  it('Hard with "Toward the light" Breaks up draws the same marks as with Stops on the straight and the round fade', () => {
+    for (const pattern of ['lines', 'crossed', 'along', 'layered'] as const) {
+      for (const hand of ['even', 'loose'] as const) {
+        for (const reach of [1 / 2, 1]) {
+          for (const core of [false, true]) {
+            const profile: ShadowProfile = {reach, boundary: 'hard', core};
+            for (const [region, fade] of [
+              [RECT, straight('upLeft', 10)],
+              [BALL, round('middle', 10)],
+            ] as [Region, Fade][]) {
+              for (const angle of [45, 135] as Angle[]) {
+                const o = opts({pattern, angle, density: 60, hand, fade: withProfile(fade, profile)});
+                expect(toneLines(region, {...o, towardLight: 'breaksUp'})).toEqual(toneLines(region, o));
+              }
+            }
+          }
+        }
+      }
+    }
+  });
+
+  it('Soft with Core and Breaks up: no line breaks up where the share is 0, the half tone or 1', () => {
+    const profile: ShadowProfile = {reach: 1 / 2, boundary: 'soft', core: true};
+    for (const [region, fade, angle] of [
+      [RECT, straight('upLeft'), 135],
+      [RECT, straight('right'), 0],
+      [BALL, round('middle'), 45],
+      [BALL, round('edges'), 45],
+    ] as [Region, Fade, Angle][]) {
+      const shaped = withProfile(fade, profile);
+      const share = shareOfFade(region, shaped);
+      // 40 %: the half tone is 20 %, and the lines at 22.5 % and 27.5 % lie just above it.
+      const o = opts({pattern: 'lines', angle, density: 40, size: 'fine', fade: shaped});
+      const stops = toneLines(region, o) as ToneMark[];
+      const breaks = toneLines(region, {...o, towardLight: 'breaksUp'}) as ToneMark[];
+      const kept = new Set(stops.map(m => JSON.stringify(m)));
+      const added = breaks.filter(m => !kept.has(JSON.stringify(m)));
+      expect(breaks.length - added.length).toBe(stops.length);
+      expect(added.length).toBeGreaterThan(0);
+      expect(added.filter(m => [0, CORE_HALF_SHARE, 1].includes(share(middleOf(m))))).toEqual([]);
+      // The flat half tone is there, and lines run across it whole.
+      expect(stops.some(m => pointsAlong(m).some(p => share(p) === CORE_HALF_SHARE))).toBe(true);
+    }
+  });
+
+  it('with Core, Lines across the straight fade (45°, toward ↖) lie no closer than half of width / ink, also at the split', () => {
+    // 45° lines run across a fade toward ↖: their normal is the fade's axis, turned round.
+    const n = {x: Math.SQRT1_2, y: Math.SQRT1_2};
+    for (const boundary of ['soft', 'hard'] as Boundary[]) {
+      for (const reach of [REACH_SHARE.third, REACH_SHARE.half, REACH_SHARE.most, REACH_SHARE.all]) {
+        for (const [density, size] of [
+          [50, 'medium'],
+          [30, 'fine'],
+          [80, 'coarse'],
+        ] as [number, 'fine' | 'medium' | 'coarse'][]) {
+          const profile: ShadowProfile = {reach, boundary, core: true};
+          const o = opts({pattern: 'lines', angle: 45, density, size, fade: withProfile(straight('upLeft'), profile)});
+          const marks = toneLines(RECT, o) as ToneMark[];
+          const offsets = [...new Set(marks.map(m => Math.round((m.a.x * n.x + m.a.y * n.y) * 1e6) / 1e6))].sort((a, b) => a - b);
+          expect(offsets.length).toBeGreaterThan(5);
+          const least = (0.5 * LINE_WIDTH_PX[size]) / (density / 100);
+          for (let k = 1; k < offsets.length; k++) {
+            expect(offsets[k] - offsets[k - 1]).toBeGreaterThanOrEqual(least - 1e-6);
+          }
+          // Both pieces are laid out from the split, so the lines either side of it are no further apart than the
+          // lines of the half tone: width / (half the ink).
+          const {min, max} = extentAlong(RECT, 'upLeft');
+          // The fade's axis is −n, so a line at offset v along n lies at −v along the axis: s grows as v falls.
+          const split = -(min + CORE_DARK_FROM * reach * (max - min));
+          const before = offsets.filter(v => v > split);
+          const after = offsets.filter(v => v < split);
+          if (before.length > 0 && after.length > 0) {
+            const gap = Math.min(...before) - Math.max(...after);
+            expect(gap).toBeLessThanOrEqual(LINE_WIDTH_PX[size] / ((CORE_HALF_SHARE * density) / 100) + 1e-6);
+          }
+        }
+      }
+    }
+  });
+
+  it('the mirrored fade with a profile draws the same marks as without one', () => {
+    for (const toward of ['middle', 'edges'] as FadeToward[]) {
+      for (const [, boundary, core] of PROFILES) {
+        for (const pattern of ['lines', 'dots', 'layered'] as const) {
+          const fade = mirrored('upLeft', toward);
+          const o = opts({pattern, density: 50, fade});
+          expect(toneLines(RECT, {...o, fade: withProfile(fade, {reach: 1 / 2, boundary, core})})).toEqual(toneLines(RECT, o));
+        }
+      }
+    }
+  });
+
+  it('Inner shapes Each: each area gets the straight fade with its profile over its own extent', () => {
+    const halves = regionOf([squareLoop(100, 100, 500, 300), {points: [{x: 300, y: 100}, {x: 300, y: 300}], widthPx: 2}], 'off', 'each');
+    expect(halves.parts?.length).toBe(2);
+    const share = shareOfFade(halves, withProfile(straight('right'), {reach: 1 / 2, boundary: 'hard', core: false}));
+    // Each half is about 200 px wide: Hard tone over its left half.
+    for (const x of [120, 180, 320, 380]) {
+      expect(share({x, y: 200})).toBe(1);
+    }
+    for (const x of [220, 280, 420, 480]) {
+      expect(share({x, y: 200})).toBe(0);
+    }
+  });
+});

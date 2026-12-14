@@ -493,6 +493,7 @@ export type ToneSize = 'fine' | 'medium' | 'coarse';
  * The shape of a fade: toward one side or corner ('straight'), toward two opposite sides ('mirrored'), all round
  * ('round'), or by the distance to the walls of the area: from the walls to the middle line ('outline'), or lit from
  * one side, darkest at the walls away from the light ('lit'). The last two follow a bent area, such as a pipe.
+ * The shadow's profile (Fade.profile) shapes 'straight', 'round', 'outline' and 'lit'; only 'mirrored' ignores it.
  */
 export type FadeShape = 'none' | 'straight' | 'mirrored' | 'round' | 'outline' | 'lit';
 /**
@@ -506,13 +507,13 @@ export type FadeToward = 'edges' | 'middle';
  * A fade: the tone has the chosen density at one end and the density `to` (in percent, 0 to 100) at the other.
  * 'straight' and 'lit' end at the side `direction` names. 'mirrored', 'round' and 'outline' end where `toward` says.
  * `direction` is not used by 'round' and 'outline'; `toward` is not used by 'straight' and 'lit'.
- * `profile` shapes the shadow of 'lit' and 'outline' (profileShare); left out it is PLAIN_PROFILE, the fade as it
- * always was. The other shapes ignore it.
+ * `profile` shapes the shadow of 'straight', 'round', 'lit' and 'outline' (profileShare); left out it is PLAIN_PROFILE,
+ * the fade as it always was. 'mirrored' ignores it.
  */
 export type Fade = {shape: FadeShape; direction: FadeDirection; toward: FadeToward; to: number; profile?: ShadowProfile};
 // ---- The shadow's profile (FEAT-0004, TASK-0022) ----------------------------------------------------------------------
 // s is where a spot lies across the shadow: 0 where it is darkest without a profile, 1 at the far end. The profile turns
-// s into the share. How each fade measures s is in wallField and findEdgeBand.
+// s into the share. How each fade measures s is in fadeField, wallField and findEdgeBand.
 
 /** Where the shadow stops: 'soft' fades out, 'hard' stops at a clean line. */
 export type Boundary = 'soft' | 'hard';
@@ -551,7 +552,7 @@ export function isPlainProfile(profile: ShadowProfile | undefined): boolean {
  * An s under 0 counts as 0; a reach that is not a number above 0 counts as 1.
  */
 export function profileShare(s: number, profile: ShadowProfile): number {
-  const r = Number.isFinite(profile.reach) && profile.reach > 0 ? profile.reach : 1;
+  const r = reachOf(profile);
   const at = s > 0 ? s : 0;
   if (!profile.core) {
     if (profile.boundary === 'hard') {
@@ -574,6 +575,24 @@ export function profileShare(s: number, profile: ShadowProfile): number {
   }
   const share = (CORE_SOFT_END * r - at) / ((CORE_SOFT_END - 1) * r);
   return share > 0 ? share : 0;
+}
+
+/** The profile's reach r: a reach that is not a number above 0 counts as 1. */
+function reachOf(profile: ShadowProfile): number {
+  return Number.isFinite(profile.reach) && profile.reach > 0 ? profile.reach : 1;
+}
+
+/** The profile a fade is shaped by, or null for a fade as it always was (no profile, or PLAIN_PROFILE). */
+function profileOf(fade: Fade): ShadowProfile | null {
+  return isPlainProfile(fade.profile) ? null : (fade.profile as ShadowProfile);
+}
+
+/**
+ * A field shaped by a profile gets `hard` and `flatShares`, so "Toward the light" reads the profile (styleOf). Without
+ * a profile the field is given back as it is.
+ */
+function profiledField(field: FadeField, profile: ShadowProfile | null): FadeField {
+  return profile ? {...field, hard: profile.boundary === 'hard', flatShares: flatSharesOf(profile)} : field;
 }
 
 /**
@@ -1007,12 +1026,14 @@ const FADE_AXIS: Record<FadeDirection, Point> = {
  * A fade over one region. `share` is how far a page point is from the end of the fade (0, where the tone has the
  * "fade to" density) to its start (1, where it has the chosen density).
  * A straight or mirrored fade changes along `axis` only. `pieces` are the stretches along that axis, as values of
- * (point · axis), on which the share only rises or only falls: one for a straight fade, two for a mirrored one.
- * A round, outline or lit fade has no axis and no pieces.
+ * (point · axis), on which the share only rises or only falls: one for a straight fade, two for a mirrored one or for a
+ * straight one with a Core (split where the core band starts). A piece's third value, when given, is the end its lines
+ * are laid out from where both ends have the same ink. A round, outline or lit fade has no axis and no pieces.
+ * The shadow's profile shapes the share of a straight, round, outline and lit fade; a mirrored fade ignores it.
  * `hard` is true for a shadow with a Hard boundary. `flatShares` are the shares on which the shadow's profile is
  * flat; they are left out for a fade without a profile, or with PLAIN_PROFILE.
  */
-type FadeField = {share: (x: number, y: number) => number; axis: Point | null; pieces: [number, number][]; hard?: boolean; flatShares?: readonly number[]};
+type FadeField = {share: (x: number, y: number) => number; axis: Point | null; pieces: [from: number, to: number, start?: number][]; hard?: boolean; flatShares?: readonly number[]};
 
 /** The outermost filled cells of each row, as page x values, with the row's top and bottom: enough to measure the filled area. */
 function forEachRowSpan(region: Region, visit: (left: number, right: number, top: number, bottom: number) => void): void {
@@ -1294,15 +1315,14 @@ function wallField(region: Region, fade: Fade): FadeField {
   };
 
   // The shadow's profile. Without one, or with PLAIN_PROFILE, the shares are those the fades always had.
-  const profile = isPlainProfile(fade.profile) ? null : (fade.profile as ShadowProfile);
-  const profiled = (share: (x: number, y: number) => number): FadeField =>
-    profile ? {share, axis: null, pieces: [], hard: profile.boundary === 'hard', flatShares: flatSharesOf(profile)} : {share, axis: null, pieces: []};
+  const profile = profileOf(fade);
 
   if (fade.shape === 'outline') {
     const fromWall = (x: number, y: number) => min(1, toWallAt(x, y) / halfWidthAt(x, y));
     if (profile) {
       // Middle: s runs from 0 at the wall to 1 on the middle line. Edges: the other way, from the middle line.
-      return profiled(fade.toward === 'middle' ? (x, y) => profileShare(fromWall(x, y), profile) : (x, y) => profileShare(1 - fromWall(x, y), profile));
+      const share = fade.toward === 'middle' ? (x: number, y: number) => profileShare(fromWall(x, y), profile) : (x: number, y: number) => profileShare(1 - fromWall(x, y), profile);
+      return profiledField({share, axis: null, pieces: []}, profile);
     }
     return {share: fade.toward === 'middle' ? (x, y) => 1 - fromWall(x, y) : fromWall, axis: null, pieces: []};
   }
@@ -1327,7 +1347,7 @@ function wallField(region: Region, fade: Fade): FadeField {
     const s = min(1, n / (2 * halfWidthAt(x, y)));
     return profile ? profileShare(s, profile) : 1 - s;
   };
-  return profiled(share);
+  return profiledField({share, axis: null, pieces: []}, profile);
 }
 
 /**
@@ -1355,6 +1375,12 @@ function fadeField(region: Region, fade: Fade | undefined): FadeField | null {
       return null;
     }
     const outward = (x: number, y: number) => Math.min(1, distance(x, y) / far);
+    const profile = profileOf(fade);
+    if (profile) {
+      // Middle: s runs from 0 at the farthest filled point to 1 in the middle. Edges: from 0 in the middle to 1 there.
+      const share = fade.toward === 'middle' ? (x: number, y: number) => profileShare(1 - outward(x, y), profile) : (x: number, y: number) => profileShare(outward(x, y), profile);
+      return profiledField({share, axis: null, pieces: []}, profile);
+    }
     return {share: fade.toward === 'middle' ? outward : (x, y) => 1 - outward(x, y), axis: null, pieces: []};
   }
   if (fade.shape === 'outline' || fade.shape === 'lit') {
@@ -1379,7 +1405,17 @@ function fadeField(region: Region, fade: Fade | undefined): FadeField | null {
   // 1 at the side the fade starts from, 0 at the side the direction names.
   const straight = (x: number, y: number) => Math.min(1, Math.max(0, (max - (x * axis.x + y * axis.y)) / length));
   if (fade.shape === 'straight') {
-    return {share: straight, axis, pieces: [[min, max]]};
+    const profile = profileOf(fade);
+    if (!profile) {
+      return {share: straight, axis, pieces: [[min, max]]};
+    }
+    // s = 1 − straight: 0 at the side away from the direction, 1 at the side it names.
+    const share = (x: number, y: number) => profileShare(1 - straight(x, y), profile);
+    // Without Core the share falls from 1 and then stays at 0: one piece. With Core it rises from the half tone to 1
+    // where the core band starts, then falls: two pieces, both laid out from that split.
+    const split = min + CORE_DARK_FROM * reachOf(profile) * length;
+    const pieces: FadeField['pieces'] = profile.core && split < max ? [[min, split, split], [split, max, split]] : [[min, max]];
+    return profiledField({share, axis, pieces}, profile);
   }
   // Mirrored: 0 at both sides and 1 on the middle line, or the other way round.
   const fromMiddle = (x: number, y: number) => Math.abs(2 * straight(x, y) - 1);
@@ -1432,10 +1468,13 @@ function addLineSet(region: Region, angle: Angle, coverage: number, to: number, 
     // Each piece of the fade is laid out from its dark end. A line at offset s lies at s * turn along the fade's axis.
     const sign = turn > 0 ? 1 : -1;
     const inkOfLine = (s: number) => inkAt(field.share(s * n.x, s * n.y));
-    for (const [p0, p1] of field.pieces) {
+    for (const [p0, p1, preferred] of field.pieces) {
       const s0 = Math.min(p0 * sign, p1 * sign);
       const s1 = Math.max(p0 * sign, p1 * sign);
-      const step = inkOfLine(s0) >= inkOfLine(s1) ? 1 : -1;
+      // From the end with more ink; where both have the same, from the end the field prefers, if it names one.
+      const ink0 = inkOfLine(s0);
+      const ink1 = inkOfLine(s1);
+      const step = ink0 > ink1 || (ink0 === ink1 && (preferred === undefined || Math.abs(preferred * sign - s0) <= Math.abs(preferred * sign - s1))) ? 1 : -1;
       const start = step > 0 ? s0 : s1;
       const first = inkOfLine(start);
       if (first < FADE_STOP) {
