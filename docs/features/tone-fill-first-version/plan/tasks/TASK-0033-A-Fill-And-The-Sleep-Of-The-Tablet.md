@@ -2,7 +2,7 @@
 type: "[[task]]"
 id: TASK-0033
 title: "A fill says when the tablet's sleep holds it up, and keeps the tablet awake if it can"
-status: backlog
+status: doing
 phase: 
 owner: user:edwin
 created: 2026-12-14
@@ -76,12 +76,62 @@ Constraints: only the coordinator builds, with `npm run build:plugin`, copies th
 - The probe call of step 6 adds one device call to a fill. If a call costs seconds of its own, a fill gets that much slower; the log will show it, and the probe is then removed.
 
 ## Definition of Done
-- [ ] The sleep rule is a pure function in `src/plan.ts` with unit tests (steps 1 and 2).
-- [ ] Each sleep and the total are in the device log lines (step 3).
-- [ ] The line during a fill and the line after it are on the screen, with their texts tested (steps 4 and 5).
-- [ ] The first 50 marks of a large fill go in a call of their own, and both calls are logged (step 6).
-- [ ] What was looked at for keeping the tablet awake is in the Outcome; a way that counts is built, or the report text for Supernote is in the Outcome (steps 7 to 10).
-- [ ] `npm test`, `npx tsc --noEmit` and `npx eslint src App.tsx index.js __tests__` are clean.
+- [x] The sleep rule is a pure function in `src/plan.ts` with unit tests (steps 1 and 2). Evidence: `asleepBetween`, `tickSleepClock` and `awakeSince` in `src/plan.ts`; `__tests__/plan.test.ts`, "the tablet's sleep during a fill".
+- [x] Each sleep and the total are in the device log lines (step 3). Evidence: `sleepLine` (tested) and `startFillClock` and the last "fill:" line in `drawTone`, `src/supernote.ts`.
+- [x] The line during a fill and the line after it are on the screen, with their texts tested (steps 4 and 5). Evidence: `SLEEP_NOTICE` under the progress row in `App.tsx`; `sleptSentence` in `fillMessage`; tests "says during a fill ..." and "stays open after a fill the tablet slept through ...".
+- [x] The first 50 marks of a large fill go in a call of their own, and both calls are logged (step 6). Evidence: `insertCalls` (tested) and the "fill: insert call" lines in `drawTone`; test "says how many marks went in when the second insert call fails".
+- [x] What was looked at for keeping the tablet awake is in the Outcome; a way that counts is built, or the report text for Supernote is in the Outcome (steps 7 to 10). Evidence: Outcome, "Keeping the tablet awake" and "A report for Supernote". No way counts, so nothing was built.
+- [x] `npm test`, `npx tsc --noEmit` and `npx eslint src App.tsx index.js __tests__` are clean. Evidence: 2026-12-14, `npm test` 502 passed, 0 failed (492 before), and `npx jest --runInBand` the same; tsc and eslint exit 0 with no output. Two later `npm test` runs, with the Mac's load average near 20, each failed one different "well under a second" time limit in `__tests__/tone.test.ts`, code this task did not touch.
 - [ ] On the Supernote: a fill of several hundred marks is started and the tablet is left alone. The device log shows whether it slept, and the screen's lines match the log. [[TST-0002-Tone-Fill-On-Device]] has the steps.
 
 ## Outcome
+
+Built on 2026-12-14; not yet run on the Supernote (the last box above).
+
+### What was built
+- **The fill's clock.** `drawTone` in `src/supernote.ts` starts a clock (`startFillClock`) when a fill starts and stops it when the fill ends, also when it throws. The clock ticks every second. Two ticks more than `SLEEP_GAP_MS` (3,000 ms) apart count as a sleep of the gap minus one second (`asleepBetween` and `tickSleepClock` in `src/plan.ts`). The clock also ticks at every change of step, so a sleep is put down to the step it happened in. The steps it names are `save`, `remove`, `layer`, `make`, `draw` and `reload`.
+- **The progress bar.** While the marks are drawn, each tick sends the share of the drawing step to the screen, worked out from the time awake (`awakeSince`, then `drawShareAfter`). `App.tsx` no longer has a clock of its own: the bar takes the share `drawTone` sends. The bar keeps moving through the reload of the note, as it did before.
+- **The screen.** While a fill runs, a line under the bar of squares says that the tablet sleeps. A fill the tablet slept through no longer closes the screen by itself (`closesAfterFill`), so the result line can say how long it slept.
+- **The two insert calls.** A fill of more than 200 marks sends its first 50 marks in one `insertElements` call and the rest in a second (`insertCalls`). When the first call is refused and the marks hold polygons, all marks are made again as straight pieces, as before. When the second call fails, the report counts the 50 marks that went in, and the screen says so.
+- **README.** The fill steps and the paragraph under the bar of squares now say that the tablet sleeps, what the screen shows, and that the plugin cannot keep the tablet awake.
+
+### The screen texts
+- During a fill, under the bar: "The tablet goes to sleep when it is not touched, and the fill waits while it sleeps. Keep the pen near the screen to keep it going." It is always shown, because no way to keep the tablet awake was found.
+- After a fill the tablet slept through: "Drew 1823 lines on the layer "Tone". The tablet slept for 6 min 46 s of the 12 min 53 s."
+- After a failed fill the tablet slept through: "The tone was not drawn. insertElements failed: busy (code 7) The tablet slept for 6 min 46 s of the 12 min 53 s."
+- When the second insert call fails: "Drew 50 of 400 dots on the layer "Tone"; the rest were not drawn. insertElements failed: busy (code 7)"
+
+### The device log lines
+Each starts with "TFTIME".
+- One line per sleep: "TFTIME sleep: 298.9 s asleep during draw".
+- One line per insert call when a fill makes two: "TFTIME fill: insert call 1 of 2: 50 straight lines in 4012 ms, 80.2 ms per element, asleep 0 ms" and "TFTIME fill: insert call 2 of 2: 1773 straight lines in 140000 ms, 79.0 ms per element, asleep 0 ms". The "asleep" part tells whether a sleep spoiled the measurement. The lines "fill: insertElements 50 &lt;ms&gt; ms" and "fill: inserted ..." are kept as before.
+- The last line of a fill now ends in the total asleep: "TFTIME fill: 1823 of 1823 marks on "Tone", 845 old marks removed, make 10400 ms, insert 549900 ms, total 773000 ms, asleep 406000 ms".
+- A fill that stops with an error writes: "TFTIME fill: stopped by an error after 1234 ms, asleep 0 ms: getLayers failed: no response (code ?)".
+
+The numbers in these examples are made up to show the form.
+
+### Keeping the tablet awake
+About 15 tool calls went into this; no way counts under step 8, so nothing was built for it. What each place showed:
+- **The plugin API docs.** Not searched again; the search of 2026-12-14 found no wake lock, no "keep screen on" and nothing on sleep.
+- **`node_modules/sn-plugin-lib/src`.** No word for wake, sleep, power or screen-on. `setFullAuto(enable)` and `invalidatePluginView()` are declared in `src/module/NativePluginManager.ts`.
+- **`node_modules/sn-plugin-lib/android`.** In `PluginModule.java`, `setFullAuto` has an empty body with the comment "TODO Unify handling". `invalidatePluginView` asks the host to redraw the plugin's view. Nothing in the Java code takes a wake lock.
+- **The host app's `PluginModule.setFullAuto`.** In the host's own copy (`classes2.dex`, read with `dexdump -d`), the method is a single `return-void`. A call does nothing. The host's `HandWriteClient.setFullAuto` switches an e-ink refresh mode ("enableFullUiAuto"), not sleep, and nothing from a plugin reaches it.
+- **The host's wake locks.** `SystemUtils.setSystemDormancyState(context, on, tag)` holds a `PowerManager` wake lock for each tag, with a time-out of 300,000 ms (`addTimeOutForSystemDormancy`). Its callers: `PluginInstallManager`, which holds the tablet awake while a plugin installs (tag "Plugin Install"); four helpers in `SystemUtils` (`setRecognitionWake`, `setConvertWake`, `setAutoRecognitionWake`, `setStatusBarAndSlideBarAndSleepState`); and `HostCommImpl.setSystemDormancyState`, the host's version of the plugin library's `HostCommonAPI`. No code in either dex file calls the four helpers or `HostCommImpl.setSystemDormancyState`. The host's plugin modules call `HostCommonAPI` only for stickers and the lasso box. So no call a plugin's JavaScript can make reaches these wake locks.
+- **Other wake locks in the host.** `acquireWakeLockNow` and the other `newWakeLock` calls belong to React Native's `HeadlessJsTaskService` (background tasks the host app starts itself) and to androidx's `WakefulBroadcastReceiver`. A plugin cannot start either.
+- **Keeping the screen on.** The host's three `Window.addFlags` calls all set `FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS`, none `FLAG_KEEP_SCREEN_ON`; nothing calls `setKeepScreenOn`.
+- **React Native modules the host carries.** React Native itself has no keep-awake module, and neither dex file has a class named like one.
+
+### A report for Supernote
+Edwin can send this if he wants:
+
+> A plugin that writes many elements to a note stops when the tablet goes to sleep. Our plugin inserts about 1,800 straight lines into the open note with `PluginFileAPI.insertElements` and then calls `PluginCommAPI.reloadFile`. On a Supernote with nobody touching it, the tablet went to sleep about five seconds after the last pen event, with the plugin's screen still showing. The kernel log shows "Disabling non-boot CPUs" at that moment. Nothing ran while it slept, so `insertElements` took 550 s instead of about 144 s, and `reloadFile` 213 s instead of about 20 s. The whole fill took almost 13 minutes instead of about 2½. Only a touch or the pen woke the tablet.
+>
+> The plugin has no way to prevent this. `setFullAuto` does nothing in the plugin host, and no plugin call reaches the host's `setSystemDormancyState`, which already holds the tablet awake while a plugin installs. Could the host hold the tablet awake while a plugin's `insertElements`, `deleteElements` or `reloadFile` call runs? Or could the plugin API offer a call to hold the tablet awake and let it go again, with a time-out?
+
+The battery hazard of the risk scan does not arise: nothing holds the tablet awake.
+
+### Readings and departures
+- **The screen stays open after a fill the tablet slept through.** Step 5 asks for a result line, but a clean fill closes the screen by itself. So `closesAfterFill` now keeps it open when the tablet slept; otherwise Edwin would never see the line.
+- **One clock, in `drawTone`.** The clock that finds sleeps also moves the drawing step's bar. The clock in `App.tsx` (`drawMs`) is gone.
+- **More than the note asked.** Each "insert call" line also gives the time asleep during that call, so a sleep does not spoil the measurement of step 6. A fill that throws writes a "stopped by an error" line with the time asleep. A sleep line gives seconds to one decimal.
+- **The pen near the screen.** The line during a fill says the pen keeps the fill going, as step 4 asks. That a hovering pen keeps the tablet awake is not yet seen on the device; the device's log shows only that a pen event woke it.

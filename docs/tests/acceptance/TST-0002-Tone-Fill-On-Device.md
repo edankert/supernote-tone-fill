@@ -75,6 +75,7 @@ The latest build is in `MyStyle` (`npm run install:device`) and installed under 
 39. Draw a ball. Fill it with Dots, Shading Flat, the light at Front, Fades toward Middle, Reach Half, Boundary Soft; then with Boundary Hard.
 40. Do steps 38 and 39 again with Shading Form, on the same rectangle and the same ball.
 41. Set Shading Flat, the light at ↖, and every other row of the Shading page at its starting value. Go back and read the Shading row on the main screen.
+42. Draw an outline about half the page wide, lasso it, tap "Shape tone" and set Lines, Density 60 %, so the line above Fill says several hundred lines (over 200). Note the clock time, tap Fill, and put the pen and your hands away from the tablet. Read the screen once without touching it. After about five minutes touch the screen with a finger. When the fill has ended, read the screen and note the clock time again. Then, with the USB cable plugged in, run `adb logcat -d -s ReactNativeJS | grep TFTIME` and `adb logcat -d -b kernel | grep -i -E "Disabling non-boot CPUs|wacom"` on the Mac.
 
 ## Expect
 1. The lasso menu shows "Shape tone" and "Edge tone", each with its own picture, and no "Repeat tone".
@@ -119,6 +120,7 @@ The latest build is in `MyStyle` (`npm run install:device`) and installed under 
 39. With Soft the ball is dark at its outline and fades to paper about halfway to its middle; the middle is paper. With Hard the outer half is one even ring of tone with a clean round inner edge.
 40. On the rectangle, Form puts the tone in a band along the bottom and right walls, the walls away from the light, where Flat shaded the whole bottom-right half across. On the ball, Form with Front looks much like Flat with Front.
 41. The Shading row reads Shading "Flat", Light "↖ Top left", Fade to "0 %", Reach "Half", with no Boundary and no Core, on one line.
+42. While the fill runs, the line under the bar of squares reads "The tablet goes to sleep when it is not touched, and the fill waits while it sleeps. Keep the pen near the screen to keep it going." The bar stands still while the tablet sleeps and does not jump forward when the touch wakes it. After the fill the screen stays open with "Drew &lt;n&gt; lines on the layer "&lt;layer&gt;". The tablet slept for &lt;time&gt; of the &lt;time&gt;.", and the second time is close to the time between the two clock readings. The TFTIME lines hold one "sleep: &lt;n&gt; s asleep during &lt;step&gt;" line for each sleep, two "fill: insert call 1 of 2" and "fill: insert call 2 of 2" lines with the time per element, and a last "fill: ..." line that ends in "asleep &lt;n&gt; ms" (before ", reload failed" or an error, if any). The time asleep on the screen matches the sum of the sleep lines, and the sleeps fall where the kernel log shows "Disabling non-boot CPUs". Write into the Evidence the two clock times, the screen's result line, every sleep line, both insert call lines and the last fill line. Compare the time per element of call 1 with call 2: if call 1's is much higher, a call costs time of its own.
 
 ## Not this check
 Tone in PDFs and documents is not in this version.

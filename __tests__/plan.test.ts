@@ -98,6 +98,19 @@ import {
   toneRowApplies,
   EDGE_PATTERN_CHOICES,
   toneSummary,
+  INSERT_PROBE,
+  INSERT_PROBE_MIN,
+  SLEEP_GAP_MS,
+  SLEEP_NOTICE,
+  SLEEP_TICK_MS,
+  asleepBetween,
+  awakeSince,
+  insertCalls,
+  minutesAndSeconds,
+  sleepLine,
+  sleptSentence,
+  startSleepClock,
+  tickSleepClock,
   type FillReport,
   type RowKey,
   type ToneSettings,
@@ -770,6 +783,7 @@ describe('after a fill', () => {
     insertMs: 2000,
     totalMs: 6800,
     error: null,
+    asleepMs: 0,
   };
   it('closes the screen after a clean fill', () => {
     expect(closesAfterFill(ok)).toBe(true);
@@ -786,6 +800,86 @@ describe('after a fill', () => {
     const notReloaded = {...ok, reloaded: false};
     expect(closesAfterFill(notReloaded)).toBe(false);
     expect(fillMessage(notReloaded, 'lines')).toBe('Drew 45 lines on the layer "Tone". Could not reload the note; close and reopen it to see the tone.');
+  });
+  it('stays open after a fill the tablet slept through, and says how long it slept', () => {
+    // The fill of 2026-12-14: 773 s in all, about 406 s of it asleep.
+    const slept = {...ok, requested: 1823, drawn: 1823, totalMs: 773_000, asleepMs: 406_000};
+    expect(closesAfterFill(slept)).toBe(false);
+    expect(fillMessage(slept, 'lines')).toBe('Drew 1823 lines on the layer "Tone". The tablet slept for 6 min 46 s of the 12 min 53 s.');
+    const sleptAndFailed = {...slept, drawn: 0, error: 'insertElements failed: busy (code 7)'};
+    expect(fillMessage(sleptAndFailed, 'lines')).toBe(
+      'The tone was not drawn. insertElements failed: busy (code 7) The tablet slept for 6 min 46 s of the 12 min 53 s.',
+    );
+  });
+  it('says how many marks went in when the second insert call fails', () => {
+    const partial = {...ok, requested: 400, drawn: 50, error: 'insertElements failed: busy (code 7)'};
+    expect(closesAfterFill(partial)).toBe(false);
+    expect(fillMessage(partial, 'dots')).toBe('Drew 50 of 400 dots on the layer "Tone"; the rest were not drawn. insertElements failed: busy (code 7)');
+  });
+});
+
+describe("the tablet's sleep during a fill", () => {
+  it('reads two ticks more than 3 s apart as a sleep of the gap minus one tick', () => {
+    expect(SLEEP_TICK_MS).toBe(1000);
+    expect(SLEEP_GAP_MS).toBe(3000);
+    expect(asleepBetween(10_000, 11_000)).toBe(0);
+    expect(asleepBetween(10_000, 13_000)).toBe(0);
+    expect(asleepBetween(10_000, 13_001)).toBe(2001);
+    // The longest silence in the log of 2026-12-14: 19:55:21 to 20:00:21.
+    expect(asleepBetween(0, 300_000)).toBe(299_000);
+    // A clock that goes back is no sleep.
+    expect(asleepBetween(10_000, 5_000)).toBe(0);
+  });
+  it('adds up the sleeps tick by tick', () => {
+    let clock = startSleepClock(0);
+    const slept: number[] = [];
+    for (const t of [1000, 2000, 12_000, 13_000, 14_000, 34_000, 35_000]) {
+      const next = tickSleepClock(clock, t);
+      clock = next.clock;
+      slept.push(next.sleptMs);
+    }
+    expect(slept).toEqual([0, 0, 9000, 0, 0, 19_000, 0]);
+    expect(clock).toEqual({lastTickMs: 35_000, asleepMs: 28_000});
+  });
+  it('counts only the time awake since a point in the fill', () => {
+    // The drawing step starts at 5 s, after 2 s asleep; at 40 s the tablet has slept 20 s in all.
+    const clock = {lastTickMs: 40_000, asleepMs: 20_000};
+    expect(awakeSince(clock, {atMs: 5000, asleepMs: 2000}, 40_000)).toBe(17_000);
+    expect(awakeSince(clock, {atMs: 40_000, asleepMs: 20_000}, 40_000)).toBe(0);
+    expect(awakeSince(clock, {atMs: 39_000, asleepMs: 2000}, 40_000)).toBe(0);
+    // So the drawing step's bar does not jump by the time asleep: 17 s awake of 58.16 s expected for 800 marks.
+    expect(drawShareAfter(awakeSince(clock, {atMs: 5000, asleepMs: 2000}, 40_000), 800)).toBeCloseTo(17_000 / 58_160, 9);
+  });
+  it('writes one log line per sleep', () => {
+    expect(sleepLine(298_940, 'draw')).toBe('sleep: 298.9 s asleep during draw');
+    expect(sleepLine(2001, 'reload')).toBe('sleep: 2.0 s asleep during reload');
+  });
+  it('gives lengths of time in minutes and seconds', () => {
+    expect(minutesAndSeconds(0)).toBe('0 s');
+    expect(minutesAndSeconds(46_400)).toBe('46 s');
+    expect(minutesAndSeconds(59_600)).toBe('1 min');
+    expect(minutesAndSeconds(406_000)).toBe('6 min 46 s');
+    expect(minutesAndSeconds(773_000)).toBe('12 min 53 s');
+  });
+  it('says after a fill how long the tablet slept, and nothing when it did not', () => {
+    expect(sleptSentence(406_000, 773_000)).toBe('The tablet slept for 6 min 46 s of the 12 min 53 s.');
+    expect(sleptSentence(0, 773_000)).toBe('');
+  });
+  it('says during a fill that the tablet sleeps when not touched and how to keep it going', () => {
+    expect(SLEEP_NOTICE).toBe(
+      'The tablet goes to sleep when it is not touched, and the fill waits while it sleeps. Keep the pen near the screen to keep it going.',
+    );
+  });
+});
+
+describe('the insert calls of a fill', () => {
+  it('sends the first 50 marks of a fill of over 200 marks in a call of their own', () => {
+    expect(INSERT_PROBE_MIN).toBe(200);
+    expect(INSERT_PROBE).toBe(50);
+    expect(insertCalls(45)).toEqual([45]);
+    expect(insertCalls(200)).toEqual([200]);
+    expect(insertCalls(201)).toEqual([50, 151]);
+    expect(insertCalls(1823)).toEqual([50, 1773]);
   });
 });
 
@@ -1747,7 +1841,7 @@ describe('Edge tone, the third lasso item (TASK-0021)', () => {
     expect(costLine(131, 'strokes')).toEqual({text: '131 strokes, about 21 seconds', canFill: true});
     expect(costLine(1, 'strokes').text).toMatch(/^1 stroke, /);
     expect(costLine(MAX_MARKS + 1, 'strokes').canFill).toBe(false);
-    const report: FillReport = {requested: 5, drawn: 5, removed: 0, removeFailed: null, reloaded: false, layerName: 'Tone', layerCreated: false, makeMs: 0, insertMs: 0, totalMs: 0, error: null};
+    const report: FillReport = {requested: 5, drawn: 5, removed: 0, removeFailed: null, reloaded: false, layerName: 'Tone', layerCreated: false, makeMs: 0, insertMs: 0, totalMs: 0, error: null, asleepMs: 0};
     expect(fillMessage(report, 'strokes')).toMatch(/^Drew 5 strokes on the layer "Tone"\./);
   });
 

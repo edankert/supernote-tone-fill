@@ -8,6 +8,14 @@ import {elementKind, freehandStroke, shapeStroke, type ShapeGeometry} from './ou
 import {
   BENT_LINE_AS,
   NO_LAYERS_MESSAGE,
+  SLEEP_TICK_MS,
+  awakeSince,
+  drawShareAfter,
+  insertCalls,
+  sleepLine,
+  startSleepClock,
+  tickSleepClock,
+  type ClockMark,
   RECOGNITION_NOTE_ERROR_CODE,
   TONE_TAG,
   isNoteFile,
@@ -317,17 +325,77 @@ async function makeElements(marks: DrawnElement[], pageNum: number, layerId: num
   return elements;
 }
 
+/** The steps a sleep line in the device log names: the steps of the progress bar, making the layer, and the reload at the end. */
+type ClockStep = FillStage | 'layer' | 'reload';
+
 /**
- * Draws the marks on the chosen layer of the current page of a note, in one `insertElements` batch.
+ * The fill's clock. It ticks every second from the start of a fill to its end and notices when the tablet slept
+ * (`tickSleepClock`); each sleep writes one line to the device log, "sleep: <n> s asleep during <step>". While the marks
+ * are drawn, each tick moves the drawing step of the progress bar by the time the tablet was awake.
+ */
+function startFillClock() {
+  let clock = startSleepClock(Date.now());
+  let step: ClockStep = 'save';
+  let draw: {since: ClockMark; count: number} | null = null;
+  let stopped = false;
+  const tick = (): ClockMark => {
+    const now = Date.now();
+    if (stopped) {
+      return {atMs: now, asleepMs: clock.asleepMs};
+    }
+    const next = tickSleepClock(clock, now);
+    clock = next.clock;
+    if (next.sleptMs > 0) {
+      logLine(sleepLine(next.sleptMs, step));
+    }
+    if (draw) {
+      say('draw', draw.count, drawShareAfter(awakeSince(clock, draw.since, now), draw.count));
+    }
+    return {atMs: now, asleepMs: clock.asleepMs};
+  };
+  const timer = setInterval(tick, SLEEP_TICK_MS);
+  return {
+    /**
+     * Ticks at once, so a sleep is put down to the step it happened in, then moves on to the next step. The bar keeps
+     * moving through the reload, which the screen shows as part of the drawing step.
+     */
+    step(next: ClockStep, drawCount: number = 0): void {
+      const at = tick();
+      step = next;
+      if (next === 'draw') {
+        draw = {since: at, count: drawCount};
+      } else if (next !== 'reload') {
+        draw = null;
+      }
+    },
+    /** Ticks at once and gives the time and the time asleep so far, to measure one device call by. */
+    mark: tick,
+    /** Stops the clock after one last tick; gives the time the tablet slept during the fill. */
+    stop(): number {
+      tick();
+      stopped = true;
+      clearInterval(timer);
+      return clock.asleepMs;
+    },
+  };
+}
+
+/**
+ * Draws the marks on the chosen layer of the current page of a note.
  * 1. Saves the note, reads the layers and resolves the layer choice.
  * 2. With "Old tone: Replace" on a layer that exists, removes the old tone on it inside the region: every straight line
  *    when the layer holds none of the outline, and only the marks the plugin tagged when it does (replaceRule).
  *    The device log gets one line with the page's element count, how many carry the tag, and how many were removed.
  *    A failure here is reported and does not stop the fill.
  * 3. Makes the layer when it is new.
- * 4. Makes one element per mark, then inserts them all at once and reloads the note, so the page shows the new file.
- *    A bent line is one polygon or a run of straight pieces, as BENT_LINE_AS says. When the device refuses the
- *    polygons, the same marks are made again as straight pieces and inserted; the device log says so.
+ * 4. Makes one element per mark, then inserts them and reloads the note, so the page shows the new file. A fill of over
+ *    INSERT_PROBE_MIN marks inserts its first INSERT_PROBE marks in a call of their own and the rest in a second call
+ *    (insertCalls); the device log gives each call's time and time per mark. A bent line is one polygon or a run of
+ *    straight pieces, as BENT_LINE_AS says. When the device refuses the first call and the marks hold polygons, the
+ *    same marks are made again as straight pieces and inserted; the device log says so. When the second call fails, the
+ *    report says how many marks went in.
+ * From start to end the fill's clock watches for the tablet's sleep (startFillClock); the report and the last log line
+ * give the time asleep.
  * Throws when nothing could be drawn before any mark went in; a failed insert is reported in `error`.
  */
 export async function drawTone(
@@ -340,6 +408,26 @@ export async function drawTone(
   }
   await ensurePermission(FILE_WRITE);
   const started = Date.now();
+  const clock = startFillClock();
+  try {
+    return await drawToneTimed(lines, page, opts, started, clock);
+  } catch (e) {
+    const asleepMs = clock.stop();
+    logLine(`fill: stopped by an error after ${Date.now() - started} ms, asleep ${asleepMs} ms: ${(e as Error).message}`);
+    throw e;
+  } finally {
+    clock.stop();
+  }
+}
+
+/** The work of `drawTone`, with the fill's clock running. */
+async function drawToneTimed(
+  lines: ToneLine[],
+  page: {filePath: string; page: number},
+  opts: {penColor: number; layer: LayerChoice; oldTone: OldTone; region: Region; outlineLayers: number[] | null},
+  started: number,
+  clock: ReturnType<typeof startFillClock>,
+): Promise<FillReport> {
   // The count the steps show: the elements drawn the way this build draws bent lines.
   const expected = drawnElements(lines, BENT_LINE_AS).length;
 
@@ -360,6 +448,7 @@ export async function drawTone(
   let removed = 0;
   let removeFailed: string | null = null;
   if (opts.oldTone === 'replace' && target.exists) {
+    clock.step('remove');
     say('remove', expected);
     try {
       const listed = (await timed('fill: getElements', () => PluginFileAPI.getElements(page.page, page.filePath))) as ApiResponse<PageElement[]>;
@@ -387,6 +476,7 @@ export async function drawTone(
   }
 
   if (!target.exists) {
+    clock.step('layer');
     const made = (await timed('fill: insertLayer', () =>
       PluginFileAPI.insertLayer(page.filePath, page.page, {layerId: target.layerId, name: target.name, isCurrentLayer: false, isVisible: true}),
     )) as ApiResponse<boolean>;
@@ -395,28 +485,48 @@ export async function drawTone(
     }
   }
 
-  // Makes the elements and inserts them, logging the time per element for the kinds drawn.
+  // Makes the elements and inserts them in one or two calls, logging the time per element for the kinds drawn.
   const makeAndInsert = async (drawn: DrawnElement[]) => {
     const kinds = elementKinds(drawn);
+    clock.step('make');
     say('make', drawn.length, 0);
     const t0 = Date.now();
     const elements = await timed('fill: makeElements ' + drawn.length, () => makeElements(drawn, page.page, target.layerId, opts.penColor));
     const made = Date.now() - t0;
     logLine(`fill: made ${kinds} in ${made} ms, ${perElement(made, drawn.length)} ms per element`);
+    clock.step('draw', drawn.length);
     say('draw', drawn.length);
     const t1 = Date.now();
+    const calls = insertCalls(elements.length);
     let failed: string | null = null;
-    try {
-      const res = (await timed('fill: insertElements ' + elements.length, () => PluginFileAPI.insertElements(page.filePath, page.page, elements))) as ApiResponse<boolean>;
-      if (!res?.success || res.result === false) {
-        failed = 'insertElements failed: ' + describeError(res);
+    let went = 0;
+    for (const [k, size] of calls.entries()) {
+      const part = elements.slice(went, went + size);
+      const before = clock.mark();
+      try {
+        const res = (await timed('fill: insertElements ' + part.length, () => PluginFileAPI.insertElements(page.filePath, page.page, part))) as ApiResponse<boolean>;
+        if (!res?.success || res.result === false) {
+          failed = 'insertElements failed: ' + describeError(res);
+        }
+      } catch (e) {
+        failed = 'insertElements failed: ' + (e as Error).message;
       }
-    } catch (e) {
-      failed = 'insertElements failed: ' + (e as Error).message;
+      if (calls.length > 1) {
+        const after = clock.mark();
+        const ms = after.atMs - before.atMs;
+        logLine(
+          `fill: insert call ${k + 1} of ${calls.length}: ${elementKinds(drawn.slice(went, went + size))} in ${ms} ms, ` +
+            `${perElement(ms, size)} ms per element, asleep ${after.asleepMs - before.asleepMs} ms${failed ? ', ' + failed : ''}`,
+        );
+      }
+      if (failed !== null) {
+        break;
+      }
+      went += part.length;
     }
     const inserted = Date.now() - t1;
     logLine(`fill: inserted ${kinds} in ${inserted} ms, ${perElement(inserted, drawn.length)} ms per element${failed ? ', ' + failed : ''}`);
-    return {count: elements.length, made, inserted, failed};
+    return {count: elements.length, drawn: went, made, inserted, failed};
   };
 
   let bentAs: BentLineAs = BENT_LINE_AS;
@@ -424,8 +534,8 @@ export async function drawTone(
   let pass = await makeAndInsert(marks);
   let makeMs = pass.made;
   let insertMs = pass.inserted;
-  if (pass.failed !== null && marks.some(m => m.kind === 'polygon')) {
-    // The device refused the polygons: the same fill again, the bent lines as straight pieces.
+  if (pass.failed !== null && pass.drawn === 0 && marks.some(m => m.kind === 'polygon')) {
+    // The device refused the polygons before any mark went in: the same fill again, the bent lines as straight pieces.
     bentAs = 'pieces';
     logLine('fill: the device refused the polygons (' + pass.failed + '); drawing the bent lines as straight pieces');
     marks = drawnElements(lines, bentAs);
@@ -436,6 +546,7 @@ export async function drawTone(
   const error = pass.failed;
 
   // The file changed under the open note; reload so the page matches it. A failed reload is reported, not fatal.
+  clock.step('reload');
   let reloaded = false;
   try {
     const rel = (await timed('fill: reloadFile', () => PluginCommAPI.reloadFile())) as ApiResponse<boolean>;
@@ -444,9 +555,10 @@ export async function drawTone(
     // reported below
   }
 
+  const asleepMs = clock.stop();
   const report: FillReport = {
     requested: marks.length,
-    drawn: error === null ? pass.count : 0,
+    drawn: pass.drawn,
     removed,
     removeFailed,
     reloaded,
@@ -456,12 +568,13 @@ export async function drawTone(
     insertMs,
     totalMs: Date.now() - started,
     error,
+    asleepMs,
   };
   logLine(
     `fill: ${report.drawn} of ${report.requested} marks on "${report.layerName}"${report.layerCreated ? ' (new layer)' : ''}` +
       `${lines.some(isBentLine) ? ', bent lines as ' + bentAs : ''}, ` +
       `${removed} old marks removed${removeFailed ? ' (remove failed: ' + removeFailed + ')' : ''}, ` +
-      `make ${makeMs} ms, insert ${insertMs} ms, total ${report.totalMs} ms${reloaded ? '' : ', reload failed'}${error ? ', ' + error : ''}`,
+      `make ${makeMs} ms, insert ${insertMs} ms, total ${report.totalMs} ms, asleep ${asleepMs} ms${reloaded ? '' : ', reload failed'}${error ? ', ' + error : ''}`,
   );
   return report;
 }

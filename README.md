@@ -18,7 +18,7 @@ A Supernote page has no fill and only four pen shades: black, dark grey, light g
 2. Select the outline with the lasso. The lasso menu has two items of this plugin, "Shape tone" and "Edge tone", each with a picture of its own (in the "⋯" list when the menu is full).
 3. Tap "Shape tone". The screen opens and says what it found, for example "Found 1 closed area, 312 × 280 px."
 4. Choose the settings (see below), then tap "Fill".
-5. The screen closes and the tone is on the page. If something failed, the screen stays open and says what.
+5. The screen closes and the tone is on the page. If something failed, or the tablet went to sleep during the fill, the screen stays open and says what happened.
 
 Lines inside the outline count too. A closed shape inside the outline, such as an eye in a face, can be filled or left empty ("Inner shapes"). A loose line inside, such as a fold in a sleeve, does not stop the tone, unless you choose Inner shapes Each, which makes every line a wall.
 
@@ -68,6 +68,8 @@ The first row of the screen is a sample: a ball and a flat rectangle, each outli
 Under it the main screen has six rows: Tone, Shading, Close gaps, Inner shapes, Old tone and Layer. The Tone and Shading rows show their settings under a "Change" button, and a tap on either opens a page of its own. On such a page every change takes effect at once, and the arrow at the top left goes back. "Fill" is on the main screen; ✕ at the top left leaves without drawing.
 
 While a fill runs, a bar of squares shows how far it is.
+
+The Supernote goes to sleep a few seconds after the last touch, even while a fill runs, and the fill stops until something wakes the tablet. A fill of 1,823 lines took almost 13 minutes instead of about 2½ because the tablet slept for more than half of it. So while a fill runs, the screen says so under the bar: keep the pen near the screen to keep the fill going. The bar counts only the time the tablet was awake. When the tablet slept during a fill, the screen stays open afterwards and says how long, for example "The tablet slept for 6 min 46 s of the 12 min 53 s." The plugin cannot keep the tablet awake itself: the Supernote offers plugins no way to do that.
 
 On the Tone page:
 

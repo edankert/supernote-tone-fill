@@ -56,7 +56,6 @@ import {
   edgePatternOf,
   edgeSummary,
   edgeToneSummary,
-  drawShareAfter,
   fadeApplies,
   fadeOf,
   fadeRowApplies,
@@ -107,6 +106,7 @@ import {
   type Style,
   type ToneSettings,
   CODE_LOADED_AT,
+  SLEEP_NOTICE,
   WORK_DELAY_MS,
   WORK_SHOWN,
   bringUpToDate,
@@ -415,7 +415,6 @@ function App(): React.JSX.Element {
     fraction?: number;
   } | null>(null);
   /** The elements the running fill draws, for its progress bar. */
-  const [fillCount, setFillCount] = useState(0);
   /** Counts the openings: it is in the key of every piece of work, so nothing from an earlier opening is current. */
   const [opening, setOpening] = useState(0);
   /** The times of the taps not yet taken up by the work (see the work's effect below). */
@@ -466,20 +465,6 @@ function App(): React.JSX.Element {
     setProgressListener((stage, label, fraction) => setStep({stage, label, fraction}));
     return () => setProgressListener(null);
   }, []);
-
-  // The device draws all marks in one call and says nothing until it ends. While it runs, a clock moves the progress
-  // bar by the time the marks are expected to take.
-  const drawing = busy && step?.stage === 'draw';
-  const [drawMs, setDrawMs] = useState(0);
-  useEffect(() => {
-    setDrawMs(0);
-    if (!drawing) {
-      return;
-    }
-    const started = Date.now();
-    const clock = setInterval(() => setDrawMs(Date.now() - started), 1000);
-    return () => clearInterval(clock);
-  }, [drawing]);
 
   useEffect(() => {
     const sub = PluginManager.registerButtonListener({
@@ -635,7 +620,6 @@ function App(): React.JSX.Element {
     filling.current = true;
     setBusy(true);
     setMessage('');
-    setFillCount(fillNow.count);
     try {
       const report = await drawTone(markList, page, {
         penColor: settings.shade,
@@ -829,17 +813,23 @@ function App(): React.JSX.Element {
     </View>
   );
 
-  /** How far the whole fill is, for the one bar of squares: each step has its share of the bar. */
-  const fillShare = step ? fillProgress(step.stage, step.stage === 'draw' ? drawShareAfter(drawMs, fillCount) : step.fraction) : 0;
+  /**
+   * How far the whole fill is, for the one bar of squares: each step has its share of the bar. While the marks are drawn,
+   * the fill's clock in `drawTone` sends the share of the drawing step by the time the tablet was awake.
+   */
+  const fillShare = step ? fillProgress(step.stage, step.fraction) : 0;
 
-  /** The step in words and the one bar of squares, while a fill runs. */
+  /** The step in words and the one bar of squares while a fill runs, and under them that the tablet's sleep holds the fill up. */
   const progressRow = (
-    <View style={styles.progressRow}>
-      <Text style={styles.progressLabel} numberOfLines={1}>
-        {step ? step.label : 'Filling…'}
-      </Text>
-      <Text style={styles.progressBar}>{progressBar(fillShare)}</Text>
-    </View>
+    <>
+      <View style={styles.progressRow}>
+        <Text style={styles.progressLabel} numberOfLines={1}>
+          {step ? step.label : 'Filling…'}
+        </Text>
+        <Text style={styles.progressBar}>{progressBar(fillShare)}</Text>
+      </View>
+      <Text style={styles.footerMessage}>{SLEEP_NOTICE}</Text>
+    </>
   );
 
   const footer = (

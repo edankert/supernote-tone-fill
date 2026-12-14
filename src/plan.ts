@@ -1106,9 +1106,10 @@ export function fillProgress(stage: FillStage, fraction?: number): number {
 export const DRAW_SHARE_HOLD = 0.95;
 
 /**
- * The share of the drawing step that is probably done after this many milliseconds. The device draws all marks in one
- * call and reports nothing until it ends, so the bar goes by the time a mark took when it was measured, and stops at
- * DRAW_SHARE_HOLD until the call ends.
+ * The share of the drawing step that is probably done after this many milliseconds awake. The device draws the marks in
+ * one or two calls (insertCalls) and reports nothing until a call ends, so the bar goes by the time a mark took when it
+ * was measured, and stops at DRAW_SHARE_HOLD until the last call ends. The time the tablet slept is left out
+ * (awakeSince): nothing is drawn while it sleeps.
  */
 export function drawShareAfter(elapsedMs: number, count: number): number {
   const expectedMs = Math.max(1, count) * DRAW_SECONDS_PER_MARK * 1000;
@@ -1141,28 +1142,145 @@ export type FillReport = {
   makeMs: number;
   insertMs: number;
   totalMs: number;
-  /** Why the marks were not drawn; null when they were. */
+  /** Why the marks were not drawn, or not all of them; null when all went in. */
   error: string | null;
+  /** How long the tablet slept during the fill (SLEEP_GAP_MS), included in totalMs. */
+  asleepMs: number;
 };
 
-/** True when the screen closes by itself: every mark went in and nothing went wrong that the user must read about. */
+/**
+ * True when the screen closes by itself: every mark went in and nothing happened that the user must read about. A fill
+ * the tablet slept through keeps the screen open, so its result line can say how long the tablet slept.
+ */
 export function closesAfterFill(report: FillReport): boolean {
-  return report.error === null && report.requested > 0 && report.drawn === report.requested && report.removeFailed === null && report.reloaded;
+  return (
+    report.error === null &&
+    report.requested > 0 &&
+    report.drawn === report.requested &&
+    report.removeFailed === null &&
+    report.reloaded &&
+    report.asleepMs === 0
+  );
 }
 
-/** The sentence the screen shows when a fill leaves it open: what failed, and what was drawn anyway. */
+/**
+ * The sentences the screen shows when a fill leaves it open: what failed, what was drawn anyway, and how long the tablet
+ * slept during the fill. When the second insert call fails, the first call's marks are on the page: the line says how many.
+ */
 export function fillMessage(report: FillReport, pattern: EdgePattern): string {
-  if (report.error !== null || report.drawn === 0) {
-    return `The tone was not drawn. ${report.error ?? ''}`.trim();
+  const slept = sleptSentence(report.asleepMs, report.totalMs);
+  if (report.drawn === 0) {
+    return [`The tone was not drawn. ${report.error ?? ''}`.trim(), slept].filter(s => s !== '').join(' ');
   }
-  const parts = [`Drew ${countOf(report.drawn, pattern)} on the layer "${report.layerName}".`];
+  const parts =
+    report.drawn < report.requested
+      ? [`Drew ${report.drawn} of ${countOf(report.requested, pattern)} on the layer "${report.layerName}"; the rest were not drawn.`]
+      : [`Drew ${countOf(report.drawn, pattern)} on the layer "${report.layerName}".`];
+  if (report.error !== null) {
+    parts.push(report.error);
+  }
   if (report.removeFailed !== null) {
     parts.push(`Could not remove the old tone, so the new tone was added to it. ${report.removeFailed}`.trim());
   }
   if (!report.reloaded) {
     parts.push('Could not reload the note; close and reopen it to see the tone.');
   }
+  if (slept !== '') {
+    parts.push(slept);
+  }
   return parts.join(' ');
+}
+
+// ---- The tablet's sleep during a fill ---------------------------------------------------------------------------------
+
+/**
+ * How often the fill's clock ticks. The Supernote goes to sleep about five seconds after the last touch, with the screen
+ * still showing the plugin, and nothing runs while it sleeps: not the plugin, not its clock, and not the note app's work
+ * on the marks. A fill of 1,823 lines on 2026-12-14 took 773 s, about 406 s of it asleep (device log, TASK-0033). The
+ * clock notices a sleep as two ticks that are too far apart.
+ */
+export const SLEEP_TICK_MS = 1000;
+/** Two ticks further apart than this mean the tablet slept between them. */
+export const SLEEP_GAP_MS = 3000;
+
+/**
+ * How many milliseconds the tablet slept between two ticks of the fill's clock: the gap minus one tick when the gap is
+ * over SLEEP_GAP_MS, else 0.
+ */
+export function asleepBetween(previousTickMs: number, tickMs: number): number {
+  const gap = tickMs - previousTickMs;
+  return gap > SLEEP_GAP_MS ? gap - SLEEP_TICK_MS : 0;
+}
+
+/** What the fill's clock knows: when it last ticked, and how long the tablet has slept since the fill started. */
+export type SleepClock = {lastTickMs: number; asleepMs: number};
+
+/** A point in a fill, to measure the time awake from: the time, and how long the tablet had slept by then. */
+export type ClockMark = {atMs: number; asleepMs: number};
+
+/** The clock at the start of a fill. */
+export function startSleepClock(nowMs: number): SleepClock {
+  return {lastTickMs: nowMs, asleepMs: 0};
+}
+
+/** One tick of the clock: the clock after it, and how long the tablet slept since the tick before (0 when it did not). */
+export function tickSleepClock(clock: SleepClock, nowMs: number): {clock: SleepClock; sleptMs: number} {
+  const sleptMs = asleepBetween(clock.lastTickMs, nowMs);
+  return {clock: {lastTickMs: nowMs, asleepMs: clock.asleepMs + sleptMs}, sleptMs};
+}
+
+/** The milliseconds the tablet was awake from `since` to now: the time passed minus the time it slept. */
+export function awakeSince(clock: SleepClock, since: ClockMark, nowMs: number): number {
+  return Math.max(0, nowMs - since.atMs - (clock.asleepMs - since.asleepMs));
+}
+
+/** A length of time in words, to the second: "46 s", "6 min 46 s", "12 min". */
+export function minutesAndSeconds(ms: number): string {
+  const seconds = Math.max(0, Math.round(ms / 1000));
+  const minutes = Math.floor(seconds / 60);
+  const rest = seconds % 60;
+  if (minutes === 0) {
+    return `${rest} s`;
+  }
+  return rest === 0 ? `${minutes} min` : `${minutes} min ${rest} s`;
+}
+
+/** The device log line for one sleep, for example "sleep: 298.9 s asleep during draw". */
+export function sleepLine(sleptMs: number, step: string): string {
+  return `sleep: ${(sleptMs / 1000).toFixed(1)} s asleep during ${step}`;
+}
+
+/**
+ * The sentence after a fill the tablet slept through, for example "The tablet slept for 6 min 46 s of the 12 min 53 s.";
+ * empty when it did not sleep.
+ */
+export function sleptSentence(asleepMs: number, totalMs: number): string {
+  if (asleepMs <= 0) {
+    return '';
+  }
+  return `The tablet slept for ${minutesAndSeconds(asleepMs)} of the ${minutesAndSeconds(totalMs)}.`;
+}
+
+/**
+ * The line under the progress bar while a fill runs. The plugin has no way to keep the tablet awake (TASK-0033,
+ * Outcome), so the line is always shown during a fill.
+ */
+export const SLEEP_NOTICE = 'The tablet goes to sleep when it is not touched, and the fill waits while it sleeps. Keep the pen near the screen to keep it going.';
+
+// ---- The insert calls of a fill ---------------------------------------------------------------------------------------
+
+/** A fill of more marks than this sends its first INSERT_PROBE marks in an insert call of their own. */
+export const INSERT_PROBE_MIN = 200;
+/** How many marks the first insert call of a large fill sends. */
+export const INSERT_PROBE = 50;
+
+/**
+ * The number of marks in each `insertElements` call of a fill: [50, the rest] for a fill of over 200 marks, else all in
+ * one call. The two calls measure whether a call costs time of its own beside the time per mark; if it costs little, a
+ * later task can send the marks in small groups so the bar shows marks really drawn.
+ */
+export function insertCalls(count: number): number[] {
+  return count > INSERT_PROBE_MIN ? [INSERT_PROBE, count - INSERT_PROBE] : [count];
 }
 
 // ---- Which screen a lasso button opens ---------------------------------------------------------------------------------
