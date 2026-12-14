@@ -142,3 +142,4 @@ The latest build is in `MyStyle` (`npm run install:device`) and installed under 
 Tone in PDFs and documents is not in this version.
 
 ## Evidence (fill after running)
+- Step 46, 2026-12-14, build 0.1.15, cable out, "No Load Shutdown" on, three fills read by the coordinator over USB: the vibration service's wake lock was held for each fill (117, 105 and 84 s); the kernel suspended only between the fills and 20 s after the last; the last fill drew 1,097 lines in 83.7 s, its last "fill:" line ends in "asleep 0 ms" (67.6 ms a line; the probe call of 50 lines 108.2 ms a line, the second call of 1,047 lines 65.6 ms a line). Edwin: "Btw. the fix seems to work." The two clock times and the verbatim "awake:" lines are not copied here. Step 46 is met; steps 47 and 48 and the rest of the test are not settled.
