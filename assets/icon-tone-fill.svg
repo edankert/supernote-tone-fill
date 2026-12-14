@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48">
+  <title>Tone fill</title>
+  <!-- The "Tone fill" item of the lasso menu: a closed outline filled with evenly spaced slanted lines. Black on transparent, 3-unit round strokes, as assets/icon.svg. -->
+  <defs>
+    <clipPath id="in"><circle cx="24" cy="24" r="15.5"/></clipPath>
+  </defs>
+  <g fill="none" stroke="#000" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+    <!-- The outline: a closed circle. -->
+    <circle cx="24" cy="24" r="19.5"/>
+    <!-- The tone: "/" lines, evenly spaced, kept clear of the outline. -->
+    <g clip-path="url(#in)">
+      <line x1="-15" y1="46" x2="46" y2="-15"/>
+      <line x1="-3.7" y1="46" x2="46" y2="-3.7"/>
+      <line x1="7.7" y1="46" x2="46" y2="7.7"/>
+      <line x1="19" y1="46" x2="46" y2="19"/>
+    </g>
+  </g>
+</svg>

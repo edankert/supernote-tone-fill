@@ -15,7 +15,7 @@ A Supernote page has no fill and only four pen shades: black, dark grey, light g
 ## Fill an outline
 
 1. Draw the outline of the area: freehand, or with straight lines. It must be closed.
-2. Select the outline with the lasso. The lasso menu has three items of this plugin: "Tone fill", "Repeat tone" and "Edge tone" (in the "⋯" list when the menu is full).
+2. Select the outline with the lasso. The lasso menu has two items of this plugin, "Tone fill" and "Edge tone", each with a picture of its own (in the "⋯" list when the menu is full).
 3. Tap "Tone fill". The screen opens and says what it found, for example "Found 1 closed area, 312 × 280 px."
 4. Choose the settings (see below), then tap "Fill".
 5. The screen closes and the tone is on the page. If something failed, the screen stays open and says what.
@@ -24,10 +24,7 @@ Lines inside the outline count too. A closed shape inside the outline, such as a
 
 ## Fill another outline with the same tone
 
-The second lasso menu item, "Repeat tone", repeats "Tone fill" or "Edge tone", whichever you used last, on the lines you lasso now, without showing the settings. A change on a screen or a fill counts as use. After Tone fill it uses everything the Tone fill screen would open with: the tone, the fade, the layer, Old tone, Close gaps and Inner shapes. After Edge tone it uses the tone, the light, Shadow, Width, Boundary, Core, Close gaps, Old tone and the layer, and it fills open lines too. Instead of the settings, a page with only the tone and a bar of squares shows while it draws, and it closes by itself when the fill is done.
-
-- The plugin forgets the last tone when the Supernote restarts it. Until you change a setting or fill once, Repeat tone opens the Tone fill settings screen instead, with a line that says so.
-- If the outline has a gap or the fill cannot be made, the page says why and stays open. "Settings" opens the settings screen of the same item with the same lines; ✕ leaves without drawing.
+Lasso the next outline and tap "Tone fill" again. The screen opens with the settings you used last, so Fill draws the same tone. "Edge tone" does the same with its own settings.
 
 ## Tone beside a line: Edge tone
 

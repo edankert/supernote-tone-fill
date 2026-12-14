@@ -30,7 +30,6 @@ import {
   MAIN_ROWS,
   MAKE_SECONDS_PER_MARK,
   MAX_MARKS,
-  NOT_PICKED_NOTE,
   NOTHING_MESSAGE,
   NO_LAYERS_MESSAGE,
   OLD_TONE_CHOICES,
@@ -38,8 +37,6 @@ import {
   OPEN_PAGE_LABEL,
   PATTERN_CHOICES,
   PROGRESS_BLOCKS,
-  REPEAT_NO_LAYER_MESSAGE,
-  REPEAT_TITLE,
   ROW_DESCRIPTIONS,
   ROW_DESCRIPTION_MAX,
   ROW_NAMES,
@@ -47,7 +44,6 @@ import {
   SAMPLE_HEIGHT_PX,
   SAMPLE_NAME,
   SECONDS_PER_MARK,
-  SETTINGS_LABEL,
   STAGE_SHARES,
   SHADE_CHOICES,
   SIZE_CHOICES,
@@ -82,7 +78,6 @@ import {
   layerDescription,
   layersTopFirst,
   layersVerdict,
-  markPicked,
   nearRegion,
   openingFor,
   oppositeDirection,
@@ -92,7 +87,6 @@ import {
   progressBar,
   recallSettings,
   rememberSettings,
-  repeatState,
   resolveLayerChoice,
   sampleBar,
   sampleGround,
@@ -109,18 +103,15 @@ import {
   toneRowApplies,
   EDGE_PATTERN_CHOICES,
   toneSummary,
-  wasPicked,
   type FillReport,
-  type InsideRead,
   type RowKey,
   type ToneSettings,
 } from '../src/plan';
-import {BUTTON_EDGE_TONE, BUTTON_REPEAT_TONE, BUTTON_TONE_FILL} from '../src/buttons';
+import {BUTTON_EDGE_TONE, BUTTON_TONE_FILL, REMOVED_BUTTON_ID} from '../src/buttons';
 import {
   DEFAULT_EDGE_SETTINGS,
   EDGE_FADE_SHAPE,
   EDGE_MAIN_ROWS,
-  EDGE_REPEAT_ROW_NAME,
   EDGE_ROW_DESCRIPTIONS,
   EDGE_ROW_NAMES,
   EDGE_WIDTH_CHOICES,
@@ -146,7 +137,6 @@ import {
   choiceRows,
   choicesPerRow,
   rowDescription,
-  type EdgeRead,
 } from '../src/plan';
 import {
   BOUNDARY_CHOICES,
@@ -492,101 +482,53 @@ describe('remembered choices', () => {
   });
 });
 
-describe('whether a tone was picked', () => {
-  it('is false when the plugin starts, and set by a change on the screen', () => {
-    jest.isolateModules(() => {
-      const fresh: typeof import('../src/plan') = require('../src/plan');
-      expect(fresh.wasPicked()).toBe(false);
-      fresh.recallSettings();
-      expect(fresh.wasPicked()).toBe(false);
-      fresh.rememberSettings({...fresh.DEFAULT_SETTINGS, density: 50});
-      expect(fresh.wasPicked()).toBe(true);
-    });
-  });
-  it('is set by a fill', () => {
-    jest.isolateModules(() => {
-      const fresh: typeof import('../src/plan') = require('../src/plan');
-      expect(fresh.wasPicked()).toBe(false);
-      fresh.markPicked();
-      expect(fresh.wasPicked()).toBe(true);
-    });
-  });
-  it('stays set', () => {
-    markPicked();
-    rememberSettings(DEFAULT_SETTINGS);
-    expect(wasPicked()).toBe(true);
-  });
-});
+describe('A picture for each lasso item, and button 101 removed (TASK-0026)', () => {
+  const root = join(__dirname, '..');
 
-describe('Repeat tone', () => {
-  it('has its own button id, next to Tone fill', () => {
+  it('keeps the button ids of Tone fill and Edge tone, and keeps 101, the id of a removed item, out of use', () => {
     expect(BUTTON_TONE_FILL).toBe(100);
-    expect(BUTTON_REPEAT_TONE).toBe(101);
-  });
-  it('Tone fill always opens the settings, with no note', () => {
-    expect(openingFor(BUTTON_TONE_FILL, null)).toEqual({kind: 'fill', mode: 'settings', note: null});
-    expect(openingFor(BUTTON_TONE_FILL, 'fill')).toEqual({kind: 'fill', mode: 'settings', note: null});
-    expect(openingFor(BUTTON_TONE_FILL, 'edge')).toEqual({kind: 'fill', mode: 'settings', note: null});
-  });
-  it('Repeat tone opens its page once a tone was picked, and else the Tone fill settings with a note', () => {
-    expect(openingFor(BUTTON_REPEAT_TONE, 'fill')).toEqual({kind: 'fill', mode: 'repeat', note: null});
-    expect(openingFor(BUTTON_REPEAT_TONE, null)).toEqual({kind: 'fill', mode: 'settings', note: NOT_PICKED_NOTE});
-  });
-  it('Repeat tone repeats Edge tone when Edge tone was used last', () => {
-    expect(openingFor(BUTTON_REPEAT_TONE, 'edge')).toEqual({kind: 'edge', mode: 'repeat', note: null});
-  });
-  it('Edge tone always opens its own settings, with no note', () => {
-    expect(openingFor(BUTTON_EDGE_TONE, null)).toEqual({kind: 'edge', mode: 'settings', note: null});
-    expect(openingFor(BUTTON_EDGE_TONE, 'fill')).toEqual({kind: 'edge', mode: 'settings', note: null});
-    expect(openingFor(BUTTON_EDGE_TONE, 'edge')).toEqual({kind: 'edge', mode: 'settings', note: null});
-  });
-  it('ignores any other button', () => {
-    expect(openingFor(7, 'fill')).toBeNull();
-  });
-  it('says its texts in plain words', () => {
-    expect(REPEAT_TITLE).toBe('Repeat tone');
-    expect(SETTINGS_LABEL).toBe('Settings');
-    expect(NOT_PICKED_NOTE).toBe('No tone was picked yet. Repeat tone will use what you choose here.');
-    expect(NOT_PICKED_NOTE.length).toBeLessThanOrEqual(ROW_DESCRIPTION_MAX);
-    expect(REPEAT_NO_LAYER_MESSAGE.length).toBeLessThanOrEqual(ROW_DESCRIPTION_MAX);
+    expect(BUTTON_EDGE_TONE).toBe(102);
+    expect(REMOVED_BUTTON_ID).toBe(101);
   });
 
-  const found: InsideRead = {result: {ok: true, region: squareRegion()}};
-  const layers = [{name: 'Main Layer', layerId: 0}];
-  const ready = {
-    busy: false,
-    message: '',
-    inside: found,
-    layers,
-    marksError: null,
-    cost: costLine(45, 'lines'),
-    layerFound: true,
-  };
-  it('is ready to fill once the area, the layers, the marks and the layer are known', () => {
-    expect(repeatState(ready)).toEqual({kind: 'ready'});
+  it('opens Tone fill for 100, Edge tone for 102, and nothing for 101 or any other id', () => {
+    expect(openingFor(BUTTON_TONE_FILL)).toBe('fill');
+    expect(openingFor(BUTTON_EDGE_TONE)).toBe('edge');
+    expect(openingFor(REMOVED_BUTTON_ID)).toBeNull();
+    expect(openingFor(101)).toBeNull();
+    expect(openingFor(7)).toBeNull();
   });
-  it('waits while the outline, the layers or the marks are being read', () => {
-    expect(repeatState({...ready, inside: null})).toEqual({kind: 'reading'});
-    expect(repeatState({...ready, layers: null})).toEqual({kind: 'reading'});
-    expect(repeatState({...ready, cost: null})).toEqual({kind: 'reading'});
+
+  it('registers two lasso items in index.js, each with a picture of its own, and unregisters 101 when the code loads', () => {
+    const index = readFileSync(join(root, 'index.js'), 'utf8');
+    const items = [
+      ...index.matchAll(
+        /registerButton\(2, \['NOTE'\], \{\s*id: (\w+),\s*name: '([^']+)',\s*icon: Image\.resolveAssetSource\(require\('\.\/assets\/([\w-]+\.png)'\)\)\.uri,\s*editDataTypes: \[0, 5\],\s*showType: 1,/g,
+      ),
+    ].map(m => [m[1], m[2], m[3]]);
+    expect(items).toEqual([
+      ['BUTTON_TONE_FILL', 'Tone fill', 'icon-tone-fill.png'],
+      ['BUTTON_EDGE_TONE', 'Edge tone', 'icon-edge-tone.png'],
+    ]);
+    expect(index.match(/\bregisterButton\(/g)).toHaveLength(2);
+    expect(index).toMatch(/PluginManager\.unregisterButton\(REMOVED_BUTTON_ID\)/);
+    expect(SCREEN_TITLES).toEqual({fill: 'Tone fill', edge: 'Edge tone'});
+    // The plugin's own icon is unchanged.
+    expect(JSON.parse(readFileSync(join(root, 'PluginConfig.json'), 'utf8')).iconPath).toBe('assets/icon@3x.png');
   });
-  it('is filling while a fill runs, so it never starts a second one', () => {
-    expect(repeatState({...ready, busy: true})).toEqual({kind: 'filling'});
-    expect(repeatState({...ready, busy: true, message: 'x'})).toEqual({kind: 'filling'});
-  });
-  it('stops with the message the settings screen shows', () => {
-    expect(repeatState({...ready, inside: {result: {ok: false, reason: 'open'}}})).toEqual({kind: 'stopped', message: OPEN_MESSAGE});
-    expect(repeatState({...ready, inside: {result: {ok: false, reason: 'nothing'}}})).toEqual({kind: 'stopped', message: NOTHING_MESSAGE});
-    expect(repeatState({...ready, inside: {error: 'Could not look.'}})).toEqual({kind: 'stopped', message: 'Could not look.'});
-    expect(repeatState({...ready, layers: []})).toEqual({kind: 'stopped', message: NO_LAYERS_MESSAGE});
-    expect(repeatState({...ready, marksError: 'Could not work out the tone.'})).toEqual({kind: 'stopped', message: 'Could not work out the tone.'});
-    const tooMany = costLine(MAX_MARKS + 1, 'lines');
-    expect(repeatState({...ready, cost: tooMany})).toEqual({kind: 'stopped', message: tooMany.text});
-    expect(repeatState({...ready, layerFound: false})).toEqual({kind: 'stopped', message: REPEAT_NO_LAYER_MESSAGE});
-  });
-  it('stops with the message of a read or a fill that failed', () => {
-    expect(repeatState({...ready, message: 'The tone was not drawn. busy'})).toEqual({kind: 'stopped', message: 'The tone was not drawn. busy'});
-    expect(repeatState({...ready, inside: null, layers: null, message: 'Could not read the page.'})).toEqual({kind: 'stopped', message: 'Could not read the page.'});
+
+  it('has each picture as an SVG and as RGBA PNGs of 48, 96 and 144 px, as assets/icon.png has', () => {
+    /** Width, height and colour type from a PNG's header; colour type 6 is RGBA. */
+    const header = (file: string) => {
+      const png = readFileSync(join(root, 'assets', file));
+      return {width: png.readUInt32BE(16), height: png.readUInt32BE(20), colourType: png[25]};
+    };
+    for (const name of ['icon', 'icon-tone-fill', 'icon-edge-tone']) {
+      expect(header(name + '.png')).toEqual({width: 48, height: 48, colourType: 6});
+      expect(header(name + '@2x.png')).toEqual({width: 96, height: 96, colourType: 6});
+      expect(header(name + '@3x.png')).toEqual({width: 144, height: 144, colourType: 6});
+      expect(readFileSync(join(root, 'assets', name + '.svg'), 'utf8')).toMatch(/viewBox="0 0 48 48"/);
+    }
   });
 });
 
@@ -1493,13 +1435,12 @@ describe('the Style row', () => {
     }
   });
 
-  it('is remembered through the rows it set, so Repeat tone fills with them', () => {
+  it('is remembered through the rows it set, so the next opening fills with them', () => {
     const before = recallSettings();
     rememberSettings(busy);
     rememberSettings(applyStyle(recallSettings(), 'loosePen'));
     const recalled = recallSettings();
     expect(recalled).toEqual({...busy, pattern: 'along', hand: 'loose', towardLight: 'breaksUp', preset: 'loosePen'});
-    expect(wasPicked()).toBe(true);
     expect(toneOptionsOf(recalled)).toEqual({
       pattern: 'along',
       angle: 135,
@@ -1728,18 +1669,6 @@ describe('Edge tone, the third lasso item (TASK-0021)', () => {
   };
   const tone = (pattern: EdgePattern) => edgeToneOptionsOf({pattern, angle: 45, density: 30, size: 'medium', hand: 'even', towardLight: 'stops'});
 
-  it('has button id 102, and index.js registers three items in notes: Tone fill, Repeat tone, Edge tone', () => {
-    expect(BUTTON_EDGE_TONE).toBe(102);
-    const index = readFileSync(join(__dirname, '..', 'index.js'), 'utf8');
-    const items = [...index.matchAll(/registerButton\(2, \['NOTE'\], \{\s*id: (\w+),\s*name: '([^']+)',\s*icon,\s*editDataTypes: \[0, 5\],\s*showType: 1,/g)].map(m => [m[1], m[2]]);
-    expect(items).toEqual([
-      ['BUTTON_TONE_FILL', 'Tone fill'],
-      ['BUTTON_REPEAT_TONE', 'Repeat tone'],
-      ['BUTTON_EDGE_TONE', 'Edge tone'],
-    ]);
-    expect(SCREEN_TITLES).toEqual({fill: 'Tone fill', edge: 'Edge tone'});
-  });
-
   it('has the rows Tone, Shadow, Close gaps, Old tone and Layer, and no Fade or Inner shapes row', () => {
     expect(EDGE_MAIN_ROWS).toEqual(['tone', 'shadow', 'closeGaps', 'oldTone', 'layer']);
     expect(EDGE_ROW_NAMES).toEqual({shadow: 'Shadow'});
@@ -1787,7 +1716,6 @@ describe('Edge tone, the third lasso item (TASK-0021)', () => {
     for (const message of [EMPTY_CAST_FRONT_MESSAGE, EMPTY_CAST_MESSAGE, EMPTY_FORM_MESSAGE]) {
       expect(message.length).toBeLessThanOrEqual(ROW_DESCRIPTION_MAX);
     }
-    expect(EDGE_REPEAT_ROW_NAME.length).toBeLessThanOrEqual(ROW_DESCRIPTION_MAX);
     // The texts that are untrue for Edge tone differ from Tone fill's; the others are Tone fill's own.
     expect(EDGE_ROW_DESCRIPTIONS.oldTone).not.toBe(ROW_DESCRIPTIONS.oldTone);
     expect(EDGE_ROW_DESCRIPTIONS.closeGaps).not.toBe(ROW_DESCRIPTIONS.closeGaps);
@@ -1850,41 +1778,18 @@ describe('Edge tone, the third lasso item (TASK-0021)', () => {
     expect(applyEdgeStyle(rows, true, 'plain').settings.preset).toBe('plain');
   });
 
-  it('remembers Shadow, Width and Strokes for Edge tone alone, and counts a change as use of Edge tone', () => {
+  it('remembers Shadow, Width and Strokes for Edge tone alone', () => {
     jest.isolateModules(() => {
       const fresh: typeof import('../src/plan') = require('../src/plan');
       expect(fresh.recallEdgeSettings()).toEqual(fresh.DEFAULT_EDGE_SETTINGS);
-      expect(fresh.lastUsedKind()).toBeNull();
       fresh.rememberEdgeSettings({shadow: 'cast', width: 'wide', strokes: true});
       expect(fresh.recallEdgeSettings()).toEqual({shadow: 'cast', width: 'wide', strokes: true});
-      expect(fresh.lastUsedKind()).toBe('edge');
       // Tone fill's shared settings are untouched, and its pattern is never Strokes.
       expect(fresh.recallSettings()).toEqual(fresh.DEFAULT_SETTINGS);
       // A copy is handed out.
       const e = fresh.recallEdgeSettings();
       e.shadow = 'form';
       expect(fresh.recallEdgeSettings().shadow).toBe('cast');
-    });
-  });
-
-  it('repeats the screen used last: a change on a screen or a fill counts', () => {
-    jest.isolateModules(() => {
-      const fresh: typeof import('../src/plan') = require('../src/plan');
-      const repeat = () => fresh.openingFor(BUTTON_REPEAT_TONE, fresh.lastUsedKind());
-      expect(repeat()).toEqual({kind: 'fill', mode: 'settings', note: NOT_PICKED_NOTE});
-      // A shared setting changed on the Edge tone screen.
-      fresh.rememberSettings({...fresh.DEFAULT_SETTINGS, density: 50}, 'edge');
-      expect(repeat()).toEqual({kind: 'edge', mode: 'repeat', note: null});
-      // A fill with Tone fill.
-      fresh.markPicked('fill');
-      expect(repeat()).toEqual({kind: 'fill', mode: 'repeat', note: null});
-      // Edge tone's own setting.
-      fresh.rememberEdgeSettings(fresh.DEFAULT_EDGE_SETTINGS);
-      expect(repeat()).toEqual({kind: 'edge', mode: 'repeat', note: null});
-      // A change on the Tone fill screen.
-      fresh.rememberSettings(fresh.DEFAULT_SETTINGS);
-      expect(repeat()).toEqual({kind: 'fill', mode: 'repeat', note: null});
-      expect(fresh.wasPicked()).toBe(true);
     });
   });
 
@@ -1927,20 +1832,7 @@ describe('Edge tone, the third lasso item (TASK-0021)', () => {
     expect(edgeCostLine(below, count, 'strokes', {shadow: 'form', light: 'down'}).text).toMatch(/strokes, about/);
   });
 
-  it('lets the Repeat tone page fill open lines after Edge tone, and stop with the empty-band message', () => {
-    const layers = [{name: 'Tone', layerId: 1}];
-    const base = {busy: false, message: '', layers, marksError: null, layerFound: true};
-    const open: EdgeRead = {result: findEdgeBand([sLine], PAGE, {light: 'right', shadow: 'form', width: 'medium', closeGaps: 'off'})};
-    expect(repeatState({...base, inside: open, cost: {text: '59 lines, about 7 seconds', canFill: true}})).toEqual({kind: 'ready'});
-    const empty = bandOf([level], 'right');
-    expect(repeatState({...base, inside: {result: {ok: true, band: empty}}, cost: edgeCostLine(empty, 0, 'lines', {shadow: 'form', light: 'right'})})).toEqual({
-      kind: 'stopped',
-      message: EMPTY_FORM_MESSAGE,
-    });
-    expect(repeatState({...base, inside: {result: {ok: false, reason: 'nothing'}}, cost: null})).toEqual({kind: 'stopped', message: NOTHING_MESSAGE});
-  });
-
-  it('shows Strokes on the Tone row without an angle, and the light, Shadow and Width on the Repeat tone page', () => {
+  it('shows Strokes on the Tone row without an angle, and the light, Shadow and Width on the Shadow row', () => {
     const s = {...DEFAULT_SETTINGS, pattern: 'dots' as Pattern};
     expect(edgeToneSummary(s, true).map(v => [v.name, v.value])).toEqual([
       ['Pattern', 'Strokes'],
@@ -2040,7 +1932,7 @@ describe('The light and the shadow rows on the screen (TASK-0024)', () => {
     jest.isolateModules(() => {
       const fresh: typeof import('../src/plan') = require('../src/plan');
       // A change of the light on either screen is the one shared value the other screen opens with.
-      fresh.rememberSettings({...fresh.recallSettings(), light: 'front', boundary: 'hard', reach: 'most', core: true}, 'edge');
+      fresh.rememberSettings({...fresh.recallSettings(), light: 'front', boundary: 'hard', reach: 'most', core: true});
       expect(fresh.recallSettings()).toMatchObject({light: 'front', boundary: 'hard', reach: 'most', core: true});
       const shared = fresh.recallSettings();
       expect(fresh.edgeOptionsOf({...shared, ...fresh.recallEdgeSettings(), shade: 0}).light).toBe('front');
@@ -2245,8 +2137,6 @@ describe('The light and the shadow rows on the screen (TASK-0024)', () => {
       ['Core', 'On'],
     ]);
     expect(edgeSummary({...base, shadow: 'form', boundary: 'hard', core: true, pattern: 'solid'}).map(v => v.name)).toEqual(['Light', 'Shadow', 'Width']);
-    // The Repeat tone page after Edge tone names the row as the main screen does.
-    expect(EDGE_REPEAT_ROW_NAME).toBe('Shadow');
   });
 
   it('hands the band maths the shared light, Boundary and Core and Edge tone\'s Shadow and Width', () => {
@@ -2278,9 +2168,6 @@ describe('The light and the shadow rows on the screen (TASK-0024)', () => {
       expect(found.band.areaPx).toBe(0);
       const cost = edgeCostLine(found.band, 0, 'lines', {shadow, light});
       expect(cost).toEqual({text: message, canFill: false});
-      // The Repeat tone page stops with the same words.
-      const base = {busy: false, message: '', layers: [{name: 'Tone', layerId: 1}], marksError: null, layerFound: true};
-      expect(repeatState({...base, inside: {result: found}, cost})).toEqual({kind: 'stopped', message});
     }
     // A Cast band that is not empty fills as usual.
     const cast = findEdgeBand([level], PAGE, edgeOptionsOf({light: 'up', shadow: 'cast', width: 'medium', closeGaps: 'off', shade: 0, boundary: 'soft', core: false}));

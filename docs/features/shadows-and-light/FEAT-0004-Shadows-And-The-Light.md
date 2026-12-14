@@ -44,7 +44,7 @@ This is a new capability across both lasso items, so it is a feature of its own,
 
 ## The light
 - One remembered value, the light: one of the eight directions or Front. It says where the light comes from. Default: top left (assumption).
-- The Lit fade and Edge tone both read it. "Repeat tone" uses it without showing a screen.
+- The Lit fade and Edge tone both read it. "Repeat tone" also used it, until [[TASK-0026-A-Picture-For-Each-Lasso-Item-And-No-Repeat-Tone]] removed Repeat tone.
 - The pad is the eight-arrow pad that exists (`FADE_PAD` in `src/plan.ts`), with "Front" in its middle cell.
 - Straight and Mirrored keep the Direction value they have today (`fadeDirection`) as their own, so a light at Front still leaves them a direction to fade in. On the Fade page one pad shows: named Direction for Straight and Mirrored (no Front cell), named Light for Lit (with Front). Round has no pad, as today; None neither.
 - Straight, Mirrored and Round are plain gradations and do not read the light. The Fade page's texts make clear that only Lit uses it.
@@ -122,7 +122,7 @@ Not in this feature:
 - [ ] Edge tone Form with the light at a side, Soft and Core off draws what Side did with the same arrow; with Front, what Both did.
 - [ ] Cast puts tone behind a ball, a box and an open line, away from the light, within the Width; none inside a closed outline from its own wall; a fold inside an outline casts inside it.
 - [ ] Cast with the light at Front shows the empty-band message and Fill is off.
-- [ ] One light change shows in both Tone fill's Lit and Edge tone, and "Repeat tone" uses it.
+- [ ] One light change shows in both Tone fill's Lit and Edge tone.
 - [ ] The Fade page, the Shadow page and Edge tone's main screen fit without scrolling.
 - [ ] Every one of the above also works with `BENT_LINE_AS` set to `'pieces'`.
 
@@ -161,9 +161,9 @@ Recorded where Edwin's words leave a choice open. Each is the reading his words 
 2026-12-13. There are no `REQ-*` or `ADR-*` notes in this project, so no requirement can conflict. Checked against [[FEAT-0001-Tone-Fill-First-Version]], [[FEAT-0002-Line-Styles]] and [[FEAT-0003-Edge-Tone]], which own the same files:
 - **The Fade page and its table on FEAT-0001.** Outline leaves the Shape row, Lit's pad becomes the Light pad, and three rows are added. FEAT-0001's table and its sentence on the Fade row's summary are rewritten by [[TASK-0024-The-Light-And-Shadow-Rows-On-The-Screen]].
 - **Lit and the Layered and "Toward the light" work of FEAT-0002.** Lit keeps its maths for Reach All, Soft, Core off, so the pictures of FEAT-0002 stay true for those settings. "Toward the light" is greyed with Hard.
-- **Edge tone (FEAT-0003).** Side and its "Both" go; the light replaces them, and Form keeps the rule. The Side pad (`SIDE_PAD`), `EdgeSide`, the Repeat tone row "Side and width" and the empty-band message change. Its device test [[TST-0004-Edge-Tone-On-Device]] has not run, so its steps are rewritten before it runs, not after.
+- **Edge tone (FEAT-0003).** Side and its "Both" go; the light replaces them, and Form keeps the rule. The Side pad (`SIDE_PAD`), `EdgeSide`, the Repeat tone row "Side and width" (Repeat tone was later removed by [[TASK-0026-A-Picture-For-Each-Lasso-Item-And-No-Repeat-Tone]]) and the empty-band message change. Its device test [[TST-0004-Edge-Tone-On-Device]] has not run, so its steps are rewritten before it runs, not after.
 - **Inner shapes Each.** Lit uses the one light for every area, as it used the one Direction.
-- **"Repeat tone"** reads the light and the new rows from the remembered settings; its button, id and page stay.
+- **"Repeat tone"** read the light and the new rows from the remembered settings. [[TASK-0026-A-Picture-For-Each-Lasso-Item-And-No-Repeat-Tone]] later removed it.
 
 No conflict needs Edwin's decision.
 

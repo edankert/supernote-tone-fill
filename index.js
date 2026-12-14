@@ -1,5 +1,6 @@
 /**
- * Plugin entry: registers the screen and the three lasso buttons, "Tone fill", "Repeat tone" and "Edge tone".
+ * Plugin entry: registers the screen and the two lasso buttons, "Tone fill" and "Edge tone", each with a picture of its
+ * own.
  * @format
  */
 
@@ -7,41 +8,40 @@ import {AppRegistry, Image} from 'react-native';
 import App from './App';
 import {name as appName} from './app.json';
 import {PluginManager} from 'sn-plugin-lib';
-import {BUTTON_EDGE_TONE, BUTTON_REPEAT_TONE, BUTTON_TONE_FILL} from './src/buttons';
+import {BUTTON_EDGE_TONE, BUTTON_TONE_FILL, REMOVED_BUTTON_ID} from './src/buttons';
+import {logLine} from './src/supernote';
 
 AppRegistry.registerComponent(appName, () => App);
 
 PluginManager.init();
 
-const icon = Image.resolveAssetSource(require('./assets/icon.png')).uri;
+// Builds up to 0.1.11 registered a third lasso item with id 101. The plugin API documents no rule on whether a Supernote
+// keeps a button from an earlier build, so the old one is unregistered each time the code loads, and the answer goes to
+// the device log. The call may refuse an id that is not registered; that is logged too.
+const unregistered = answer => logLine('unregister button ' + REMOVED_BUTTON_ID + ' (Repeat tone): ' + answer);
+const failed = e => unregistered('failed, ' + (e && e.message ? e.message : String(e)));
+try {
+  PluginManager.unregisterButton(REMOVED_BUTTON_ID).then(ok => unregistered(String(ok)), failed);
+} catch (e) {
+  failed(e);
+}
 
-// The "Tone fill" item in the lasso menu, in notes only. It shows when the selection holds handwriting (type 0) or
-// straight lines and shapes (type 5), the lines an outline is drawn with.
+// The "Tone fill" item in the lasso menu, in notes only: a closed outline filled with slanted lines. It shows when the
+// selection holds handwriting (type 0) or straight lines and shapes (type 5), the lines an outline is drawn with.
 PluginManager.registerButton(2, ['NOTE'], {
   id: BUTTON_TONE_FILL,
   name: 'Tone fill',
-  icon,
+  icon: Image.resolveAssetSource(require('./assets/icon-tone-fill.png')).uri,
   editDataTypes: [0, 5],
   showType: 1,
 });
 
-// The "Repeat tone" item, shown with "Tone fill". It repeats Tone fill or Edge tone, whichever was used last, with the
-// last picked tone, and shows no settings, only a page with the progress bar: the SDK has no screen smaller than the full
-// one (showType 1), and a fill can take half a minute.
-PluginManager.registerButton(2, ['NOTE'], {
-  id: BUTTON_REPEAT_TONE,
-  name: 'Repeat tone',
-  icon,
-  editDataTypes: [0, 5],
-  showType: 1,
-});
-
-// The "Edge tone" item, shown with the other two. It puts tone in a band beside the lassoed lines, on the side an arrow
-// points to; the lines need not be closed.
+// The "Edge tone" item, shown with "Tone fill": a bent line with short strokes along one side. It puts tone in a band
+// beside the lassoed lines; the lines need not be closed.
 PluginManager.registerButton(2, ['NOTE'], {
   id: BUTTON_EDGE_TONE,
   name: 'Edge tone',
-  icon,
+  icon: Image.resolveAssetSource(require('./assets/icon-edge-tone.png')).uri,
   editDataTypes: [0, 5],
   showType: 1,
 });

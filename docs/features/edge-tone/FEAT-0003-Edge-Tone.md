@@ -57,7 +57,7 @@ For a form such as a cloud, the arrow points to the light, and the tone sits on 
 ## Agreed design (screen)
 Items marked (assumption) are the coordinator's readings that Edwin has not confirmed; see Assumptions.
 
-**The lasso menu.** Three items of this plugin: "Tone fill", "Repeat tone" and "Edge tone".
+**The lasso menu.** Two items of this plugin: "Tone fill" and "Edge tone", each with a picture of its own. A third item, "Repeat tone", was removed by [[TASK-0026-A-Picture-For-Each-Lasso-Item-And-No-Repeat-Tone]].
 
 **The Edge tone main screen**, rows top to bottom:
 
@@ -78,7 +78,7 @@ There is no Fade row (the band is its own fade) and no Inner shapes row (inner s
 
 **The six patterns of Tone fill** in Edge tone: Lines, Crossed, Dots, Solid and Layered use the band as their area and the share as their fade. Along draws lines at 1, 2, 3 … gaps from the lassoed lines (distance to the line, not to the band's outer edge), each ending where the share runs out. Solid fills the whole band evenly, because a solid tone has no fade.
 
-**"Repeat tone"** repeats whichever of Tone fill and Edge tone was used last (assumption).
+**"Repeat tone"** repeated whichever of Tone fill and Edge tone was used last. [[TASK-0026-A-Picture-For-Each-Lasso-Item-And-No-Repeat-Tone]] removed it, because nothing on the menu said which one it would repeat.
 
 **Messages.** With nothing lassoed, the existing message (`NOTHING_MESSAGE`). A selection of open lines is never an error in Edge tone.
 
@@ -99,12 +99,11 @@ Not in this feature:
 - Lines that swell and taper: a geometry line has one width.
 
 ## Acceptance
-- [ ] The lasso menu shows "Tone fill", "Repeat tone" and "Edge tone".
+- [ ] The lasso menu shows "Tone fill" and "Edge tone".
 - [ ] An open line lassoed alone gets tone on the side the arrow points to, fading to paper within the chosen width; with "Both" on both sides.
 - [ ] Narrow, Medium and Wide give bands of about 30, 60 and 120 px where the line faces the arrow squarely.
 - [ ] A closed cloud with inner arcs gets tone only inside the cloud, beside the arcs and the outline on the arrow's side; an open line lassoed with it gets its tone outside the cloud too.
 - [ ] Every pattern draws in the band, Strokes and Along included, and no mark is shorter than about 4 px.
-- [ ] "Repeat tone" after Edge tone repeats Edge tone, on an open line too.
 - [ ] "Old tone: Replace" removes the old edge tone of the same lines.
 - [ ] The Tone page fits the screen without scrolling in both Tone fill and Edge tone.
 - [ ] Every one of the above also works with `BENT_LINE_AS` set to `'pieces'`.
@@ -121,7 +120,7 @@ Recorded where Edwin's words leave a choice open. Each is the reading his words 
 - **Width** has three choices: Narrow 30 px, Medium 60 px (the default) and Wide 120 px.
 - **Strokes is offered in Edge tone only.** A stroke needs a line to start from, and Tone fill's area has walls but no chosen side.
 - **Strokes is Edge tone's own choice.** The Pattern is shared, but Tone fill has no Strokes. So picking Strokes in Edge tone is remembered for Edge tone alone, and Tone fill keeps the pattern it had. Picking any other pattern in Edge tone sets the shared Pattern. This resolves a clash between "Pattern is shared" and "Strokes only in Edge tone"; see [[TASK-0021-Edge-Tone-Lasso-Item-And-Screen]].
-- **"Repeat tone" repeats the one used last**, Tone fill or Edge tone.
+- **"Repeat tone" repeated the one used last**, Tone fill or Edge tone, until [[TASK-0026-A-Picture-For-Each-Lasso-Item-And-No-Repeat-Tone]] removed it.
 - **"Its nearest line borders an enclosed area"** is judged at the part of the line nearest the spot, not for the whole line. A tail that runs on from a closed outline then gets tone outside like any open line. See [[TASK-0019-Edge-Tone-Band-And-Its-Fade]].
 - **Replace removes old tone inside the new band**, with the same slack as Tone fill. Old edge tone on the other side of a line, from a fill with another Side, stays. See the open question in [[TASK-0021-Edge-Tone-Lasso-Item-And-Screen]].
 
@@ -136,7 +135,7 @@ Recorded where Edwin's words leave a choice open. Each is the reading his words 
 2026-12-13. There are no `REQ-*` or `ADR-*` notes in this project, so no requirement can conflict. Checked against [[FEAT-0001-Tone-Fill-First-Version]] and [[FEAT-0002-Line-Styles]], which own the same files:
 - **The Tone page.** Edge tone opens the same page with a seventh pattern. With seven buttons in rows of three the Pattern row needs three rows, which may push the page past the screen; [[TASK-0021-Edge-Tone-Lasso-Item-And-Screen]] measures and lays them out four to a row if needed. In Tone fill the page keeps its six patterns.
 - **Shared settings.** Edge tone reads and writes the shared Tone settings, so a change made in Edge tone shows in Tone fill. That is the intent. Strokes is the one exception, kept apart so Tone fill never meets a pattern it cannot draw.
-- **"Repeat tone"** gains a second meaning: it repeats Edge tone when that was used last. Its button, its id (101) and its page stay.
+- **"Repeat tone"** gained a second meaning: it repeated Edge tone when that was used last. [[TASK-0026-A-Picture-For-Each-Lasso-Item-And-No-Repeat-Tone]] later removed it; its id, 101, is not used again.
 - **"Old tone: Replace"** runs with the band as its area. The tag rule and the "all" rule for a separate tone layer are unchanged ([[TASK-0011-Replace-Uses-The-Old-Rule-On-A-Separate-Tone-Layer]]).
 - **The Style row** sets Pattern. In Edge tone a tap on a style that sets a pattern also leaves Strokes.
 - **Unproven polygons.** Along in Edge tone draws bent lines, as in Tone fill ([[RISK-0002-Device-Calls-Not-Yet-Run]]); the fallback to straight pieces covers it.

@@ -2,7 +2,7 @@
  * The screen's rules: the choices, the row texts, the sentences the screen shows, and which old tone is removed.
  * Pure: nothing here imports sn-plugin-lib, so all of it is unit-tested with `npm test`.
  */
-import {BUTTON_EDGE_TONE, BUTTON_REPEAT_TONE, BUTTON_TONE_FILL} from './buttons';
+import {BUTTON_EDGE_TONE, BUTTON_TONE_FILL} from './buttons';
 import type {Point} from './geometry';
 import {PEN_UNITS_PER_PX} from './outline';
 import {NO_FADE, REACH_SHARE, TONE_CELL, findEdgeBand, isBentLine, piecesOf} from './tone';
@@ -360,38 +360,9 @@ export function recallSettings(): ToneSettings {
   return {...rememberedSettings};
 }
 
-/**
- * Keeps the choices for the next opening of the screen. A change on the screen also counts as picking a tone, on the
- * screen `kind` names: Tone fill, or Edge tone, which shares these choices.
- */
-export function rememberSettings(settings: ToneSettings, kind: ScreenKind = 'fill'): void {
+/** Keeps the choices for the next opening of either screen: Tone fill, or Edge tone, which shares these choices. */
+export function rememberSettings(settings: ToneSettings): void {
   rememberedSettings = {...settings};
-  markPicked(kind);
-}
-
-/**
- * Which screen was used last since the plugin started, Tone fill or Edge tone, or null when no tone was picked yet.
- * A change on a screen or a fill counts as use. "Repeat tone" repeats this screen's fill; before any use it opens the
- * Tone fill settings. Like the choices, it is lost when the Supernote restarts the plugin.
- */
-let lastUsed: ScreenKind | null = null;
-
-/**
- * Notes that a tone was picked on this screen: called by every change on the screen (through rememberSettings and
- * rememberEdgeSettings) and by every fill.
- */
-export function markPicked(kind: ScreenKind = 'fill'): void {
-  lastUsed = kind;
-}
-
-/** True once a tone was picked since the plugin started. */
-export function wasPicked(): boolean {
-  return lastUsed !== null;
-}
-
-/** The screen used last, Tone fill or Edge tone, or null when no tone was picked since the plugin started. */
-export function lastUsedKind(): ScreenKind | null {
-  return lastUsed;
 }
 
 // ---- The row texts ----------------------------------------------------------------------------------------------------
@@ -989,105 +960,24 @@ export function fillMessage(report: FillReport, pattern: EdgePattern): string {
   return parts.join(' ');
 }
 
-// ---- Repeat tone ------------------------------------------------------------------------------------------------------
-
-/** The title of the page "Repeat tone" shows while it fills. */
-export const REPEAT_TITLE = 'Repeat tone';
-/** The line under the "Found ..." line when "Repeat tone" opens the settings because nothing was picked yet. */
-export const NOT_PICKED_NOTE = 'No tone was picked yet. Repeat tone will use what you choose here.';
-/** The button on the Repeat tone page that opens the settings with the same outline, when the fill could not start or failed. */
-export const SETTINGS_LABEL = 'Settings';
-/** What the Repeat tone page says when the layer to fill on is not on the page. */
-export const REPEAT_NO_LAYER_MESSAGE = 'Could not find the layer to fill on. Choose one in Settings.';
-
-/** The settings screen, or the Repeat tone page, which fills by itself. */
-export type ScreenMode = 'settings' | 'repeat';
-/**
- * What a button press opens: which screen (Tone fill or Edge tone), its settings or the Repeat tone page, and a line for
- * under the "Found ..." line, or null for none.
- */
-export type Opening = {kind: ScreenKind; mode: ScreenMode; note: string | null};
+// ---- Which screen a lasso button opens ---------------------------------------------------------------------------------
 
 /**
- * What a press of a lasso button opens. "Tone fill" and "Edge tone" open their settings. "Repeat tone" opens the Repeat
- * tone page of the screen used last (`usedLast`, from lastUsedKind), and before any use the Tone fill settings with
- * NOT_PICKED_NOTE. Any other id opens nothing (null).
+ * What a press of a lasso button opens: "Tone fill" (BUTTON_TONE_FILL) opens Tone fill, "Edge tone" (BUTTON_EDGE_TONE)
+ * opens Edge tone. Any other id opens nothing (null).
  */
-export function openingFor(buttonId: number, usedLast: ScreenKind | null): Opening | null {
+export function openingFor(buttonId: number): ScreenKind | null {
   if (buttonId === BUTTON_TONE_FILL) {
-    return {kind: 'fill', mode: 'settings', note: null};
+    return 'fill';
   }
   if (buttonId === BUTTON_EDGE_TONE) {
-    return {kind: 'edge', mode: 'settings', note: null};
-  }
-  if (buttonId === BUTTON_REPEAT_TONE) {
-    return usedLast !== null ? {kind: usedLast, mode: 'repeat', note: null} : {kind: 'fill', mode: 'settings', note: NOT_PICKED_NOTE};
+    return 'edge';
   }
   return null;
 }
 
 /** What the screen found in the selection: the area, or why there is none, or why it could not look. */
 export type InsideRead = {result: InsideResult} | {error: string};
-
-/**
- * Where the Repeat tone page stands, after Tone fill or after Edge tone. `reading`: the outline, the layers or the marks are not known yet. `ready`: the
- * fill can start, and the page starts it. `filling`: a fill runs. `stopped`: the fill cannot start or has failed, and
- * `message` says why, in the words the settings screen uses.
- */
-export type RepeatState = {kind: 'reading'} | {kind: 'ready'} | {kind: 'filling'} | {kind: 'stopped'; message: string};
-
-/**
- * The Repeat tone page's state from what the screen knows. `message` is the screen's message ('' for none): a read
- * that failed, or a fill that failed. `marksError` is why the marks could not be made; `cost` is the cost line, null
- * while there are no marks; `layerFound` is false when the chosen layer cannot be drawn on.
- */
-export function repeatState(input: {
-  busy: boolean;
-  message: string;
-  inside: InsideRead | EdgeRead | null;
-  layers: Layer[] | null;
-  marksError: string | null;
-  cost: {text: string; canFill: boolean} | null;
-  layerFound: boolean;
-}): RepeatState {
-  const stop = (message: string): RepeatState => ({kind: 'stopped', message});
-  if (input.busy) {
-    return {kind: 'filling'};
-  }
-  if (input.message !== '') {
-    return stop(input.message);
-  }
-  if (input.inside === null) {
-    return {kind: 'reading'};
-  }
-  if ('error' in input.inside) {
-    return stop(input.inside.error);
-  }
-  const found = input.inside.result;
-  if (!found.ok) {
-    return stop(foundSentence(found));
-  }
-  if (input.layers === null) {
-    return {kind: 'reading'};
-  }
-  const verdict = layersVerdict(input.layers);
-  if (!verdict.canFill) {
-    return stop(verdict.message ?? NO_LAYERS_MESSAGE);
-  }
-  if (input.marksError !== null) {
-    return stop(input.marksError);
-  }
-  if (input.cost === null) {
-    return {kind: 'reading'};
-  }
-  if (!input.cost.canFill) {
-    return stop(input.cost.text);
-  }
-  if (!input.layerFound) {
-    return stop(REPEAT_NO_LAYER_MESSAGE);
-  }
-  return {kind: 'ready'};
-}
 
 // ---- Edge tone --------------------------------------------------------------------------------------------------------
 // The third lasso item, "Edge tone": tone in a band beside the lassoed lines, placed by the light and the kind of
@@ -1207,10 +1097,9 @@ export function recallEdgeSettings(): EdgeSettings {
   return {...rememberedEdge};
 }
 
-/** Keeps Edge tone's own choices for the next opening. A change counts as use of Edge tone (markPicked). */
+/** Keeps Edge tone's own choices for the next opening. */
 export function rememberEdgeSettings(edge: EdgeSettings): void {
   rememberedEdge = {...edge};
-  markPicked('edge');
 }
 
 /** The pattern Edge tone draws: Strokes when it was picked there, else the shared Pattern. */
@@ -1264,11 +1153,8 @@ export function edgeToneSummary(
   return settings.boundary === 'hard' ? all.filter(v => v.name !== ROW_NAMES.towardLight) : all;
 }
 
-/** The name of the row the Repeat tone page shows after Edge tone, with edgeSummary's values. */
-export const EDGE_REPEAT_ROW_NAME = EDGE_ROW_NAMES.shadow;
-
 /**
- * The Shadow row of Edge tone's main screen, and the Repeat tone page's row after Edge tone: Light ("↖ Top left" or
+ * The Shadow row of Edge tone's main screen: Light ("↖ Top left" or
  * "Front"), Shadow ("Form" or "Cast") and Width ("Medium"). Boundary and Core show only when they are Hard and On, and
  * only where they apply (shadowRowApplies), so the row stays short.
  */
@@ -1355,8 +1241,8 @@ export const EMPTY_CAST_MESSAGE = 'No shadow falls from these lines with this li
 export const EMPTY_FORM_MESSAGE = 'No tone lands beside these lines with this light. Turn the light, or set it to Front.';
 
 /**
- * What the Edge tone screen says in place of the cost line when the band has no cells, and what the Repeat tone page
- * stops with: one sentence for each kind of shadow, and one for Cast with the light at Front.
+ * What the Edge tone screen says in place of the cost line when the band has no cells: one sentence for each kind of
+ * shadow, and one for Cast with the light at Front.
  */
 export function emptyBandMessage(shadow: Shadow, light: Light): string {
   if (shadow === 'cast') {

@@ -82,7 +82,7 @@ Recorded where Edwin's words leave a choice open. Each is the reading his words 
 - **A new acceptance check, TST-0003.** The project's rule is one acceptance check per feature (`tools/skills/feature-scaffold/SKILL.md`, step 9), and a manual one lives under `docs/tests/acceptance/` (`tools/instructions/LIFECYCLE.md`, "Test storage"). So this feature's device steps go to [[TST-0003-Line-Styles-On-Device]], not to [[TST-0002-Tone-Fill-On-Device]], which covers FEAT-0001.
 - **The unit tests stay in TST-0001.** One command, `npm test`, runs every suite. A second note with the same command would record the same run twice, so [[TST-0001-Unit-Tests]] covers this feature too.
 - **Even stays the default and draws today's marks.** A fill with Hand Even and Toward the light Stops is mark for mark what build 0.1.8 draws, so existing fills and tests do not change.
-- **The new rows are remembered like the others**, until the Supernote restarts the plugin, and "Repeat tone" uses them.
+- **The new rows are remembered like the others**, until the Supernote restarts the plugin. "Repeat tone" used them too, until [[TASK-0026-A-Picture-For-Each-Lasso-Item-And-No-Repeat-Tone]] removed it.
 - **The build is made at close-out.** No task needs a build of its own. The coordinator makes one with `npm run build:plugin` when closing a task, copies it with `npm run install:device`, and tells Edwin the version.
 
 ## Constraints every task carries

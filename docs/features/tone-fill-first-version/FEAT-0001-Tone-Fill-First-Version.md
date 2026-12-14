@@ -49,7 +49,7 @@ A second plugin, Canvas (github.com/j-raghavan/sn-canvas, MIT), has fills too: n
 - More fades, asked for by Edwin after the first run: toward the four corners, mirrored and round, with a density the fade ends at, on a Fade page of their own ([[TASK-0005-More-Fades-On-A-Fade-Page]]).
 - "Old tone: Replace" removes only marks the plugin drew, which carry a tag, when the tone goes on the outline's own layer; a fill there removed the outline ([[TASK-0008-Replace-Removes-Only-Tone-The-Plugin-Drew]]). When the outline is on another layer, Replace removes every straight line on the tone layer inside the area, as before ([[TASK-0011-Replace-Uses-The-Old-Rule-On-A-Separate-Tone-Layer]]).
 - A Solid pattern and a White shade, asked for by Edwin ([[TASK-0009-Solid-Pattern-And-White-Shade]]).
-- A second lasso menu item, "Repeat tone", that fills with the last picked tone without showing the settings ([[TASK-0010-Repeat-Tone-Menu-Item]]).
+- A second lasso menu item, "Repeat tone", that filled with the last picked tone without showing the settings ([[TASK-0010-Repeat-Tone-Menu-Item]]). [[TASK-0026-A-Picture-For-Each-Lasso-Item-And-No-Repeat-Tone]] removed it, because nothing on the menu said which screen it would repeat.
 
 Not in this version: tone in PDFs and documents (notes only), solid tone as one long wide line (Solid is drawn as overlapping lines instead, [[TASK-0009-Solid-Pattern-And-White-Shade]]), a fade that follows the outline of the area, and patterns other than the four above.
 
@@ -57,7 +57,7 @@ Not in this version: tone in PDFs and documents (notes only), solid tone as one 
 "Agreed" covers Edwin's choices on the card: its own plugin, the inside of a lassoed outline, lines, crossed lines and dots, a density setting, and many options. The numbers and the exact rules below are my choices, listed under "Assumptions"; Edwin tunes them on the device.
 
 ### The screen
-The lasso menu gets this plugin's items when the selection holds handwriting or straight lines. "Tone fill" opens the screen. "Repeat tone" fills with the last picked tone without showing the settings ([[TASK-0010-Repeat-Tone-Menu-Item]], below). A third item, "Edge tone", belongs to [[FEAT-0003-Edge-Tone]]: it puts tone beside lassoed lines and shares this screen's tone settings ([[TASK-0021-Edge-Tone-Lasso-Item-And-Screen]]). Its layout is from [[TASK-0006-Tone-Page-And-Named-Values]] and [[TASK-0007-Tidy-The-Main-Screen]].
+The lasso menu gets two items of this plugin when the selection holds handwriting or straight lines, each with a picture of its own ([[TASK-0026-A-Picture-For-Each-Lasso-Item-And-No-Repeat-Tone]]). "Tone fill" opens the screen. The screen's layout is from [[TASK-0006-Tone-Page-And-Named-Values]] and [[TASK-0007-Tidy-The-Main-Screen]]. The second item, "Edge tone", belongs to [[FEAT-0003-Edge-Tone]]: it puts tone beside lassoed lines and shares this screen's tone settings ([[TASK-0021-Edge-Tone-Lasso-Item-And-Screen]]). A third item, "Repeat tone", is gone (below).
 
 From top to bottom the main screen has:
 
@@ -112,10 +112,8 @@ On the Fade page, a row that does nothing for the chosen shape is greyed out. Ou
 
 The choices are remembered until the Supernote restarts the plugin, so a second fill starts where the first ended.
 
-### Repeat tone
-"Repeat tone" ([[TASK-0010-Repeat-Tone-Menu-Item]]) fills the lassoed outline with the settings the main screen would open with, including the layer, Old tone, Close gaps and Inner shapes. When "Edge tone" was used last instead (a change on its screen or a fill), Repeat tone repeats Edge tone with its remembered settings, on open lines too, and its page shows Side and Width in place of the fade ([[TASK-0021-Edge-Tone-Lasso-Item-And-Screen]]). It shows no settings. Instead it shows one small page: the title "Repeat tone" with ✕, the tone as named values, the "Found ..." line, the cost line and the progress bar. The fill starts by itself and the page closes when it is done. The SDK has no small dialog, only no screen or a full screen, and a fill takes half a minute, so a page with the progress bar is shown.
-
-When no tone was picked since the plugin started, Repeat tone opens the main screen instead, with a line saying so. When the fill cannot start or fails, the page shows the main screen's message, a "Settings" button and ✕. One message is only for this page: "Could not find the layer to fill on. Choose one in Settings."
+### Repeat tone (removed)
+"Repeat tone" ([[TASK-0010-Repeat-Tone-Menu-Item]]) is no longer in the plugin. [[TASK-0026-A-Picture-For-Each-Lasso-Item-And-No-Repeat-Tone]] removed it, its page and the code only it used. It filled the lassoed lines with the settings the screen would open with, on a small page with the progress bar, and it repeated Edge tone when that was used last. Nothing on the lasso menu said which of the two it would repeat. Its button id, 101, is not used again. `index.js` unregisters that id when the code loads, in case a Supernote still holds the button from an earlier build.
 
 ### How the inside is found
 The lassoed lines are drawn onto a grid of 2 px cells that covers them plus a margin. Every empty cell that can be reached from the margin without crossing a line is outside. Every other empty cell is inside. If no cell is inside, the screen says the outline has a gap and suggests "Close gaps".
@@ -166,7 +164,6 @@ Mine, not Edwin's; each is a first guess to tune on the device.
 - [ ] An outline with a gap is reported, not filled; "Close gaps" then fills it.
 - [ ] A second fill of the same outline with Replace leaves only the new tone, and an outline on the same layer as the tone stays. With the tone on a layer of its own, Replace also removes tone that carries no tag.
 - [ ] Solid fills the area evenly with no paper showing; solid white over a black area blanks it and leaves the outline at full width.
-- [ ] "Repeat tone" fills a lassoed outline with the last picked tone without showing the settings, and opens the settings when nothing was picked since the plugin started.
 - [ ] The tone sits on its own layer, and hiding that layer hides the tone.
 - [ ] The plugin has its own icon in the lasso menu and in the plugin list.
 - [ ] The main screen shows its six rows and the Fill button without scrolling, and the sample shows the tone as the fill then draws it.

@@ -1,9 +1,8 @@
 /**
- * The Tone Fill screen, opened from the "Tone fill", "Repeat tone" and "Edge tone" items in the lasso menu.
+ * The Tone Fill screen, opened from the "Tone fill" and "Edge tone" items in the lasso menu.
  * It reads the lassoed lines. "Tone fill" shows one row per setting and fills the inside of the outline on "Fill".
  * "Edge tone" shows its own rows (Shadow, which opens the Shadow page; no Fade or Inner shapes) and puts tone in a band
  * beside the lines.
- * "Repeat tone" shows a small page with the progress bar and repeats the screen used last with its last picked tone.
  * @format
  */
 
@@ -17,7 +16,6 @@ import {
   CORE_CHOICES,
   DENSITY_MAX,
   EDGE_PATTERN_CHOICES,
-  EDGE_REPEAT_ROW_NAME,
   EDGE_ROW_NAMES,
   EDGE_WIDTH_CHOICES,
   DENSITY_MIN,
@@ -35,12 +33,10 @@ import {
   ROW_DESCRIPTIONS,
   OPEN_PAGE_LABEL,
   REACH_CHOICES,
-  REPEAT_TITLE,
   ROW_NAMES,
   SAMPLE_DESCRIPTION,
   SCREEN_TITLES,
   SAMPLE_NAME,
-  SETTINGS_LABEL,
   SHADE_CHOICES,
   SHADOW_CHOICES,
   SHADOW_PAGE_TITLE,
@@ -77,13 +73,11 @@ import {
   fillProgress,
   foundLine,
   freshLayerName,
-  lastUsedKind,
   padArrowOn,
   layerChoiceFor,
   layerDescription,
   layersTopFirst,
   layersVerdict,
-  markPicked,
   openingFor,
   pickEdgePattern,
   pickLight,
@@ -92,7 +86,6 @@ import {
   recallSettings,
   rememberEdgeSettings,
   rememberSettings,
-  repeatState,
   resolveLayerChoice,
   rowApplies,
   rowDescription,
@@ -116,7 +109,7 @@ import {
   type LayerChoice,
   type LightPage,
   type NamedValue,
-  type Opening,
+  type ScreenKind,
   type RowKey,
   type ShadowRowKey,
   type Style,
@@ -346,12 +339,8 @@ function timedSync<T>(label: string, run: () => T): T {
 
 function App(): React.JSX.Element {
   const [subPage, setSubPage] = useState<'main' | 'tone' | 'fade' | 'shadow' | 'layer'>('main');
-  /** What the last button press opened: the settings, with a note or without, or the Repeat tone page. */
-  const [opening, setOpening] = useState<Opening>({kind: 'fill', mode: 'settings', note: null});
-  /** Which screen is open: Tone fill or Edge tone. The Repeat tone page repeats one of the two. */
-  const kind = opening.kind;
-  /** Set when Repeat tone starts its fill and cleared by every button press, so one press starts at most one fill. */
-  const autoStarted = useRef(false);
+  /** Which screen the last button press opened: Tone fill or Edge tone. */
+  const [kind, setKind] = useState<ScreenKind>('fill');
   /** True while a fill runs. A ref, not state, so two starts in the same moment cannot both get through. */
   const filling = useRef(false);
   const [page, setPage] = useState<PageInfo | null>(null);
@@ -373,31 +362,25 @@ function App(): React.JSX.Element {
   } | null>(null);
 
   /**
-   * Changes some shared choices by hand, and keeps them for the next opening; the change counts as use of this screen.
-   * A change of Hand or "Toward the light" clears the chosen preset; any other row leaves it (changeRows).
+   * Changes some shared choices by hand, and keeps them for the next opening of either screen. A change of Hand or
+   * "Toward the light" clears the chosen preset; any other row leaves it (changeRows).
    */
-  const change = useCallback(
-    (patch: Partial<Omit<ToneSettings, 'preset'>>) => {
-      setSettings(prev => {
-        const next = changeRows(prev, patch);
-        rememberSettings(next, kind);
-        return next;
-      });
-    },
-    [kind],
-  );
+  const change = useCallback((patch: Partial<Omit<ToneSettings, 'preset'>>) => {
+    setSettings(prev => {
+      const next = changeRows(prev, patch);
+      rememberSettings(next);
+      return next;
+    });
+  }, []);
 
   /** A tap on a preset: sets its Pattern, Hand and "Toward the light", shows it as chosen, and keeps them (applyStyle). */
-  const pickPreset = useCallback(
-    (preset: Style) => {
-      setSettings(prev => {
-        const next = applyStyle(prev, preset);
-        rememberSettings(next, kind);
-        return next;
-      });
-    },
-    [kind],
-  );
+  const pickPreset = useCallback((preset: Style) => {
+    setSettings(prev => {
+      const next = applyStyle(prev, preset);
+      rememberSettings(next);
+      return next;
+    });
+  }, []);
 
   /** Changes some of Edge tone's own choices, and keeps them for the next opening. */
   const changeEdge = useCallback((patch: Partial<EdgeSettings>) => {
@@ -430,12 +413,11 @@ function App(): React.JSX.Element {
   useEffect(() => {
     const sub = PluginManager.registerButtonListener({
       onButtonPress: (event: {id: number}) => {
-        const opened = openingFor(event.id, lastUsedKind());
+        const opened = openingFor(event.id);
         if (!opened) {
           return;
         }
-        autoStarted.current = false;
-        setOpening(opened);
+        setKind(opened);
         const start = recallSettings();
         setSubPage('main');
         setMessage('');
@@ -599,7 +581,6 @@ function App(): React.JSX.Element {
       return;
     }
     filling.current = true;
-    markPicked(kind);
     setBusy(true);
     setMessage('');
     try {
@@ -622,22 +603,7 @@ function App(): React.JSX.Element {
       setBusy(false);
       setStep(null);
     }
-  }, [kind, page, region, markList, settings, shownPattern, layerChoice, outline]);
-
-  // Repeat tone: where its page stands, and the fill it starts by itself, once per button press, when the area, the
-  // marks and the layer are known. It never starts while a fill runs: `ready` is never true then.
-  const repeat =
-    opening.mode === 'repeat'
-      ? repeatState({busy, message, inside: read, layers, marksError: marks && 'error' in marks ? marks.error : null, cost, layerFound: layerTarget !== null})
-      : null;
-  const repeatReady = repeat?.kind === 'ready';
-  useEffect(() => {
-    if (!repeatReady || autoStarted.current) {
-      return;
-    }
-    autoStarted.current = true;
-    fill();
-  }, [repeatReady, fill]);
+  }, [page, region, markList, settings, shownPattern, layerChoice, outline]);
 
   const choiceButton = (key: string, label: string, on: boolean, onPress: () => void) => (
     <Pressable key={key} accessibilityLabel={label} style={[styles.choice, on && styles.choiceOn]} onPress={onPress}>
@@ -766,7 +732,7 @@ function App(): React.JSX.Element {
 
   /**
    * Edge tone's Shadow row: a button, the Shadow page's settings under it, and a tap opens the page. Not while a fill
-   * runs. The Repeat tone page shows the same values.
+   * runs.
    */
   const shadowValues = edgeSummary({light, boundary, core, shadow: edge.shadow, width: edge.width, pattern: shownPattern});
   const shadowRow = (
@@ -859,48 +825,6 @@ function App(): React.JSX.Element {
       </Pressable>
     </View>
   );
-
-  // The Repeat tone page: the tone it fills with, what was found, the cost and the progress bar. When the fill cannot
-  // start or fails, it says why, as the settings screen would, and offers the settings with the same outline.
-  if (repeat) {
-    const stopped = repeat.kind === 'stopped' ? repeat.message : null;
-    const found = firstLine !== stopped ? firstLine : '';
-    return (
-      <View style={styles.container}>
-        <TitleBar title={REPEAT_TITLE} />
-        {(found !== '' || outline?.shapesOnly) && (
-          <View style={styles.foundBand}>
-            {found !== '' && <Text style={styles.found}>{found}</Text>}
-            {outline?.shapesOnly && <Text style={styles.found}>{SHAPES_ONLY_MESSAGE}</Text>}
-          </View>
-        )}
-        <SettingRow name={ROW_NAMES.tone}>
-          <NamedValues values={toneValues} />
-        </SettingRow>
-        {kind === 'edge' ? (
-          <SettingRow name={EDGE_REPEAT_ROW_NAME}>
-            <NamedValues values={shadowValues} />
-          </SettingRow>
-        ) : (
-          <SettingRow name={ROW_NAMES.fade}>{fadeOn ? <NamedValues values={fadeSummary(settings)} /> : <Text style={styles.summaryNote}>{NO_FADE_NOTE}</Text>}</SettingRow>
-        )}
-        <View style={styles.scroll} />
-        <View style={styles.footer}>
-          {cost && cost.text !== stopped && <Text style={styles.footerMessage}>{cost.text}</Text>}
-          {stopped !== null ? (
-            <>
-              <Text style={styles.footerMessage}>{stopped}</Text>
-              <Pressable style={styles.fillButton} onPress={() => setOpening({kind, mode: 'settings', note: null})}>
-                <Text style={styles.fillButtonText}>{SETTINGS_LABEL}</Text>
-              </Pressable>
-            </>
-          ) : (
-            repeat.kind !== 'reading' && progressRow
-          )}
-        </View>
-      </View>
-    );
-  }
 
   if (subPage === 'tone') {
     return (
@@ -1032,10 +956,9 @@ function App(): React.JSX.Element {
   return (
     <View style={styles.container}>
       <TitleBar title={SCREEN_TITLES[kind]} />
-      {(firstLine !== '' || outline?.shapesOnly || noLayers || opening.note !== null) && (
+      {(firstLine !== '' || outline?.shapesOnly || noLayers) && (
         <View style={styles.foundBand}>
           {firstLine !== '' && <Text style={styles.found}>{firstLine}</Text>}
-          {opening.note !== null && <Text style={styles.found}>{opening.note}</Text>}
           {outline?.shapesOnly && <Text style={styles.found}>{SHAPES_ONLY_MESSAGE}</Text>}
           {noLayers && <Text style={styles.found}>{verdict.message}</Text>}
         </View>

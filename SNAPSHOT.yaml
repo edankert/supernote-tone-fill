@@ -117,7 +117,7 @@ items:
       parent: FEAT-0005
     TASK-0026:
       file: docs/features/after-trying-build-0-1-11/plan/tasks/TASK-0026-A-Picture-For-Each-Lasso-Item-And-No-Repeat-Tone.md
-      status: backlog
+      status: doing
       parent: FEAT-0005
       depends: ["TASK-0025"]
     TASK-0027:

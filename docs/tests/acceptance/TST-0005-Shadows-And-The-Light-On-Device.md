@@ -56,9 +56,9 @@ The latest build is in `MyStyle` (`npm run install:device`) and installed under 
 10. Lasso the ball and tap "Edge tone". Set Shadow Cast, Pattern Lines, Angle 45°, Boundary Soft. Fill. Then Boundary Hard and Fill again. Do the same with the box.
 11. Lasso the S-line and Fill with Cast, Soft. Then lasso the sleeve with its fold and Fill with Cast, Soft.
 12. Lasso the ball and Fill with Shadow Form, Old tone Keep. Then Fill again with Shadow Cast, Old tone Keep.
-13. Lasso the box. Set the light to Front with Shadow Cast and read the line above Fill. Close the screen with ✕ and tap "Repeat tone" on the box.
+13. Lasso the box. Set the light to Front with Shadow Cast and read the line above Fill.
 14. Lasso the level line, tap "Edge tone", set Shadow Form and the light to the left arrow (←), and read the line above Fill.
-15. Lasso the S-line and tap "Repeat tone". Then lasso the ball, tap "Tone fill" and Fill with Lit; lasso the pipe and tap "Repeat tone".
+15. Lasso the S-line and tap "Edge tone". Then lasso the ball, tap "Tone fill" and Fill with Lit. Then lasso the pipe and tap "Tone fill".
 16. Open, in turn, Tone fill's Fade page, Edge tone's Shadow page and Edge tone's main screen, and look at the bottom of each.
 
 ## Expect
@@ -74,9 +74,9 @@ The latest build is in `MyStyle` (`npm run install:device`) and installed under 
 10. With Cast the tone lies outside the ball, below and to the right of it, up to about 60 px from the outline, fading with Soft and flat with Hard; none inside the ball. The box casts the same way, with straight edges along the light at its corners. Core is greyed for Cast.
 11. The S-line's tone lies on the side of each curve away from the light. In the sleeve, the fold has tone on its bottom-right side, inside the sleeve; the sleeve's outline throws no tone into the sleeve and its shadow lies outside at its bottom right.
 12. The ball shows its Form tone inside at the bottom right and its Cast tone outside at the bottom right, both at once.
-13. The line above Fill reads "With the light at Front nothing casts a shadow. Turn the light to a side." and Fill is greyed. "Repeat tone" stops with the same message and offers "Settings"; nothing is drawn.
+13. The line above Fill reads "With the light at Front nothing casts a shadow. Turn the light to a side." and Fill is greyed.
 14. The line above Fill reads "No tone lands beside these lines with this light. Turn the light, or set it to Front." and Fill is greyed.
-15. "Repeat tone" on the S-line shows the rows Tone and Shadow and draws Edge tone with the settings last used there. After the Tone fill, "Repeat tone" on the pipe draws Tone fill with Lit and the same light, and its page shows the Fade row with Lit and the light.
+15. "Edge tone" on the S-line opens with the settings last used there, and its Shadow row shows the light of step 14. After the Tone fill of the ball, "Tone fill" on the pipe opens with Lit and the same light on its Fade row.
 16. None of the three shows "▼ More below"; each fits the screen.
 
 Tell back the counts and times on the screen before the fills of steps 5 and 10.

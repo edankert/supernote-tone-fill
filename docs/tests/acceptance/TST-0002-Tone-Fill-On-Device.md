@@ -57,9 +57,9 @@ The latest build is in `MyStyle` (`npm run install:device`) and installed under 
 22. Fill an outline with Solid, Black; then fill the same outline on a layer above it with Solid, White.
 23. Fill an outline with Lines, Dark grey; then on a layer above fill it with Dots, White.
 24. On the Tone page choose Solid and look at the rows and the sample; then choose White and look at the sample and the four shade squares. Go back and look at the Tone, Fade and Layer rows.
-25. Fill an outline from the "Tone fill" screen. Lasso another outline and tap "Repeat tone".
-26. Restart the Supernote. Lasso an outline and tap "Repeat tone".
-27. Lasso an open outline and tap "Repeat tone". Then tap "Settings".
+25. Install this build over build 0.1.11 or older, which had "Repeat tone". Lasso an outline and open the lasso menu, the "⋯" list too.
+26. Restart the Supernote. Lasso an outline and open the lasso menu. Tap "Tone fill", close it with ✕, then tap "Edge tone".
+27. Read the device log for the line that starts "TFTIME unregister button 101 (Repeat tone):".
 28. Draw an outline on the Main Layer. Lasso it, open Tone fill, leave Layer on "Tone" and Old tone on Replace, and Fill. Lasso the outline again and Fill with other settings. Repeat on an outline whose "Tone" layer holds tone drawn by build 0.1.4, if a note still has one.
 29. Draw a bent pipe. Fill it with Dots, Fade shape Lit, the light at Front (the middle of the Light pad), Fades toward Middle, Fade to 0 %, Reach All.
 30. Fill the same pipe with Fade shape Lit, the light to the top left, Reach All.
@@ -69,7 +69,7 @@ The latest build is in `MyStyle` (`npm run install:device`) and installed under 
 34. Use "Old tone: Replace" on the filled pipe with another pattern.
 
 ## Expect
-1. The lasso menu has two items, "Tone fill" and "Repeat tone", each with the plugin's icon.
+1. The lasso menu shows "Tone fill" and "Edge tone", each with its own picture, and no "Repeat tone".
 2. The screen says "Found 1 closed area" with a size close to the outline's.
 3. The inside is filled with 45° lines; no line leaves the outline; the screen closed by itself. The time is close to the screen's estimate. The bar of squares shows from the first step to the last and only moves forward.
 4. Only crossed lines are in the outline: the first fill is gone.
@@ -81,7 +81,7 @@ The latest build is in `MyStyle` (`npm run install:device`) and installed under 
 10. The straight-line outline is filled like the freehand one.
 11. Both fills are on the page together.
 12. The tone is on the "Tone" layer only; hiding it hides all tone.
-13. The icon shows a hatched shape and is readable at the menu's size.
+13. The plugin list shows the plugin's icon, a hatched shape. In the lasso menu, "Tone fill" shows a circle hatched with slanted lines, and "Edge tone" a bent line with short strokes inside its bend. Both can be told apart at the menu's size.
 14. All eight arrows show as arrows. With None only Shape can be tapped; Straight adds Direction and Fade to; Mirrored adds "Fades toward"; Round greys out Direction. With Mirrored two opposite arrows are black. The Fade row on the main screen shows the fade as named values, for example Shape "Mirrored", Direction "← →", Fades toward "Edges", Fade to "0 %".
 15. The lines move apart toward the bottom right corner; the dots get smaller toward the top right corner. Both end in white at that corner.
 16. With Edges the tone is darkest along the middle and white at both long sides; with Middle it is the other way round.
@@ -93,9 +93,9 @@ The latest build is in `MyStyle` (`npm run install:device`) and installed under 
 22. The area turns white, and the outline keeps its full width.
 23. White dots are cut into the grey.
 24. With Solid, Angle, Density and Size are greyed out and cannot be tapped; the Pattern row shows five buttons in two rows of three, Lines, Crossed, Dots, Solid and Along, none cut off. With Along only Angle is greyed out, and the sample shows rectangles one inside the other. The Shade row shows four squares, the white one with a border. With White the sample shows white marks on a grey ground. On the main screen the Tone row shows only Pattern and Shade; the Fade row is greyed out, does not open, and reads "A solid tone has no fade."; with White the Layer row says to keep the layer above the drawing it covers.
-25. No settings are shown. The "Repeat tone" page shows the same tone as named values, the "Found" line, the cost line and the bar of squares. The fill starts by itself, the same tone is drawn on the same layer, once, and the page closes by itself.
-26. The settings screen opens instead, with the line "No tone was picked yet. Repeat tone will use what you choose here." under the "Found" line.
-27. The page says the outline has a gap and shows a "Settings" button and ✕; nothing is drawn and the page stays open. "Settings" opens the settings screen with that outline.
+25. The lasso menu has two items of this plugin, "Tone fill" and "Edge tone"; "Repeat tone" is in neither the menu nor the "⋯" list.
+26. After the restart the menu still has the same two items and no "Repeat tone". "Tone fill" opens the screen titled "Tone fill", and "Edge tone" the screen titled "Edge tone".
+27. The line is there, once for each start of the plugin's code, and ends in "true", "false" or "failed, ..." followed by a reason. Tell back how it ends. If "Repeat tone" was still in the menu in step 25 or 26, tell that back too.
 28. Only the second tone is left, and the log's `replace:` line says "rule all". Tone drawn by build 0.1.4 on the "Tone" layer is removed too. In step 20, with the tone on the outline's own layer, the line says "rule tagged".
 29. The dots are large at both walls and small or absent on the middle line, round every bend.
 30. The dots are large at the walls away from the top left and absent at the walls facing it.
