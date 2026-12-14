@@ -5,16 +5,16 @@ title: "Tone fill on a Supernote"
 status: draft
 owner: user:edwin
 created: 2026-12-12
-updated: 2026-12-13
+updated: 2026-12-14
 source: ["Edwin, 2026-12-12: \"I have another idea for a plugin, this would fill a selection with a colour or a gradient, similar to how manga used to be 'coloured'. Review and suggest.\"", "Edwin, 2026-12-12, cockpit card cd31f679e47e in supernote-perspective-guides: its own plugin in a new repo, \"Yes, probe first\", and on what to fill: \"Not sure, what do the original manga apps do, I assume they draw on a lower layer and then how do they enable this can you review this? Also I am not sure how to actually select a free hand outline ... will need to test? We should be able to use dots ... not sure how to handle gradients as you suggest, I like the lines and crossed lines as well but we probably need to be able to select the density? I think we need lots of options for this to be useful.\"", "Edwin, 2026-12-12: \"Create the Tone Fill project and the initial plugin. (do not use any of the Palette code!)\"", "Edwin, 2026-12-12: \"Make sure to create a project icon\""]
 scope: feature
 level: acceptance
 entrypoint: "Tone fill lasso button"
 command: ""
 last_verified: ""
-covers: ["[[FEAT-0001-Tone-Fill-First-Version]]"]
+covers: ["[[FEAT-0001-Tone-Fill-First-Version]]", "[[FEAT-0005-Fixes-After-Trying-Build-0-1-11]]"]
 issues: []
-tasks: ["[[TASK-0004-Run-The-First-Build-On-A-Supernote]]", "[[TASK-0005-More-Fades-On-A-Fade-Page]]", "[[TASK-0006-Tone-Page-And-Named-Values]]", "[[TASK-0007-Tidy-The-Main-Screen]]", "[[TASK-0008-Replace-Removes-Only-Tone-The-Plugin-Drew]]", "[[TASK-0009-Solid-Pattern-And-White-Shade]]", "[[TASK-0010-Repeat-Tone-Menu-Item]]", "[[TASK-0011-Replace-Uses-The-Old-Rule-On-A-Separate-Tone-Layer]]", "[[TASK-0012-Fades-That-Follow-The-Outline]]", "[[TASK-0013-Lines-That-Run-Along-The-Walls]]"]
+tasks: ["[[TASK-0004-Run-The-First-Build-On-A-Supernote]]", "[[TASK-0005-More-Fades-On-A-Fade-Page]]", "[[TASK-0006-Tone-Page-And-Named-Values]]", "[[TASK-0007-Tidy-The-Main-Screen]]", "[[TASK-0008-Replace-Removes-Only-Tone-The-Plugin-Drew]]", "[[TASK-0009-Solid-Pattern-And-White-Shade]]", "[[TASK-0010-Repeat-Tone-Menu-Item]]", "[[TASK-0011-Replace-Uses-The-Old-Rule-On-A-Separate-Tone-Layer]]", "[[TASK-0012-Fades-That-Follow-The-Outline]]", "[[TASK-0013-Lines-That-Run-Along-The-Walls]]", "[[TASK-0026-A-Picture-For-Each-Lasso-Item-And-No-Repeat-Tone]]", "[[TASK-0027-Samples-That-Show-What-Will-Be-Drawn]]", "[[TASK-0028-A-Tap-Answers-At-Once]]", "[[TASK-0029-Settings-Kept-Between-Runs-Of-The-Plugin]]"]
 artifacts: []
 adequacy: ""
 mutation_score: ""

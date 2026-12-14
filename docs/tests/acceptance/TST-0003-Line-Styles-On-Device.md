@@ -5,16 +5,16 @@ title: "Line styles on a Supernote"
 status: draft
 owner: user:edwin
 created: 2026-12-13
-updated: 2026-12-13
+updated: 2026-12-14
 source: ["Edwin, 2026-12-12: \"Looking at this, it looks like it might be possible to become even more expressive and try to potentially fill in a whole drawing using a certain line style (moebius, rembrandt, kley, etc ...), what do you think would this be possible?\"", "Edwin, 2026-12-13, after the answer summarised under Goal: \"Go for it, make it so.\""]
 scope: feature
 level: acceptance
 entrypoint: "Tone fill lasso button"
 command: ""
 last_verified: ""
-covers: ["[[FEAT-0002-Line-Styles]]"]
+covers: ["[[FEAT-0002-Line-Styles]]", "[[FEAT-0005-Fixes-After-Trying-Build-0-1-11]]"]
 issues: []
-tasks: ["[[TASK-0014-Hand-Row-And-Lines-That-Break-Up-Toward-The-Light]]", "[[TASK-0015-Layered-Pattern]]", "[[TASK-0016-Style-Row]]", "[[TASK-0017-Each-Enclosed-Area-Shaded-As-Its-Own-Form]]"]
+tasks: ["[[TASK-0014-Hand-Row-And-Lines-That-Break-Up-Toward-The-Light]]", "[[TASK-0015-Layered-Pattern]]", "[[TASK-0016-Style-Row]]", "[[TASK-0017-Each-Enclosed-Area-Shaded-As-Its-Own-Form]]", "[[TASK-0025-Presets-Stay-Chosen-When-The-Pattern-Changes]]", "[[TASK-0026-A-Picture-For-Each-Lasso-Item-And-No-Repeat-Tone]]"]
 artifacts: []
 adequacy: ""
 mutation_score: ""

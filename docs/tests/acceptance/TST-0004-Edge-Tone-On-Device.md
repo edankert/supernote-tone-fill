@@ -5,16 +5,16 @@ title: "Edge tone on a Supernote"
 status: draft
 owner: user:edwin
 created: 2026-12-13
-updated: 2026-12-13
+updated: 2026-12-14
 source: ["Edwin, 2026-12-13: \"I just realise that I think we need another way to shade/apply tone, this should be edge based not shape based, please review and suggest if this makes sense, should this be another option or should this be a different menu-item or should it be a different plugin?\"", "Edwin, 2026-12-13: \"Also, review and suggest if this makes sense and what it should look like.\"", "Edwin, 2026-12-13: \"There is one thing I would like to investigate, how could this work with something like clouds, can you do some examples, straight lines are not necessarily correct there? (I assume all the current fill options and the new strokes would also be available for this?)\"", "Edwin, 2026-12-13, after the suggestion and the cloud examples: \"Go for it, make it so.\""]
 scope: feature
 level: acceptance
 entrypoint: "Edge tone lasso button"
 command: ""
 last_verified: ""
-covers: ["[[FEAT-0003-Edge-Tone]]"]
+covers: ["[[FEAT-0003-Edge-Tone]]", "[[FEAT-0005-Fixes-After-Trying-Build-0-1-11]]"]
 issues: []
-tasks: ["[[TASK-0019-Edge-Tone-Band-And-Its-Fade]]", "[[TASK-0020-Strokes-Pattern]]", "[[TASK-0021-Edge-Tone-Lasso-Item-And-Screen]]"]
+tasks: ["[[TASK-0019-Edge-Tone-Band-And-Its-Fade]]", "[[TASK-0020-Strokes-Pattern]]", "[[TASK-0021-Edge-Tone-Lasso-Item-And-Screen]]", "[[TASK-0026-A-Picture-For-Each-Lasso-Item-And-No-Repeat-Tone]]", "[[TASK-0027-Samples-That-Show-What-Will-Be-Drawn]]", "[[TASK-0028-A-Tap-Answers-At-Once]]", "[[TASK-0029-Settings-Kept-Between-Runs-Of-The-Plugin]]"]
 artifacts: []
 adequacy: ""
 mutation_score: ""

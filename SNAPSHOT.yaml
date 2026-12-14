@@ -1,5 +1,5 @@
 version: 1
-updated: "2026-12-13T12:30Z"
+updated: "2026-12-14T09:45Z"
 
 template:
   replace_me: false
@@ -49,21 +49,21 @@ counters:
   CHG:
     last_date: 0
   DES: 0
-  FEAT: 4
+  FEAT: 5
   ISS: 0
   PHASE: 0
   REQ: 0
   RISK: 2
   REL: 0
-  TASK: 24
+  TASK: 29
   TST: 5
   WF: 0
 
 # Current focus (set when something is actively being worked).
 focus:
   phase: ""        # Active development phase (PHASE-### note link/ID preferred)
-  feature: "FEAT-0001"
-  task: "TASK-0004"
+  feature: "FEAT-0005"
+  task: "TASK-0025"
   issue: ""
   release: ""
 
@@ -102,7 +102,39 @@ items:
       tasks: ["TASK-0022", "TASK-0023", "TASK-0024"]
       tests: ["TST-0001", "TST-0005"]
       risks: ["RISK-0001", "RISK-0002"]
+    FEAT-0005:
+      file: "docs/features/after-trying-build-0-1-11/FEAT-0005-Fixes-After-Trying-Build-0-1-11.md"
+      title: "After trying build 0.1.11: presets that stay chosen, a picture for each lasso item, samples that show the light, taps that answer at once, and settings that are kept"
+      status: doing
+      owner: "user:edwin"
+      tasks: ["TASK-0025", "TASK-0026", "TASK-0027", "TASK-0028", "TASK-0029"]
+      tests: ["TST-0001", "TST-0002", "TST-0003", "TST-0004", "TST-0005"]
+      risks: ["RISK-0001", "RISK-0002"]
   tasks:
+    TASK-0025:
+      file: docs/features/after-trying-build-0-1-11/plan/tasks/TASK-0025-Presets-Stay-Chosen-When-The-Pattern-Changes.md
+      status: backlog
+      parent: FEAT-0005
+    TASK-0026:
+      file: docs/features/after-trying-build-0-1-11/plan/tasks/TASK-0026-A-Picture-For-Each-Lasso-Item-And-No-Repeat-Tone.md
+      status: backlog
+      parent: FEAT-0005
+      depends: ["TASK-0025"]
+    TASK-0027:
+      file: docs/features/after-trying-build-0-1-11/plan/tasks/TASK-0027-Samples-That-Show-What-Will-Be-Drawn.md
+      status: backlog
+      parent: FEAT-0005
+      depends: ["TASK-0026"]
+    TASK-0028:
+      file: docs/features/after-trying-build-0-1-11/plan/tasks/TASK-0028-A-Tap-Answers-At-Once.md
+      status: backlog
+      parent: FEAT-0005
+      depends: ["TASK-0027"]
+    TASK-0029:
+      file: docs/features/after-trying-build-0-1-11/plan/tasks/TASK-0029-Settings-Kept-Between-Runs-Of-The-Plugin.md
+      status: backlog
+      parent: FEAT-0005
+      depends: ["TASK-0028"]
     TASK-0022:
       file: docs/features/shadows-and-light/plan/tasks/TASK-0022-Shadow-Profile-Reach-Boundary-And-Core.md
       status: doing
@@ -247,11 +279,11 @@ items:
 
 metrics:
   counts:
-    features_total: 4
+    features_total: 5
     features_done: 0
     phases_total: 1
     phases_done: 0
-    tasks_total: 24
+    tasks_total: 29
     tasks_done: 13
     tests_total: 1
     tests_passing: 0

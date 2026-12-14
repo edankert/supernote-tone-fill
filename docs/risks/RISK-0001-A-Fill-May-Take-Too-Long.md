@@ -5,12 +5,12 @@ title: "A fill may take too long, above all with dots"
 status: open
 owner: user:edwin
 created: 2026-12-12
-updated: 2026-12-13
+updated: 2026-12-14
 source: ["Edwin, 2026-12-12, cockpit card cd31f679e47e in supernote-perspective-guides: its own plugin in a new repo, \"Yes, probe first\", and on what to fill: \"Not sure, what do the original manga apps do, I assume they draw on a lower layer and then how do they enable this can you review this? Also I am not sure how to actually select a free hand outline ... will need to test? We should be able to use dots ... not sure how to handle gradients as you suggest, I like the lines and crossed lines as well but we probably need to be able to select the density? I think we need lots of options for this to be useful.\"", "Edwin, 2026-12-12: \"Create the Tone Fill project and the initial plugin. (do not use any of the Palette code!)\""]
 likelihood: high
 impact: medium
-mitigation: ["[[TASK-0003-Tone-Fill-Button-Screen-And-Drawing]]", "[[TASK-0004-Run-The-First-Build-On-A-Supernote]]", "[[TASK-0010-Repeat-Tone-Menu-Item]]"]
-related: ["[[FEAT-0001-Tone-Fill-First-Version]]", "[[FEAT-0002-Line-Styles]]", "[[FEAT-0003-Edge-Tone]]", "[[FEAT-0004-Shadows-And-The-Light]]"]
+mitigation: ["[[TASK-0003-Tone-Fill-Button-Screen-And-Drawing]]", "[[TASK-0004-Run-The-First-Build-On-A-Supernote]]", "[[TASK-0010-Repeat-Tone-Menu-Item]]", "[[TASK-0028-A-Tap-Answers-At-Once]]"]
+related: ["[[FEAT-0001-Tone-Fill-First-Version]]", "[[FEAT-0002-Line-Styles]]", "[[FEAT-0003-Edge-Tone]]", "[[FEAT-0004-Shadows-And-The-Light]]", "[[FEAT-0005-Fixes-After-Trying-Build-0-1-11]]"]
 ---
 
 # A fill may take too long, above all with dots
@@ -32,7 +32,7 @@ Every line and every dot of tone is one element on the page, and the Supernote t
 - If dots are too slow, look for a cheaper dot: one element that draws several dots, or a picture of the tone inserted as an image. Neither is known to work; each would be its own task.
 
 ## Measured
-Two fills are timed so far. The first, read from the Supernote's log on 2026-12-12 (fill at 17:38): 800 marks with "Old tone: Replace".
+Three fills are timed so far. The first, read from the Supernote's log on 2026-12-12 (fill at 17:38): 800 marks with "Old tone: Replace".
 
 | Step | Time |
 | --- | --- |
@@ -57,6 +57,19 @@ A second fill, device log 2026-12-12 18:49: 527 marks on "Main Layer".
 Drawing took 64 ms a mark, against 62 ms in the first fill. The cost line's estimate, 3 s plus 0.066 s a mark, said 37.8 s for this fill, which is 1.5 s short. (The five "old marks" were the outline's own lines; that defect is fixed by [[TASK-0008-Replace-Removes-Only-Tone-The-Plugin-Drew]].)
 
 The cost line on the screen now takes 3 s plus 0.066 s a mark ([[TASK-0007-Tidy-The-Main-Screen]]); the first builds guessed 0.15 s a mark, which said 120 s for this fill. Two fills of 800 and 527 marks drew at 62 and 64 ms a mark, so so far the drawing time grows about evenly with the number of marks. Whether it also grows with what is already on the page is not known. A fill at the limit of 3,000 marks would take about 3 minutes by this figure.
+
+A third fill, build 0.1.11, device log 2026-12-14 09:25, read over USB by the coordinator: 316 straight lines with "Old tone: Replace", on a page of 5,931 elements.
+
+| Step | Time |
+| --- | --- |
+| Reading the page's elements (`getElements`) | 7,254 ms |
+| Removing 181 old marks (`deleteElements`) | 2,918 ms |
+| Making 316 straight lines | 1,791 ms (5.7 ms a mark) |
+| Inserting 316 straight lines in one call | 22,978 ms (72.7 ms a mark) |
+| Reloading the note (`reloadFile`) | 987 ms |
+| The whole fill | 36,182 ms |
+
+The Replace line read: rule all, the page has 5,931 elements, 841 tagged tone-fill, 181 removed. Inserting took 23 of the 36 seconds. Inserting a mark took 72.7 ms here against 62 and 64 ms in the two fills of 2026-12-12, and reading the page took 7.3 s against 1.6 and 1.7 s. This page held far more elements, so the time to read the page, and probably the time per inserted mark, grow with what is already on the page. That rests on three fills. The cost line's estimate (3 s plus 0.066 s a mark) said about 24 s for this fill, 12 s short. [[TASK-0028-A-Tap-Answers-At-Once]] sets the estimate from this fill: 11 s plus 0.0784 s a mark. Edwin also found changing an option on the screen slow; the screen's own timing lines were no longer in the log, so how long a tap took is not measured.
 
 ## Triggers
 - The first device run shows more than about 0.2 s a mark, or a page with a few fills opens or turns slowly.
