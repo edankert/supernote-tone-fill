@@ -88,6 +88,8 @@ Constraints: only the coordinator builds, with `npm run build:plugin`, copies th
 
 Built on 2026-12-14; not yet run on the Supernote (the last box above).
 
+Correction, 2026-12-14, by [[TASK-0035-A-Fill-Keeps-The-Tablet-Awake]]: this task found no way to keep the tablet awake and put the sleep about five seconds after the last touch. Both are wrong. The sleep comes 20 s after the last touch (`persist.sys.idle-delay` is 20000), the switch "No Load Shutdown" in the tablet's Settings stops it, and the vibration service can hold the tablet awake. The text below is left as written.
+
 A second look found a way to keep the tablet awake after all: [[TASK-0035-A-Fill-Keeps-The-Tablet-Awake]] asks the tablet's vibration service to hold it awake during a fill, and the notice now shows only when that fails.
 
 ### What was built
@@ -124,6 +126,8 @@ About 15 tool calls went into this; no way counts under step 8, so nothing was b
 - **React Native modules the host carries.** React Native itself has no keep-awake module, and neither dex file has a class named like one.
 
 ### A report for Supernote
+Superseded in part by [[TASK-0035-A-Fill-Keeps-The-Tablet-Awake]]: the sleep comes 20 s after the last touch, not about five seconds, and the tablet has a switch for it ("No Load Shutdown").
+
 Edwin can send this if he wants:
 
 > A plugin that writes many elements to a note stops when the tablet goes to sleep. Our plugin inserts about 1,800 straight lines into the open note with `PluginFileAPI.insertElements` and then calls `PluginCommAPI.reloadFile`. On a Supernote with nobody touching it, the tablet went to sleep about five seconds after the last pen event, with the plugin's screen still showing. The kernel log shows "Disabling non-boot CPUs" at that moment. Nothing ran while it slept, so `insertElements` took 550 s instead of about 144 s, and `reloadFile` 213 s instead of about 20 s. The whole fill took almost 13 minutes instead of about 2½. Only a touch or the pen woke the tablet.

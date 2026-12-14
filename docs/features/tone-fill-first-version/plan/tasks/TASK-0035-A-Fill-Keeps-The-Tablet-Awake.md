@@ -13,7 +13,7 @@ effort: "S"
 due: ""
 depends: ["[[TASK-0033-A-Fill-And-The-Sleep-Of-The-Tablet]]"]
 blocks: []
-related: ["[[TASK-0004-Run-The-First-Build-On-A-Supernote]]", "[[RISK-0001-A-Fill-May-Take-Too-Long]]", "[[RISK-0002-Device-Calls-Not-Yet-Run]]"]
+related: ["[[CHG-20261214-A-Fill-Asks-The-Tablet-To-Stay-Awake]]", "[[TASK-0004-Run-The-First-Build-On-A-Supernote]]", "[[RISK-0001-A-Fill-May-Take-Too-Long]]", "[[RISK-0002-Device-Calls-Not-Yet-Run]]"]
 tests: ["[[TST-0001-Unit-Tests]]", "[[TST-0002-Tone-Fill-On-Device]]"]
 ---
 
