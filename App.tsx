@@ -53,6 +53,7 @@ import {
   WHITE_SHADE,
   applyEdgeStyle,
   applyStyle,
+  changeRows,
   choiceRows,
   choicesPerRow,
   closesAfterFill,
@@ -102,7 +103,6 @@ import {
   showsMoreBelow,
   stepDensity,
   stepFadeTo,
-  styleOf,
   subPageCost,
   toneOptionsOf,
   toneSummary,
@@ -119,6 +119,7 @@ import {
   type Opening,
   type RowKey,
   type ShadowRowKey,
+  type Style,
   type ToneSettings,
 } from './src/plan';
 import {closeScreen, drawTone, readCurrentPage, readLassoOutline, readLayers, setProgressListener, type LassoOutline, type PageInfo} from './src/supernote';
@@ -371,11 +372,26 @@ function App(): React.JSX.Element {
     fraction?: number;
   } | null>(null);
 
-  /** Changes some shared choices, and keeps them for the next opening; the change counts as use of this screen. */
+  /**
+   * Changes some shared choices by hand, and keeps them for the next opening; the change counts as use of this screen.
+   * A change of Hand or "Toward the light" clears the chosen preset; any other row leaves it (changeRows).
+   */
   const change = useCallback(
-    (patch: Partial<ToneSettings>) => {
+    (patch: Partial<Omit<ToneSettings, 'preset'>>) => {
       setSettings(prev => {
-        const next = {...prev, ...patch};
+        const next = changeRows(prev, patch);
+        rememberSettings(next, kind);
+        return next;
+      });
+    },
+    [kind],
+  );
+
+  /** A tap on a preset: sets its Pattern, Hand and "Toward the light", shows it as chosen, and keeps them (applyStyle). */
+  const pickPreset = useCallback(
+    (preset: Style) => {
+      setSettings(prev => {
+        const next = applyStyle(prev, preset);
         rememberSettings(next, kind);
         return next;
       });
@@ -632,7 +648,7 @@ function App(): React.JSX.Element {
   /**
    * A group of choice buttons, one per choice, the chosen one in black. Up to four sit side by side; more do not fit in
    * the buttons column, so they are laid out in rows of `perRow` (choiceRows), each row as wide as the column. A
-   * `value` of null shows no choice as chosen, as the Style row does when the settings match no style.
+   * `value` of null shows no choice as chosen, as the Preset row does after Hand or "Toward the light" was changed by hand.
    */
   const choiceGroup = <T extends string | number | boolean>(choices: Choice<T>[], value: T | null, onPick: (v: T) => void, perRow?: number) => {
     const buttons = (some: Choice<T>[]) => some.map(c => choiceButton(String(c.value), c.label, c.value === value, () => onPick(c.value)));
@@ -893,12 +909,11 @@ function App(): React.JSX.Element {
         {sampleRow}
         <ListWindow>
           {kind === 'edge'
-            ? choiceRow('style', STYLE_CHOICES, styleOf({pattern: shownPattern, hand, towardLight}), v => {
-                const styled = applyEdgeStyle({pattern, hand, towardLight}, edge.strokes, v);
-                change(styled.settings);
-                changeEdge({strokes: styled.strokes});
+            ? choiceRow('style', STYLE_CHOICES, settings.preset, v => {
+                pickPreset(v);
+                changeEdge({strokes: applyEdgeStyle({pattern, hand, towardLight}, edge.strokes, v).strokes});
               })
-            : choiceRow('style', STYLE_CHOICES, styleOf(settings), v => change(applyStyle({pattern, hand, towardLight}, v)))}
+            : choiceRow('style', STYLE_CHOICES, settings.preset, pickPreset)}
           {kind === 'edge'
             ? choiceRow('pattern', EDGE_PATTERN_CHOICES, shownPattern, v => {
                 const picked = pickEdgePattern(v);

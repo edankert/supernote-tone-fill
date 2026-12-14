@@ -59,6 +59,7 @@ import {
   WHITE_SHADE,
   aboutTime,
   applyStyle,
+  changeRows,
   directionWords,
   drawShareAfter,
   drawnElements,
@@ -100,7 +101,6 @@ import {
   stepDensity,
   stepFadeTo,
   stepLabel,
-  styleOf,
   subPageCost,
   toneElementsToRemove,
   outlineLayersOf,
@@ -194,7 +194,7 @@ describe('row texts', () => {
     expect(ROW_DESCRIPTIONS).toEqual({
       tone: 'The pattern of the tone, with its angle, density, size and shade.',
       fade: 'An even tone, a fade to a side, two sides or all round, or a form lit by the light.',
-      style: 'One tap sets Pattern, Hand and Toward the light. Density, Size, Shade and Fade stay.',
+      style: 'A preset: one tap sets Pattern, Hand and Toward the light. Plain keeps the pattern.',
       pattern: 'Lines, Crossed, Dots, Solid, Along the walls, or Layered: darker adds line angles.',
       angle: 'The direction of the lines, or of the rows of dots. Along follows the walls instead.',
       density: 'How much of the area is covered with ink. A higher number gives a darker tone.',
@@ -228,7 +228,7 @@ describe('row texts', () => {
     expect(MAIN_ROWS).toEqual(['tone', 'fade', 'closeGaps', 'inner', 'oldTone', 'layer']);
     expect(MAIN_ROWS.map(k => ROW_NAMES[k])).toEqual(['Tone', 'Fade', 'Close gaps', 'Inner shapes', 'Old tone', 'Layer']);
     expect(TONE_PAGE_ROWS).toEqual(['style', 'pattern', 'angle', 'density', 'size', 'hand', 'towardLight', 'shade']);
-    expect(TONE_PAGE_ROWS.map(k => ROW_NAMES[k])).toEqual(['Style', 'Pattern', 'Angle', 'Density', 'Size', 'Hand', 'Toward the light', 'Shade']);
+    expect(TONE_PAGE_ROWS.map(k => ROW_NAMES[k])).toEqual(['Preset', 'Pattern', 'Angle', 'Density', 'Size', 'Hand', 'Toward the light', 'Shade']);
     expect(Object.keys(ROW_DESCRIPTIONS).sort()).toEqual([...MAIN_ROWS, ...TONE_PAGE_ROWS].sort() as RowKey[]);
     expect(Object.keys(ROW_NAMES).sort()).toEqual([...MAIN_ROWS, ...TONE_PAGE_ROWS].sort() as RowKey[]);
   });
@@ -277,7 +277,7 @@ describe('the choices', () => {
       ['breaksUp', 'Breaks up'],
     ]);
   });
-  it('starts on Lines, 45°, 30 %, Medium, Even, Stops, Black, no fade, the light top left, Soft, Half, no Core, gaps off, Fill, Replace and the Tone layer', () => {
+  it('starts on Lines, 45°, 30 %, Medium, Even, Stops, Black, no fade, the light top left, Soft, Half, no Core, gaps off, Fill, Replace, the Tone layer and the Plain preset', () => {
     expect(DEFAULT_SETTINGS).toEqual({
       pattern: 'lines',
       angle: 45,
@@ -298,6 +298,7 @@ describe('the choices', () => {
       inner: 'fill',
       oldTone: 'replace',
       layerName: 'Tone',
+      preset: 'plain',
     });
     expect(TONE_LAYER_NAME).toBe('Tone');
   });
@@ -1442,54 +1443,43 @@ describe('the Style row', () => {
   it('offers Plain, Clean lines, Etching and Loose pen, at the top of the Tone page', () => {
     expect(STYLE_CHOICES.map(c => c.label)).toEqual(['Plain', 'Clean lines', 'Etching', 'Loose pen']);
     expect(TONE_PAGE_ROWS[0]).toBe('style');
-    expect(ROW_NAMES.style).toBe('Style');
+    expect(ROW_NAMES.style).toBe('Preset');
     expect(ROW_DESCRIPTIONS.style.length).toBeLessThanOrEqual(ROW_DESCRIPTION_MAX);
   });
 
-  it('sets exactly Pattern, Hand and "Toward the light", and leaves every other setting as it was', () => {
+  it('sets exactly Pattern, Hand, "Toward the light" and the chosen preset, and leaves every other setting as it was', () => {
     for (const choice of STYLE_CHOICES) {
       const after = applyStyle(busy, choice.value);
       const recipe = recipes[choice.value];
-      expect(after).toEqual({...busy, pattern: 'pattern' in recipe ? recipe.pattern : busy.pattern, hand: recipe.hand, towardLight: recipe.towardLight});
+      expect(after).toEqual({...busy, pattern: 'pattern' in recipe ? recipe.pattern : busy.pattern, hand: recipe.hand, towardLight: recipe.towardLight, preset: choice.value});
       expect(after).toMatchObject({density: 70, size: 'coarse', shade: 157, fade: 'lit', fadeDirection: 'upLeft', fadeToward: 'middle', fadeTo: 20, angle: 135});
     }
   });
 
   it('keeps the pattern with Plain, whatever it is', () => {
     for (const pattern of PATTERN_CHOICES.map(c => c.value)) {
-      expect(applyStyle({...busy, pattern}, 'plain')).toEqual({...busy, pattern, hand: 'even', towardLight: 'stops'});
+      expect(applyStyle({...busy, pattern}, 'plain')).toEqual({...busy, pattern, hand: 'even', towardLight: 'stops', preset: 'plain'});
     }
   });
 
-  it('shows the style the settings match, and none once one of its rows changes', () => {
+  it('shows the tapped preset as chosen, and none once Hand or "Toward the light" is changed by hand', () => {
     for (const choice of STYLE_CHOICES) {
-      const after = applyStyle(busy, choice.value);
-      expect(styleOf(after)).toBe(choice.value);
-      expect(styleOf({...after, hand: after.hand === 'steady' ? 'loose' : 'steady'})).toBeNull();
-      expect(styleOf({...after, towardLight: after.towardLight === 'stops' ? 'breaksUp' : 'stops'})).toBeNull();
-      if (choice.value !== 'plain') {
-        expect(styleOf({...after, pattern: 'crossed'})).toBeNull();
-      }
+      const after = applyStyle({...busy, preset: null}, choice.value);
+      expect(after.preset).toBe(choice.value);
+      expect(changeRows(after, {hand: after.hand === 'steady' ? 'loose' : 'steady'}).preset).toBeNull();
+      expect(changeRows(after, {towardLight: after.towardLight === 'stops' ? 'breaksUp' : 'stops'}).preset).toBeNull();
+      expect(changeRows(after, {pattern: 'crossed'}).preset).toBe(choice.value);
     }
-    // Hand back to Even after Clean lines: Lines with Breaks up, which no style is. After Etching, Even and Stops is Plain.
-    expect(styleOf({...applyStyle(busy, 'cleanLines'), hand: 'even'})).toBeNull();
-    expect(styleOf({...applyStyle(busy, 'etching'), hand: 'even'})).toBe('plain');
-    // The defaults are Plain, and so is any pattern with Even and Stops.
-    expect(styleOf(DEFAULT_SETTINGS)).toBe('plain');
-    for (const pattern of PATTERN_CHOICES.map(c => c.value)) {
-      expect(styleOf({pattern, hand: 'even', towardLight: 'stops'})).toBe('plain');
-    }
-    expect(styleOf(busy)).toBeNull();
+    // Hand back to Even after Etching gives Even and Stops, Plain's two rows, yet no preset is chosen: only a tap chooses one.
+    expect(changeRows(applyStyle(busy, 'etching'), {hand: 'even'}).preset).toBeNull();
+    expect(DEFAULT_SETTINGS.preset).toBe('plain');
   });
 
-  it('never shows two styles as chosen', () => {
+  it('never shows two presets as chosen: the last one tapped is the one', () => {
     for (const pattern of PATTERN_CHOICES.map(c => c.value)) {
-      for (const hand of HAND_CHOICES.map(c => c.value)) {
-        for (const towardLight of TOWARD_LIGHT_CHOICES.map(c => c.value)) {
-          const matches = STYLE_CHOICES.filter(s => styleOf(applyStyle({pattern, hand, towardLight}, s.value)) === s.value);
-          expect(matches).toHaveLength(4);
-          const shown = STYLE_CHOICES.filter(s => (s.pattern === null || s.pattern === pattern) && s.hand === hand && s.towardLight === towardLight);
-          expect(shown.length).toBeLessThanOrEqual(1);
+      for (const first of STYLE_CHOICES) {
+        for (const second of STYLE_CHOICES) {
+          expect(applyStyle(applyStyle({...busy, pattern}, first.value), second.value).preset).toBe(second.value);
         }
       }
     }
@@ -1508,7 +1498,7 @@ describe('the Style row', () => {
     rememberSettings(busy);
     rememberSettings(applyStyle(recallSettings(), 'loosePen'));
     const recalled = recallSettings();
-    expect(recalled).toEqual({...busy, pattern: 'along', hand: 'loose', towardLight: 'breaksUp'});
+    expect(recalled).toEqual({...busy, pattern: 'along', hand: 'loose', towardLight: 'breaksUp', preset: 'loosePen'});
     expect(wasPicked()).toBe(true);
     expect(toneOptionsOf(recalled)).toEqual({
       pattern: 'along',
@@ -1559,6 +1549,133 @@ describe('the Style row', () => {
       }
     }
     expect(found).toEqual([]);
+  });
+});
+
+describe('Presets stay chosen when the pattern changes (TASK-0025)', () => {
+  /** Settings with no preset chosen and rows far from every preset, so a tap shows what it sets. */
+  const start: ToneSettings = {...DEFAULT_SETTINGS, pattern: 'dots', hand: 'loose', towardLight: 'stops', preset: null};
+  const recipes = {
+    plain: {pattern: null, hand: 'even', towardLight: 'stops'},
+    cleanLines: {pattern: 'lines', hand: 'steady', towardLight: 'breaksUp'},
+    etching: {pattern: 'layered', hand: 'steady', towardLight: 'stops'},
+    loosePen: {pattern: 'along', hand: 'loose', towardLight: 'breaksUp'},
+  } as const;
+  const patterns = PATTERN_CHOICES.map(c => c.value);
+
+  it('names the row Preset on both screens, and its text says it is a preset and what one tap sets', () => {
+    expect(ROW_NAMES.style).toBe('Preset');
+    expect(ROW_DESCRIPTIONS.style).toBe('A preset: one tap sets Pattern, Hand and Toward the light. Plain keeps the pattern.');
+    for (const kind of ['fill', 'edge'] as const) {
+      expect(rowDescription(kind, 'style')).toBe(ROW_DESCRIPTIONS.style);
+      expect(rowDescription(kind, 'style').length).toBeLessThanOrEqual(ROW_DESCRIPTION_MAX);
+    }
+  });
+
+  it('sets each preset\'s three rows on a tap, and shows the tapped preset as chosen', () => {
+    for (const choice of STYLE_CHOICES) {
+      const recipe = recipes[choice.value];
+      const after = applyStyle(start, choice.value);
+      expect(after).toEqual({...start, pattern: recipe.pattern ?? start.pattern, hand: recipe.hand, towardLight: recipe.towardLight, preset: choice.value});
+    }
+  });
+
+  it('keeps each preset chosen through every pattern change of Tone fill', () => {
+    for (const choice of STYLE_CHOICES) {
+      let settings = applyStyle(start, choice.value);
+      for (const pattern of patterns) {
+        settings = changeRows(settings, {pattern});
+        expect(settings.pattern).toBe(pattern);
+        expect(settings.preset).toBe(choice.value);
+      }
+    }
+  });
+
+  it('keeps each preset chosen in Edge tone when Strokes is picked and when it is left for another pattern', () => {
+    for (const choice of STYLE_CHOICES) {
+      let settings = applyStyle(start, choice.value);
+      for (const picked of [...EDGE_PATTERN_CHOICES.map(c => c.value), 'strokes', 'lines'] as EdgePattern[]) {
+        settings = changeRows(settings, pickEdgePattern(picked).settings);
+        expect(settings.preset).toBe(choice.value);
+      }
+    }
+  });
+
+  it('clears the chosen preset when Hand is changed by hand', () => {
+    for (const choice of STYLE_CHOICES) {
+      const after = applyStyle(start, choice.value);
+      for (const hand of HAND_CHOICES.map(c => c.value).filter(h => h !== after.hand)) {
+        expect(changeRows(after, {hand}).preset).toBeNull();
+      }
+    }
+    // After Etching, Hand Loose and then Even: Even and Stops are Plain's rows, but no preset shows as chosen.
+    const loose = changeRows(applyStyle(start, 'etching'), {hand: 'loose'});
+    expect(loose.preset).toBeNull();
+    expect(changeRows(loose, {hand: 'even'})).toMatchObject({hand: 'even', towardLight: 'stops', preset: null});
+  });
+
+  it('clears the chosen preset when "Toward the light" is changed by hand', () => {
+    for (const choice of STYLE_CHOICES) {
+      const after = applyStyle(start, choice.value);
+      const other = after.towardLight === 'stops' ? 'breaksUp' : 'stops';
+      expect(changeRows(after, {towardLight: other}).preset).toBeNull();
+    }
+  });
+
+  it('keeps the chosen preset when Hand or "Toward the light" is tapped on the value it already has', () => {
+    for (const choice of STYLE_CHOICES) {
+      const after = applyStyle(start, choice.value);
+      expect(changeRows(after, {hand: after.hand, towardLight: after.towardLight}).preset).toBe(choice.value);
+    }
+  });
+
+  it('keeps the chosen preset when Angle, Density, Size, Shade, the fade or the Shadow page changes', () => {
+    const changes: Partial<ToneSettings>[] = [
+      {angle: 135},
+      {density: 70},
+      {size: 'coarse'},
+      {shade: 157},
+      {fade: 'lit'},
+      {fadeDirection: 'upLeft'},
+      {fadeToward: 'middle'},
+      {fadeTo: 20},
+      {light: 'front'},
+      {boundary: 'hard'},
+      {reach: 'all'},
+      {core: true},
+      {closeGaps: 'small'},
+      {inner: 'each'},
+      {oldTone: 'keep'},
+      {layerName: 'Shading'},
+    ];
+    for (const choice of STYLE_CHOICES) {
+      const after = applyStyle(start, choice.value);
+      for (const patch of changes) {
+        expect(changeRows(after, patch)).toEqual({...after, ...patch});
+      }
+    }
+  });
+
+  it('starts with Plain chosen: the defaults are Even and Stops', () => {
+    expect(DEFAULT_SETTINGS).toMatchObject({hand: 'even', towardLight: 'stops', preset: 'plain'});
+  });
+
+  it('keeps Strokes in Edge tone for Plain, and leaves it for a preset that sets a pattern', () => {
+    for (const choice of STYLE_CHOICES) {
+      const styled = applyEdgeStyle(start, true, choice.value);
+      expect(styled.strokes).toBe(choice.value === 'plain');
+      expect(styled.settings.preset).toBe(choice.value);
+      expect(applyEdgeStyle(start, false, choice.value).strokes).toBe(false);
+    }
+  });
+
+  it('remembers the chosen preset with the other shared settings, so both screens show the same one', () => {
+    const before = recallSettings();
+    rememberSettings(applyStyle(start, 'etching'));
+    expect(recallSettings().preset).toBe('etching');
+    rememberSettings(changeRows(recallSettings(), {hand: 'loose'}));
+    expect(recallSettings().preset).toBeNull();
+    rememberSettings(before);
   });
 });
 
@@ -1722,16 +1839,15 @@ describe('Edge tone, the third lasso item (TASK-0021)', () => {
       expect(pickEdgePattern(pattern)).toEqual({settings: {pattern}, strokes: false});
       expect(edgePatternOf(pattern, false)).toBe(pattern);
     }
-    // A style that sets a pattern leaves Strokes; Plain keeps it.
-    const rows = {pattern: 'lines' as Pattern, hand: 'loose' as const, towardLight: 'breaksUp' as const};
-    expect(applyEdgeStyle(rows, true, 'cleanLines')).toEqual({settings: {pattern: 'lines', hand: 'steady', towardLight: 'breaksUp'}, strokes: false});
-    expect(applyEdgeStyle(rows, true, 'etching')).toEqual({settings: {pattern: 'layered', hand: 'steady', towardLight: 'stops'}, strokes: false});
-    expect(applyEdgeStyle(rows, true, 'loosePen')).toEqual({settings: {pattern: 'along', hand: 'loose', towardLight: 'breaksUp'}, strokes: false});
-    expect(applyEdgeStyle(rows, true, 'plain')).toEqual({settings: {pattern: 'lines', hand: 'even', towardLight: 'stops'}, strokes: true});
+    // A preset that sets a pattern leaves Strokes; Plain keeps it.
+    const rows = {pattern: 'lines' as Pattern, hand: 'loose' as const, towardLight: 'breaksUp' as const, preset: null};
+    expect(applyEdgeStyle(rows, true, 'cleanLines')).toEqual({settings: {pattern: 'lines', hand: 'steady', towardLight: 'breaksUp', preset: 'cleanLines'}, strokes: false});
+    expect(applyEdgeStyle(rows, true, 'etching')).toEqual({settings: {pattern: 'layered', hand: 'steady', towardLight: 'stops', preset: 'etching'}, strokes: false});
+    expect(applyEdgeStyle(rows, true, 'loosePen')).toEqual({settings: {pattern: 'along', hand: 'loose', towardLight: 'breaksUp', preset: 'loosePen'}, strokes: false});
+    expect(applyEdgeStyle(rows, true, 'plain')).toEqual({settings: {pattern: 'lines', hand: 'even', towardLight: 'stops', preset: 'plain'}, strokes: true});
     expect(applyEdgeStyle(rows, false, 'plain').strokes).toBe(false);
-    // The Style row shows Plain for Strokes with Hand Even and Stops, and no style otherwise.
-    expect(styleOf({pattern: 'strokes', hand: 'even', towardLight: 'stops'})).toBe('plain');
-    expect(styleOf({pattern: 'strokes', hand: 'steady', towardLight: 'breaksUp'})).toBeNull();
+    // The Preset row shows the tapped preset with Strokes as with any pattern: Plain keeps Strokes and is chosen.
+    expect(applyEdgeStyle(rows, true, 'plain').settings.preset).toBe('plain');
   });
 
   it('remembers Shadow, Width and Strokes for Edge tone alone, and counts a change as use of Edge tone', () => {

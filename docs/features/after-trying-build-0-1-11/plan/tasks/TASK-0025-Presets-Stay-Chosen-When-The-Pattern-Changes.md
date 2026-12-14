@@ -2,7 +2,7 @@
 type: "[[task]]"
 id: TASK-0025
 title: "Presets stay chosen when the pattern changes: the Style row becomes the Preset row"
-status: backlog
+status: doing
 phase: 
 owner: user:edwin
 created: 2026-12-14
@@ -58,12 +58,26 @@ So the chosen preset is a setting of its own (planner's choice):
 This gives exactly the behaviour of steps 3 to 6. It differs from matching in one visible way: setting Hand and "Toward the light" by hand to a preset's values does not show that preset as chosen.
 
 ## Definition of Done
-- [ ] Unit tests in `__tests__/plan.test.ts`, in a describe block named for this task: the row's name "Preset" and its text, within `ROW_DESCRIPTION_MAX`; each preset's tap sets its three rows and is chosen; with each preset chosen, each pattern change keeps it (Tone fill's six patterns, and Strokes in Edge tone); a change of Hand clears it; a change of "Toward the light" clears it; a change of Angle, Density, Size, Shade and the fade keeps it; Plain is chosen at the defaults; Strokes after each preset as step 7 says.
-- [ ] Existing tests of the Style row that check matching by all three rows (`styleOf`, the "Style row" describe block) are rewritten to the new rule, and each is named in the Outcome. No other existing test changes.
-- [ ] `App.tsx` shows the Preset row with the chosen preset as step 3 to 6 say, on both screens.
-- [ ] The README's "**Style.**" paragraph is renamed "**Preset.**" and says when a preset shows as chosen. [[FEAT-0002-Line-Styles]]'s sentences on the Style row say the same, with a link to this task.
-- [ ] [[TST-0003-Line-Styles-On-Device]] step 9 and Expect 9 say what the device shows now: the row is named Preset; after Etching, changing Pattern keeps Etching chosen; after Hand Loose no preset is chosen, and after Hand Even none is chosen either (it was Plain before).
-- [ ] `npm test`, `npx tsc --noEmit` and `npx eslint src App.tsx index.js __tests__` are clean. The Outcome gives the test count before and after.
-- [ ] `App.tsx` has no automated test (the project has none for the screen). The Outcome says what only the device can show.
+- [x] Unit tests in `__tests__/plan.test.ts`, in a describe block named for this task: the row's name "Preset" and its text, within `ROW_DESCRIPTION_MAX`; each preset's tap sets its three rows and is chosen; with each preset chosen, each pattern change keeps it (Tone fill's six patterns, and Strokes in Edge tone); a change of Hand clears it; a change of "Toward the light" clears it; a change of Angle, Density, Size, Shade and the fade keeps it; Plain is chosen at the defaults; Strokes after each preset as step 7 says. Evidence: the block "Presets stay chosen when the pattern changes (TASK-0025)", 11 tests, all passing.
+- [x] Existing tests of the Style row that check matching by all three rows (`styleOf`, the "Style row" describe block) are rewritten to the new rule, and each is named in the Outcome. No other existing test changes. Evidence: the Outcome lists them; four tests outside that block changed too, because they pin the row's old name, its old text or the full default settings (named in the Outcome).
+- [x] `App.tsx` shows the Preset row with the chosen preset as step 3 to 6 say, on both screens. Evidence: the row reads `settings.preset`; a tap goes through `applyStyle` and every other change through `changeRows`; the changed paths were read twice and `npx tsc --noEmit` is clean. The device check is [[TST-0003-Line-Styles-On-Device]] step 9.
+- [x] The README's "**Style.**" paragraph is renamed "**Preset.**" and says when a preset shows as chosen. [[FEAT-0002-Line-Styles]]'s sentences on the Style row say the same, with a link to this task.
+- [x] [[TST-0003-Line-Styles-On-Device]] step 9 and Expect 9 say what the device shows now: the row is named Preset; after Etching, changing Pattern keeps Etching chosen; after Hand Loose no preset is chosen, and after Hand Even none is chosen either (it was Plain before).
+- [x] `npm test`, `npx tsc --noEmit` and `npx eslint src App.tsx index.js __tests__` are clean. The Outcome gives the test count before and after.
+- [x] `App.tsx` has no automated test (the project has none for the screen). The Outcome says what only the device can show.
 
 ## Outcome
+The first row of the Tone page is now named "Preset" on both screens, and a tapped preset stays chosen until Hand or "Toward the light" is changed by hand. Built 2026-12-14; not yet run on the device.
+
+**When a preset shows as chosen.** The chosen preset is a setting of its own, `preset` in `ToneSettings` (`src/plan.ts`), `'plain'` in `DEFAULT_SETTINGS`. A tap on a preset sets it (`applyStyle`, and `applyEdgeStyle` through it). Every other change on either screen goes through one function, `changeRows(settings, patch)`. It sets `preset` to null when the patch gives Hand or "Toward the light" a value different from the one it has. Any other row leaves `preset` as it is: Pattern (Strokes included), Angle, Density, Size, Shade, the Fade page, the Shadow page and the main screen's rows. `styleOf` is removed; nothing else used it. The preset is part of the remembered settings, so both screens show the same one.
+
+**Readings chosen.**
+- A tap on Hand or "Toward the light" on the value it already has is not a change, so it keeps the preset. The note says "a change of Hand"; a tap that changes nothing is read as no change.
+- `changeRows` is used for every row on every page, not only the Tone page. The rows outside the Tone page never clear the preset, so the result is the same as the note's step 6; one path for every change is simpler to read in `App.tsx`.
+- Edge tone's Preset row text is now the same as Tone fill's (`EDGE_ROW_DESCRIPTIONS.style` is `ROW_DESCRIPTIONS.style`), as "on both screens" asks. The new text names no Fade, so it is true for Edge tone too.
+
+**Files.** `src/plan.ts`, `App.tsx`, `__tests__/plan.test.ts`, `README.md`, [[FEAT-0002-Line-Styles]] (Scope item 3 and the Acceptance line), [[FEAT-0001-Tone-Fill-First-Version]] (the Style line of the Tone page table, which said the row shows the style the settings match; not listed in this note, changed because it was no longer true), and [[TST-0003-Line-Styles-On-Device]] (step 9 and Expect 9).
+
+**Tests.** Before: 451 passing. After: 462 passing, 0 failing (`npm test`); `npx tsc --noEmit` and `npx eslint src App.tsx index.js __tests__` exit 0. New: the 11 tests of the block "Presets stay chosen when the pattern changes (TASK-0025)". Rewritten in the block "the Style row": "offers Plain, Clean lines, Etching and Loose pen" (name Preset); "sets exactly Pattern, Hand, "Toward the light" and the chosen preset" (expects `preset`); "keeps the pattern with Plain" (expects `preset`); "shows the style the settings match" became "shows the tapped preset as chosen, and none once Hand or "Toward the light" is changed by hand"; "never shows two styles as chosen" became "never shows two presets as chosen: the last one tapped is the one"; "is remembered through the rows it set" (expects `preset`). Rewritten elsewhere: in "Edge tone, the third lasso item (TASK-0021)", "keeps Strokes apart from the shared Pattern" (its `applyEdgeStyle` results carry `preset`, and its two `styleOf` lines became one on the chosen preset). Changed outside those, because they pin the old name, text or defaults: "row texts" › "has the texts of the task note, word for word" and "lists the six rows of the main screen and the seven rows of the Tone page"; "the choices" › "starts on Lines, 45°, …" (now also "the Plain preset").
+
+**What only the device can show.** That the Preset row shows the tapped preset black on both screens, keeps it black while Pattern changes (in Edge tone also through Strokes), and shows none after Hand or "Toward the light" is changed by hand. That the row's text fits on one line. These are [[TST-0003-Line-Styles-On-Device]] step 9 and Expect 9.

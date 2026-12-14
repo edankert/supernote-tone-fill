@@ -42,7 +42,7 @@ Four tasks, in this order. Each depends on the one before, because all four chan
 
 1. [[TASK-0014-Hand-Row-And-Lines-That-Break-Up-Toward-The-Light]]: a "Hand" row (Even, Steady, Loose) that makes lines and dots slightly uneven, and a "Toward the light" row (Stops, Breaks up) that turns a line into dashes and then dots before it ends in a fade.
 2. [[TASK-0015-Layered-Pattern]]: a sixth pattern, "Layered". Crossed hatching built in layers: the lightest tone has one set of lines, darker tone adds a second, third and fourth set at other angles.
-3. [[TASK-0016-Style-Row]]: a "Style" row (Plain, Clean lines, Etching, Loose pen). A tap sets several rows at once; the row shows which style the current settings match.
+3. [[TASK-0016-Style-Row]]: a "Style" row (Plain, Clean lines, Etching, Loose pen), named "Preset" since [[TASK-0025-Presets-Stay-Chosen-When-The-Pattern-Changes]]. A tap sets Pattern, Hand and "Toward the light" at once. The tapped preset stays shown as chosen when Pattern changes, and is cleared when Hand or "Toward the light" is changed by hand.
 4. [[TASK-0017-Each-Enclosed-Area-Shaded-As-Its-Own-Form]]: a third choice for Inner shapes, "Each". Every enclosed area inside the lasso is filled, every line of the drawing is a wall, and the fades that follow the walls shade each area as its own form.
 
 Not in this feature:
@@ -65,7 +65,7 @@ Artist names appear only here, in notes under `docs/`. They never appear in the 
 - [ ] Two fills of the same outline with the same settings draw the same marks, and the count on the screen matches the elements drawn.
 - [ ] With a fade and "Toward the light" on Breaks up, lines turn into dashes and then dots before they end.
 - [ ] Pattern Layered gets darker by adding directions of lines: the light end of a fade has one set of lines, the dark end up to four.
-- [ ] The Style row sets Pattern, Hand and Toward the light at once, leaves Density, Size, Shade and the Fade alone, and shows which style the settings match, or none.
+- [ ] The Preset row (the Style row before [[TASK-0025-Presets-Stay-Chosen-When-The-Pattern-Changes]]) sets Pattern, Hand and Toward the light at once and leaves Density, Size, Shade and the Fade alone. The tapped preset stays chosen when Pattern changes; a change of Hand or Toward the light by hand clears it.
 - [ ] With Inner shapes on Each, a lassoed drawing of several enclosed areas is filled in one fill, and Outline, Lit and Along shade each area against its own walls, with the light from the one Direction.
 - [ ] Every one of the above also works with `BENT_LINE_AS` set to `'pieces'`.
 - [ ] No artist name appears in the code, its comments, the screen texts or the README.

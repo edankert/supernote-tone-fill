@@ -90,13 +90,16 @@ export const TOWARD_LIGHT_CHOICES: Choice<TowardLight>[] = [
   {value: 'breaksUp', label: 'Breaks up'},
 ];
 
-/** The line styles of the Style row. A style is not a setting: a tap on one sets three other rows at once. */
+/**
+ * The presets of the Preset row (named Style in the code). A tap on one sets three other rows at once, and the tapped
+ * preset is kept as a setting of its own (ToneSettings.preset), so the row can show it as chosen.
+ */
 export type Style = 'plain' | 'cleanLines' | 'etching' | 'loosePen';
 
 /** What a style sets: Hand, "Toward the light", and the pattern, or null when the style keeps the pattern (Plain). */
 export type StyleRecipe = {pattern: Pattern | null; hand: Hand; towardLight: TowardLight};
 
-/** The four styles, in the order of the Style row, each with the three rows it sets. The table is on TASK-0016. */
+/** The four presets, in the order of the Preset row, each with the three rows it sets. The table is on TASK-0016. */
 export const STYLE_CHOICES: (Choice<Style> & StyleRecipe)[] = [
   {value: 'plain', label: 'Plain', pattern: null, hand: 'even', towardLight: 'stops'},
   {value: 'cleanLines', label: 'Clean lines', pattern: 'lines', hand: 'steady', towardLight: 'breaksUp'},
@@ -285,6 +288,11 @@ export type ToneSettings = {
   inner: InnerShapes;
   oldTone: OldTone;
   layerName: string;
+  /**
+   * The preset the Preset row shows as chosen, or null for none. A tap on a preset sets it (applyStyle); a change of
+   * Hand or "Toward the light" by hand clears it (changeToneRows); a change of any other row leaves it. TASK-0025.
+   */
+  preset: Style | null;
 };
 
 /** What each row starts on, as in the table on FEAT-0001. */
@@ -308,32 +316,35 @@ export const DEFAULT_SETTINGS: ToneSettings = {
   inner: 'fill',
   oldTone: 'replace',
   layerName: TONE_LAYER_NAME,
+  preset: 'plain',
 };
 
-// ---- The Style row ---------------------------------------------------------------------------------------------------
+// ---- The Preset row ---------------------------------------------------------------------------------------------------
 
-/** The three rows a style sets. */
-type StyledRows = Pick<ToneSettings, 'pattern' | 'hand' | 'towardLight'>;
+/** The three rows a preset sets, and the chosen preset. */
+type StyledRows = Pick<ToneSettings, 'pattern' | 'hand' | 'towardLight'> & {preset?: Style | null};
 
 /**
- * The settings after a tap on a style: its Pattern, Hand and "Toward the light", every other setting as it was.
- * Plain keeps the pattern.
+ * The settings after a tap on a preset: its Pattern, Hand and "Toward the light", and the preset shown as chosen; every
+ * other setting as it was. Plain keeps the pattern.
  */
 export function applyStyle<S extends StyledRows>(settings: S, style: Style): S {
   const recipe = STYLE_CHOICES.find(s => s.value === style) as StyleRecipe;
-  return {...settings, pattern: recipe.pattern ?? settings.pattern, hand: recipe.hand, towardLight: recipe.towardLight};
+  return {...settings, pattern: recipe.pattern ?? settings.pattern, hand: recipe.hand, towardLight: recipe.towardLight, preset: style};
 }
 
+/** The rows whose change by hand clears the chosen preset: the two a preset sets besides Pattern. */
+export const ROWS_THAT_CLEAR_PRESET: ('hand' | 'towardLight')[] = ['hand', 'towardLight'];
+
 /**
- * The style the settings match, which the Style row shows as chosen, or null when they match none. A style matches when
- * Pattern, Hand and "Toward the light" equal its values; Plain matches any pattern with Even and Stops. No two styles
- * match the same settings.
+ * The settings after a change of rows by hand, on any page. A change of Hand or "Toward the light" to another value
+ * clears the chosen preset. A change of any other row leaves it: Pattern, Angle, Density, Size, Shade, the Fade page,
+ * the Shadow page and the main screen's rows. So a preset stays chosen when the pattern changes. A tap on a preset is
+ * not such a change: it goes through applyStyle.
  */
-export function styleOf(settings: Omit<StyledRows, 'pattern'> & {pattern: EdgePattern}): Style | null {
-  const found = STYLE_CHOICES.find(
-    s => (s.pattern === null || s.pattern === settings.pattern) && s.hand === settings.hand && s.towardLight === settings.towardLight,
-  );
-  return found ? found.value : null;
+export function changeRows(settings: ToneSettings, patch: Partial<Omit<ToneSettings, 'preset'>>): ToneSettings {
+  const clears = ROWS_THAT_CLEAR_PRESET.some(row => patch[row] !== undefined && patch[row] !== settings[row]);
+  return {...settings, ...patch, preset: clears ? null : settings.preset};
 }
 
 // ---- What is remembered between openings ------------------------------------------------------------------------------
@@ -394,7 +405,7 @@ export const TONE_PAGE_ROWS: RowKey[] = ['style', 'pattern', 'angle', 'density',
 
 export const ROW_NAMES: Record<RowKey, string> = {
   tone: 'Tone',
-  style: 'Style',
+  style: 'Preset',
   pattern: 'Pattern',
   angle: 'Angle',
   density: 'Density',
@@ -416,7 +427,7 @@ export const ROW_DESCRIPTION_MAX = 85;
 export const ROW_DESCRIPTIONS: Record<RowKey, string> = {
   tone: 'The pattern of the tone, with its angle, density, size and shade.',
   fade: 'An even tone, a fade to a side, two sides or all round, or a form lit by the light.',
-  style: 'One tap sets Pattern, Hand and Toward the light. Density, Size, Shade and Fade stay.',
+  style: 'A preset: one tap sets Pattern, Hand and Toward the light. Plain keeps the pattern.',
   pattern: 'Lines, Crossed, Dots, Solid, Along the walls, or Layered: darker adds line angles.',
   angle: 'The direction of the lines, or of the rows of dots. Along follows the walls instead.',
   density: 'How much of the area is covered with ink. A higher number gives a darker tone.',
@@ -441,7 +452,7 @@ export function layerDescription(shade: number): string {
 /**
  * Whether a row of the Tone page does anything for this pattern and fade shape. A row that does not is greyed out.
  * A solid tone has no angle, density, size or hand. Along has no angle: its lines follow the walls. "Toward the light"
- * is for lines (Lines, Crossed, Along, Layered) with a fade. Every row applies to Layered, as to Crossed. Style always
+ * is for lines (Lines, Crossed, Along, Layered) with a fade. Every row applies to Layered, as to Crossed. Preset always
  * applies: it sets other rows and has no effect of its own. Strokes (Edge tone only) has no angle and no "Toward the
  * light": each stroke runs away from the line and ends at its own length. A Lit fade with a Hard boundary has no
  * "Toward the light" either: its tone is flat up to the boundary, so no line gets too light.
@@ -1098,9 +1109,8 @@ export const EDGE_MAIN_ROWS: EdgeRowKey[] = ['tone', 'shadow', 'closeGaps', 'old
 export const EDGE_ROW_NAMES: Record<EdgeOnlyRow, string> = {shadow: 'Shadow'};
 
 /**
- * The one line under each row in Edge tone. Most are Tone fill's own. Five differ: Shadow is new; Style, Pattern and
- * Angle would name the Fade, leave out Strokes, or speak of walls; Close gaps and Old tone would speak of filling an
- * outline.
+ * The one line under each row in Edge tone. Most are Tone fill's own. Four differ: Shadow is new; Pattern and Angle
+ * would leave out Strokes or speak of walls; Close gaps and Old tone would speak of filling an outline.
  */
 export const EDGE_ROW_DESCRIPTIONS: Record<EdgeRowKey, string> = {
   tone: ROW_DESCRIPTIONS.tone,
@@ -1108,7 +1118,7 @@ export const EDGE_ROW_DESCRIPTIONS: Record<EdgeRowKey, string> = {
   closeGaps: 'Bridges small gaps, so a nearly closed outline gets its tone inside only.',
   oldTone: 'Replace: old tone where the new tone goes is removed. Keep: the new tone is added.',
   layer: ROW_DESCRIPTIONS.layer,
-  style: 'One tap sets Pattern, Hand and Toward the light. Density, Size and Shade stay.',
+  style: ROW_DESCRIPTIONS.style,
   pattern: 'Lines, Crossed, Dots, Solid, Along, Layered, or Strokes: short strokes off the line.',
   angle: 'The direction of the lines, or of the rows of dots. Along follows your lines instead.',
   density: ROW_DESCRIPTIONS.density,
@@ -1218,8 +1228,9 @@ export function pickEdgePattern(picked: EdgePattern): {settings: Partial<Pick<To
 }
 
 /**
- * A tap on a style in Edge tone: the style's rows, as applyStyle sets them, and whether Strokes stays. A style that sets
- * a pattern (Clean lines, Etching, Loose pen) leaves Strokes; Plain keeps the pattern, Strokes included.
+ * A tap on a preset in Edge tone: the preset's rows and the chosen preset, as applyStyle sets them, and whether Strokes
+ * stays. A preset that sets a pattern (Clean lines, Etching, Loose pen) leaves Strokes; Plain keeps the pattern, Strokes
+ * included.
  */
 export function applyEdgeStyle<S extends StyledRows>(settings: S, strokes: boolean, style: Style): {settings: S; strokes: boolean} {
   const recipe = STYLE_CHOICES.find(s => s.value === style) as StyleRecipe;

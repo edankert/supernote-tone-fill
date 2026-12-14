@@ -113,7 +113,7 @@ items:
   tasks:
     TASK-0025:
       file: docs/features/after-trying-build-0-1-11/plan/tasks/TASK-0025-Presets-Stay-Chosen-When-The-Pattern-Changes.md
-      status: backlog
+      status: doing
       parent: FEAT-0005
     TASK-0026:
       file: docs/features/after-trying-build-0-1-11/plan/tasks/TASK-0026-A-Picture-For-Each-Lasso-Item-And-No-Repeat-Tone.md
