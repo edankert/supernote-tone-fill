@@ -124,7 +124,7 @@ import {
   edgeFoundSentence,
   edgeOptionsOf,
   edgePatternOf,
-  edgeSampleBand,
+  edgeSample,
   edgeSummary,
   edgeToneOptionsOf,
   edgeToneSummary,
@@ -159,6 +159,27 @@ import {
   pickLight,
   shadowRowApplies,
   type FadeChoice,
+} from '../src/plan';
+import {
+  EDGE_SAMPLE_LINE_PX,
+  SAMPLE_BALL_RADIUS_PX,
+  SUN_RADIUS_PX,
+  edgeBandOf,
+  edgeSampleScene,
+  edgeToneLines,
+  fillMarks,
+  frameBox,
+  insideOf,
+  ringBox,
+  sampleBox,
+  straightPieces,
+  sunMarks,
+  sunPlace,
+  toneFillLines,
+  toneSampleLight,
+  toneSampleScene,
+  type EdgeSettings,
+  type SampleOutlines,
 } from '../src/plan';
 import {EDGE_WIDTH_PX, NO_FADE, REACH_SHARE, edgeLines, findEdgeBand, type EdgeBand, type EdgePattern, type Light, type OutlineStroke} from '../src/tone';
 import {TONE_CELL, findInside, inRegion, isBentLine, toneLines, toneMarks, type Angle, type BentLine, type Fade, type FadeDirection, type FadeShape, type Pattern, type Region} from '../src/tone';
@@ -1188,9 +1209,12 @@ describe('the drawn sample', () => {
     expect(SAMPLE_DESCRIPTION.length).toBeLessThanOrEqual(ROW_DESCRIPTION_MAX);
   });
 
-  it('fills a rectangle of the width asked for and 140 page pixels high, every cell of it', () => {
+  it('is a box of the width asked for and 140 page pixels high, in whole cells; sampleRegion fills such a box', () => {
     expect(SAMPLE_HEIGHT_PX).toBe(140);
     // 780 px is the width of the buttons of the other rows on the Supernote: 416 layout units at 300 dpi.
+    expect(sampleBox(780)).toEqual({width: 780, height: 140});
+    expect(sampleBox(416.4)).toEqual({width: 416, height: 140});
+    expect(sampleBox(10, 6)).toEqual({width: 10, height: 6});
     const region = sampleRegion(780);
     expect(region.cell).toBe(TONE_CELL);
     expect(region.cols * region.cell).toBe(780);
@@ -1209,8 +1233,8 @@ describe('the drawn sample', () => {
     expect(sampleRegion(416.4).bounds.right).toBe(416);
   });
 
-  it('takes the tone maths: the sample holds marks of every pattern, all inside the rectangle', () => {
-    const region = sampleRegion(780);
+  it('takes the tone maths: the sample holds marks of every pattern, all inside the box', () => {
+    const region = toneSampleScene(sampleBox(780)).region;
     const cases = (['lines', 'crossed', 'dots', 'along'] as Pattern[]).flatMap(pattern =>
       (['even', 'steady', 'loose'] as const).map(hand => ({pattern, hand, towardLight: 'breaksUp' as const})),
     );
@@ -1230,9 +1254,10 @@ describe('the drawn sample', () => {
   });
 
   it('stays light enough to draw: at most 2500 marks with the settings that give the most', () => {
-    // Counted for a sample 780 px wide: 97 marks with the settings the screen starts on, 1035 with fine dots, and
-    // 2294 at the most, from fine crossed lines at 100 % cut in two by a mirrored fade toward the middle.
-    const region = sampleRegion(780);
+    // Counted for Tone fill's scene 780 px wide (TASK-0027): 71 marks with the settings the screen starts on, 466 with
+    // fine dots, and 1502 at the most, from fine crossed lines at 100 % with a mirrored or round fade.
+    // Build 0.1.11's plain rectangle gave 97, 1035 and 2294.
+    const region = toneSampleScene(sampleBox(780)).region;
     let most = 0;
     let dots = 0;
     for (const angle of [0, 45] as Angle[]) {
@@ -1243,8 +1268,8 @@ describe('the drawn sample', () => {
       dots = Math.max(dots, toneMarks(region, {pattern: 'dots', angle, density: 30, size: 'fine', fade: fadeNone}).length);
     }
     const start = toneMarks(region, {pattern: 'lines', angle: 45, density: 30, size: 'medium', fade: fadeNone}).length;
-    expect(start).toBeLessThan(150);
-    expect(dots).toBeLessThanOrEqual(1100);
+    expect(start).toBe(71);
+    expect(dots).toBeLessThanOrEqual(500);
     expect(most).toBeGreaterThan(1000);
     expect(most).toBeLessThanOrEqual(2500);
   });
@@ -1862,14 +1887,18 @@ describe('Edge tone, the third lasso item (TASK-0021)', () => {
     expect(tone('strokes')).toEqual({pattern: 'strokes', angle: 45, density: 30, size: 'medium', fade: NO_FADE, hand: 'even', towardLight: 'stops'});
   });
 
-  it('draws the sample beside a level line along its top, below it, at the chosen width cut to the sample', () => {
-    const sample = sampleRegion(780);
+  it('draws the sample scene\'s band at the chosen width, inside the sample box, with tone of every width (TASK-0027)', () => {
+    const box = sampleBox(780);
+    let before = 0;
     for (const width of EDGE_WIDTH_CHOICES.map(c => c.value)) {
-      const band = edgeSampleBand(sample, width) as EdgeBand;
-      expect(band.bounds.top).toBe(0);
-      expect(band.bounds.left).toBe(0);
-      expect(band.bounds.right).toBe(780);
-      expect(band.bounds.bottom).toBe(Math.min(EDGE_WIDTH_PX[width], SAMPLE_HEIGHT_PX));
+      const band = edgeSample(box, {light: 'upLeft', shade: 0, boundary: 'soft', core: false, shadow: 'form', width}).band as EdgeBand;
+      expect(band.widthPx).toBe(EDGE_WIDTH_PX[width]);
+      expect(band.areaPx).toBeGreaterThan(before);
+      before = band.areaPx;
+      expect(band.bounds.left).toBeGreaterThanOrEqual(0);
+      expect(band.bounds.top).toBeGreaterThanOrEqual(0);
+      expect(band.bounds.right).toBeLessThanOrEqual(780);
+      expect(band.bounds.bottom).toBeLessThanOrEqual(SAMPLE_HEIGHT_PX);
       expect(edgeLines(band, tone('strokes')).length).toBeGreaterThan(0);
     }
   });
@@ -2178,14 +2207,12 @@ describe('The light and the shadow rows on the screen (TASK-0024)', () => {
     expect(edgeCostLine(cast.band, 12, 'lines', {shadow: 'cast', light: 'up'})).toEqual(costLine(12, 'lines'));
   });
 
-  it('draws the sample below the line for Form and for Cast, with the chosen Boundary and Core', () => {
-    const sample = sampleRegion(780);
+  it('draws the sample with the chosen light, Shadow, Boundary and Core (rewritten by TASK-0027)', () => {
+    const box = sampleBox(780);
     for (const shadow of ['form', 'cast'] as const) {
       for (const width of EDGE_WIDTH_CHOICES.map(c => c.value)) {
-        const band = edgeSampleBand(sample, width, shadow, 'hard', true) as EdgeBand;
-        expect([shadow, width, band.bounds.top, band.bounds.left, band.bounds.right]).toEqual([shadow, width, 0, 0, 780]);
-        expect(band.bounds.bottom).toBeGreaterThanOrEqual(Math.min(EDGE_WIDTH_PX[width], SAMPLE_HEIGHT_PX) - 2);
-        expect(band.bounds.bottom).toBeLessThanOrEqual(Math.min(EDGE_WIDTH_PX[width] + 2, SAMPLE_HEIGHT_PX));
+        const band = edgeSample(box, {light: 'upLeft', shade: 0, boundary: 'hard', core: true, shadow, width}).band as EdgeBand;
+        expect([shadow, width, band.light]).toEqual([shadow, width, 'upLeft']);
         expect(band.shadow).toBe(shadow);
         expect(band.boundary).toBe('hard');
         // Core does not apply to Cast.
@@ -2211,5 +2238,300 @@ describe('The light and the shadow rows on the screen (TASK-0024)', () => {
       expect(text).not.toMatch(/shape tool|outline fade/i);
     }
     expect(ROW_DESCRIPTIONS.fade).toBe('An even tone, a fade to a side, two sides or all round, or a form lit by the light.');
+  });
+});
+
+describe('Samples that show what will be drawn (TASK-0027)', () => {
+  const BOX = sampleBox(780);
+  /** Which way each light lies from the middle of the box: x to the right, y down. */
+  const TOWARD: Record<Light, {x: number; y: number}> = {
+    front: {x: 0, y: 0},
+    up: {x: 0, y: -1},
+    down: {x: 0, y: 1},
+    left: {x: -1, y: 0},
+    right: {x: 1, y: 0},
+    upLeft: {x: -1, y: -1},
+    upRight: {x: 1, y: -1},
+    downLeft: {x: -1, y: 1},
+    downRight: {x: 1, y: 1},
+  };
+  const middleOf = (m: {a: {x: number; y: number}; b: {x: number; y: number}}) => ({x: (m.a.x + m.b.x) / 2, y: (m.a.y + m.b.y) / 2});
+  const edgeMarksOf = (light: Light, shadow: 'form' | 'cast', more: Partial<ToneSettings> = {}) => {
+    const {band} = edgeSample(BOX, {light, shade: 0, boundary: 'soft', core: false, shadow, width: 'medium', ...more});
+    return band ? straightPieces(edgeToneLines(band, {...DEFAULT_SETTINGS, ...more, strokes: false})) : [];
+  };
+  /** How many marks lie on the light's side of this point, and how many on the side away from it. */
+  const sides = (marks: {a: {x: number; y: number}; b: {x: number; y: number}}[], at: {x: number; y: number}, light: Light) => {
+    let toward = 0;
+    let away = 0;
+    for (const m of marks) {
+      const p = middleOf(m);
+      const dot = (p.x - at.x) * TOWARD[light].x + (p.y - at.y) * TOWARD[light].y;
+      if (dot > 0) {
+        toward++;
+      } else if (dot < 0) {
+        away++;
+      }
+    }
+    return {toward, away};
+  };
+  const inside = (o: SampleOutlines, box: {width: number; height: number}, room: number) => {
+    for (const ring of o.rings) {
+      const b = ringBox(ring);
+      expect(b.left).toBeGreaterThanOrEqual(room);
+      expect(b.top).toBeGreaterThanOrEqual(room);
+      expect(b.left + b.size).toBeLessThanOrEqual(box.width - room);
+      expect(b.top + b.size).toBeLessThanOrEqual(box.height - room);
+    }
+    for (const frame of o.frames) {
+      const b = frameBox(frame);
+      expect(b.left).toBeGreaterThanOrEqual(room);
+      expect(b.top).toBeGreaterThanOrEqual(room);
+      expect(b.left + b.width).toBeLessThanOrEqual(box.width - room);
+      expect(b.top + b.height).toBeLessThanOrEqual(box.height - room);
+    }
+    for (const m of o.pieces) {
+      for (const end of [m.a, m.b]) {
+        expect(end.x - m.widthPx / 2).toBeGreaterThanOrEqual(room);
+        expect(end.y - m.widthPx / 2).toBeGreaterThanOrEqual(room);
+        expect(end.x + m.widthPx / 2).toBeLessThanOrEqual(box.width - room);
+        expect(end.y + m.widthPx / 2).toBeLessThanOrEqual(box.height - room);
+      }
+    }
+  };
+
+  it('puts the scenes\' outlines wholly inside the box, with room for tone round them, at any width of the box', () => {
+    // 416 px at one pixel a layout unit; 780 px on the Supernote.
+    for (const width of [416, 624, 780]) {
+      const box = sampleBox(width);
+      const edge = edgeSampleScene(box);
+      inside(edge.outlines, box, 10);
+      const tone = toneSampleScene(box);
+      inside(tone.outlines, box, 10);
+      // The ball is about 100 px across, left of the middle; the bent line lies to its right, about as long as it is wide.
+      const ball = edge.outlines.rings[0];
+      expect(2 * ball.r).toBe(2 * SAMPLE_BALL_RADIUS_PX);
+      expect(2 * SAMPLE_BALL_RADIUS_PX).toBe(100);
+      expect(ball.x).toBeLessThan(width / 2);
+      const line = edge.strokes[1].points;
+      expect(line.every(p => p.x > ball.x + ball.r)).toBe(true);
+      const length = line.slice(1).reduce((sum, p, k) => sum + Math.hypot(p.x - line[k].x, p.y - line[k].y), 0);
+      expect(length).toBeGreaterThan(90);
+      expect(length).toBeLessThan(130);
+      // The strokes the tone maths gets are the outlines the sample draws: the ball closes, the line is open.
+      expect(edge.strokes[0].points[0]).toEqual(edge.strokes[0].points[edge.strokes[0].points.length - 1]);
+      expect(edge.outlines.pieces.map(m => m.a)).toEqual(line.slice(0, -1));
+      expect(edge.strokes.every(s => s.widthPx === EDGE_SAMPLE_LINE_PX)).toBe(true);
+      // Tone fill: the ball on the left and the flat rectangle on the right, two areas.
+      expect(tone.outlines.rings[0].x).toBeLessThan(tone.outlines.frames[0].left);
+      expect(tone.region.areas).toBe(2);
+      expect(tone.region.parts).toHaveLength(2);
+    }
+  });
+
+  it('draws a ring and a frame as boxes around the line, as wide as the line', () => {
+    expect(ringBox({x: 100, y: 70, r: 50, widthPx: 4})).toEqual({left: 48, top: 18, size: 104, border: 4, radius: 52});
+    expect(frameBox({left: 300, top: 20, right: 760, bottom: 120, widthPx: 2})).toEqual({left: 299, top: 19, width: 462, height: 102, border: 2});
+  });
+
+  it('puts Edge tone\'s Form tone inside the ball on the side away from the light, for ↖, → and ↓', () => {
+    const ball = edgeSampleScene(BOX).outlines.rings[0];
+    for (const light of ['upLeft', 'right', 'down'] as Light[]) {
+      const inBall = edgeMarksOf(light, 'form').filter(m => Math.hypot(middleOf(m).x - ball.x, middleOf(m).y - ball.y) < ball.r);
+      const {toward, away} = sides(inBall, ball, light);
+      expect([light, inBall.length > 3, away > 3 * toward]).toEqual([light, true, true]);
+    }
+  });
+
+  it('puts Edge tone\'s Cast tone behind the ball and behind the bent line, away from the light, for ↖, → and ↓', () => {
+    const scene = edgeSampleScene(BOX);
+    const ball = scene.outlines.rings[0];
+    const pieces = scene.outlines.pieces;
+    const between = (ball.x + pieces[0].a.x) / 2;
+    /** The nearest point of the bent line to p. */
+    const nearestOnLine = (p: {x: number; y: number}) => {
+      let best = pieces[0].a;
+      for (const {a, b} of pieces) {
+        const dx = b.x - a.x;
+        const dy = b.y - a.y;
+        const t = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / (dx * dx + dy * dy)));
+        const q = {x: a.x + t * dx, y: a.y + t * dy};
+        if (Math.hypot(p.x - q.x, p.y - q.y) < Math.hypot(p.x - best.x, p.y - best.y)) {
+          best = q;
+        }
+      }
+      return best;
+    };
+    for (const light of ['upLeft', 'right', 'down'] as Light[]) {
+      const marks = edgeMarksOf(light, 'cast');
+      const byBall = sides(marks.filter(m => middleOf(m).x < between), ball, light);
+      const byLine = {toward: 0, away: 0};
+      for (const m of marks.filter(n => middleOf(n).x >= between)) {
+        const side = sides([m], nearestOnLine(middleOf(m)), light);
+        byLine.toward += side.toward;
+        byLine.away += side.away;
+      }
+      expect([light, byBall.away > 3 * byBall.toward, byLine.away > 3 * byLine.toward]).toEqual([light, true, true]);
+      expect(byBall.away).toBeGreaterThan(3);
+      expect(byLine.away).toBeGreaterThan(3);
+    }
+  });
+
+  it('turns the tone with the light: each light gives other marks', () => {
+    for (const shadow of ['form', 'cast'] as const) {
+      const seen = new Set((['upLeft', 'up', 'upRight', 'left', 'right', 'downLeft', 'down', 'downRight'] as Light[]).map(light => JSON.stringify(edgeMarksOf(light, shadow))));
+      expect(seen.size).toBe(8);
+    }
+  });
+
+  it('gives no marks for Cast with the light at Front, and tone all round for Form at Front', () => {
+    const {band, outlines} = edgeSample(BOX, {light: 'front', shade: 0, boundary: 'soft', core: false, shadow: 'cast', width: 'medium'});
+    expect(band?.areaPx).toBe(0);
+    expect(edgeMarksOf('front', 'cast')).toEqual([]);
+    // The outlines are still drawn.
+    expect(outlines.rings).toHaveLength(1);
+    expect(outlines.pieces.length).toBeGreaterThan(0);
+    expect(edgeMarksOf('front', 'form').length).toBeGreaterThan(10);
+  });
+
+  it('puts the sun at the corner or side the light comes from, or in the middle for Front, wholly inside the box', () => {
+    const inset = SUN_RADIUS_PX + 2;
+    const at: Record<Light, {x: number; y: number}> = {
+      upLeft: {x: inset, y: inset},
+      up: {x: 390, y: inset},
+      upRight: {x: 780 - inset, y: inset},
+      left: {x: inset, y: 70},
+      front: {x: 390, y: 70},
+      right: {x: 780 - inset, y: 70},
+      downLeft: {x: inset, y: 140 - inset},
+      down: {x: 390, y: 140 - inset},
+      downRight: {x: 780 - inset, y: 140 - inset},
+    };
+    for (const light of LIGHT_PAD.flat().map(cell => cell.value)) {
+      expect([light, sunPlace(BOX, light)]).toEqual([light, at[light]]);
+      const marks = sunMarks(BOX, light);
+      // A dot and eight rays, small: none reaches further than SUN_RADIUS_PX from the middle.
+      expect(marks).toHaveLength(9);
+      for (const m of marks) {
+        for (const end of [m.a, m.b]) {
+          expect(Math.hypot(end.x - at[light].x, end.y - at[light].y) + m.widthPx / 2).toBeLessThanOrEqual(SUN_RADIUS_PX + 1);
+        }
+      }
+    }
+    expect(sunPlace(BOX, null)).toBeNull();
+    expect(sunMarks(BOX, null)).toEqual([]);
+  });
+
+  it('shows the sun in Tone fill only with the Lit fade', () => {
+    for (const fade of FADE_SHAPE_CHOICES.map(c => c.value)) {
+      expect([fade, toneSampleLight({fade, light: 'upLeft'})]).toEqual([fade, fade === 'lit' ? 'upLeft' : null]);
+    }
+    expect(toneSampleLight({fade: 'lit', light: 'front'})).toBe('front');
+  });
+
+  it('puts Tone fill\'s tone on both the ball and the rectangle, for every pattern and with the Lit fade', () => {
+    const {region, outlines} = toneSampleScene(BOX);
+    const ball = outlines.rings[0];
+    const flat = outlines.frames[0];
+    for (const pattern of PATTERN_CHOICES.map(c => c.value)) {
+      for (const fade of ['none', 'straight', 'lit'] as const) {
+        const marks = straightPieces(toneFillLines(region, {...DEFAULT_SETTINGS, pattern, fade}));
+        const onBall = marks.filter(m => Math.hypot(middleOf(m).x - ball.x, middleOf(m).y - ball.y) <= ball.r + 1).length;
+        const onFlat = marks.filter(m => middleOf(m).x >= flat.left - 1 && middleOf(m).x <= flat.right + 1 && middleOf(m).y >= flat.top - 1 && middleOf(m).y <= flat.bottom + 1).length;
+        expect([pattern, fade, onBall > 0, onFlat > 0, onBall + onFlat]).toEqual([pattern, fade, true, true, marks.length]);
+      }
+    }
+  });
+
+  // The fixed drawing of step 12: the sample scenes, moved onto a page.
+  const PAGE_SIZE = {width: 1404, height: 1872};
+  const moved = (points: {x: number; y: number}[]) => points.map(p => ({x: p.x + 300, y: p.y + 800}));
+  const EDGE_DRAWING: OutlineStroke[] = edgeSampleScene(BOX).strokes.map(s => ({...s, points: moved(s.points)}));
+  const TONE_DRAWING: OutlineStroke[] = (() => {
+    const {rings, frames} = toneSampleScene(BOX).outlines;
+    const ball = rings[0];
+    const circle = Array.from({length: 49}, (_, k) => ({x: ball.x + ball.r * Math.cos((2 * Math.PI * (k % 48)) / 48), y: ball.y + ball.r * Math.sin((2 * Math.PI * (k % 48)) / 48)}));
+    const f = frames[0];
+    const corners = [
+      {x: f.left, y: f.top},
+      {x: f.right, y: f.top},
+      {x: f.right, y: f.bottom},
+      {x: f.left, y: f.bottom},
+      {x: f.left, y: f.top},
+    ];
+    return [
+      {points: moved(circle), widthPx: 3},
+      {points: moved(corners), widthPx: 3},
+    ];
+  })();
+  const key = (lines: unknown) => JSON.stringify(lines);
+
+  it('fillMarks: in Edge tone, each of the light, Shadow, Width, Boundary and Core changes the marks Fill draws', () => {
+    const settings: ToneSettings = {...DEFAULT_SETTINGS, light: 'upLeft'};
+    const base = fillMarks('edge', EDGE_DRAWING, PAGE_SIZE, settings, DEFAULT_EDGE_SETTINGS);
+    expect(base.kind).toBe('edge');
+    expect(base.found.ok).toBe(true);
+    expect(base.lines.length).toBeGreaterThan(5);
+    const changes: [string, ToneSettings, EdgeSettings][] = [
+      ['light', {...settings, light: 'right'}, DEFAULT_EDGE_SETTINGS],
+      ['shadow', settings, {...DEFAULT_EDGE_SETTINGS, shadow: 'cast'}],
+      ['width', settings, {...DEFAULT_EDGE_SETTINGS, width: 'wide'}],
+      ['boundary', {...settings, boundary: 'hard'}, DEFAULT_EDGE_SETTINGS],
+      // Core does not apply to Cast, so it is changed with Shadow Form, the default.
+      ['core', {...settings, core: true}, DEFAULT_EDGE_SETTINGS],
+    ];
+    for (const [name, s, e] of changes) {
+      const changed = fillMarks('edge', EDGE_DRAWING, PAGE_SIZE, s, e);
+      expect([name, changed.lines.length > 0, key(changed.lines) !== key(base.lines)]).toEqual([name, true, true]);
+    }
+  });
+
+  it('fillMarks: in Tone fill with the Lit fade, each of the light, Boundary, Reach and Core changes the marks Fill draws', () => {
+    const settings: ToneSettings = {...DEFAULT_SETTINGS, fade: 'lit', light: 'upLeft'};
+    const base = fillMarks('fill', TONE_DRAWING, PAGE_SIZE, settings, DEFAULT_EDGE_SETTINGS);
+    expect(base.kind).toBe('fill');
+    expect(base.found.ok && 'region' in base.found && base.found.region.areas).toBe(2);
+    expect(base.lines.length).toBeGreaterThan(10);
+    const changes: [string, ToneSettings][] = [
+      ['light', {...settings, light: 'right'}],
+      ['boundary', {...settings, boundary: 'hard'}],
+      ['reach', {...settings, reach: 'most'}],
+      ['core', {...settings, core: true}],
+    ];
+    for (const [name, s] of changes) {
+      const changed = fillMarks('fill', TONE_DRAWING, PAGE_SIZE, s, DEFAULT_EDGE_SETTINGS);
+      expect([name, changed.lines.length > 0, key(changed.lines) !== key(base.lines)]).toEqual([name, true, true]);
+    }
+  });
+
+  it('fillMarks gives the marks of findEdgeBand then edgeLines, and of findInside then toneLines, called directly', () => {
+    const settings: ToneSettings = {...DEFAULT_SETTINGS, light: 'downRight', boundary: 'hard', density: 50, hand: 'steady', towardLight: 'breaksUp'};
+    const edge: EdgeSettings = {shadow: 'cast', width: 'wide', strokes: true};
+    const found = findEdgeBand(EDGE_DRAWING, PAGE_SIZE, edgeOptionsOf({light: 'downRight', shadow: 'cast', width: 'wide', closeGaps: 'off', shade: 0, boundary: 'hard', core: false}));
+    if (!found.ok) {
+      throw new Error('no band');
+    }
+    const direct = edgeLines(found.band, edgeToneOptionsOf({pattern: 'strokes', angle: 45, density: 50, size: 'medium', hand: 'steady', towardLight: 'breaksUp'}));
+    expect(direct.length).toBeGreaterThan(10);
+    expect(fillMarks('edge', EDGE_DRAWING, PAGE_SIZE, settings, edge).lines).toEqual(direct);
+    // The two steps the screen calls one after the other give the same.
+    const band = edgeBandOf(EDGE_DRAWING, PAGE_SIZE, {...settings, ...edge});
+    expect(band.ok && edgeToneLines(band.band, {...settings, strokes: true})).toEqual(direct);
+
+    const lit: ToneSettings = {...DEFAULT_SETTINGS, pattern: 'crossed', fade: 'lit', light: 'upRight', reach: 'most', core: true, hand: 'loose'};
+    for (const shade of [0, WHITE_SHADE]) {
+      const inner = findInside(TONE_DRAWING, PAGE_SIZE, {closeGaps: 'off', inner: 'fill', underInk: shade !== WHITE_SHADE});
+      if (!inner.ok) {
+        throw new Error('no area');
+      }
+      const shaded: ToneSettings = {...lit, shade};
+      const toned = toneLines(inner.region, toneOptionsOf(shaded));
+      expect(toned.length).toBeGreaterThan(10);
+      const made = fillMarks('fill', TONE_DRAWING, PAGE_SIZE, shaded, DEFAULT_EDGE_SETTINGS);
+      expect(made.found).toEqual(inner);
+      expect(made.lines).toEqual(toned);
+      const area = insideOf(TONE_DRAWING, PAGE_SIZE, {closeGaps: 'off', inner: 'fill', underInk: shade !== WHITE_SHADE});
+      expect(area.ok && toneFillLines(area.region, shaded)).toEqual(toned);
+    }
   });
 });

@@ -55,11 +55,11 @@ import {
   closesAfterFill,
   costLine,
   edgeCostLine,
-  edgeOptionsOf,
   edgePatternOf,
-  edgeSampleBand,
+  edgeBandOf,
+  edgeSample,
   edgeSummary,
-  edgeToneOptionsOf,
+  edgeToneLines,
   edgeToneSummary,
   drawShareAfter,
   drawnElements,
@@ -89,15 +89,22 @@ import {
   resolveLayerChoice,
   rowApplies,
   rowDescription,
+  frameBox,
+  insideOf,
+  ringBox,
   sampleBar,
+  sampleBox,
   sampleGround,
-  sampleRegion,
   shadowRowApplies,
   showsMoreBelow,
   stepDensity,
   stepFadeTo,
+  straightPieces,
   subPageCost,
-  toneOptionsOf,
+  sunMarks,
+  toneFillLines,
+  toneSampleLight,
+  toneSampleScene,
   toneSummary,
   type Choice,
   type EdgeRead,
@@ -111,12 +118,13 @@ import {
   type NamedValue,
   type ScreenKind,
   type RowKey,
+  type SampleOutlines,
   type ShadowRowKey,
   type Style,
   type ToneSettings,
 } from './src/plan';
 import {closeScreen, drawTone, readCurrentPage, readLassoOutline, readLayers, setProgressListener, type LassoOutline, type PageInfo} from './src/supernote';
-import {edgeLines, edgeMarks, findEdgeBand, findInside, toneLines, toneMarks, type EdgePattern, type Region, type ToneLine, type ToneMark} from './src/tone';
+import {type EdgePattern, type Region, type ToneLine, type ToneMark} from './src/tone';
 
 /**
  * The width of the control column at the right of every row, so every description wraps at the same place.
@@ -208,37 +216,86 @@ function NamedValues({values}: {values: NamedValue[]}): React.JSX.Element {
 const PAGE_PX = 1 / PixelRatio.get();
 /** The width of the sample's frame, in layout units. The sample lies inside it and is as wide as the buttons of the other rows. */
 const SAMPLE_FRAME = 2;
-/** The rectangle the sample fills, in page pixels. */
-const SAMPLE_REGION = sampleRegion((CONTROL_WIDTH - 2 * SAMPLE_FRAME) * PixelRatio.get());
+/** The sample box, in page pixels: as wide as the buttons of the other rows, SAMPLE_HEIGHT_PX high. */
+const SAMPLE_BOX = sampleBox((CONTROL_WIDTH - 2 * SAMPLE_FRAME) * PixelRatio.get());
+/** Tone fill's sample scene, a ball and a flat rectangle: the same for every setting, so it is made once. */
+const TONE_SAMPLE = toneSampleScene(SAMPLE_BOX);
+/** The colour of the sample's outlines and sun mark. */
+const SAMPLE_INK = '#000000';
+
+/** The style of one straight mark of the sample: a box in this colour, turned to the mark's direction, with round ends. */
+const markStyle = (mark: ToneMark, colour: string) => {
+  const bar = sampleBar(mark);
+  return {
+    left: bar.left * PAGE_PX,
+    top: bar.top * PAGE_PX,
+    width: bar.width * PAGE_PX,
+    height: bar.height * PAGE_PX,
+    borderRadius: (bar.height * PAGE_PX) / 2,
+    backgroundColor: colour,
+    transform: [{rotate: bar.turn + 'deg'}],
+  };
+};
 
 /**
- * A sample of the tone, drawn from the same marks a fill draws: each mark is a box in the chosen shade, turned to the
- * mark's direction, with round ends. It is drawn again only when the marks or the shade change. `ground` is the colour
- * under the marks: dark grey for white tone, which would not show on white.
+ * The sample: a small scene with the tone a fill would draw in it. The tone's marks come first, each a box in the
+ * chosen shade; then, in black, the scene's outlines (a ring for a ball, a frame for a rectangle, short boxes for a bent
+ * line) and the sun mark on the side the light comes from. It is drawn again only when one of these changes. `ground`
+ * is the colour under the marks: dark grey for white tone, which would not show on white.
  */
-const ToneSample = React.memo(function ToneSample({marks, shade, ground}: {marks: ToneMark[]; shade: string; ground: string}): React.JSX.Element {
+const ToneSample = React.memo(function ToneSample({
+  marks,
+  shade,
+  ground,
+  outlines,
+  sun,
+}: {
+  marks: ToneMark[];
+  shade: string;
+  ground: string;
+  outlines: SampleOutlines;
+  sun: ToneMark[];
+}): React.JSX.Element {
   return (
     <View style={[styles.sample, {backgroundColor: ground}]}>
-      {marks.map((mark, i) => {
-        const bar = sampleBar(mark);
+      {marks.map((mark, i) => (
+        <View key={'tone' + i} style={[styles.sampleMark, markStyle(mark, shade)]} />
+      ))}
+      {outlines.rings.map((ring, i) => {
+        const box = ringBox(ring);
         return (
           <View
-            key={i}
+            key={'ring' + i}
             style={[
               styles.sampleMark,
               {
-                left: bar.left * PAGE_PX,
-                top: bar.top * PAGE_PX,
-                width: bar.width * PAGE_PX,
-                height: bar.height * PAGE_PX,
-                borderRadius: (bar.height * PAGE_PX) / 2,
-                backgroundColor: shade,
-                transform: [{rotate: bar.turn + 'deg'}],
+                left: box.left * PAGE_PX,
+                top: box.top * PAGE_PX,
+                width: box.size * PAGE_PX,
+                height: box.size * PAGE_PX,
+                borderRadius: box.radius * PAGE_PX,
+                borderWidth: box.border * PAGE_PX,
+                borderColor: SAMPLE_INK,
               },
             ]}
           />
         );
       })}
+      {outlines.frames.map((frame, i) => {
+        const box = frameBox(frame);
+        return (
+          <View
+            key={'frame' + i}
+            style={[
+              styles.sampleMark,
+              {left: box.left * PAGE_PX, top: box.top * PAGE_PX, width: box.width * PAGE_PX, height: box.height * PAGE_PX, borderWidth: box.border * PAGE_PX, borderColor: SAMPLE_INK},
+            ]}
+          />
+        );
+      })}
+      {outlines.pieces.concat(sun).map((mark, i) => (
+        <View key={'ink' + i} style={[styles.sampleMark, markStyle(mark, SAMPLE_INK)]} />
+      ))}
     </View>
   );
 });
@@ -465,7 +522,7 @@ function App(): React.JSX.Element {
     try {
       return {
         result: timedSync('screen: findInside', () =>
-          findInside(outline.strokes, page.size, {
+          insideOf(outline.strokes, page.size, {
             closeGaps: settings.closeGaps,
             inner: settings.inner,
             underInk,
@@ -487,7 +544,7 @@ function App(): React.JSX.Element {
     }
     try {
       return {
-        result: timedSync('screen: findEdgeBand', () => findEdgeBand(outline.strokes, page.size, edgeOptionsOf({light, shadow: edge.shadow, width: edge.width, closeGaps, shade, boundary, core}))),
+        result: timedSync('screen: findEdgeBand', () => edgeBandOf(outline.strokes, page.size, {light, shadow: edge.shadow, width: edge.width, closeGaps, shade, boundary, core})),
       };
     } catch (e) {
       return {
@@ -512,12 +569,12 @@ function App(): React.JSX.Element {
     try {
       if (band) {
         return {
-          marks: timedSync('screen: edgeLines', () => edgeLines(band, edgeToneOptionsOf({pattern: shownPattern, angle, density, size, hand, towardLight}))),
+          marks: timedSync('screen: edgeLines', () => edgeToneLines(band, {pattern, angle, density, size, hand, towardLight, strokes: edge.strokes})),
         };
       }
       return {
         marks: timedSync('screen: toneLines', () =>
-          toneLines(region, toneOptionsOf({pattern, angle, density, size, hand, towardLight, fade, fadeDirection, fadeToward, fadeTo, light, boundary, reach, core})),
+          toneFillLines(region, {pattern, angle, density, size, hand, towardLight, fade, fadeDirection, fadeToward, fadeTo, light, boundary, reach, core}),
         ),
       };
     } catch (e) {
@@ -525,32 +582,37 @@ function App(): React.JSX.Element {
         error: 'Could not work out the tone. ' + (e as Error).message,
       };
     }
-  }, [region, band, shownPattern, pattern, angle, density, size, hand, towardLight, fade, fadeDirection, fadeToward, fadeTo, light, boundary, reach, core]);
+  }, [region, band, edge.strokes, pattern, angle, density, size, hand, towardLight, fade, fadeDirection, fadeToward, fadeTo, light, boundary, reach, core]);
   const markList = marks && 'marks' in marks ? marks.marks : null;
   // The elements the fill will really draw: a bent line counts as one polygon or as its straight pieces (BENT_LINE_AS).
   const elementCount = useMemo(() => (markList ? drawnElements(markList).length : 0), [markList]);
 
-  // The marks of the sample: the same tone on a small rectangle, made again with every change on the Tone or Fade page.
-  // A bent line comes as its straight pieces, so the sample draws it as a row of short boxes. The sample's unevenness is
-  // seeded from its own rectangle by the same rule as the fill's.
-  // In Edge tone the sample is the band beside a level line along its top, on the side below it, with the chosen
-  // Shadow, Width, Boundary and Core, whatever the light; the sample's frame draws the line.
-  const edgeSample = useMemo(
-    () => (kind === 'edge' ? edgeSampleBand(SAMPLE_REGION, edge.width, edge.shadow, boundary, core) : null),
-    [kind, edge.width, edge.shadow, boundary, core],
+  // The sample: a small scene shaded by the same code a fill runs, made again with every change on the Tone, Fade or
+  // Shadow page. Edge tone's scene is a ball and a bent line; the band beside them is found with the light, Shadow,
+  // Width, Boundary, Core and shade, the sample box being the page. Tone fill's scene is a ball and a flat rectangle,
+  // each filled with the tone and its fade. A bent line comes as its straight pieces, so the sample draws it as a row
+  // of short boxes. The unevenness is seeded from each area by the same rule as the fill's.
+  const edgeSampleRead = useMemo(
+    () => (kind === 'edge' ? timedSync('screen: edge sample band', () => edgeSample(SAMPLE_BOX, {light, shade, boundary, core, shadow: edge.shadow, width: edge.width})) : null),
+    [kind, light, shade, boundary, core, edge.shadow, edge.width],
   );
   const sampleMarks: ToneMark[] = useMemo(() => {
     try {
-      if (edgeSample) {
-        return timedSync('screen: edge sample', () => edgeMarks(edgeSample, edgeToneOptionsOf({pattern: shownPattern, angle, density, size, hand, towardLight})));
+      if (edgeSampleRead) {
+        const sampleBand = edgeSampleRead.band;
+        return sampleBand ? timedSync('screen: edge sample', () => straightPieces(edgeToneLines(sampleBand, {pattern, angle, density, size, hand, towardLight, strokes: edge.strokes}))) : [];
       }
       return timedSync('screen: sample', () =>
-        toneMarks(SAMPLE_REGION, toneOptionsOf({pattern, angle, density, size, hand, towardLight, fade, fadeDirection, fadeToward, fadeTo, light, boundary, reach, core})),
+        straightPieces(toneFillLines(TONE_SAMPLE.region, {pattern, angle, density, size, hand, towardLight, fade, fadeDirection, fadeToward, fadeTo, light, boundary, reach, core})),
       );
     } catch (e) {
       return [];
     }
-  }, [edgeSample, shownPattern, pattern, angle, density, size, hand, towardLight, fade, fadeDirection, fadeToward, fadeTo, light, boundary, reach, core]);
+  }, [edgeSampleRead, edge.strokes, pattern, angle, density, size, hand, towardLight, fade, fadeDirection, fadeToward, fadeTo, light, boundary, reach, core]);
+  const sampleOutlines: SampleOutlines = edgeSampleRead ? edgeSampleRead.outlines : TONE_SAMPLE.outlines;
+  // The sun mark: always in Edge tone; in Tone fill only with the Lit fade, the only fade that reads the light.
+  const sunLight = kind === 'edge' ? light : toneSampleLight({fade, light});
+  const sampleSun: ToneMark[] = useMemo(() => sunMarks(SAMPLE_BOX, sunLight), [sunLight]);
   const shadeColour = SHADE_CHOICES.find(c => c.value === settings.shade)?.swatch ?? '#000000';
 
   /** The layer the tone goes on, as chosen in the layer row. */
@@ -784,7 +846,7 @@ function App(): React.JSX.Element {
    */
   const sampleRow = (
     <SettingRow name={SAMPLE_NAME} description={SAMPLE_DESCRIPTION}>
-      <ToneSample marks={sampleMarks} shade={shadeColour} ground={sampleGround(settings.shade)} />
+      <ToneSample marks={sampleMarks} shade={shadeColour} ground={sampleGround(settings.shade)} outlines={sampleOutlines} sun={sampleSun} />
     </SettingRow>
   );
 
@@ -1083,8 +1145,8 @@ const styles = StyleSheet.create({
   summaryNote: {alignSelf: 'stretch', fontSize: 18, color: '#000000', marginTop: 10},
   // The frame lies outside the sample: the box inside the border is exactly the sample's size.
   sample: {
-    width: SAMPLE_REGION.bounds.right * PAGE_PX + 2 * SAMPLE_FRAME,
-    height: SAMPLE_REGION.bounds.bottom * PAGE_PX + 2 * SAMPLE_FRAME,
+    width: SAMPLE_BOX.width * PAGE_PX + 2 * SAMPLE_FRAME,
+    height: SAMPLE_BOX.height * PAGE_PX + 2 * SAMPLE_FRAME,
     borderWidth: SAMPLE_FRAME,
     borderColor: '#000000',
     backgroundColor: '#ffffff',

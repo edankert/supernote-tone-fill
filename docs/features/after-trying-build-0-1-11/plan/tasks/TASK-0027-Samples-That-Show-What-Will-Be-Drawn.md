@@ -2,7 +2,7 @@
 type: "[[task]]"
 id: TASK-0027
 title: "Samples that show what will be drawn: a ball and a bent line shaded with the light, and one function for the marks Fill draws"
-status: backlog
+status: doing
 phase: 
 owner: user:edwin
 created: 2026-12-14
@@ -63,13 +63,65 @@ Constraints (from [[FEAT-0005-Fixes-After-Trying-Build-0-1-11]], "Constraints ev
 13. `docs/images/samples-after-device-run.png`, drawn by a script outside the repo that imports the real code: Edge tone's new sample with the light at ↖, →, ↓ and Front, with Form and with Cast, and with Hard and with Core; Tone fill's new sample with no fade, Straight ↓, and Lit at ↖ and at Front. Beside each, build 0.1.11's sample for the same settings, made from that build's code (commit `2053f8d`, unpacked outside the repo, for example with `git archive`). The marks are drawn as `ToneSample` draws them (`sampleBar`). Look at the picture before reporting.
 
 ## Definition of Done
-- [ ] Unit tests in `__tests__/plan.test.ts`, in a describe block named for this task: the scene's outlines lie inside the box; Edge tone's sample has tone on the side away from the light for ↖, → and ↓ (for example, more marks in the half of the box away from the light); Cast with Front gives no marks; the sun's place for each of the nine lights, and none for Tone fill without Lit; Tone fill's sample has marks on both the ball and the rectangle; the tests of step 12.
-- [ ] Existing tests of `edgeSampleBand` and of the sample ("the drawn sample" describe block) are rewritten to the new samples, and each is named in the Outcome.
-- [ ] `App.tsx` draws both samples as steps 1 to 9 say, and takes Fill's marks from the function of step 11.
-- [ ] The counts and times of step 10 are in the Outcome.
-- [ ] `docs/images/samples-after-device-run.png` exists as step 13 says, and the Outcome says what it shows.
-- [ ] The README, FEAT-0001 and the device tests' sample sentences describe the new samples; [[TST-0004-Edge-Tone-On-Device]] gets a step that turns the light through ↖, →, ↓ and Front and expects the sample's shading and sun to turn with it.
-- [ ] `npm test`, `npx tsc --noEmit` and `npx eslint src App.tsx index.js __tests__` are clean. The Outcome gives the test count before and after.
-- [ ] `App.tsx` has no automated test (the project has none for the screen). The Outcome says what only the device can show.
+- [x] Unit tests in `__tests__/plan.test.ts`, in a describe block named for this task: the scene's outlines lie inside the box; Edge tone's sample has tone on the side away from the light for ↖, → and ↓ (for example, more marks in the half of the box away from the light); Cast with Front gives no marks; the sun's place for each of the nine lights, and none for Tone fill without Lit; Tone fill's sample has marks on both the ball and the rectangle; the tests of step 12. Evidence: the block "Samples that show what will be drawn (TASK-0027)", 12 tests, all passing; see the Outcome.
+- [x] Existing tests of `edgeSampleBand` and of the sample ("the drawn sample" describe block) are rewritten to the new samples, and each is named in the Outcome. Evidence: five tests, named in the Outcome under "Tests".
+- [x] `App.tsx` draws both samples as steps 1 to 9 say, and takes Fill's marks from the function of step 11. Evidence: `ToneSample` draws the tone, the rings, the frame, the bent line and the sun; the screen calls the two steps of `fillMarks` (see "Departures"). Only the type checker and lint have looked at it; the device has not.
+- [x] The counts and times of step 10 are in the Outcome.
+- [x] `docs/images/samples-after-device-run.png` exists as step 13 says, and the Outcome says what it shows.
+- [x] The README, FEAT-0001 and the device tests' sample sentences describe the new samples; [[TST-0004-Edge-Tone-On-Device]] gets a step that turns the light through ↖, →, ↓ and Front and expects the sample's shading and sun to turn with it. Evidence: README (Edge tone's Sample sentence, "The settings", Along); FEAT-0001 item 3; [[TST-0002-Tone-Fill-On-Device]] Expects 19 and 24; [[TST-0004-Edge-Tone-On-Device]] Expect 1 and the new step and Expect 12. [[TST-0005-Shadows-And-The-Light-On-Device]] only names the Sample row, so it is unchanged.
+- [x] `npm test`, `npx tsc --noEmit` and `npx eslint src App.tsx index.js __tests__` are clean. The Outcome gives the test count before and after. Evidence: 460 passed, 0 failed (448 before); tsc and eslint exit 0.
+- [x] `App.tsx` has no automated test (the project has none for the screen). The Outcome says what only the device can show.
 
 ## Outcome
+
+Built on 2026-12-14. Both samples now show a small scene shaded by the same code a fill runs, and Edge tone's sample turns with the light.
+
+**What each sample shows.** The sample box is unchanged: 140 page pixels high and as wide as the buttons (780 px on the Supernote), drawn at one page pixel per screen pixel.
+- Edge tone: the outline of a ball 100 px across, its centre at 36 % of the width, and an open, gently bent line about 110 px long at 64 % of the width, rising from lower left to upper right. Both outlines are 4 px wide (`EDGE_SAMPLE_LINE_PX`) and go to `findEdgeBand` as lassoed strokes would, with the light, Shadow, Width, Boundary, Core and shade, the box being the page. The tone is cut off at the box's edge. A sun mark (a dot with eight short rays, 30 px across) sits in the corner or at the middle of the side the light comes from, or in the middle for Front. Cast with Front shows the two outlines and the sun and no tone.
+- Tone fill: a ball 100 px across at 21 % of the width and a flat rectangle from 42 % of the width to 20 px from the right edge, 100 px high. Each is an area of its own, as Inner shapes Each makes them, so each gets the tone and its fade by itself. Their outlines are drawn 2 px wide in black. The sun shows only with the Lit fade.
+- Code in `src/plan.ts`: `edgeSampleScene`, `edgeSample` (replaces `edgeSampleBand`), `toneSampleScene`, `sunPlace`, `sunMarks`, `toneSampleLight`, `sampleBox`, `ringBox`, `frameBox` and `straightPieces`. `ToneSample` in `App.tsx` draws the tone marks, then one view per ring, one per rectangle, one per piece of the bent line and one per sun mark.
+
+**The marks Fill draws.** `fillMarks(kind, strokes, page, settings, edge)` in `src/plan.ts` gives what was found (the area or the band) and the marks. Tone fill is `insideOf` then `toneFillLines`; Edge tone is `edgeBandOf` then `edgeToneLines`. Three tests in the block of this task check it on the sample scenes moved onto a 1404 × 1872 page. In Edge tone each of the light, Shadow, Width, Boundary and Core changes the marks, with Core changed under Form. In Tone fill with Lit each of the light, Boundary, Reach and Core changes them. For one set of settings on each screen the marks equal those of `findEdgeBand` then `edgeLines` and of `findInside` then `toneLines` called directly, with White shade too.
+
+**Views each sample draws, and the Mac time.** One view per mark, plus the outlines and the sun: 16 for Edge tone (1 ring, 6 pieces, 9 sun marks), 2 for Tone fill without Lit (1 ring, 1 frame), 11 with Lit. The time is the median of 9 runs on the Mac for the whole sample, worked out from nothing (for the new Edge tone sample: band and marks).
+
+| Sample | Settings | Build 0.1.11: views, ms | Now: views, ms |
+| --- | --- | --- | --- |
+| Edge tone (Form, ↖, Medium) | defaults (Lines 45°, 30 %, Medium) | 73, 7.4 | 26, 8.2 |
+| Edge tone (Form, ↖, Medium) | Lines, Density 100 %, Size Fine | 498, 11.7 | 116, 9.1 |
+| Tone fill, no fade | defaults | 97, 0.5 | 73, 1.0 |
+| Tone fill, no fade | Lines, Density 100 %, Size Fine | 647, 2.6 | 475, 1.8 |
+| Tone fill, Lit ↖ | defaults | 88, 3.6 | 68, 2.5 |
+| Tone fill, Lit ↖ | Lines, Density 100 %, Size Fine | 598, 9.0 | 392, 4.8 |
+
+The new samples draw fewer views than the old ones, because the scene has less area to fill than a whole box. The most found was Layered at 100 %, Fine: 1,679 views for Tone fill (2,214 before) and 631 for Edge tone (1,947 before). Along is the exception: at 100 %, Fine Tone fill's scene draws 1,366 views (408 before) and Edge tone's 467 (28 before), because the ball fills with many short pieces of circle. Split up on the Mac: Edge tone's band takes 7 to 10 ms and changes only with the light, Shadow, Width, Boundary, Core or shade; its marks take 0.4 ms at the defaults and 1.8 ms at 100 %, Fine. Tone fill's scene is made once when the plugin's code loads (0.8 ms); its marks take 0.35 ms at the defaults and 1.1 ms at 100 %, Fine.
+
+**Tests.** Before: 448 passed. After: 460 passed, 0 failed, 4 suites (`npm test`). `npx tsc --noEmit` and `npx eslint src App.tsx index.js __tests__` exit 0. The fingerprint tests pass untouched. New: the 12 tests of "Samples that show what will be drawn (TASK-0027)". Rewritten:
+- "the drawn sample" › "fills a rectangle of the width asked for and 140 page pixels high, every cell of it" became "is a box of the width asked for and 140 page pixels high, in whole cells; sampleRegion fills such a box".
+- "the drawn sample" › "takes the tone maths: the sample holds marks of every pattern, all inside the rectangle" became "… all inside the box", on Tone fill's scene.
+- "the drawn sample" › "stays light enough to draw: at most 2500 marks with the settings that give the most" now counts Tone fill's scene: 71 marks at the defaults, 466 with fine dots, 1,502 at the most.
+- "Edge tone, the third lasso item (TASK-0021)" › "draws the sample beside a level line along its top, below it, at the chosen width cut to the sample" became "draws the sample scene's band at the chosen width, inside the sample box, with tone of every width (TASK-0027)".
+- "The light and the shadow rows on the screen (TASK-0024)" › "draws the sample below the line for Form and for Cast, with the chosen Boundary and Core" became "draws the sample with the chosen light, Shadow, Boundary and Core (rewritten by TASK-0027)".
+
+**The picture.** `docs/images/samples-after-device-run.png` (3,220 × 9,595 px) has one row for each setting: build 0.1.11's sample on the left and the new one on the right at true size, with the view counts beside them, and under them the same two enlarged twice. The rows are Edge tone Form and Cast at ↖, →, ↓ and Front; Form ↖ with Boundary Hard and Core On; Cast ↖ with Boundary Hard; Form ↖ Narrow and Wide; Tone fill with no fade, Straight ↓, Lit ↖ at Reach Half, Lit Front at Reach Half, and Lit ↖ Hard with Core. The marks are drawn as `ToneSample` draws them (`sampleBar`), and the old samples come from commit `2053f8d` unpacked with `git archive` outside the repo. The script that made it ran the real code and stayed in the scratchpad.
+
+**What looks wrong in the picture.**
+- At Edge tone's defaults (Lines, 30 %, Medium) the scene gets only 10 to 27 marks, so at true size the shading is a few short lines and reads faintly.
+- With Form, the bent line's tone lies on the side that faces the light, while the ball's lies on the side away from it. That is the real rule (README: "Each line gets tone on the side that faces the light"), but in the sample it can look as if the line is lit from the wrong side.
+- In Tone fill with Lit at Front the sun sits on the rectangle and hides a few marks.
+- With Lit and an arrow the flat rectangle gets tone only along its two far edges, so it looks mostly empty; the pattern shows at full size there only without a fade or with Straight.
+- The sun is 30 px across, about 2.5 mm on the screen. It may be too small to see at a glance.
+
+**Departures from the note, and readings chosen.**
+- Step 11: the screen calls the two steps of `fillMarks` in two `useMemo` blocks, not `fillMarks` itself, so a tap on Pattern does not search the area again. A unit test shows the two steps give the same marks as `fillMarks` and as the direct calls.
+- `insideOf` takes `underInk` (`underInkFor(shade)`), not the shade, so the screen still finds the area again only when the shade changes to or from White.
+- Step 8: the ball's and the rectangle's areas are made directly as cells, as `sampleRegion` makes a rectangle, not by `findInside` on drawn outlines.
+- Step 4: the sun is nine straight marks (a dot and eight rays) drawn with `sampleBar`, not one view.
+- Edge tone's sample now also takes the shade, as step 2 asks, so with White its tone stops at the ink. When no band is found it shows no tone; before, it fell back to Tone fill's sample.
+- The picture's Lit Front row uses "Fades toward" Middle, because picking Front on the Fade page sets it (`pickLight`). It also has a Cast ↖ Hard row and Narrow and Wide rows, which the coordinator asked for.
+- `sampleRegion` stays in `src/plan.ts`: the unit tests use it as a plain area, but the screen no longer does. The Sample row's text is unchanged.
+- The sample's height is unchanged, so the pages fit in 1,365 layout units as before.
+
+**What only the device can show.** That a view with a round border draws the ball as a circle at this size and lines up with the tone; that the sun is visible; how long the views take to draw; and that the sample turns within a second of a tap on the light (Expect 12 of [[TST-0004-Edge-Tone-On-Device]]).
+
+**Risk scan.** None of the triggers applies: no new dependency, setting, path or long-running step.

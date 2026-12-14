@@ -122,7 +122,7 @@ items:
       depends: ["TASK-0025"]
     TASK-0027:
       file: docs/features/after-trying-build-0-1-11/plan/tasks/TASK-0027-Samples-That-Show-What-Will-Be-Drawn.md
-      status: backlog
+      status: doing
       parent: FEAT-0005
       depends: ["TASK-0026"]
     TASK-0028:

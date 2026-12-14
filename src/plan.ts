@@ -3,9 +3,9 @@
  * Pure: nothing here imports sn-plugin-lib, so all of it is unit-tested with `npm test`.
  */
 import {BUTTON_EDGE_TONE, BUTTON_TONE_FILL} from './buttons';
-import type {Point} from './geometry';
+import type {Point, Rect, Size} from './geometry';
 import {PEN_UNITS_PER_PX} from './outline';
-import {NO_FADE, REACH_SHARE, TONE_CELL, findEdgeBand, isBentLine, piecesOf} from './tone';
+import {NO_FADE, REACH_SHARE, TONE_CELL, edgeLines, findEdgeBand, findInside, inRegion, isBentLine, piecesOf, toneLines} from './tone';
 import type {
   Angle,
   BentLine,
@@ -25,6 +25,7 @@ import type {
   InnerShapes,
   InsideResult,
   Light,
+  OutlineStroke,
   Pattern,
   Reach,
   Region,
@@ -661,9 +662,14 @@ export function sampleGround(shade: number): string {
 /** The height of the sample, in page pixels. Its width is the width of the buttons of the other rows, which the screen knows. */
 export const SAMPLE_HEIGHT_PX = 140;
 
+/** The sample box of this many page pixels, rounded to whole cells: its top left corner is the page point (0, 0). */
+export function sampleBox(width: number, height: number = SAMPLE_HEIGHT_PX): Size {
+  return {width: Math.max(1, Math.round(width / TONE_CELL)) * TONE_CELL, height: Math.max(1, Math.round(height / TONE_CELL)) * TONE_CELL};
+}
+
 /**
- * The rectangle the sample fills, as a region of this many page pixels: every cell is to fill. Its top left corner is
- * the page point (0, 0). The width and height are rounded to whole cells.
+ * A rectangle of this many page pixels as a region: every cell is to fill. Its top left corner is the page point (0, 0).
+ * The width and height are rounded to whole cells. The unit tests use it as a plain area; the sample no longer does.
  */
 export function sampleRegion(width: number, height: number = SAMPLE_HEIGHT_PX): Region {
   const cols = Math.max(1, Math.round(width / TONE_CELL));
@@ -700,6 +706,265 @@ export function sampleBar(mark: ToneMark): SampleBar {
     height: thick,
     turn: (Math.atan2(dy, dx) * 180) / Math.PI,
   };
+}
+
+// ---- The sample scene ------------------------------------------------------------------------------------------------
+// Both samples show a small scene, shaded by the same code a fill runs: Edge tone a ball and a bent line, Tone fill a
+// ball and a flat rectangle. The sample draws the outlines itself, in black, over the tone. TASK-0027.
+
+/** A circle outline the sample draws: its centre and radius in page pixels, and the line's width. */
+export type SampleRing = {x: number; y: number; r: number; widthPx: number};
+/** A rectangle outline the sample draws, in page pixels, and the line's width. */
+export type SampleFrame = Rect & {widthPx: number};
+/** What the sample draws in black over the tone: rings, rectangle outlines, and straight pieces (a bent line, the sun). */
+export type SampleOutlines = {rings: SampleRing[]; frames: SampleFrame[]; pieces: ToneMark[]};
+
+/** The radius of the ball in both scenes, in page pixels: 100 px across in the sample's 140. */
+export const SAMPLE_BALL_RADIUS_PX = 50;
+/** The ball's outline goes to the tone maths as this many straight pieces. */
+const SAMPLE_BALL_PIECES = 48;
+/** The bent line of Edge tone's scene: this many straight pieces, from its lower left end to its upper right end. */
+const SAMPLE_BENT_PIECES = 6;
+/** The width of the outlines of Tone fill's scene, in page pixels: thin, to show where each area ends. */
+export const TONE_SAMPLE_LINE_PX = 2;
+
+/** The points of a circle, the first repeated at the end, so the outline closes. */
+function circlePoints(x: number, y: number, r: number, pieces: number): Point[] {
+  const points: Point[] = [];
+  for (let k = 0; k <= pieces; k++) {
+    const t = (2 * Math.PI * (k % pieces)) / pieces;
+    points.push({x: x + r * Math.cos(t), y: y + r * Math.sin(t)});
+  }
+  return points;
+}
+
+/** Where the ball of Edge tone's scene lies: left of the middle, halfway down. */
+const edgeBallOf = (box: Size) => ({x: Math.round(box.width * 0.36), y: box.height / 2, r: SAMPLE_BALL_RADIUS_PX});
+
+/**
+ * The bent line of Edge tone's scene: a shallow arc right of the ball, rising from lower left to upper right, about as
+ * long as the ball is wide, bowed toward the lower right.
+ */
+function bentLineOf(box: Size): Point[] {
+  const r = SAMPLE_BALL_RADIUS_PX;
+  const middle = {x: Math.round(box.width * 0.64), y: box.height / 2};
+  // From one end to the other: 1.6 radii across and up, so about 110 px long.
+  const half = {x: 0.8 * r * 0.75, y: -0.8 * r};
+  const length = 2 * Math.hypot(half.x, half.y);
+  // The bow: the middle of the arc lies this far from the straight line between the ends, toward the lower right.
+  const bow = 0.1 * length;
+  const across = {x: -half.y / (length / 2), y: half.x / (length / 2)};
+  const points: Point[] = [];
+  for (let k = 0; k <= SAMPLE_BENT_PIECES; k++) {
+    const t = (2 * k) / SAMPLE_BENT_PIECES - 1;
+    const off = bow * (1 - t * t);
+    points.push({x: middle.x + t * half.x + off * across.x, y: middle.y + t * half.y + off * across.y});
+  }
+  return points;
+}
+
+/** Marks that are all straight, for the sample to draw: a bent line comes as its straight pieces. */
+export function straightPieces(lines: ToneLine[]): ToneMark[] {
+  return lines.flatMap(line => (isBentLine(line) ? piecesOf(line) : [line]));
+}
+
+/**
+ * The box the screen draws for a ring, in page pixels from the sample's top left corner: a square around the circle as
+ * wide as the circle and its line, with a border as wide as the line and corners rounded to a circle.
+ */
+export function ringBox(ring: SampleRing): {left: number; top: number; size: number; border: number; radius: number} {
+  const outer = ring.r + ring.widthPx / 2;
+  return {left: ring.x - outer, top: ring.y - outer, size: 2 * outer, border: ring.widthPx, radius: outer};
+}
+
+/** The box the screen draws for a rectangle outline: the rectangle grown by half the line, with a border as wide as the line. */
+export function frameBox(frame: SampleFrame): {left: number; top: number; width: number; height: number; border: number} {
+  const half = frame.widthPx / 2;
+  return {left: frame.left - half, top: frame.top - half, width: frame.right - frame.left + frame.widthPx, height: frame.bottom - frame.top + frame.widthPx, border: frame.widthPx};
+}
+
+/** The straight pieces of a line through these points, each this wide. */
+const piecesThrough = (points: Point[], widthPx: number): ToneMark[] => points.slice(1).map((b, k) => ({a: points[k], b, widthPx}));
+
+/**
+ * Edge tone's scene in a sample box of this size, in page pixels from its top left corner: the outline of a ball left
+ * of the middle and an open, gently bent line to its right. `strokes` go to the tone maths as lassoed strokes would;
+ * `outlines` is what the sample draws of them, EDGE_SAMPLE_LINE_PX wide.
+ */
+export function edgeSampleScene(box: Size): {strokes: OutlineStroke[]; outlines: SampleOutlines} {
+  const ball = edgeBallOf(box);
+  const bent = bentLineOf(box);
+  return {
+    strokes: [
+      {points: circlePoints(ball.x, ball.y, ball.r, SAMPLE_BALL_PIECES), widthPx: EDGE_SAMPLE_LINE_PX},
+      {points: bent, widthPx: EDGE_SAMPLE_LINE_PX},
+    ],
+    outlines: {rings: [{...ball, widthPx: EDGE_SAMPLE_LINE_PX}], frames: [], pieces: piecesThrough(bent, EDGE_SAMPLE_LINE_PX)},
+  };
+}
+
+/** A region on a grid of TONE_CELL cells from page cell (col, row), cols × rows, with the cells whose centre is inside. */
+function cellRegion(col: number, row: number, cols: number, rows: number, inside: (p: Point) => boolean): Region {
+  const cell = TONE_CELL;
+  const origin = {x: col * cell, y: row * cell};
+  const cells = new Uint8Array(cols * rows);
+  let count = 0;
+  let minC = cols;
+  let maxC = -1;
+  let minR = rows;
+  let maxR = -1;
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      if (inside({x: origin.x + (c + 0.5) * cell, y: origin.y + (r + 0.5) * cell})) {
+        cells[r * cols + c] = 1;
+        count++;
+        minC = Math.min(minC, c);
+        maxC = Math.max(maxC, c);
+        minR = Math.min(minR, r);
+        maxR = Math.max(maxR, r);
+      }
+    }
+  }
+  const bounds =
+    count > 0
+      ? {left: origin.x + minC * cell, top: origin.y + minR * cell, right: origin.x + (maxC + 1) * cell, bottom: origin.y + (maxR + 1) * cell}
+      : {left: origin.x, top: origin.y, right: origin.x, bottom: origin.y};
+  return {cols, rows, cell, origin, cells, bounds, areaPx: count * cell * cell, areas: count > 0 ? 1 : 0};
+}
+
+/** A region on the cells that cover this page rectangle. */
+function rectRegion(rect: Rect, inside: (p: Point) => boolean): Region {
+  const col = Math.floor(rect.left / TONE_CELL);
+  const row = Math.floor(rect.top / TONE_CELL);
+  return cellRegion(col, row, Math.ceil(rect.right / TONE_CELL) - col, Math.ceil(rect.bottom / TONE_CELL) - row, inside);
+}
+
+/**
+ * Tone fill's scene in a sample box of this size: a ball on the left and a flat rectangle on the right, each an area of
+ * its own (as Inner shapes Each makes them), so each gets the tone and its fade by itself. `region` is what toneMarks
+ * fills; `outlines` is what the sample draws, TONE_SAMPLE_LINE_PX wide.
+ */
+export function toneSampleScene(box: Size): {region: Region; outlines: SampleOutlines} {
+  const r = SAMPLE_BALL_RADIUS_PX;
+  const margin = (box.height - 2 * r) / 2;
+  const ball = {x: Math.round(box.width * 0.21), y: box.height / 2, r};
+  const flat = {left: Math.round(box.width * 0.42), top: margin, right: box.width - margin, bottom: box.height - margin};
+  const ballPart = rectRegion({left: ball.x - r, top: ball.y - r, right: ball.x + r, bottom: ball.y + r}, p => Math.hypot(p.x - ball.x, p.y - ball.y) <= r);
+  const flatPart = rectRegion(flat, p => p.x >= flat.left && p.x <= flat.right && p.y >= flat.top && p.y <= flat.bottom);
+  const parts = [ballPart, flatPart];
+  const whole = rectRegion({left: 0, top: 0, right: box.width, bottom: box.height}, p => parts.some(part => inRegion(part, p)));
+  return {
+    region: {...whole, areas: parts.length, parts},
+    outlines: {rings: [{...ball, widthPx: TONE_SAMPLE_LINE_PX}], frames: [{...flat, widthPx: TONE_SAMPLE_LINE_PX}], pieces: []},
+  };
+}
+
+/**
+ * Edge tone's sample: its scene, and the band the real code finds beside the scene's lines with the light, Shadow,
+ * Width, Boundary, Core and shade of the screen, the box being the page (edgeBandOf, as a fill finds it). Close gaps is
+ * off: the scene has no gaps. The band is null if none is found.
+ */
+export function edgeSample(box: Size, choices: Pick<ToneSettings, 'light' | 'shade' | 'boundary' | 'core'> & Pick<EdgeSettings, 'shadow' | 'width'>): {outlines: SampleOutlines; band: EdgeBand | null} {
+  const scene = edgeSampleScene(box);
+  const found = edgeBandOf(scene.strokes, box, {...choices, closeGaps: 'off'});
+  return {outlines: scene.outlines, band: found.ok ? found.band : null};
+}
+
+/** The sun mark: a dot SUN_DOT_PX across with SUN_RAYS short rays round it, SUN_RADIUS_PX from its middle to a ray's end. */
+export const SUN_RADIUS_PX = 15;
+const SUN_DOT_PX = 10;
+const SUN_RAYS = 8;
+const SUN_RAY_FROM_PX = 9;
+const SUN_RAY_PX = 2;
+
+/** How far the light's side lies from the middle, as -1, 0 or 1 across and down. */
+const LIGHT_SIDE: Record<Light, {x: number; y: number}> = {
+  front: {x: 0, y: 0},
+  up: {x: 0, y: -1},
+  down: {x: 0, y: 1},
+  left: {x: -1, y: 0},
+  right: {x: 1, y: 0},
+  upLeft: {x: -1, y: -1},
+  upRight: {x: 1, y: -1},
+  downLeft: {x: -1, y: 1},
+  downRight: {x: 1, y: 1},
+};
+
+/**
+ * Where the sun mark's middle lies in a sample box of this size: at the corner the light comes from, at the middle of
+ * the side, or in the middle of the box for Front. The whole mark lies inside the box. Null: no sun (no light).
+ */
+export function sunPlace(box: Size, light: Light | null): Point | null {
+  if (light === null) {
+    return null;
+  }
+  const side = LIGHT_SIDE[light];
+  const inset = SUN_RADIUS_PX + 2;
+  return {x: box.width / 2 + side.x * (box.width / 2 - inset), y: box.height / 2 + side.y * (box.height / 2 - inset)};
+}
+
+/** The sun mark as straight marks for the sample to draw in black: a dot and its rays. None when sunPlace is null. */
+export function sunMarks(box: Size, light: Light | null): ToneMark[] {
+  const at = sunPlace(box, light);
+  if (!at) {
+    return [];
+  }
+  const marks: ToneMark[] = [{a: at, b: {x: at.x + 1, y: at.y}, widthPx: SUN_DOT_PX}];
+  for (let k = 0; k < SUN_RAYS; k++) {
+    const t = (2 * Math.PI * k) / SUN_RAYS;
+    const along = (d: number) => ({x: at.x + d * Math.cos(t), y: at.y + d * Math.sin(t)});
+    // The ray's round ends add half its width at each end, so it is drawn short of SUN_RADIUS_PX by that much.
+    marks.push({a: along(SUN_RAY_FROM_PX), b: along(SUN_RADIUS_PX - SUN_RAY_PX / 2), widthPx: SUN_RAY_PX});
+  }
+  return marks;
+}
+
+/** The light the sun mark of Tone fill's sample shows: the light for the Lit fade, else none. */
+export const toneSampleLight = (settings: Pick<ToneSettings, 'fade' | 'light'>): Light | null => (settings.fade === 'lit' ? settings.light : null);
+
+// ---- The marks Fill draws --------------------------------------------------------------------------------------------
+// One function, fillMarks, gives what Fill draws on each screen from the lassoed strokes, the page size and the
+// settings. Its two steps are exported so the screen can find the area again only when a setting of the area changes.
+
+/** Whether the tone reaches under the outline's ink: not for White, which would make the outline thinner. */
+export const underInkFor = (shade: number): boolean => shade !== WHITE_SHADE;
+
+/** What Tone fill fills: the inside of the outline, found with Close gaps and Inner shapes; `underInk` is underInkFor(shade). */
+export function insideOf(strokes: OutlineStroke[], page: Size, choices: Pick<ToneSettings, 'closeGaps' | 'inner'> & {underInk: boolean}): InsideResult {
+  return findInside(strokes, page, {closeGaps: choices.closeGaps, inner: choices.inner, underInk: choices.underInk});
+}
+
+/** What Edge tone fills: the band beside the lines, found with the light, Shadow, Width, Boundary, Core and Close gaps. */
+export function edgeBandOf(strokes: OutlineStroke[], page: Size, choices: Pick<ToneSettings, 'light' | 'closeGaps' | 'shade' | 'boundary' | 'core'> & Pick<EdgeSettings, 'shadow' | 'width'>): EdgeResult {
+  const {light, closeGaps, shade, boundary, core, shadow, width} = choices;
+  return findEdgeBand(strokes, page, edgeOptionsOf({light, shadow, width, closeGaps, shade, boundary, core}));
+}
+
+/** Tone fill's marks in the area found: the tone and its fade of the Tone and Fade pages. */
+export function toneFillLines(region: Region, choices: Pick<ToneSettings, 'pattern' | 'angle' | 'density' | 'size' | 'hand' | 'towardLight'> & FadeSettings): ToneLine[] {
+  return toneLines(region, toneOptionsOf(choices));
+}
+
+/** Edge tone's marks in the band found: the tone of the Tone page, with Strokes when it was picked on Edge tone. */
+export function edgeToneLines(band: EdgeBand, choices: Pick<ToneSettings, 'pattern' | 'angle' | 'density' | 'size' | 'hand' | 'towardLight'> & Pick<EdgeSettings, 'strokes'>): ToneLine[] {
+  const {angle, density, size, hand, towardLight} = choices;
+  return edgeLines(band, edgeToneOptionsOf({pattern: edgePatternOf(choices.pattern, choices.strokes), angle, density, size, hand, towardLight}));
+}
+
+/** What Fill draws on one screen, and what it was found in: Tone fill's area or Edge tone's band. No marks if none was found. */
+export type FillMarks = {kind: 'fill'; found: InsideResult; lines: ToneLine[]} | {kind: 'edge'; found: EdgeResult; lines: ToneLine[]};
+
+/**
+ * The marks Fill draws on this screen, from the lassoed strokes, the page size and the settings: for Tone fill
+ * insideOf then toneFillLines, for Edge tone edgeBandOf then edgeToneLines.
+ */
+export function fillMarks(kind: ScreenKind, strokes: OutlineStroke[], page: Size, settings: ToneSettings, edge: EdgeSettings): FillMarks {
+  if (kind === 'edge') {
+    const found = edgeBandOf(strokes, page, {...settings, ...edge});
+    return {kind, found, lines: found.ok ? edgeToneLines(found.band, {...settings, strokes: edge.strokes}) : []};
+  }
+  const found = insideOf(strokes, page, {...settings, underInk: underInkFor(settings.shade)});
+  return {kind, found, lines: found.ok ? toneFillLines(found.region, settings) : []};
 }
 
 // ---- The sentences the screen shows -----------------------------------------------------------------------------------
@@ -1268,23 +1533,8 @@ export function edgeCostLine(
   return costLine(count, pattern);
 }
 
-/** The width of the line along the top of Edge tone's sample, in page pixels. The sample's frame draws it. */
+/** The width of the outlines of Edge tone's sample scene, the ball and the bent line, in page pixels. */
 export const EDGE_SAMPLE_LINE_PX = 4;
-
-/**
- * The band of Edge tone's sample: tone beside a level line along the top of the sample, on the side below it, at the
- * chosen width, cut to the sample's height, with the chosen kind of shadow, Boundary and Core. The sample ignores the
- * light: it lights Form from below and Cast from above, so both put their tone below the line. The sample's rectangle
- * is `sample` (sampleRegion). Null if no band is found.
- */
-export function edgeSampleBand(sample: Pick<Region, 'bounds'>, width: EdgeWidth, shadow: Shadow = 'form', boundary: Boundary = 'soft', core: boolean = false): EdgeBand | null {
-  const right = sample.bounds.right;
-  const bottom = sample.bounds.bottom;
-  const line = {points: [{x: 0, y: 0}, {x: right, y: 0}], widthPx: EDGE_SAMPLE_LINE_PX};
-  const light: Light = shadow === 'cast' ? 'up' : 'down';
-  const found = findEdgeBand([line], {width: right, height: bottom}, {light, shadow, width, closeGaps: 'off', boundary, core});
-  return found.ok ? found.band : null;
-}
 
 // ---- How a row's choice buttons are laid out --------------------------------------------------------------------------
 

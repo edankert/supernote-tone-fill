@@ -63,7 +63,7 @@ From top to bottom the main screen has:
 
 1. The title bar with ✕, which leaves without drawing. There is no Cancel button.
 2. One line that says what was found, for example "Found 1 closed area, 312 × 280 px."
-3. The Sample row: the name "Sample" and a line of text at the left, and at the right a sample of the tone, as wide as the buttons of the other rows (780 page pixels on the Supernote) and 140 page pixels high. It is drawn at real size by the same code as a fill, in the chosen shade, and changes with every setting.
+3. The Sample row: the name "Sample" and a line of text at the left, and at the right a sample, as wide as the buttons of the other rows (780 page pixels on the Supernote) and 140 page pixels high. It shows a ball about 100 px across and a flat rectangle, each outlined thinly in black and filled with the tone and its fade; with the Lit fade a small sun sits on the side the light comes from ([[TASK-0027-Samples-That-Show-What-Will-Be-Drawn]]). It is drawn at real size by the same code as a fill, in the chosen shade, and changes with every setting.
 4. Six rows, as in the table below.
 5. The cost line, for example "45 lines, about 6 seconds", and the Fill button across the full width.
 
