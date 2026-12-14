@@ -58,3 +58,4 @@ Nothing here runs on a Supernote. What the device does is [[TST-0002-Tone-Fill-O
 - 2026-12-14, on the Mac, after TASK-0033 and TASK-0034: `npx jest --runInBand` ran 4 suites and 513 tests, 0 failed (492 before; 502 after TASK-0033, 513 after TASK-0034). `npx tsc --noEmit` exit 0; `npx eslint src App.tsx index.js __tests__` exit 0, no output.
 - 2026-12-14, on the Mac, after TASK-0035: `npx jest --runInBand` ran 4 suites and 519 tests, 0 failed (513 before). `npx tsc --noEmit` exit 0; `npx eslint src App.tsx index.js __tests__` exit 0, no output.
 - 2026-12-14, on the Mac, after TASK-0036: `npx jest --runInBand` ran 528 tests, 0 failed (519 before). `npx tsc --noEmit` exit 0; `npx eslint src App.tsx index.js __tests__` exit 0, no output.
+- 2026-12-14, on the Mac, after TASK-0037: `npx jest --runInBand` ran 538 tests, 0 failed (528 before). `npx tsc --noEmit` exit 0; `npx eslint src App.tsx index.js __tests__` exit 0, no output.

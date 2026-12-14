@@ -30,6 +30,7 @@ The first version leans on things no project of Edwin's has tried on a Supernote
 - From [[TASK-0034-A-Background-Colour-Under-The-Marks]], a fill with a Background sends the background's marks first and the pattern's marks after, in one `insertElements` call or two. It is not yet shown that marks sent later in one call are drawn over marks sent earlier. If the device draws them in another order, the background covers the pattern.
 - From [[TASK-0035-A-Fill-Keeps-The-Tablet-Awake]], the vibration hold leans on two undocumented things: that the vibration service holds a wake lock while a pattern plays, and that the plugin host carries React Native's vibration module. It is unproven on the tablet.
 - 2026-12-14: the vibration hold has now run on the tablet (build 0.1.15, three fills, wake lock held for each; see [[RISK-0001-A-Fill-May-Take-Too-Long]]). From [[TASK-0036-A-Background-Under-The-Band-Of-Edge-Tone]], Edge tone's background is sent first and drawn under the pattern's marks in the same way; that order of drawing is unproven.
+- 2026-12-14: from [[TASK-0037-A-Background-Under-The-Shaded-Part-Only]], Shape tone's "Covers: Shade only" (build 0.1.17) has not run on the tablet; neither has build 0.1.16's Edge tone background.
 
 ## What the device has shown
 2026-12-14, build 0.1.11: the coordinator read the Supernote's log over USB after Edwin tried the build. It held one fill, at 09:25: 316 straight lines with "Old tone: Replace", on a page of 5,931 elements (the times are on [[RISK-0001-A-Fill-May-Take-Too-Long]], "Measured"). What it shows:
