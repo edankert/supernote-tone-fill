@@ -2,7 +2,7 @@
 type: "[[task]]"
 id: TASK-0036
 title: "A Background row in Edge tone: a solid colour under the band"
-status: backlog
+status: doing
 phase: 
 owner: user:edwin
 created: 2026-12-14
@@ -43,11 +43,31 @@ Constraints: only the coordinator builds and commits. Other plugins and artists 
 No new dependency, permission, setting or path. A background adds marks to every Edge tone fill that uses it, so such a fill takes longer; the cost line shows the count before the fill ([[RISK-0001-A-Fill-May-Take-Too-Long]]).
 
 ## Definition of Done
-- [ ] Edge tone's Tone page shows the Background row, and it applies as in step 2.
-- [ ] A fill with a background draws the band's area solid first and the marks over it (steps 3 and 4), with unit tests for the area, the order and the cases where the light leaves no band.
-- [ ] The texts, the cost line, the sample and the Layer row follow steps 5 and 6.
-- [ ] The picture is made with the real code and looked at; what looks wrong in it is written in the Outcome.
-- [ ] `npm test`, `npx tsc --noEmit` and `npx eslint src App.tsx index.js __tests__` are clean.
+- [x] Edge tone's Tone page shows the Background row, and it applies as in step 2. Evidence: `tonePageRows('edge')` now gives every row; tests "shows the Background row on Edge tone's Tone page ..." and "applies with every pattern but Solid, Strokes included ..." in `__tests__/plan.test.ts`.
+- [x] A fill with a background draws the band's area solid first and the marks over it (steps 3 and 4), with unit tests for the area, the order and the cases where the light leaves no band. Evidence: the tests "covers the band with its Solid marks ...", "follows the band ...", "sends the background first ..." and "with Background None draws what Edge tone drew before ...".
+- [x] The texts, the cost line, the sample and the Layer row follow steps 5 and 6. Evidence: the tests "names the background in the Tone row ...", "keeps a White background off the ink ..." (the Layer row) and "works the sample and the marks out again ...".
+- [x] The picture is made with the real code and looked at; what looks wrong in it is written in the Outcome. Evidence: `docs/images/edge-background.png`.
+- [x] `npm test`, `npx tsc --noEmit` and `npx eslint src App.tsx index.js __tests__` are clean. Evidence: 528 tests passed, 0 failed, 2026-12-14; tsc and eslint printed nothing.
 - [ ] On the Supernote: an Edge tone fill with a grey background and white marks shows the grey band under the marks, and Replace removes both. [[TST-0002-Tone-Fill-On-Device]] has the steps.
 
 ## Outcome
+Edge tone's Tone page now has the Background row, and a fill with a colour chosen draws the band solid in that colour before the pattern's marks. Nothing has been tried on the tablet yet; the last box waits for steps 49 and 50 of [[TST-0002-Tone-Fill-On-Device]].
+
+**The area (step 3).** The background is the band's own Solid pattern: `edgeLines(band, {pattern: 'solid'})` in `src/tone.ts`, which reaches `addEdgeSolid`. Those are level lines 4 px wide, 3 px apart, over every cell of the band. Each line's open end is moved to where the band's tone reaches 0, so the solid covers the band over its full width. The band's cells are the same whatever Boundary and Core say. So Density, Size, Hand, Angle, "Toward the light", Boundary and Core leave the background unchanged, and Width, the light and Form or Cast move it. Where the light leaves no band, there is no background and Fill stays off. `src/tone.ts` did not change. The new function is `edgeBackgroundLines` in `src/plan.ts`.
+
+**Counts.** For the ball and bent line of Edge tone's sample, moved onto the page, with Lines and the light at ↖: 10 lines without a background. With Light grey it is 69 marks, 59 of them the background ("69 marks, 59 of them the background, about 16 seconds"). With the light at Front the background has 77 to 82 marks.
+
+**The ink (step 8).** Edge tone already has the counterpart of TASK-0034's White rule: a White shade stops the band at the line's ink, and any other shade lets it reach one cell under the ink (`underInk` in `edgeOptionsOf`). The background follows the same rule for its own colour. When the two colours fall on different sides of the rule, the background gets a band of its own, found with the marks' band. Replace then looks in the wider of the two, so it removes both.
+
+**Readings.**
+- Strokes counts as a pattern for the row, even when the shared Pattern behind it is Solid. Strokes is Edge tone's own setting, so the row follows the pattern Edge tone draws (`edgeBackgroundSettings`).
+- The sample finds a band of its own for the background when the ink rules differ, as a fill does. Without it, white marks over a black band showed white slivers beside the ink in the sample, which the fill would not draw.
+
+**Departures.** Four tests of TASK-0034 said that Edge tone has no Background row and draws no background. Their Edge tone lines were removed; their Shape tone lines are unchanged. Nothing else departs from the note.
+
+**The picture.** `docs/images/edge-background.png` was made by a temporary script that runs the real sample code and converts its SVG with `rsvg-convert`. It shows Lines, Dots and Strokes in Shade Black and White over the five backgrounds, with the light at ↖ and at Front. What looks wrong in it:
+- The background's edge toward the light is a staircase of cells, where the pattern fades out softly. Edge tone's Solid pattern has the same steps; the background makes them more visible.
+- With the light at ↖ the pattern fades out well before the band's edge, so a wide strip of plain background lies on the lit side with no marks on it. That is what step 3 asks for, but it may not be what Edwin expects.
+- White marks over White and Black over Black do not show. The row's text already warns about this.
+
+**Tests.** 9 new tests in "A Background row in Edge tone" in `__tests__/plan.test.ts`; `npm test` gives 528 passed, 0 failed. The fingerprint tests did not change and pass.

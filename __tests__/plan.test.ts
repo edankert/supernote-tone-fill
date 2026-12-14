@@ -237,8 +237,10 @@ import {
   tonePageRows,
   backgroundUnderInk,
   underInkFor,
+  edgeBackgroundLines,
+  edgeBackgroundSettings,
 } from '../src/plan';
-import {EDGE_WIDTH_PX, NO_FADE, REACH_SHARE, edgeLines, findEdgeBand, type EdgeBand, type EdgePattern, type Light, type OutlineStroke} from '../src/tone';
+import {EDGE_WIDTH_PX, NO_FADE, REACH_SHARE, edgeLines, findEdgeBand, type EdgeBand, type EdgePattern, type Light, type OutlineStroke, type Shadow, type ToneMark} from '../src/tone';
 import {TONE_CELL, findInside, inRegion, isBentLine, toneLines, toneMarks, type Angle, type BentLine, type Fade, type FadeDirection, type FadeShape, type Pattern, type Region} from '../src/tone';
 
 /**
@@ -3138,7 +3140,6 @@ describe('A Background row: a solid colour under the marks of Shape tone (TASK-0
       widthPx: 3,
     },
   ];
-  const EDGE_DRAWING: OutlineStroke[] = EDGE_SCENE.strokes.map(s => ({...s, points: s.points.map(p => ({x: p.x + 300, y: p.y + 800}))}));
   const settings = (over: Partial<ToneSettings>): ToneSettings => ({...DEFAULT_SETTINGS, ...over});
   const inputsFor = (kind: ScreenKind, s: ToneSettings, strokes: OutlineStroke[] | null): WorkInputs => ({
     kind,
@@ -3159,12 +3160,10 @@ describe('A Background row: a solid colour under the marks of Shape tone (TASK-0
   /** The marks of a Solid tone in this area, as Solid on the Tone page draws it. */
   const solidIn = (region: Region) => toneLines(region, toneOptionsOf({...DEFAULT_SETTINGS, pattern: 'solid'}));
 
-  it('is a row of Shape tone\'s Tone page under Shade, None, White, Light grey, Dark grey or Black, starting on None; Edge tone has no such row', () => {
+  it('is a row of Shape tone\'s Tone page under Shade, None, White, Light grey, Dark grey or Black, starting on None', () => {
     expect(TONE_PAGE_ROWS.slice(-2)).toEqual(['shade', 'background']);
     expect(ROW_NAMES.background).toBe('Background');
     expect(tonePageRows('fill')).toEqual(TONE_PAGE_ROWS);
-    expect(tonePageRows('edge')).toEqual(TONE_PAGE_ROWS.filter(row => row !== 'background'));
-    expect(Object.keys(EDGE_ROW_DESCRIPTIONS)).not.toContain('background');
     expect(BACKGROUND_CHOICES.map(c => [c.label, c.value])).toEqual([
       ['None', null],
       ['White', WHITE_SHADE],
@@ -3277,10 +3276,6 @@ describe('A Background row: a solid colour under the marks of Shape tone (TASK-0
       expect(groups).toEqual([{lines: made.lines, penColor: 157}]);
       expect(drawnGroups(groups)).toEqual(drawnElements(made.lines).map(element => ({element, penColor: 157})));
     }
-    // Edge tone never draws a background, whatever Shape tone's Background is.
-    const edge = fillMarks('edge', EDGE_DRAWING, PAGE_SIZE, settings({background: 0}), DEFAULT_EDGE_SETTINGS);
-    expect(edge.background).toEqual([]);
-    expect(backgroundOn('edge', settings({background: 0}))).toBeNull();
     expect(backgroundOn('fill', settings({background: 0}))).toBe(0);
   });
 
@@ -3350,9 +3345,8 @@ describe('A Background row: a solid colour under the marks of Shape tone (TASK-0
     expect(changed({background: 201})).toEqual(['sample', 'marks', 'count']);
     // White under the marks keeps the area off the outline's ink, as White marks do, so the area is found again.
     expect(changed({background: WHITE_SHADE})).toEqual(['sample', 'area', 'marks', 'count']);
-    // With Solid no background is drawn, so a tap on it changes nothing; Edge tone draws none.
+    // With Solid no background is drawn, so a tap on it changes nothing.
     expect(workKeys('fill', settings({pattern: 'solid', background: 0}), DEFAULT_EDGE_SETTINGS, 1)).toEqual(workKeys('fill', settings({pattern: 'solid'}), DEFAULT_EDGE_SETTINGS, 1));
-    expect(changed({background: 0}, 'edge')).toEqual([]);
     // Marks worked out with None are not current for Black: Fill waits.
     const store: WorkStore = new Map();
     workAll(store, inputsFor('fill', DEFAULT_SETTINGS, SQUARE), 'main');
@@ -3382,17 +3376,12 @@ describe('A Background row: a solid colour under the marks of Shape tone (TASK-0
     const none: WorkStore = new Map();
     workAll(none, inputsFor('fill', settings({pattern: 'dots'}), null), 'tone');
     expect(latestWork(none, 'sample', 'fill', 1)).not.toHaveProperty('background');
-    // Edge tone's sample never has one.
-    const edgeStore: WorkStore = new Map();
-    workAll(edgeStore, inputsFor('edge', s, null), 'tone');
-    expect(latestWork(edgeStore, 'sample', 'edge', 1)).not.toHaveProperty('background');
-    // The Tone row names it after Shade; not with Solid, and never in Edge tone.
+    // The Tone row names it after Shade; not with Solid.
     expect(toneSummary(settings({background: 201})).slice(-2)).toEqual([
       {name: 'Shade', value: 'Black'},
       {name: 'Background', value: 'Light grey'},
     ]);
     expect(toneSummary(settings({background: 201, pattern: 'solid'})).map(v => v.name)).toEqual(['Pattern', 'Shade']);
-    expect(edgeToneSummary(settings({background: 201}), false).map(v => v.name)).not.toContain('Background');
   });
 
   it('keeps White off the outline\'s ink and every other colour just under it, the background in an area of its own when the two differ', () => {
@@ -3434,5 +3423,310 @@ describe('A Background row: a solid colour under the marks of Shape tone (TASK-0
     expect(layerDescription(0, WHITE_SHADE)).toBe(LAYER_DESCRIPTION_WHITE);
     expect(layerDescription(0, 0)).toBe(ROW_DESCRIPTIONS.layer);
     expect(layerDescription(0, backgroundOn('edge', blackUnder))).toBe(ROW_DESCRIPTIONS.layer);
+  });
+});
+
+describe('A Background row in Edge tone: a solid colour under the band (TASK-0036)', () => {
+  const BOX = sampleBox(780);
+  const TONE_SCENE = toneSampleScene(BOX);
+  const EDGE_SCENE = edgeSampleScene(BOX);
+  const PAGE_SIZE = {width: 1404, height: 1872};
+  /** Edge tone's sample scene, the ball and the bent line, moved onto a page. */
+  const EDGE_DRAWING: OutlineStroke[] = EDGE_SCENE.strokes.map(s => ({...s, points: s.points.map(p => ({x: p.x + 300, y: p.y + 800}))}));
+  /** A level line, 300 px long: with the light along it Form gives no band, and Cast with the light at Front gives none. */
+  const LEVEL: OutlineStroke = {
+    points: [
+      {x: 400, y: 600},
+      {x: 700, y: 600},
+    ],
+    widthPx: 3,
+  };
+  const settings = (over: Partial<ToneSettings>): ToneSettings => ({...DEFAULT_SETTINGS, ...over});
+  const edgeOf = (over: Partial<EdgeSettings> = {}): EdgeSettings => ({...DEFAULT_EDGE_SETTINGS, ...over});
+  const inputsFor = (s: ToneSettings, e: EdgeSettings, strokes: OutlineStroke[] | null): WorkInputs => ({
+    kind: 'edge',
+    settings: s,
+    edge: e,
+    selection: strokes ? {strokes, page: PAGE_SIZE} : null,
+    sampleBox: BOX,
+    toneScene: TONE_SCENE,
+    edgeScene: EDGE_SCENE,
+  });
+  const workAll = (store: WorkStore, inputs: WorkInputs, page: ScreenPage): void => {
+    const keys = workKeys('edge', inputs.settings, inputs.edge, 1);
+    for (const piece of workOnPage('edge', page, inputs.selection !== null)) {
+      bringUpToDate(store, piece, keys, inputs, () => undefined, () => 0);
+    }
+  };
+  const stateOf = (store: WorkStore, s: ToneSettings, e: EdgeSettings) => fillStateOf('edge', currentWork(store, workKeys('edge', s, e, 1)), s, e);
+  /** The marks of Edge tone's Solid pattern in this band. */
+  const solidBand = (band: EdgeBand) => edgeLines(band, edgeToneOptionsOf({...DEFAULT_SETTINGS, pattern: 'solid'}));
+  /** The band of EDGE_DRAWING for these settings, with the ink rule `underInk` when given. */
+  const bandOf = (s: ToneSettings, e: EdgeSettings, underInk?: boolean): EdgeBand => {
+    const found = edgeBandOf(EDGE_DRAWING, PAGE_SIZE, {...s, ...e}, underInk);
+    if (!found.ok) {
+      throw new Error('no band');
+    }
+    return found.band;
+  };
+  const middleOf = (m: {a: {x: number; y: number}; b: {x: number; y: number}}) => ({x: (m.a.x + m.b.x) / 2, y: (m.a.y + m.b.y) / 2});
+  const key = (x: unknown) => JSON.stringify(x);
+
+  it('shows the Background row on Edge tone\'s Tone page under Shade, with Shape tone\'s squares, text and start', () => {
+    expect(tonePageRows('edge')).toEqual(TONE_PAGE_ROWS);
+    expect(tonePageRows('edge').slice(-2)).toEqual(['shade', 'background']);
+    expect(EDGE_ROW_DESCRIPTIONS.background).toBe(ROW_DESCRIPTIONS.background);
+    expect(rowDescription('edge', 'background')).toBe('A solid colour drawn under the marks, in the same fill. None: paper between them.');
+    expect(DEFAULT_SETTINGS.background).toBeNull();
+  });
+
+  it('applies with every pattern but Solid, Strokes included, and draws nothing extra with Solid', () => {
+    for (const c of EDGE_PATTERN_CHOICES) {
+      for (const boundary of ['soft', 'hard'] as const) {
+        expect([c.value, boundary, rowApplies('edge', c.value, 'background', 'none', boundary)]).toEqual([c.value, boundary, c.value !== 'solid']);
+      }
+    }
+    expect(backgroundOf({pattern: 'strokes', background: 157})).toBe(157);
+    // Strokes is Edge tone's own choice: with it on, the shared Pattern does not count, even when it is Solid.
+    expect(backgroundOn('edge', settings({pattern: 'solid', background: 157}), true)).toBe(157);
+    expect(backgroundOn('edge', settings({pattern: 'solid', background: 157}), false)).toBeNull();
+    expect(backgroundOn('edge', settings({pattern: 'lines', background: 157}))).toBe(157);
+    expect(fillMarks('edge', EDGE_DRAWING, PAGE_SIZE, settings({pattern: 'solid', background: 157}), edgeOf()).background).toEqual([]);
+    const strokes = fillMarks('edge', EDGE_DRAWING, PAGE_SIZE, settings({pattern: 'solid', background: 157}), edgeOf({strokes: true}));
+    expect(strokes.background.length).toBeGreaterThan(0);
+  });
+
+  it('covers the band with its Solid marks over its full width, whatever Density, Size, Hand, Angle, "Toward the light", Boundary and Core say', () => {
+    const s = settings({background: 201});
+    const made = fillMarks('edge', EDGE_DRAWING, PAGE_SIZE, s, edgeOf());
+    if (!made.found.ok || made.kind !== 'edge') {
+      throw new Error('no band');
+    }
+    const band = made.found.band;
+    expect(made.background).toEqual(solidBand(band));
+    expect(edgeBackgroundLines(band, s)).toEqual(made.background);
+    expect(edgeBackgroundLines(band, settings({background: null}))).toEqual([]);
+    // Every background mark lies in the band, and together they cover at least 99 % of its cells: each cell's centre
+    // lies within half a solid line (2 px) of a mark.
+    for (const m of made.background) {
+      expect(isBentLine(m)).toBe(false);
+      expect(inRegion(band, middleOf(m as ToneMark))).toBe(true);
+    }
+    let cells = 0;
+    let covered = 0;
+    for (let r = 0; r < band.rows; r++) {
+      for (let c = 0; c < band.cols; c++) {
+        if (band.cells[r * band.cols + c] !== 1) {
+          continue;
+        }
+        cells++;
+        const x = band.origin.x + (c + 0.5) * band.cell;
+        const y = band.origin.y + (r + 0.5) * band.cell;
+        if ((made.background as ToneMark[]).some(m => Math.abs(m.a.y - y) <= 2 && x >= Math.min(m.a.x, m.b.x) - 2 && x <= Math.max(m.a.x, m.b.x) + 2)) {
+          covered++;
+        }
+      }
+    }
+    expect(cells).toBeGreaterThan(1000);
+    expect(covered / cells).toBeGreaterThan(0.99);
+    // The pattern thins out toward the band's edge; the background does not. The rows that thin the marks out do not
+    // reach it.
+    const changes: Partial<ToneSettings>[] = [
+      {density: 90, size: 'fine'},
+      {density: 10, size: 'coarse'},
+      {hand: 'loose'},
+      {angle: 0, pattern: 'crossed'},
+      {towardLight: 'breaksUp'},
+      {boundary: 'hard'},
+      {core: true},
+      {boundary: 'hard', core: true, pattern: 'dots'},
+    ];
+    for (const over of changes) {
+      const changed = fillMarks('edge', EDGE_DRAWING, PAGE_SIZE, settings({...over, background: 201}), edgeOf());
+      expect([over, key(changed.background) === key(made.background)]).toEqual([over, true]);
+    }
+  });
+
+  it('follows the band: Width, the light and Form or Cast move it, and where the light leaves no band there is none', () => {
+    const s = settings({background: 157});
+    const base = fillMarks('edge', EDGE_DRAWING, PAGE_SIZE, s, edgeOf()).background;
+    const changes: [string, ToneSettings, EdgeSettings][] = [
+      ['width', s, edgeOf({width: 'wide'})],
+      ['light', settings({background: 157, light: 'right'}), edgeOf()],
+      ['cast', s, edgeOf({shadow: 'cast'})],
+    ];
+    for (const [name, s2, e2] of changes) {
+      const made = fillMarks('edge', EDGE_DRAWING, PAGE_SIZE, s2, e2);
+      if (!made.found.ok || made.kind !== 'edge') {
+        throw new Error('no band');
+      }
+      expect([name, made.background.length > 0, key(made.background) === key(solidBand(made.found.band)), key(made.background) !== key(base)]).toEqual([name, true, true, true]);
+    }
+    const empty: [Light, Shadow, string][] = [
+      ['right', 'form', EMPTY_FORM_MESSAGE],
+      ['front', 'cast', EMPTY_CAST_FRONT_MESSAGE],
+    ];
+    for (const [light, shadow, message] of empty) {
+      const s2 = settings({background: 157, light});
+      const e2 = edgeOf({shadow});
+      const made = fillMarks('edge', [LEVEL], PAGE_SIZE, s2, e2);
+      expect([light, shadow, made.found.ok && 'band' in made.found ? made.found.band.areaPx : null]).toEqual([light, shadow, 0]);
+      expect(made.lines).toEqual([]);
+      expect(made.background).toEqual([]);
+      const store: WorkStore = new Map();
+      workAll(store, inputsFor(s2, e2, [LEVEL]), 'main');
+      const now = stateOf(store, s2, e2);
+      expect(now.state === 'ready' && now.cost).toEqual({text: message, canFill: false});
+    }
+  });
+
+  it('sends the background first and the marks over it, in the same fill and across both insert calls, and names it apart in the cost line', () => {
+    // Fine dots in a wide Cast band: over 200 elements, so the fill takes two insert calls.
+    const s = settings({pattern: 'dots', shade: WHITE_SHADE, background: 157, density: 90, size: 'fine'});
+    const e = edgeOf({width: 'wide', shadow: 'cast'});
+    const made = fillMarks('edge', EDGE_DRAWING, PAGE_SIZE, s, e);
+    const store: WorkStore = new Map();
+    workAll(store, inputsFor(s, e, EDGE_DRAWING), 'main');
+    const now = stateOf(store, s, e);
+    if (now.state !== 'ready') {
+      throw new Error('not ready: ' + now.state);
+    }
+    expect(now.marks).toEqual(made.lines);
+    expect(now.groups).toEqual([
+      {lines: made.background, penColor: 157},
+      {lines: made.lines, penColor: WHITE_SHADE},
+    ]);
+    const elements = drawnGroups(now.groups);
+    expect(elements.map(el => el.element)).toEqual([...drawnElements(made.background), ...drawnElements(made.lines)]);
+    expect(now.count).toBe(elements.length);
+    expect(now.cost).toEqual({text: `${now.count} marks, ${made.background.length} of them the background, ${aboutTime(fillSeconds(now.count))}`, canFill: true});
+    // The insert calls cut the list by position: the first holds background marks only, and the second starts with the
+    // rest of them.
+    const calls = insertCalls(elements.length);
+    expect(calls.length).toBe(2);
+    expect(made.background.length).toBeGreaterThan(INSERT_PROBE);
+    expect(elements.slice(0, calls[0]).every(el => el.penColor === 157)).toBe(true);
+    expect(elements.map(el => el.penColor).lastIndexOf(157)).toBeLessThan(elements.findIndex(el => el.penColor === WHITE_SHADE));
+    // Strokes counts the same way.
+    const st = settings({background: 201});
+    const se = edgeOf({strokes: true});
+    const strokesStore: WorkStore = new Map();
+    workAll(strokesStore, inputsFor(st, se, EDGE_DRAWING), 'main');
+    const strokesNow = stateOf(strokesStore, st, se);
+    expect(strokesNow.state === 'ready' && strokesNow.cost.text).toMatch(/^\d+ marks, \d+ of them the background, about \d+ seconds$/);
+  });
+
+  it('with Background None draws what Edge tone drew before: the same marks, one group in the Shade\'s colour', () => {
+    const cases: [Pattern, boolean, Shadow][] = [
+      ['lines', false, 'form'],
+      ['dots', false, 'cast'],
+      ['along', false, 'form'],
+      ['lines', true, 'form'],
+      ['solid', false, 'cast'],
+    ];
+    for (const [pattern, strokes, shadow] of cases) {
+      const s = settings({pattern, shade: 157, background: null});
+      const e = edgeOf({strokes, shadow});
+      const made = fillMarks('edge', EDGE_DRAWING, PAGE_SIZE, s, e);
+      const band = bandOf(s, e);
+      expect(made.background).toEqual([]);
+      expect(made.lines).toEqual(edgeToneLines(band, {...s, strokes}));
+      const store: WorkStore = new Map();
+      workAll(store, inputsFor(s, e, EDGE_DRAWING), 'main');
+      const now = stateOf(store, s, e);
+      if (now.state !== 'ready') {
+        throw new Error('not ready: ' + now.state);
+      }
+      expect([pattern, strokes, shadow, now.groups]).toEqual([pattern, strokes, shadow, [{lines: made.lines, penColor: 157}]]);
+      expect(now.region.areaPx).toBe(band.areaPx);
+      expect(now.cost).toEqual(costLine(now.count, strokes ? 'strokes' : pattern));
+    }
+  });
+
+  it('keeps a White background off the ink and every other colour just under it, as the marks do, in a band of its own when the two differ', () => {
+    const offInk = bandOf(DEFAULT_SETTINGS, edgeOf(), false);
+    const underInk = bandOf(DEFAULT_SETTINGS, edgeOf(), true);
+    expect(underInk.areaPx).toBeGreaterThan(offInk.areaPx);
+    expect(backgroundUnderInk(edgeBackgroundSettings(settings({shade: WHITE_SHADE, background: 0}), true))).toBe(true);
+    expect(backgroundUnderInk(edgeBackgroundSettings(settings({shade: 0, background: WHITE_SHADE}), false))).toBe(false);
+    expect(backgroundUnderInk(edgeBackgroundSettings(settings({pattern: 'solid', shade: WHITE_SHADE, background: 0}), false))).toBeNull();
+    // White marks over a Black background: the marks stop at the ink, the black reaches under it.
+    const blackUnder = settings({pattern: 'dots', shade: WHITE_SHADE, background: 0});
+    const made = fillMarks('edge', EDGE_DRAWING, PAGE_SIZE, blackUnder, edgeOf());
+    expect(made.found.ok && 'band' in made.found && made.found.band.areaPx).toBe(offInk.areaPx);
+    expect(made.background).toEqual(solidBand(underInk));
+    // Black marks over a White background: the marks reach under the ink, the white stops at it.
+    const whiteUnder = settings({background: WHITE_SHADE});
+    const made2 = fillMarks('edge', EDGE_DRAWING, PAGE_SIZE, whiteUnder, edgeOf());
+    expect(made2.found.ok && 'band' in made2.found && made2.found.band.areaPx).toBe(underInk.areaPx);
+    expect(made2.background).toEqual(solidBand(offInk));
+    // The screen's work gives the same, and Replace looks in the wider band, the one under the ink, with the same tag.
+    for (const [s, m] of [
+      [blackUnder, made],
+      [whiteUnder, made2],
+    ] as const) {
+      const store: WorkStore = new Map();
+      workAll(store, inputsFor(s, edgeOf(), EDGE_DRAWING), 'main');
+      const now = stateOf(store, s, edgeOf());
+      if (now.state !== 'ready') {
+        throw new Error('not ready: ' + now.state);
+      }
+      expect(now.groups).toEqual(fillGroups(m.lines, m.background, edgeBackgroundSettings(s, false)));
+      expect(now.region.areaPx).toBe(underInk.areaPx);
+    }
+    expect(TONE_TAG).toBe('tone-fill');
+    // The Layer row shows the White text when the background is White.
+    expect(layerDescription(0, backgroundOn('edge', whiteUnder))).toBe(LAYER_DESCRIPTION_WHITE);
+    expect(layerDescription(0, backgroundOn('edge', settings({background: 0})))).toBe(ROW_DESCRIPTIONS.layer);
+  });
+
+  it('names the background in the Tone row after Shade, and warns when the marks have its colour, Strokes included', () => {
+    expect(edgeToneSummary(settings({background: 201}), false).slice(-2)).toEqual([
+      {name: 'Shade', value: 'Black'},
+      {name: 'Background', value: 'Light grey'},
+    ]);
+    expect(edgeToneSummary(settings({pattern: 'solid', background: 201}), true).map(v => v.name)).toEqual(['Pattern', 'Density', 'Size', 'Shade', 'Background']);
+    expect(edgeToneSummary(settings({pattern: 'solid', background: 201}), false).map(v => v.name)).toEqual(['Pattern', 'Shade']);
+    expect(edgeToneSummary(settings({background: null}), false).map(v => v.name)).not.toContain('Background');
+    expect(backgroundDescription(edgeBackgroundSettings(settings({pattern: 'solid', shade: 0, background: 0}), true))).toBe(BACKGROUND_SAME_TEXT);
+    expect(backgroundDescription(edgeBackgroundSettings(settings({pattern: 'solid', shade: 0, background: 0}), false))).toBe(ROW_DESCRIPTIONS.background);
+  });
+
+  it('works the sample and the marks out again on a tap on Background, and draws the background under the sample\'s marks', () => {
+    const changed = (over: Partial<ToneSettings>) => {
+      const keys = workKeys('edge', settings(over), edgeOf(), 1);
+      const before = workKeys('edge', DEFAULT_SETTINGS, edgeOf(), 1);
+      return workOnPage('edge', 'main', true).filter(p => keys[p] !== before[p]);
+    };
+    expect(changed({background: 0})).toEqual(['sample', 'marks', 'count']);
+    // White under black marks stops at the ink, so its own band is found.
+    expect(changed({background: WHITE_SHADE})).toEqual(['sample', 'band', 'bandShare', 'marks', 'count']);
+    expect(workKeys('edge', settings({pattern: 'solid', background: 0}), edgeOf(), 1)).toEqual(workKeys('edge', settings({pattern: 'solid'}), edgeOf(), 1));
+    // The sample: the band's Solid marks in the background's colour, the dots over them, on white.
+    const s = settings({pattern: 'dots', shade: WHITE_SHADE, background: 0});
+    const store: WorkStore = new Map();
+    workAll(store, inputsFor(s, edgeOf(), null), 'tone');
+    const drawn = latestWork(store, 'sample', 'edge', 1);
+    const band = edgeSample(BOX, {...s, shadow: 'form', width: 'medium'}).band as EdgeBand;
+    expect(drawn?.marks).toEqual(straightPieces(edgeToneLines(band, {...s, strokes: false})));
+    // White marks stop at the ink; the black background reaches under it, in a band of its own, as in a fill.
+    const sceneBand = (underInk: boolean) => {
+      const found = edgeBandOf(EDGE_SCENE.strokes, BOX, {...s, closeGaps: 'off', shadow: 'form', width: 'medium'}, underInk);
+      return found.ok ? found.band : null;
+    };
+    expect(sceneBand(false)?.areaPx).toBe(band.areaPx);
+    const underInk = sceneBand(true) as EdgeBand;
+    expect(underInk.areaPx).toBeGreaterThan(band.areaPx);
+    expect(drawn?.background).toEqual({marks: straightPieces(solidBand(underInk)), colour: '#000000'});
+    // Black marks over a Light grey background: both reach under the ink, in the same band.
+    const grey = settings({background: 201});
+    const greyStore: WorkStore = new Map();
+    workAll(greyStore, inputsFor(grey, edgeOf(), null), 'tone');
+    const greyBand = edgeSample(BOX, {...grey, shadow: 'form', width: 'medium'}).band as EdgeBand;
+    expect(latestWork(greyStore, 'sample', 'edge', 1)?.background).toEqual({marks: straightPieces(solidBand(greyBand)), colour: SHADE_CHOICES.find(c => c.value === 201)?.swatch});
+    expect(drawn?.ground).toBe('#ffffff');
+    const none: WorkStore = new Map();
+    workAll(none, inputsFor(settings({pattern: 'dots'}), edgeOf(), null), 'tone');
+    expect(latestWork(none, 'sample', 'edge', 1)).not.toHaveProperty('background');
   });
 });

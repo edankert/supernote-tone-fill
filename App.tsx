@@ -794,11 +794,12 @@ function App(): React.JSX.Element {
   );
 
   /**
-   * The Background row of Shape tone's Tone page (TASK-0034): squares as Shade's, None first as a white square with the
-   * word. Greyed out with Solid. Its text says when the marks have the background's colour (backgroundDescription).
+   * The Background row of the Tone page, on both screens (TASK-0034, TASK-0036): squares as Shade's, None first as a
+   * white square with the word. Greyed out with Solid. Its text says when the marks have the background's colour
+   * (backgroundDescription), judged by the pattern drawn: Strokes in Edge tone takes a background.
    */
   const backgroundRow = (
-    <SettingRow key="background" name={ROW_NAMES.background} description={backgroundDescription(settings)} dim={!rowApplies(kind, shownPattern, 'background')}>
+    <SettingRow key="background" name={ROW_NAMES.background} description={backgroundDescription({...settings, pattern: shownPattern})} dim={!rowApplies(kind, shownPattern, 'background')}>
       <View style={styles.swatches}>
         {BACKGROUND_CHOICES.map(c => (
           <Pressable key={c.label} accessibilityLabel={c.label} style={[styles.swatchFrame, c.value === settings.background && styles.swatchFrameOn]} onPress={() => change({background: c.value})}>
@@ -817,7 +818,7 @@ function App(): React.JSX.Element {
 
   const layerValue = layerPick === 'new' ? (newName.trim() === '' ? 'New layer' : newName.trim()) : layerTarget?.name ?? '';
   const layerRow = (
-    <SettingRow key="layer" name={ROW_NAMES.layer} description={layerDescription(settings.shade, backgroundOn(kind, settings))} onPress={busy ? undefined : () => setSubPage('layer')}>
+    <SettingRow key="layer" name={ROW_NAMES.layer} description={layerDescription(settings.shade, backgroundOn(kind, settings, edge.strokes))} onPress={busy ? undefined : () => setSubPage('layer')}>
       <View style={styles.controls}>
         <Text style={styles.value}>{layerValue}</Text>
         <Text style={styles.chevron}>›</Text>
