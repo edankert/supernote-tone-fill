@@ -141,7 +141,7 @@ items:
       parent: FEAT-0007
     TASK-0041:
       file: docs/features/first-public-release/plan/tasks/TASK-0041-Search-Tree-And-History-For-Private-Material.md
-      status: backlog
+      status: done
       parent: FEAT-0007
       depends: ["TASK-0039", "TASK-0040"]
     TASK-0040:
@@ -376,7 +376,7 @@ metrics:
     phases_total: 1
     phases_done: 0
     tasks_total: 44
-    tasks_done: 13
+    tasks_done: 14
     tests_total: 1
     tests_passing: 0
     tests_failing: 0
