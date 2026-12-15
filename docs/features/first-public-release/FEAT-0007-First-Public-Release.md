@@ -15,10 +15,10 @@ release: "[[REL-0001-v1.0.0]]"
 acceptance_exception: ""
 acceptance: ""
 design: ""
-reviewed_by: ""
-review_date: ""
-review_verdict: ""
-review_round: ""
+reviewed_by: "two independent-reviewer sessions (claude-opus-5-5), clean context"
+review_date: "2026-12-15"
+review_verdict: "changes-requested"
+review_round: "1"
 related: ["[[FEAT-0001-Tone-Fill-First-Version]]", "[[FEAT-0002-Line-Styles]]", "[[FEAT-0003-Edge-Tone]]", "[[FEAT-0004-Shadows-And-The-Light]]", "[[FEAT-0005-Fixes-After-Trying-Build-0-1-11]]", "[[FEAT-0006-Saved-Tones-On-A-Page-Of-The-Note]]", "[[TASK-0004-Run-The-First-Build-On-A-Supernote]]", "[[RISK-0003-Private-Material-In-A-Public-Repo]]"]
 ---
 
@@ -89,6 +89,8 @@ None of these blocks [[TASK-0039-Nothing-Developer-Only-Reaches-A-User]], [[TASK
 
 ## Verification
 Built and published on 2026-12-15 ([[CHG-20261215-Tone-Fill-1-0-0-Published]], [[REL-0001-v1.0.0]]). All six tasks are `done`. [[TST-0006-Install-Published-Release-On-Device]] passed on the tablet with the file downloaded from the release (a `pass` entry in `docs/releases/ledgers/WORKING-supernote.json`). `npx jest --runInBand`: 540 passed, with tsc and eslint clean ([[TST-0001-Unit-Tests]]), and CI is green on `main`. Acceptance, line by line: the lasso menu and plugin list were seen on the tablet; the README and the no-private-material search are in [[TASK-0040-README-And-Plugin-Description-For-1-0-0]] and [[TASK-0041-Search-Tree-And-History-For-Private-Material]]; the repository is public with the release and the same md5; Edwin uploaded to InkHub, where the listing is Under Review.
+
+**Independent review, round 1 (2026-12-15):** two reviewers on the same packet. One approved; the other refuted the fourth criterion for the history: `git log --all -S'/private/tmp'` finds six old commits whose notes cite scratchpad files (for example `git show 8c93103` and `git show 4719636`). Nothing secret is in them; the current tree has no such citation, and TASK-0041 decided before publishing that rewriting history for them was not worth it. Now that the repository is public, history may not be rewritten (RISK-0003), so the criterion is either recorded as an exception for those six commits or the feature stays open; that is Edwin's call. Every other criterion holds, except the InkHub upload, which only Edwin could see. Their other observations, not acted on in this feature: TST-0006 ran Edge tone on a straight line, not a bent one (bent lines on the same 1.0.0 package are in TST-0002 steps 49 to 53); "no developer text on any screen" rests on Edwin reporting nothing amiss; the Form test in `__tests__/tone.test.ts` now compares against values re-recorded from Form, so its name overstates it; the speed tests on CI let a slowdown of up to four times pass; the `v1.0.0` tag is on 5bea8ef, where CI failed one test on Node 20 (the package is the same as on green `main`); the README says Node 18 or newer, which no one has run; `ROADMAP.md` "Later" still says "if the device run shows one".
 
 **Why it is `review` and not `done`:** a feature reaching `done` needs an independent review (`tools/instructions/QUALITY.md`, "Independent review"), and none has run. It stays at `review` until one is recorded in `reviewed_by`, `review_date` and `review_verdict`.
 
