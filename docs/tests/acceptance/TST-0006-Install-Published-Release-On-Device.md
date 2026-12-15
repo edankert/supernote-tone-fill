@@ -61,4 +61,4 @@ Release v1.0.0 is published on GitHub. The Supernote is connected to the Mac by 
 - The InkHub listing itself: it appears after Supernote's review and is checked in [[TASK-0044-Upload-Tone-Fill-To-InkHub]].
 
 ## Evidence
-- Not run yet.
+- 2026-12-15, steps 1, 2 and 8, by the coordinator: the release page has `ToneFill.snplg` attached; the file downloaded from it has md5 `2030abf883b56a2b376bab6102a541b7`, the same as the build in [[REL-0001-v1.0.0]]. That downloaded file was pushed to `MyStyle` and has the same md5 there. The repository is public, GitHub reports the MIT licence, and the README's Install section points to InkHub and the releases page. Steps 3 to 7 wait for Edwin on the tablet.
