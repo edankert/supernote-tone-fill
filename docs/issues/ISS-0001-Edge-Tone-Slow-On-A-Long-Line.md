@@ -52,6 +52,8 @@ The band took 29.5 s when the screen opened, and 58.7 s again after a change of 
 - Fixes, ranked: (1) work out the band in slices that each give the screen a turn, so taps answer at once and a change of setting stops the old work; the band itself does not change. (2) Find the marks' and the background's band in one pass, since they differ only at the ink; this halves the 58.7 s case. (3) Work only on cells near the line; a quick try gave about 25 % on the Mac, and it changes the band far from the line.
 
 ## Next Actions
+
+2026-12-15, handoff: 1.0.0 is published with this issue as a known issue (Edwin: "Ship, fix in 1.0.1"). No work on the fix has started. Next: write a task under FEAT-0003 for fixes 1 and 2 above (the band worked out in slices that yield, and one pass for both grounds), then hand it to an implementer. Separately, cockpit card 00443445286f (filed under this issue because it is the focus) asks Edwin whether FEAT-0007 closes with an exception for six old commits that cite scratchpad paths; on his answer, record it in FEAT-0007 and run review round 2 with one reviewer.
 - [x] Edwin decided on 2026-12-15 (cockpit card 1267643013fa): "Ship, fix in 1.0.1: Publish 1.0.0 now with this as a known issue in the release note; fix it in 1.0.1." It is listed under Known Issues in [[REL-0001-v1.0.0]].
 - [ ] In 1.0.1: fixes 1 and 2 above (slices that let taps through, and one pass for both bands).
 - [ ] Find which setting changes make the band be worked out again, and whether the band could be kept between them.
