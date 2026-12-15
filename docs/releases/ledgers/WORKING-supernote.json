@@ -1,0 +1,12 @@
+{
+  "platform": "supernote",
+  "entries": [
+    {
+      "check": "TST-0006",
+      "result": "pass",
+      "date": "2026-12-15",
+      "method": "manual",
+      "by": "user:edwin"
+    }
+  ]
+}
