@@ -2,7 +2,7 @@
 type: "[[task]]"
 id: TASK-0043
 title: "Publish Tone Fill 1.0.0 as a public GitHub repository and release"
-status: backlog
+status: doing
 phase:
 owner: user:edwin
 created: 2026-12-15
@@ -43,5 +43,6 @@ This task puts Tone Fill on GitHub: a public repository and a release v1.0.0 wit
 - [ ] Wait for CI; run [[TST-0006-Install-Published-Release-On-Device]] with Edwin.
 
 ## Notes
+- The go, Edwin, 2026-12-15, cockpit card 4e006ad4a849: "Publish now (Recommended): gh repo create edankert/supernote-tone-fill --public, push main and the tag, release "Tone Fill 1.0.0" with the notes from REL-0001 and the package; then I check its md5, CI, and prepare the InkHub text and pictures for your upload." Before publishing, three uses of "you" were taken out of the release text in [[REL-0001-v1.0.0]].
 - After the first push the history must not be rewritten ([[RISK-0003-Private-Material-In-A-Public-Repo]]).
 - After 1.0.0, `npm run build:plugin` without the option goes on raising the last number (1.0.1, 1.0.2).

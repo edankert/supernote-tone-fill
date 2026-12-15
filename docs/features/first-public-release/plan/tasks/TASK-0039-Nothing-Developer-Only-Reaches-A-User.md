@@ -77,3 +77,7 @@ Nothing developer-only reaches a user, and only two comments changed.
 > [!note] Answered in the bar, asked by agent:claude — 2026-12-15 (user:edwin)
 > Edge tone takes 30 s on a page-long line (59 s with a background under white marks), and the screen ignores taps meanwhile. What goes into 1.0.0?
 > → Accept — option 3: Ship, fix in 1.0.1: Publish 1.0.0 now with this as a known issue in the release note; fix it in 1.0.1.
+
+> [!note] Answered in the bar, asked by agent:claude — 2026-12-15 (user:edwin)
+> Tone Fill 1.0.0 is ready to publish (REL-0001). May I create the public repository edankert/supernote-tone-fill, push main with its whole history and docs/, tag v1.0.0 and publish the GitHub release with ToneFill.snplg attached?
+> → Accept — option 1: Publish now (Recommended): gh repo create edankert/supernote-tone-fill --public, push main and the tag, release "Tone Fill 1.0.0" with the notes from REL-0001 and the package; then I check its md5, CI, and prepare the InkHub text and pictures for your upload.
