@@ -1,7 +1,7 @@
 ---
 type: "[[plan]]"
 title: "First public release: delivery plan"
-status: draft
+status: active
 owner: user:edwin
 created: 2026-12-15
 updated: 2026-12-15

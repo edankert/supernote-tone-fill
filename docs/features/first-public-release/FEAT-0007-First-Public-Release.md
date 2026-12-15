@@ -2,7 +2,7 @@
 type: "[[feature]]"
 id: FEAT-0007
 title: "First public release: Tone Fill 1.0.0 on GitHub and InkHub"
-status: planned
+status: review
 phase:
 owner: user:edwin
 created: 2026-12-15
@@ -88,7 +88,9 @@ None of these blocks [[TASK-0039-Nothing-Developer-Only-Reaches-A-User]], [[TASK
 - A plugin downloaded from the release page installs and fills an outline on a Supernote ([[TST-0006-Install-Published-Release-On-Device]]).
 
 ## Verification
-Not built yet. [[TST-0006-Install-Published-Release-On-Device]] is the acceptance check. [[TST-0001-Unit-Tests]] (`npm test`) must still pass after [[TASK-0039-Nothing-Developer-Only-Reaches-A-User]] and [[TASK-0040-README-And-Plugin-Description-For-1-0-0]].
+Built and published on 2026-12-15 ([[CHG-20261215-Tone-Fill-1-0-0-Published]], [[REL-0001-v1.0.0]]). All six tasks are `done`. [[TST-0006-Install-Published-Release-On-Device]] passed on the tablet with the file downloaded from the release (a `pass` entry in `docs/releases/ledgers/WORKING-supernote.json`). `npx jest --runInBand`: 540 passed, with tsc and eslint clean ([[TST-0001-Unit-Tests]]), and CI is green on `main`. Acceptance, line by line: the lasso menu and plugin list were seen on the tablet; the README and the no-private-material search are in [[TASK-0040-README-And-Plugin-Description-For-1-0-0]] and [[TASK-0041-Search-Tree-And-History-For-Private-Material]]; the repository is public with the release and the same md5; Edwin uploaded to InkHub, where the listing is Under Review.
+
+**Why it is `review` and not `done`:** a feature reaching `done` needs an independent review (`tools/instructions/QUALITY.md`, "Independent review"), and none has run. It stays at `review` until one is recorded in `reviewed_by`, `review_date` and `review_verdict`.
 
 ## Spec-ambiguity check (2026-12-15)
 - Terms: "publish it on inkhub" could mean the agent uploads it or Edwin does; InkHub uploads happen on the tablet under Edwin's account, so Edwin does (Assumptions). "A 1.0.0 release" is read as the GitHub release plus the InkHub upload (Assumptions).

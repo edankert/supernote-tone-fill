@@ -62,10 +62,10 @@ counters:
 # Current focus (set when something is actively being worked).
 focus:
   phase: ""        # Active development phase (PHASE-### note link/ID preferred)
-  feature: "FEAT-0007"
-  task: "TASK-0039"
-  issue: ""
-  release: "REL-0001"
+  feature: ""
+  task: ""
+  issue: "ISS-0001"
+  release: ""
 
 # Canonical state for tracked items.
 items:
@@ -119,7 +119,7 @@ items:
     FEAT-0007:
       file: "docs/features/first-public-release/FEAT-0007-First-Public-Release.md"
       title: "First public release: Tone Fill 1.0.0 on GitHub and InkHub"
-      status: planned
+      status: review
       owner: "user:edwin"
       tasks: ["TASK-0039", "TASK-0040", "TASK-0041", "TASK-0042", "TASK-0043", "TASK-0044"]
       tests: ["TST-0006"]
@@ -127,17 +127,17 @@ items:
   tasks:
     TASK-0044:
       file: docs/features/first-public-release/plan/tasks/TASK-0044-Upload-Tone-Fill-To-InkHub.md
-      status: doing
+      status: done
       parent: FEAT-0007
       depends: ["TASK-0043"]
     TASK-0043:
       file: docs/features/first-public-release/plan/tasks/TASK-0043-Publish-Tone-Fill-1-0-0-On-GitHub.md
-      status: doing
+      status: done
       parent: FEAT-0007
       depends: ["TASK-0039", "TASK-0040", "TASK-0041", "TASK-0042", "TASK-0004"]
     TASK-0042:
       file: docs/features/first-public-release/plan/tasks/TASK-0042-Run-The-Tests-On-GitHub.md
-      status: doing
+      status: done
       parent: FEAT-0007
     TASK-0041:
       file: docs/features/first-public-release/plan/tasks/TASK-0041-Search-Tree-And-History-For-Private-Material.md
@@ -146,11 +146,11 @@ items:
       depends: ["TASK-0039", "TASK-0040"]
     TASK-0040:
       file: docs/features/first-public-release/plan/tasks/TASK-0040-README-And-Plugin-Description-For-1-0-0.md
-      status: doing
+      status: done
       parent: FEAT-0007
     TASK-0039:
       file: docs/features/first-public-release/plan/tasks/TASK-0039-Nothing-Developer-Only-Reaches-A-User.md
-      status: doing
+      status: done
       parent: FEAT-0007
     TASK-0038:
       file: docs/features/tone-fill-first-version/plan/tasks/TASK-0038-Background-Covers-On-The-Shading-Page-And-A-List-That-Scrolls-To-Its-End.md
@@ -317,7 +317,11 @@ items:
       file: docs/features/tone-fill-first-version/plan/tasks/TASK-0012-Fades-That-Follow-The-Outline.md
       status: done
       parent: FEAT-0001
-  issues: {}
+  issues:
+    ISS-0001:
+      file: "docs/issues/ISS-0001-Edge-Tone-Slow-On-A-Long-Line.md"
+      title: "Edge tone shows Working out the tone for up to a minute on a long line"
+      status: open
   requirements: {}
   phases: {}
   risks:
@@ -332,7 +336,7 @@ items:
     RISK-0003:
       file: "docs/risks/RISK-0003-Private-Material-In-A-Public-Repo.md"
       title: "Private material in a public repository, in the tree or in an old commit"
-      status: open
+      status: closed
   tests:
     TST-0001:
       file: "docs/features/tone-fill-first-version/plan/tests/TST-0001-Unit-Tests.md"
@@ -362,7 +366,7 @@ items:
     REL-0001:
       file: "docs/releases/REL-0001-v1.0.0.md"
       title: "Tone Fill 1.0.0"
-      status: draft
+      status: released
       version: "1.0.0"
   workflows: {}
   changes: {}
@@ -376,12 +380,12 @@ metrics:
     phases_total: 1
     phases_done: 0
     tasks_total: 44
-    tasks_done: 14
+    tasks_done: 19
     tests_total: 1
     tests_passing: 0
     tests_failing: 0
     issues_open: 1
     issues_triage: 0
-    risks_open: 3
+    risks_open: 2
     releases_total: 1
     decisions_total: 0

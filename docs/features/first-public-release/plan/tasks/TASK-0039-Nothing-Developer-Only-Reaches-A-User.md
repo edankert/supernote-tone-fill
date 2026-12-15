@@ -2,7 +2,7 @@
 type: "[[task]]"
 id: TASK-0039
 title: "Check that nothing developer-only reaches a user of 1.0.0"
-status: doing
+status: done
 phase:
 owner: user:edwin
 created: 2026-12-15
@@ -50,7 +50,7 @@ A Supernote owner who installs 1.0.0 should see the two lasso items and their sc
 > 3. Which pictures go to InkHub (up to six) and at the top of the README? → Tablet and computer (Recommended): Three screenshots from the tablet (a page with Shape tone fills, the Shape tone screen, Edge tone beside lines) and three of the computer-drawn pictures (patterns, flat shading, each area). The README opens with the tablet page. — Also add a cover page like done for the perspective guides.
 
 ## Outcome
-Every box is ticked, but the status stays `doing`: the validator refuses `done` while [[TST-0006-Install-Published-Release-On-Device]], which covers this task, is not settled. Close it after that device check.
+Every box is ticked and the task is `done` (2026-12-15). [[TST-0006-Install-Published-Release-On-Device]], which covers it, passed on the tablet with the published 1.0.0; its verdict is a `pass` entry in `docs/releases/ledgers/WORKING-supernote.json`.
 
 Nothing developer-only reaches a user, and only two comments changed.
 - Lasso menu: `index.js` registers exactly two buttons, "Shape tone" (id 100) and "Edge tone" (id 102), both with `registerButton(2, ['NOTE'], ...)`. No toolbar button (type 1) is registered. `src/buttons.ts` holds only the ids.

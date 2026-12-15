@@ -2,7 +2,7 @@
 type: "[[task]]"
 id: TASK-0044
 title: "Prepare the InkHub listing for Edwin to upload Tone Fill"
-status: doing
+status: done
 phase:
 owner: user:edwin
 created: 2026-12-15

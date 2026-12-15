@@ -2,7 +2,7 @@
 type: "[[task]]"
 id: TASK-0040
 title: "Make the README, the plugin description and the roadmap right for 1.0.0"
-status: doing
+status: done
 phase:
 owner: user:edwin
 created: 2026-12-15
@@ -45,7 +45,7 @@ A Supernote owner reads the README on GitHub and the description in the plugin l
 - The README addresses the reader as "you", and that may stay. The rule of no "you" and no first person is for the InkHub text ([[TASK-0044-Upload-Tone-Fill-To-InkHub]]) and the release page.
 
 ## Outcome
-Done except the pictures box, which waits for Edwin's answer to [[FEAT-0007-First-Public-Release]] open question 5.
+Done on 2026-12-15, every box ticked. The pictures box was met later the same day (`docs/images/shape-tone-page.png` opens the README, Edwin's answer to open question 5), and [[TST-0006-Install-Published-Release-On-Device]] passed on the published 1.0.0.
 - `PluginConfig.json` `desc` now reads "Fills a drawn outline with tone, as in manga: lines, crossed lines, dots or solid. Lasso the outline and tap Shape tone, or lasso lines and tap Edge tone for tone beside them." `name`, `pluginID`, `author`, `iconPath` and `versionName` are unchanged. The test in `__tests__/plan.test.ts` that required the description to end in "tap Shape tone." now requires both "tap Shape tone" and "tap Edge tone".
 - `README.md`: the "not yet on a Supernote" paragraph is gone. The estimate wording is checked against [[RISK-0001-A-Fill-May-Take-Too-Long]], "Measured": the screen's estimate stays "about", and a sentence says a fill of 300 marks takes about 35 seconds (11 s fixed plus 0.0784 s a mark, from `src/plan.ts`).
 - Install is one paragraph: InkHub on the Supernote, or the releases page. The link uses `edankert/supernote-tone-fill`, which Edwin has not confirmed yet ([[FEAT-0007-First-Public-Release]], open question 3); change it if he picks another name. The InkHub entry has no URL yet, so none is given.

@@ -2,7 +2,7 @@
 type: "[[task]]"
 id: TASK-0042
 title: "Make sure GitHub CI runs npm test"
-status: doing
+status: done
 phase:
 owner: user:edwin
 created: 2026-12-15
@@ -25,15 +25,15 @@ On Perspective Guides' first push, CI failed because the runner had no Node and 
 - [x] `validate-docs.yml` was read: it sets up Node 20 and runs `npm ci` before `tools/scripts/run-tests.py --ci`, which runs [[TST-0001-Unit-Tests]] (`npm test`). This note says whether the repository declares a `ci.suite_command` and what CI will therefore run.
 - [x] The same steps pass on the Mac from a clean install: `npm ci && npm test`, then `python3 tools/scripts/run-tests.py --ci`.
 - [x] `.github/workflows/link-check.yml` was read, and this note says what it checks and whether a link in the README or the notes would fail it on the first push.
-- [ ] After the first push ([[TASK-0043-Publish-Tone-Fill-1-0-0-On-GitHub]]), `python3 tools/scripts/ci-status.py --wait` reports green on `main`. If it is red, the cause is fixed here.
+- [x] After the first push ([[TASK-0043-Publish-Tone-Fill-1-0-0-On-GitHub]]), `python3 tools/scripts/ci-status.py --wait` reports green on `main`. If it is red, the cause is fixed here. The first run failed one test on Node 20; it was fixed here (see the notes below), and CI was green on 186eeba and on fbf323c.
 
 ## Steps
 - [x] Read both workflows and `tools/scripts/run-tests.py` (`--ci`).
 - [x] Run the local equivalent.
-- [ ] Tick the last box after the push.
+- [x] Tick the last box after the push.
 
 ## Outcome
-Checked before the push; the last box waits for the push, so the task stays `doing`. No workflow was added or changed: the existing one already runs `npm test`.
+Checked before the push, and the last box was ticked after it (2026-12-15): CI is green on `main`. No workflow was added or changed: the existing one already runs `npm test`.
 - `validate-docs.yml` sets up Node 20 with the npm cache and runs `npm ci` when `package-lock.json` exists (it does), then runs `python3 tools/scripts/run-tests.py --ci`. `SNAPSHOT.yaml` declares no `ci.suite_command`, so CI runs every test note's `command:`. Only [[TST-0001-Unit-Tests]] has one, `npm test`; the acceptance notes have an empty command.
 - Local equivalent: a copy of the repository without `node_modules`, `.git` and `build` was put in the session scratchpad, and `npm ci` then `npm test` ran there. The install worked (with a scratchpad npm cache, because the user's `~/.npm` cache reported a "File exists" error). The tests passed in the repository with `npx jest --runInBand` (540 of 540) and `CI=1 python3 tools/scripts/run-tests.py --ci` reported TST-0001 passing. In the copy, run with parallel workers, one timing test (`__tests__/tone.test.ts`, a 1000 ms limit on a 600 x 600 px band) failed once; it passes alone and in band. If it fails on the GitHub runner it is a fix for this task.
 - `link-check.yml` runs only on a weekly schedule and by hand, never on a push. It checks external http(s) links in `docs/**/*.md`, `tools/**/*.md` and `*.md` with lychee, and fails on a dead one. So no link fails the first push. The README's new link, `https://github.com/edankert/supernote-tone-fill/releases`, works only once the repository is public.
