@@ -5,7 +5,7 @@ title: "Unit tests"
 status: active
 owner: user:edwin
 created: 2026-12-12
-updated: 2026-12-14
+updated: 2026-12-15
 source: ["Edwin, 2026-12-12: \"Create the Tone Fill project and the initial plugin. (do not use any of the Palette code!)\""]
 scope: feature
 level: unit
@@ -59,3 +59,4 @@ Nothing here runs on a Supernote. What the device does is [[TST-0002-Tone-Fill-O
 - 2026-12-14, on the Mac, after TASK-0035: `npx jest --runInBand` ran 4 suites and 519 tests, 0 failed (513 before). `npx tsc --noEmit` exit 0; `npx eslint src App.tsx index.js __tests__` exit 0, no output.
 - 2026-12-14, on the Mac, after TASK-0036: `npx jest --runInBand` ran 528 tests, 0 failed (519 before). `npx tsc --noEmit` exit 0; `npx eslint src App.tsx index.js __tests__` exit 0, no output.
 - 2026-12-14, on the Mac, after TASK-0037: `npx jest --runInBand` ran 538 tests, 0 failed (528 before). `npx tsc --noEmit` exit 0; `npx eslint src App.tsx index.js __tests__` exit 0, no output.
+- 2026-12-15, on the Mac, after TASK-0038: `npx jest --runInBand` ran 540 tests, 0 failed (538 before; two new tests under "showsMoreBelow"). `npx tsc --noEmit` exit 0; `npx eslint src App.tsx index.js __tests__` exit 0, no output.

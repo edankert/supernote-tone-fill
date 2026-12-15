@@ -5,7 +5,7 @@ title: "Reading lassoed freehand lines and drawing wide marks have not run on a 
 status: open
 owner: user:edwin
 created: 2026-12-12
-updated: 2026-12-14
+updated: 2026-12-15
 source: ["Edwin, 2026-12-12, cockpit card cd31f679e47e in supernote-perspective-guides: its own plugin in a new repo, \"Yes, probe first\", and on what to fill: \"Not sure, what do the original manga apps do, I assume they draw on a lower layer and then how do they enable this can you review this? Also I am not sure how to actually select a free hand outline ... will need to test? We should be able to use dots ... not sure how to handle gradients as you suggest, I like the lines and crossed lines as well but we probably need to be able to select the density? I think we need lots of options for this to be useful.\"", "Edwin, 2026-12-12: \"Create the Tone Fill project and the initial plugin. (do not use any of the Palette code!)\""]
 likelihood: medium
 impact: high
@@ -31,6 +31,7 @@ The first version leans on things no project of Edwin's has tried on a Supernote
 - From [[TASK-0035-A-Fill-Keeps-The-Tablet-Awake]], the vibration hold leans on two undocumented things: that the vibration service holds a wake lock while a pattern plays, and that the plugin host carries React Native's vibration module. It is unproven on the tablet.
 - 2026-12-14: the vibration hold has now run on the tablet (build 0.1.15, three fills, wake lock held for each; see [[RISK-0001-A-Fill-May-Take-Too-Long]]). From [[TASK-0036-A-Background-Under-The-Band-Of-Edge-Tone]], Edge tone's background is sent first and drawn under the pattern's marks in the same way; that order of drawing is unproven.
 - 2026-12-14: from [[TASK-0037-A-Background-Under-The-Shaded-Part-Only]], Shape tone's "Covers: Shade only" (build 0.1.17) has not run on the tablet; neither has build 0.1.16's Edge tone background.
+- 2026-12-15: from [[TASK-0038-Background-Covers-On-The-Shading-Page-And-A-List-That-Scrolls-To-Its-End]], build 0.1.18 has not run on the tablet: the "Background covers" row on the Shading page and the lists' new end-of-scroll reading and 40 px of room under the last row are untried. That the scrolling fault came from the 100 ms scroll throttle was read from the code, not seen.
 
 ## What the device has shown
 2026-12-14, build 0.1.11: the coordinator read the Supernote's log over USB after Edwin tried the build. It held one fill, at 09:25: 316 straight lines with "Old tone: Replace", on a page of 5,931 elements (the times are on [[RISK-0001-A-Fill-May-Take-Too-Long]], "Measured"). What it shows:
