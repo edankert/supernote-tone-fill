@@ -28,21 +28,22 @@ This task puts Tone Fill on GitHub: a public repository and a release v1.0.0 wit
 - [ ] The release build is made with `PLUGIN_VERSION=1.0.0 npm run build:plugin`. `PluginConfig.json` and `package.json` say 1.0.0, `versionCode` is 19 (or one above the last build), and the md5 is in [[REL-0001-v1.0.0]]. The package was searched for local paths and e-mail addresses; none found.
 - [ ] The 1.0.0 build is installed with `npm run install:device` and Edwin has opened the Shape tone screen once on it.
 - [ ] `bash tools/scripts/validate-docs.sh --as-committed` passes.
-- [ ] Edwin has given an explicit go to create the repository and push, quoted in this note.
-- [ ] `gh repo create edankert/supernote-tone-fill --public --source . --remote origin` (or the name Edwin chose) has run, with a one-line description, and `main` is pushed.
-- [ ] The tag `v1.0.0` is on `main` and pushed, and `gh release create v1.0.0 build/outputs/ToneFill.snplg` has published the release titled "Tone Fill 1.0.0", with the user-facing text from [[REL-0001-v1.0.0]] (no first person, no "you", no other plugin, and the Supernote feature called "straight lines").
-- [ ] The file downloaded back from the release has the same md5 as the build.
+- [x] Edwin has given an explicit go to create the repository and push, quoted in this note.
+- [x] `gh repo create edankert/supernote-tone-fill --public --source . --remote origin` (or the name Edwin chose) has run, with a one-line description, and `main` is pushed.
+- [x] The tag `v1.0.0` is on `main` and pushed, and `gh release create v1.0.0 build/outputs/ToneFill.snplg` has published the release titled "Tone Fill 1.0.0", with the user-facing text from [[REL-0001-v1.0.0]] (no first person, no "you", no other plugin, and the Supernote feature called "straight lines").
+- [x] The file downloaded back from the release has the same md5 as the build.
 - [ ] `python3 tools/scripts/ci-status.py --wait` reports green ([[TASK-0042-Run-The-Tests-On-GitHub]]).
 - [ ] [[TST-0006-Install-Published-Release-On-Device]] is run from the release page, and [[REL-0001-v1.0.0]] moves to `released` through `tools/skills/release-verification/SKILL.md`.
 
 ## Steps
 - [ ] Run `tools/skills/release-prep/SKILL.md` for 1.0.0, platform supernote.
 - [ ] Build, install, have Edwin open the screen.
-- [ ] Ask Edwin for the go. Do not create the repository or push before it.
+- [x] Ask Edwin for the go. Do not create the repository or push before it.
 - [ ] Create the repository, push `main` and the tag, create the release, download and compare.
 - [ ] Wait for CI; run [[TST-0006-Install-Published-Release-On-Device]] with Edwin.
 
 ## Notes
+- 2026-12-15, published: https://github.com/edankert/supernote-tone-fill, tag `v1.0.0` on commit 5bea8ef, release https://github.com/edankert/supernote-tone-fill/releases/tag/v1.0.0 titled "Tone Fill 1.0.0" with `ToneFill.snplg` attached. The file downloaded back from the release has md5 `2030abf883b56a2b376bab6102a541b7`, the same as the build. The pre-push hook ran `npm test` (TST-0001 passing). The first CI run failed one test on Node 20; see [[TASK-0042-Run-The-Tests-On-GitHub]].
 - The go, Edwin, 2026-12-15, cockpit card 4e006ad4a849: "Publish now (Recommended): gh repo create edankert/supernote-tone-fill --public, push main and the tag, release "Tone Fill 1.0.0" with the notes from REL-0001 and the package; then I check its md5, CI, and prepare the InkHub text and pictures for your upload." `validate-docs.sh --as-committed` failed on 2026-12-15 with six VERIFY-ACCEPTANCE errors (TASK-0008 to TASK-0013, TST-0002 not settled). It unpacks HEAD with `git archive`, without `.git`, so the validator cannot find the day the rule reached this repo, and those six notes, finished before it, lose their exemption. A `git clone --depth 1` of HEAD, as GitHub's checkout makes, passes. The defect is in the project-os template's script, not this repo; it is reported to Edwin as a follow-up there. Before publishing, three uses of "you" were taken out of the release text in [[REL-0001-v1.0.0]].
 - After the first push the history must not be rewritten ([[RISK-0003-Private-Material-In-A-Public-Repo]]).
 - After 1.0.0, `npm run build:plugin` without the option goes on raising the last number (1.0.1, 1.0.2).

@@ -327,9 +327,10 @@ function circleLoop(cx: number, cy: number, radius: number, widthPx = 2): Outlin
   return {points, widthPx};
 }
 
-/** A short fingerprint of the marks: FNV-1a over every coordinate and width, to 4 decimals. */
+/** A short fingerprint of the marks: FNV-1a over every coordinate and width. Coordinates go to 4 decimals and the width as it is; with `decimals` given, all of them go to that many decimals. */
 /* eslint-disable no-bitwise -- a hash works on the bits of whole numbers. */
-function fingerprint(lines: ToneLine[]): string {
+function fingerprint(lines: ToneLine[], decimals?: number): string {
+  const places = decimals ?? 4;
   let h = 0x811c9dc5;
   const add = (s: string) => {
     for (let i = 0; i < s.length; i++) {
@@ -341,9 +342,9 @@ function fingerprint(lines: ToneLine[]): string {
     const pts = isBentLine(line) ? line.points : [line.a, line.b];
     add(isBentLine(line) ? (line.closed ? 'c' : 'o') : 'm');
     for (const p of pts) {
-      add(p.x.toFixed(4) + ',' + p.y.toFixed(4) + ';');
+      add(p.x.toFixed(places) + ',' + p.y.toFixed(places) + ';');
     }
-    add('w' + line.widthPx);
+    add('w' + (decimals === undefined ? line.widthPx : line.widthPx.toFixed(decimals)));
   }
   return lines.length + ':' + h.toString(16);
 }
@@ -3402,56 +3403,58 @@ describe('Edge tone reads the light: Form, Front and the Cast shadow (TASK-0023)
    * The marks of Edge tone on DRAWING, recorded before this task from Side ↖ and Side Both (fingerprint), with Lines,
    * Crossed, Dots, Solid, Along, Layered and Strokes, Hand Steady and "Toward the light" Breaks up, for Soft (plain), Hard
    * with Core and Soft with Core. Form with the light ↖ and with Front must draw them mark for mark.
+   * The values were recorded from Side ↖ and Side Both; the current Form output matched them at 4 decimals on Node 24 on 2026-12-15,
+   * and the values are now kept at 2 decimals so that Node 20 and Node 24 agree.
    */
   const SIDE_MARKS: [Light, 'plain' | 'hardCore' | 'softCore', EdgeToneOptions['pattern'], string][] = [
-    ['upLeft', 'plain', 'lines', '189:d5c7c93e'],
-    ['upLeft', 'plain', 'crossed', '223:1a1ec3a6'],
-    ['upLeft', 'plain', 'dots', '139:292b8016'],
-    ['upLeft', 'plain', 'solid', '240:9d1fced4'],
-    ['upLeft', 'plain', 'along', '148:73cb6e87'],
-    ['upLeft', 'plain', 'layered', '147:18988d27'],
-    ['upLeft', 'plain', 'strokes', '150:1c703626'],
-    ['upLeft', 'hardCore', 'lines', '93:cebeedd2'],
-    ['upLeft', 'hardCore', 'crossed', '118:5dbd18b6'],
-    ['upLeft', 'hardCore', 'dots', '128:8f7fecba'],
-    ['upLeft', 'hardCore', 'solid', '240:9d1fced4'],
-    ['upLeft', 'hardCore', 'along', '48:a8cad02c'],
-    ['upLeft', 'hardCore', 'layered', '86:5488f1a9'],
-    ['upLeft', 'hardCore', 'strokes', '145:bc6788b1'],
-    ['upLeft', 'softCore', 'lines', '112:ffd96375'],
-    ['upLeft', 'softCore', 'crossed', '140:eedf8588'],
-    ['upLeft', 'softCore', 'dots', '134:6fd248f6'],
-    ['upLeft', 'softCore', 'solid', '240:9d1fced4'],
-    ['upLeft', 'softCore', 'along', '55:eb38a554'],
-    ['upLeft', 'softCore', 'layered', '96:b9c8a66b'],
-    ['upLeft', 'softCore', 'strokes', '161:45250503'],
-    ['front', 'plain', 'lines', '412:8dce332e'],
-    ['front', 'plain', 'crossed', '453:fb602781'],
-    ['front', 'plain', 'dots', '411:c6154f30'],
-    ['front', 'plain', 'solid', '283:3aa6065a'],
-    ['front', 'plain', 'along', '534:8a929d14'],
-    ['front', 'plain', 'layered', '360:2a51e371'],
-    ['front', 'plain', 'strokes', '385:e3524ad6'],
-    ['front', 'hardCore', 'lines', '171:cc91a461'],
-    ['front', 'hardCore', 'crossed', '196:d7eed740'],
-    ['front', 'hardCore', 'dots', '406:72c7382c'],
-    ['front', 'hardCore', 'solid', '283:3aa6065a'],
-    ['front', 'hardCore', 'along', '36:6eb7b8aa'],
-    ['front', 'hardCore', 'layered', '136:7f685adb'],
-    ['front', 'hardCore', 'strokes', '342:b7ca1db2'],
-    ['front', 'softCore', 'lines', '215:276422eb'],
-    ['front', 'softCore', 'crossed', '261:76d221b0'],
-    ['front', 'softCore', 'dots', '411:243beba6'],
-    ['front', 'softCore', 'solid', '283:3aa6065a'],
-    ['front', 'softCore', 'along', '47:54327023'],
-    ['front', 'softCore', 'layered', '204:85654337'],
-    ['front', 'softCore', 'strokes', '385:88f29da3'],
+    ['upLeft', 'plain', 'lines', '189:2db8d17e'],
+    ['upLeft', 'plain', 'crossed', '223:55f0cd5c'],
+    ['upLeft', 'plain', 'dots', '139:4cd9f311'],
+    ['upLeft', 'plain', 'solid', '240:ef5aeaad'],
+    ['upLeft', 'plain', 'along', '148:e13421f3'],
+    ['upLeft', 'plain', 'layered', '147:6a211fb7'],
+    ['upLeft', 'plain', 'strokes', '150:897a0f01'],
+    ['upLeft', 'hardCore', 'lines', '93:dad781c0'],
+    ['upLeft', 'hardCore', 'crossed', '118:30b1951'],
+    ['upLeft', 'hardCore', 'dots', '128:212f4d07'],
+    ['upLeft', 'hardCore', 'solid', '240:ef5aeaad'],
+    ['upLeft', 'hardCore', 'along', '48:d8629f93'],
+    ['upLeft', 'hardCore', 'layered', '86:37075196'],
+    ['upLeft', 'hardCore', 'strokes', '145:43729f0'],
+    ['upLeft', 'softCore', 'lines', '112:11b5b1d1'],
+    ['upLeft', 'softCore', 'crossed', '140:8a45a599'],
+    ['upLeft', 'softCore', 'dots', '134:74089c85'],
+    ['upLeft', 'softCore', 'solid', '240:ef5aeaad'],
+    ['upLeft', 'softCore', 'along', '55:fa060d5c'],
+    ['upLeft', 'softCore', 'layered', '96:b2bbf082'],
+    ['upLeft', 'softCore', 'strokes', '161:8e70063c'],
+    ['front', 'plain', 'lines', '412:5a5ebd06'],
+    ['front', 'plain', 'crossed', '453:b9ba3ed7'],
+    ['front', 'plain', 'dots', '411:d9d1bdd0'],
+    ['front', 'plain', 'solid', '283:f1de3ffe'],
+    ['front', 'plain', 'along', '534:167a688'],
+    ['front', 'plain', 'layered', '360:2f8d2bb8'],
+    ['front', 'plain', 'strokes', '385:1794f7c9'],
+    ['front', 'hardCore', 'lines', '171:ebf683b4'],
+    ['front', 'hardCore', 'crossed', '196:487745c5'],
+    ['front', 'hardCore', 'dots', '406:7d26cc13'],
+    ['front', 'hardCore', 'solid', '283:f1de3ffe'],
+    ['front', 'hardCore', 'along', '36:cebdaaa4'],
+    ['front', 'hardCore', 'layered', '136:daa8b9f9'],
+    ['front', 'hardCore', 'strokes', '342:69ad679b'],
+    ['front', 'softCore', 'lines', '215:1ab3c516'],
+    ['front', 'softCore', 'crossed', '261:1a38d66b'],
+    ['front', 'softCore', 'dots', '411:5a042d5b'],
+    ['front', 'softCore', 'solid', '283:f1de3ffe'],
+    ['front', 'softCore', 'along', '47:2df5c801'],
+    ['front', 'softCore', 'layered', '204:54ed8890'],
+    ['front', 'softCore', 'strokes', '385:7bcc24bd'],
   ];
   it('Form with the light ↖ and with Front draws mark for mark what Side ↖ and Side Both drew', () => {
     const profiles = {plain: {}, hardCore: {boundary: 'hard' as const, core: true}, softCore: {core: true}};
     for (const [light, profile, pattern, marks] of SIDE_MARKS) {
       const band = lightBandOf(DRAWING, light, 'form', profiles[profile]);
-      expect([light, profile, pattern, fingerprint(edgeLines(band, toneOf(pattern, {hand: 'steady', towardLight: 'breaksUp'})))]).toEqual([light, profile, pattern, marks]);
+      expect([light, profile, pattern, fingerprint(edgeLines(band, toneOf(pattern, {hand: 'steady', towardLight: 'breaksUp'})), 2)]).toEqual([light, profile, pattern, marks]);
     }
     expect(SIDE_MARKS.length).toBe(42);
   });
