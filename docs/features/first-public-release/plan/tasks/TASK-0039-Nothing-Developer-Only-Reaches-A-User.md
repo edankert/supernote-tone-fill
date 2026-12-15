@@ -62,6 +62,8 @@ Nothing developer-only reaches a user, and only two comments changed.
 
 ## Next Actions (handoff)
 
+2026-12-15 22:51, Edwin: "Done". The plugin page shows 1.0.0 with the release md5 (TST-0006 step 4). The tablet log has no Tone Fill run after 22:19, so steps 5 to 7 (one Shape tone fill, one Edge tone fill on the published package) were asked of Edwin again. Then TST-0006 passing, REL-0001 released, close-outs.
+
 2026-12-15, Edwin: "I have done the upload to inkhub". My Hub shows Tone Fill under Review with the title picture as cover (TASK-0044). TST-0006 steps 1, 2 and 8 are done (release md5, the release file in `MyStyle`, repository front page). Next: Edwin runs TST-0006 steps 3 to 7 on the tablet (remove the old Tone Fill, install from `MyStyle`, plugin list entry, Shape tone and Edge tone fills); then REL-0001 to released and the close-outs.
 
 2026-12-15, published on Edwin's go (cockpit card 4e006ad4a849, "Publish now"): https://github.com/edankert/supernote-tone-fill is public, tag `v1.0.0`, release "Tone Fill 1.0.0" with `ToneFill.snplg` (md5 matches the build). CI failed once on Node 20 over one test's recorded values; fixed under TASK-0042, and CI is green on 186eeba. `validate-docs.sh --as-committed` still reports six old VERIFY-ACCEPTANCE errors because it unpacks HEAD without `.git`; a shallow clone, as CI uses, passes (TASK-0043 notes; a fix belongs in the project-os template). Next: Edwin adds the thumbnails and taps Upload on InkHub; then TST-0006, installing from the release page; then REL-0001 to released and the close-outs.
