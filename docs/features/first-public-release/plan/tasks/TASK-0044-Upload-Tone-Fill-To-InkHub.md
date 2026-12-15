@@ -36,4 +36,5 @@ InkHub is the Supernote's own plugin directory, and the main way owners will fin
 
 ## Notes
 - Perspective Guides' upload (its TASK-0036, 2026-12-10): the form has Plugins with subcategories Writing, Drawing, Reading, Utility, Game and Other, then License and Package. After the upload the form reopens as "Edit Item", where the description can still be corrected.
+- Title picture (interim): `docs/images/inkhub-title-picture.png` is made by `scripts/make-title-picture.py` (Python with Pillow, Helvetica). The crop is the top row of `docs/images/patterns.png` until Edwin's tablet screenshot exists. Rerun with another crop: `python3 scripts/make-title-picture.py path/to/screenshot.png [--box x0,y0,x1,y1]`. The first box stays unticked until then.
 - A Reddit post or a pull request to a plugin list is not part of this task; each is offered to Edwin after the listing appears, and only on his go.
