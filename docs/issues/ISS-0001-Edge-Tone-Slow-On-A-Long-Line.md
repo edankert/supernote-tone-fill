@@ -44,6 +44,13 @@ The band took 29.5 s when the screen opened, and 58.7 s again after a change of 
 - logcat, 2026-12-15: `21:45:16 TFTIME lasso: 1 outline lines, 1594 points`; `21:45:45 TFTIME screen: band 29497 ms`; `21:47:52 TFTIME screen: band 58711 ms`; `21:47:56 band's share 4029 ms`; `21:47:57.347 PluginApp closePluginView state:start`. The screen read "Found 1 line, 1134 × 1949 px." and "Working out the tone…".
 - On the Mac the speed test for the band of a 600 × 600 px outline takes well under a second (`__tests__/tone.test.ts`).
 
+## Measured on the Mac (2026-12-15, a helper, no code changed)
+- The band for a similar page-long line (1594 points, 1134 × 1949 px) takes 176 ms on the Mac, and 94 ms for a line a quarter of the page long. The tablet's 29.5 s is about 170 times the Mac's time.
+- The work runs over every cell of the line's bounding grid, 602,276 cells of 2 px, of which 14 % end up in the band. Half the time goes into the sweeps that find each cell's nearest piece of line (about 12 million steps), a fifth into finding enclosed areas (`findInside`), and a seventh into the share of each cell.
+- The 58.7 s case worked out the band twice: once for the marks and once for the background's own band, because White marks and a Dark grey background follow different rules at the ink (`backgroundUnderInk`).
+- The screen cannot answer taps meanwhile because the band is one call: `runInTurns` in `App.tsx` gives each piece of work its own turn, but the band is a single piece.
+- Fixes, ranked: (1) work out the band in slices that each give the screen a turn, so taps answer at once and a change of setting stops the old work; the band itself does not change. (2) Find the marks' and the background's band in one pass, since they differ only at the ink; this halves the 58.7 s case. (3) Work only on cells near the line; a quick try gave about 25 % on the Mac, and it changes the band far from the line.
+
 ## Next Actions
 - [ ] Edwin decides: fix before 1.0.0, or a known issue in [[REL-0001-v1.0.0]] and a fix in 1.0.1.
 - [ ] Find which setting changes make the band be worked out again, and whether the band could be kept between them.
