@@ -25,6 +25,11 @@ On a line that runs over most of the page, the Edge tone screen shows "Working o
 > [!quote] As reported — 2026-12-15 (user:Edwin)
 > Is the edge tone screen stuck?
 
+> [!quote] As reported — 2026-12-15 (user:Edwin)
+> That doesn't make any sense, to make this slow to simply show some stastistics?
+
+What the minute is spent on (read from the code, 2026-12-15): the screen works out the band, and the marks in it, before Fill is tapped, so the line above Fill can give the count and the time, and Fill then draws those same marks without working them out again (`fillStateOf` in `src/plan.ts`). The band is worked out again whenever the light, Shadow, Width, Close gaps, the shade, or whether the background is drawn under the ink changes (`workReads`, case 'band'); setting Shade White with Background Dark grey is such a change. So the work is the fill's own, not only for the statistics, but it makes the screen wait a minute before anything is drawn, and repeats for those changes.
+
 ## Repro
 1. On build 1.0.0, draw one open curved line from the top of the page to the bottom (about 1134 × 1949 px, 1594 points).
 2. Lasso it and tap "Edge tone". Change settings on the Tone and Shadow pages.
