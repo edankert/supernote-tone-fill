@@ -154,6 +154,7 @@ On the main screen:
 - When the outline is on another layer, Replace removes every straight-line item and every polygon on the tone layer that lies inside the outline. Keep your own ruler lines and shapes off that layer.
 - Where the area is narrower than two gaps, such as a sharp tip, Along draws nothing. Where a pipe is a little wider than an even number of gaps, the innermost line runs up and back close to itself along the middle. Its lines may show small kinks of about a pixel, because the distance to the wall is measured on a grid of 2-pixel cells.
 - Along draws each line as one polygon, and with Hand Loose each stroke of an Along line. Whether the Supernote draws such a polygon cleanly has not been seen yet; if it refuses one, the plugin draws the same lines as short straight pieces instead.
+- Edge tone on a line that spans most of the page takes about half a minute before Fill can be tapped, up to a minute with a background under white marks, and the screen does not answer taps meanwhile. A shorter line takes a few seconds.
 
 ## Install
 

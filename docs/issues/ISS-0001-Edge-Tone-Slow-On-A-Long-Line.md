@@ -2,14 +2,14 @@
 type: "[[issue]]"
 id: ISS-0001
 title: "Edge tone shows Working out the tone for up to a minute on a long line"
-status: triage
+status: open
 phase:
 owner: unassigned
 created: 2026-12-15
 updated: 2026-12-15
 source: []
 reported_by: "user:Edwin"
-question: "Speed up the Edge tone band for long lines before 1.0.0, or ship 1.0.0 with it as a known issue and fix it in 1.0.1? Recommendation: ship with it as a known issue in REL-0001 and fix it in 1.0.1, since the result is right and only slow."
+question: ""
 severity: medium
 component: "src/tone.ts edgeBandOf; App.tsx Edge tone screen"
 parent: ""
@@ -52,5 +52,6 @@ The band took 29.5 s when the screen opened, and 58.7 s again after a change of 
 - Fixes, ranked: (1) work out the band in slices that each give the screen a turn, so taps answer at once and a change of setting stops the old work; the band itself does not change. (2) Find the marks' and the background's band in one pass, since they differ only at the ink; this halves the 58.7 s case. (3) Work only on cells near the line; a quick try gave about 25 % on the Mac, and it changes the band far from the line.
 
 ## Next Actions
-- [ ] Edwin decides: fix before 1.0.0, or a known issue in [[REL-0001-v1.0.0]] and a fix in 1.0.1.
+- [x] Edwin decided on 2026-12-15 (cockpit card 1267643013fa): "Ship, fix in 1.0.1: Publish 1.0.0 now with this as a known issue in the release note; fix it in 1.0.1." It is listed under Known Issues in [[REL-0001-v1.0.0]].
+- [ ] In 1.0.1: fixes 1 and 2 above (slices that let taps through, and one pass for both bands).
 - [ ] Find which setting changes make the band be worked out again, and whether the band could be kept between them.
