@@ -1,0 +1,121 @@
+---
+type: "[[feature]]"
+id: FEAT-0007
+title: "First public release: Tone Fill 1.0.0 on GitHub and InkHub"
+status: planned
+phase:
+owner: user:edwin
+created: 2026-12-15
+updated: 2026-12-15
+source: ["Edwin, 2026-12-15: \"let's create a 1.0.0 release and publish it on inkhub, please check the perspectiveguide plugin on how to release these plugins.\""]
+goal: "Supernote owners can get Tone Fill 1.0.0 from InkHub, the Supernote's plugin directory, or from a public GitHub release, and use it without meeting anything only a developer needs."
+requirements: []
+tasks: ["[[TASK-0039-Nothing-Developer-Only-Reaches-A-User]]", "[[TASK-0040-README-And-Plugin-Description-For-1-0-0]]", "[[TASK-0041-Search-Tree-And-History-For-Private-Material]]", "[[TASK-0042-Run-The-Tests-On-GitHub]]", "[[TASK-0043-Publish-Tone-Fill-1-0-0-On-GitHub]]", "[[TASK-0044-Upload-Tone-Fill-To-InkHub]]"]
+release: "[[REL-0001-v1.0.0]]"
+acceptance_exception: ""
+acceptance: ""
+design: ""
+reviewed_by: ""
+review_date: ""
+review_verdict: ""
+review_round: ""
+related: ["[[FEAT-0001-Tone-Fill-First-Version]]", "[[FEAT-0002-Line-Styles]]", "[[FEAT-0003-Edge-Tone]]", "[[FEAT-0004-Shadows-And-The-Light]]", "[[FEAT-0005-Fixes-After-Trying-Build-0-1-11]]", "[[FEAT-0006-Saved-Tones-On-A-Page-Of-The-Note]]", "[[TASK-0004-Run-The-First-Build-On-A-Supernote]]", "[[RISK-0003-Private-Material-In-A-Public-Repo]]"]
+---
+
+# First public release: Tone Fill 1.0.0 on GitHub and InkHub
+
+## Goal
+Supernote owners can install Tone Fill 1.0.0 from InkHub, the plugin directory on the Supernote, and use it without meeting anything only a developer needs. A public GitHub release with `ToneFill.snplg` attached is the fallback download. The route is the one Edwin's Perspective Guides plugin took to its 1.0.0 on 2026-12-10.
+
+> [!quote] As requested (Edwin, 2026-12-15)
+> let's create a 1.0.0 release and publish it on inkhub, please check the perspectiveguide plugin on how to release these plugins.
+
+## How Perspective Guides was released
+Read on 2026-12-15 from `supernote-perspective-guides` (its FEAT-0005, TASK-0033 to TASK-0036 and TASK-0039, REL-0001, TST-0006). That plugin went through six steps, and this feature copies them, cut to what this repository still lacks:
+
+1. Developer-only buttons and read-outs were removed from the plugin.
+2. The README became a user guide; the MIT licence, the plugin description and an exact-version build (`PLUGIN_VERSION=1.0.0 npm run build:plugin`) were added.
+3. The tree and every commit were searched for private material, after a backup bundle, and one folder was removed from the history.
+4. After Edwin's explicit go: `gh repo create --public`, push `main` and the tag, `gh release create` with the `.snplg`, download the file back and compare its md5, wait for CI to be green.
+5. CI needed Node to run `npm test`.
+6. Edwin uploaded the plugin on the device: InkHub → Upload Item, with a title, a description, category Plugins and subcategory Drawing, License MIT, the package picked from `MyStyle`, up to six pictures and the Open Source tick with the GitHub link. InkHub adds the icon named by `iconPath` in `PluginConfig.json` to the listing.
+
+Already in place here (found 2026-12-15): `LICENSE` (MIT, "Copyright (c) 2026 Edwin Dankert"), `SECURITY.md` naming the two file permissions, a README written as a user guide, `scripts/bump-version.js` taking `PLUGIN_VERSION`, `.cockpit/` never tracked, and a CI workflow that already sets up Node 20 and runs `npm ci`. So step 5 is a check, not a fix.
+
+## Scope
+- [[TASK-0039-Nothing-Developer-Only-Reaches-A-User]]: check that nothing developer-only shows to a user in `index.js`, `App.tsx` or the screen texts. Log lines are fine.
+- [[TASK-0040-README-And-Plugin-Description-For-1-0-0]]: the README, the `PluginConfig.json` description (naming both lasso items, "Shape tone" and "Edge tone"), `package.json` and `ROADMAP.md` read right for 1.0.0.
+- [[TASK-0041-Search-Tree-And-History-For-Private-Material]]: search the tree and the history for private material, and fix the notes that cite scratchpad files under `/private/tmp`.
+- [[TASK-0042-Run-The-Tests-On-GitHub]]: `npm test` runs on GitHub CI.
+- [[TASK-0043-Publish-Tone-Fill-1-0-0-On-GitHub]]: the 1.0.0 build, [[REL-0001-v1.0.0]], and, after Edwin's explicit go, the public repository, the push and the GitHub release.
+- [[TASK-0044-Upload-Tone-Fill-To-InkHub]]: the InkHub description text and pictures; Edwin uploads.
+
+The device checks are existing work, linked and not copied: [[TASK-0004-Run-The-First-Build-On-A-Supernote]] holds [[TST-0002-Tone-Fill-On-Device]], [[TST-0003-Line-Styles-On-Device]], [[TST-0004-Edge-Tone-On-Device]] and [[TST-0005-Shadows-And-The-Light-On-Device]]. Whether they must pass before 1.0.0 is open question 2.
+
+Out of scope:
+- New tone behaviour. What a fill draws does not change.
+- Saved tones, [[FEAT-0006-Saved-Tones-On-A-Page-Of-The-Note]] (backlog; Edwin: "let's first try and deliver the current solution without the tone swatches page").
+- Tone in PDFs and documents (notes only, as the README says under Limits).
+- Posts on Reddit or pull requests to plugin lists. Each would be outward-facing and is offered to Edwin only after the InkHub listing appears.
+
+## Assumptions
+Each is the reading the request most directly supports. The implementer builds it unless Edwin says otherwise.
+- "Publish it on inkhub" means Edwin uploads it from the tablet, as with Perspective Guides; the agent prepares the text and the pictures and does not tap Upload.
+- "Create a 1.0.0 release" includes the public GitHub release, because InkHub's form has an Open Source tick that takes the GitHub link, and Perspective Guides did both.
+- The package says 1.0.0 because the build is made with `PLUGIN_VERSION=1.0.0 npm run build:plugin`. `versionCode` rises to 19. `versionName` is never set to 1.0.0 by hand, since a plain build would then make 1.0.1.
+- The README, the release page and the InkHub text follow Edwin's rules from the Perspective Guides release: no first person and no "you" in the InkHub text, the line "Developed using an LLM.", and "straight lines" or "Smart Straight Line" for the Supernote feature. The README keeps "you", as it has now; only the InkHub text and the release page drop it.
+- The README's Install section points to InkHub and the release instead of spelling out the steps. Edwin said so for Perspective Guides on 2026-12-10: "we do not need to spell out how to install this (that is a supernote thing)".
+- Other plugins are named only in notes under `docs/`. The README, the release page and the InkHub text do not name them (CLAUDE.md, "Project-specific notes").
+
+## Open questions
+None of these blocks [[TASK-0039-Nothing-Developer-Only-Reaches-A-User]], [[TASK-0040-README-And-Plugin-Description-For-1-0-0]], [[TASK-0041-Search-Tree-And-History-For-Private-Material]] or [[TASK-0042-Run-The-Tests-On-GitHub]].
+1. **Is `docs/` published with the code?** The notes quote Edwin's chat words, cockpit card ids and device findings, and name other plugins. Options: (a) publish the whole repository as it is; (b) keep the notes in a private repository. Recommendation: (a), as Edwin chose for Perspective Guides ("project should be public"). [[TASK-0041-Search-Tree-And-History-For-Private-Material]] removes local paths first. Blocks only [[TASK-0043-Publish-Tone-Fill-1-0-0-On-GitHub]].
+2. **Must the open device checks pass before 1.0.0, or go in as release exceptions?** No acceptance check of this plugin has a verdict yet. Build 0.1.18 is on the tablet and untried. [[TST-0002-Tone-Fill-On-Device]] steps 49 to 53 (Edge tone with a background, from 0.1.16; Background covers, from 0.1.17 and 0.1.18; lists that scroll to their end, from 0.1.18) have no result, and [[TASK-0004-Run-The-First-Build-On-A-Supernote]] has three open boxes. Options: (a) everything passes first; (b) publish now and record every unsettled check as a release exception with Edwin's reason, as Perspective Guides did; (c) run only steps 49 to 53 on build 1.0.0 before publishing, since they cover the newest and untried parts, and record the rest as release exceptions. Recommendation: (c). Features FEAT-0001 to FEAT-0005 stay `doing` in the release note either way; their close-outs follow the device run. Blocks [[TASK-0043-Publish-Tone-Fill-1-0-0-On-GitHub]].
+3. **The GitHub repository name.** Recommendation: `edankert/supernote-tone-fill`, the folder's name, as Perspective Guides used its folder's name. Blocks only [[TASK-0043-Publish-Tone-Fill-1-0-0-On-GitHub]].
+4. **The InkHub subcategory.** The form offers Writing, Drawing, Reading, Utility, Game and Other. Recommendation: Drawing, as for Perspective Guides, because tone is part of a drawing. Blocks only [[TASK-0044-Upload-Tone-Fill-To-InkHub]].
+5. **Which pictures, for InkHub and the README.** Every picture in `docs/images/` was drawn by the plugin's code on a computer; none shows the tablet. Recommendation: six for InkHub, three taken on the tablet over USB (a page with Shape tone fills, the Shape tone screen with its sample, a page with Edge tone beside lines) and three cropped from `docs/images/` (`patterns.png`, `flat-shading.png`, `each-area.png`); and the README's first picture becomes the tablet's page with fills. Blocks only [[TASK-0044-Upload-Tone-Fill-To-InkHub]], and the last box of [[TASK-0040-README-And-Plugin-Description-For-1-0-0]].
+
+## Acceptance
+- The lasso menu shows "Shape tone" and "Edge tone" and nothing else from this plugin, and no screen shows log text, timings in ms, code ids or other developer read-outs.
+- The plugin list on the Supernote shows "Tone Fill", version 1.0.0, author "Edwin Dankert", and a description that names both "Shape tone" and "Edge tone" and says how to start.
+- `README.md` no longer says the plugin was not tried on a Supernote, points to InkHub and the GitHub release for installing, ends its Licence section with "Developed using an LLM.", names no other plugin, and calls the Supernote feature "Smart Straight Line" or "straight lines".
+- No tracked file and no commit holds a token, a key, a chat transcript, a `.env` file, a copy of the Supernote's own app, or a note citing a file under `/private/tmp`.
+- `github.com/edankert/supernote-tone-fill` (or the name Edwin chooses) is public, and release v1.0.0 has `ToneFill.snplg` attached, with the same md5 as the build.
+- CI on `main` is green and has run `npm test`.
+- Edwin has uploaded Tone Fill to InkHub under Plugins, with the MIT licence, the GitHub link and the pictures.
+- A plugin downloaded from the release page installs and fills an outline on a Supernote ([[TST-0006-Install-Published-Release-On-Device]]).
+
+## Verification
+Not built yet. [[TST-0006-Install-Published-Release-On-Device]] is the acceptance check. [[TST-0001-Unit-Tests]] (`npm test`) must still pass after [[TASK-0039-Nothing-Developer-Only-Reaches-A-User]] and [[TASK-0040-README-And-Plugin-Description-For-1-0-0]].
+
+## Spec-ambiguity check (2026-12-15)
+- Terms: "publish it on inkhub" could mean the agent uploads it or Edwin does; InkHub uploads happen on the tablet under Edwin's account, so Edwin does (Assumptions). "A 1.0.0 release" is read as the GitHub release plus the InkHub upload (Assumptions).
+- Observable: every step names a file, a page on the tablet or a web page a person can look at.
+- Bounded: no tone changes, no saved tones, no posts (Scope, out of scope).
+- Verifiable: [[TST-0006-Install-Published-Release-On-Device]] is written.
+- Conflicts: no `REQ-*` or `ADR-*` exists here. Tensions with existing work are under "Impact". The one that changes the work is open question 2.
+
+## Impact
+Checked: FEAT-0001 to FEAT-0006, [[TASK-0004-Run-The-First-Build-On-A-Supernote]], TST-0001 to TST-0005, [[RISK-0001-A-Fill-May-Take-Too-Long]], [[RISK-0002-Device-Calls-Not-Yet-Run]], `README.md`, `ROADMAP.md`, `SECURITY.md`, `package.json`, `PluginConfig.json`, `index.js`, `.github/workflows/` and the notes that cite local paths. Tensions:
+- **Every feature that ships is still `doing`, and no device check has a verdict.** Open question 2.
+- **The README says the plugin is untested on a Supernote.** Its first section reads "It has been tested on a computer but not yet on a Supernote, so times and sizes below are estimates." That is no longer true: fills were timed on the tablet ([[RISK-0001-A-Fill-May-Take-Too-Long]], "Measured"). [[TASK-0040-README-And-Plugin-Description-For-1-0-0]] rewrites it. `ROADMAP.md` and the `package.json` description ("with an optional fade") are out of date too.
+- **The build raises the version on its own.** A plain `npm run build:plugin` after 1.0.0 gives 1.0.1. Resolved by `PLUGIN_VERSION`, which already exists.
+- **Four notes cite scratchpad files** that a public reader cannot open: [[TASK-0026-A-Picture-For-Each-Lasso-Item-And-No-Repeat-Tone]], [[TASK-0027-Samples-That-Show-What-Will-Be-Drawn]], [[TASK-0030-Reach-Boundary-And-Core-On-The-Straight-And-Round-Fades]] and [[TASK-0033-A-Fill-And-The-Sleep-Of-The-Tablet]]. [[TASK-0004-Run-The-First-Build-On-A-Supernote]] gives a path under `/Users`. [[TASK-0041-Search-Tree-And-History-For-Private-Material]] rewords them.
+- **Two code comments name Edwin** (`src/plan.ts`, the fill-time comment; `src/tone.ts`, "Edwin tunes these on the device"). His name is public as the author, so they are not private; [[TASK-0039-Nothing-Developer-Only-Reaches-A-User]] rewords them to "the author's Supernote" or leaves them, and says which.
+- **`index.js` unregisters a button of builds up to 0.1.11.** It writes only to the log, and a new user never had that button. It is harmless and may stay; [[TASK-0039-Nothing-Developer-Only-Reaches-A-User]] decides.
+- **A history rewrite would break cited commit ids**, such as `2053f8d` in [[TASK-0027-Samples-That-Show-What-Will-Be-Drawn]]. A rewrite is needed only if [[TASK-0041-Search-Tree-And-History-For-Private-Material]] finds something in an old commit; then the task updates those ids.
+- **[[RISK-0002-Device-Calls-Not-Yet-Run]] stays open.** Polygons, wide pens and white have not been seen in the log. The release ships with it; it is a known risk, not a known fault.
+
+## Risks
+Risk scan, 2026-12-15. Triggers that apply:
+- **Security and licence exposure** (a public repository): [[RISK-0003-Private-Material-In-A-Public-Repo]] (new). The licences are clear: the plugin is MIT; `sn-plugin-lib` 0.2.5, which the `.snplg` bundles, is MIT; `pako` 1.0.11 is MIT and Zlib; the project-os tooling in `tools/` is MIT by the same author.
+- **A possible destructive step** (a history rewrite): only if [[TASK-0041-Search-Tree-And-History-For-Private-Material]] finds private material in an old commit. It is covered in [[RISK-0003-Private-Material-In-A-Public-Repo]]: backup bundle first, never after the first push.
+- **A new artifact path**: the release asset on GitHub. It is a copy of `build/outputs/ToneFill.snplg`; no path in the repository changes.
+- No new dependency, no new environment variable (`PLUGIN_VERSION` exists), no runtime increase.
+
+## Links
+- Plan: `docs/features/first-public-release/plan/PLAN.md`
+- Release: [[REL-0001-v1.0.0]]
+- Tasks: [[TASK-0039-Nothing-Developer-Only-Reaches-A-User]], [[TASK-0040-README-And-Plugin-Description-For-1-0-0]], [[TASK-0041-Search-Tree-And-History-For-Private-Material]], [[TASK-0042-Run-The-Tests-On-GitHub]], [[TASK-0043-Publish-Tone-Fill-1-0-0-On-GitHub]], [[TASK-0044-Upload-Tone-Fill-To-InkHub]]
+- Tests: [[TST-0006-Install-Published-Release-On-Device]], [[TST-0001-Unit-Tests]]
+- Files: `index.js`, `App.tsx`, `src/plan.ts`, `README.md`, `PluginConfig.json`, `package.json`, `ROADMAP.md`, `.github/workflows/validate-docs.yml`, `scripts/bump-version.js`

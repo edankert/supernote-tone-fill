@@ -49,23 +49,23 @@ counters:
   CHG:
     last_date: 0
   DES: 0
-  FEAT: 6
+  FEAT: 7
   ISS: 0
   PHASE: 0
   REQ: 0
-  RISK: 2
-  REL: 0
-  TASK: 38
-  TST: 5
+  RISK: 3
+  REL: 1
+  TASK: 44
+  TST: 6
   WF: 0
 
 # Current focus (set when something is actively being worked).
 focus:
   phase: ""        # Active development phase (PHASE-### note link/ID preferred)
-  feature: "FEAT-0001"
-  task: "TASK-0004"
+  feature: "FEAT-0007"
+  task: "TASK-0039"
   issue: ""
-  release: ""
+  release: "REL-0001"
 
 # Canonical state for tracked items.
 items:
@@ -116,7 +116,42 @@ items:
       status: backlog
       owner: "user:edwin"
       tasks: []
+    FEAT-0007:
+      file: "docs/features/first-public-release/FEAT-0007-First-Public-Release.md"
+      title: "First public release: Tone Fill 1.0.0 on GitHub and InkHub"
+      status: planned
+      owner: "user:edwin"
+      tasks: ["TASK-0039", "TASK-0040", "TASK-0041", "TASK-0042", "TASK-0043", "TASK-0044"]
+      tests: ["TST-0006"]
+      risks: ["RISK-0003"]
   tasks:
+    TASK-0044:
+      file: docs/features/first-public-release/plan/tasks/TASK-0044-Upload-Tone-Fill-To-InkHub.md
+      status: backlog
+      parent: FEAT-0007
+      depends: ["TASK-0043"]
+    TASK-0043:
+      file: docs/features/first-public-release/plan/tasks/TASK-0043-Publish-Tone-Fill-1-0-0-On-GitHub.md
+      status: backlog
+      parent: FEAT-0007
+      depends: ["TASK-0039", "TASK-0040", "TASK-0041", "TASK-0042", "TASK-0004"]
+    TASK-0042:
+      file: docs/features/first-public-release/plan/tasks/TASK-0042-Run-The-Tests-On-GitHub.md
+      status: backlog
+      parent: FEAT-0007
+    TASK-0041:
+      file: docs/features/first-public-release/plan/tasks/TASK-0041-Search-Tree-And-History-For-Private-Material.md
+      status: backlog
+      parent: FEAT-0007
+      depends: ["TASK-0039", "TASK-0040"]
+    TASK-0040:
+      file: docs/features/first-public-release/plan/tasks/TASK-0040-README-And-Plugin-Description-For-1-0-0.md
+      status: backlog
+      parent: FEAT-0007
+    TASK-0039:
+      file: docs/features/first-public-release/plan/tasks/TASK-0039-Nothing-Developer-Only-Reaches-A-User.md
+      status: backlog
+      parent: FEAT-0007
     TASK-0038:
       file: docs/features/tone-fill-first-version/plan/tasks/TASK-0038-Background-Covers-On-The-Shading-Page-And-A-List-That-Scrolls-To-Its-End.md
       status: doing
@@ -294,6 +329,10 @@ items:
       file: "docs/risks/RISK-0002-Device-Calls-Not-Yet-Run.md"
       title: "Reading lassoed freehand lines and drawing wide marks have not run on a device yet"
       status: open
+    RISK-0003:
+      file: "docs/risks/RISK-0003-Private-Material-In-A-Public-Repo.md"
+      title: "Private material in a public repository, in the tree or in an old commit"
+      status: open
   tests:
     TST-0001:
       file: "docs/features/tone-fill-first-version/plan/tests/TST-0001-Unit-Tests.md"
@@ -315,7 +354,16 @@ items:
       file: "docs/tests/acceptance/TST-0005-Shadows-And-The-Light-On-Device.md"
       title: "Shadows and the light on a Supernote"
       status: draft
-  releases: {}
+    TST-0006:
+      file: "docs/tests/acceptance/TST-0006-Install-Published-Release-On-Device.md"
+      title: "Published release installs and fills an outline on a Supernote"
+      status: draft
+  releases:
+    REL-0001:
+      file: "docs/releases/REL-0001-v1.0.0.md"
+      title: "Tone Fill 1.0.0"
+      status: draft
+      version: "1.0.0"
   workflows: {}
   changes: {}
   decisions: {}
@@ -323,17 +371,17 @@ items:
 
 metrics:
   counts:
-    features_total: 6
+    features_total: 7
     features_done: 0
     phases_total: 1
     phases_done: 0
-    tasks_total: 38
+    tasks_total: 44
     tasks_done: 13
     tests_total: 1
     tests_passing: 0
     tests_failing: 0
     issues_open: 0
     issues_triage: 0
-    risks_open: 2
-    releases_total: 0
+    risks_open: 3
+    releases_total: 1
     decisions_total: 0
