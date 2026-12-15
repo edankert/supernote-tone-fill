@@ -50,7 +50,7 @@ counters:
     last_date: 0
   DES: 0
   FEAT: 7
-  ISS: 0
+  ISS: 1
   PHASE: 0
   REQ: 0
   RISK: 3
@@ -381,7 +381,7 @@ metrics:
     tests_passing: 0
     tests_failing: 0
     issues_open: 0
-    issues_triage: 0
+    issues_triage: 1
     risks_open: 3
     releases_total: 1
     decisions_total: 0
