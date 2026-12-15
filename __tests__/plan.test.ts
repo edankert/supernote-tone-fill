@@ -3139,7 +3139,8 @@ describe('Tone fill renamed Shape tone (TASK-0032)', () => {
   it('keeps the plugin named Tone Fill, and its description names the lasso item Shape tone', () => {
     const config = JSON.parse(readFileSync(join(root, 'PluginConfig.json'), 'utf8'));
     expect(config.name).toBe('Tone Fill');
-    expect(config.desc).toMatch(/tap Shape tone\.$/);
+    expect(config.desc).toContain('tap Shape tone');
+    expect(config.desc).toContain('tap Edge tone');
     expect(config.desc).not.toMatch(/Tone fill/);
   });
 

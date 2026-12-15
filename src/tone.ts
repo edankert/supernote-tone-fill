@@ -621,7 +621,7 @@ export type TowardLight = 'stops' | 'breaksUp';
  */
 export type ToneOptions = {pattern: Pattern; angle: Angle; density: number; size: ToneSize; fade: Fade; hand?: Hand; towardLight?: TowardLight};
 
-/** How uneven Steady and Loose are. Edwin tunes these on the device. */
+/** How uneven Steady and Loose are. The author tunes these on the device. */
 export type HandAmounts = {
   /** A line moves off its place by up to this share of the gap between lines, either way. */
   shift: number;

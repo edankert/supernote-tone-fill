@@ -6,11 +6,9 @@ Tone Fill is a plugin for Supernote tablets that fills an area of your drawing w
 
 *Example fills, drawn by the plugin's own code on a computer.*
 
-This is the first version. It has been tested on a computer but not yet on a Supernote, so times and sizes below are estimates.
-
 ## Why tone is made of lines and dots
 
-A Supernote page has no fill and only four pen shades: black, dark grey, light grey and white. So a grey area has to be made the way printed manga makes it: from many small marks that read as grey from a distance. Each line and each dot is one item on the page, and the Supernote needs a moment for each. The screen tells you before you fill how many marks there will be and about how long it takes.
+A Supernote page has no fill and only four pen shades: black, dark grey, light grey and white. So a grey area has to be made the way printed manga makes it: from many small marks that read as grey from a distance. Each line and each dot is one item on the page, and the Supernote needs a moment for each. The screen tells you before you fill how many marks there will be and about how long it takes. Timed on a Supernote, a fill of 300 marks takes about 35 seconds, and the time grows with the number of marks.
 
 ## Fill an outline
 
@@ -155,8 +153,7 @@ On the main screen:
 
 ## Install
 
-1. Copy `ToneFill.snplg` to the `MyStyle` folder on the Supernote.
-2. On the Supernote: Settings → Apps → Plugins → Select Plugin Package, and pick the file.
+Get Tone Fill from InkHub on the Supernote, or download `ToneFill.snplg` from the [releases page on GitHub](https://github.com/edankert/supernote-tone-fill/releases) and install it as any Supernote plugin package.
 
 ## Build
 
@@ -169,3 +166,5 @@ Needs Node 18 or newer. `npm ci` once, then:
 ## Licence
 
 MIT. See `LICENSE`. Copyright (c) 2026 Edwin Dankert.
+
+Developed using an LLM.

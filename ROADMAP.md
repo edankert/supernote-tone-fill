@@ -4,18 +4,18 @@ id: ROADMAP
 status: draft
 owner: team:docs
 created: 2026-12-12
-updated: 2026-12-12
+updated: 2026-12-15
 tags: [roadmap]
 ---
 
 # Roadmap
 
 ## Now
-- The first version: lasso a closed outline, tap "Shape tone", and the inside is filled with lines, crossed lines or dots ([[FEAT-0001-Tone-Fill-First-Version]]).
-- Try it on Edwin's Supernote and record what the device does: how long a fill takes, whether wide dots come out round, and whether lassoed freehand lines can be read ([[TASK-0004-Run-The-First-Build-On-A-Supernote]]).
+- The 1.0.0 release: Tone Fill on GitHub and InkHub, with a README and a plugin description that fit the plugin as it is ([[FEAT-0007-First-Public-Release]]).
 
 ## Later
-None of these is filed yet.
+- Saved tones, kept as swatches on a tones page of the note ([[FEAT-0006-Saved-Tones-On-A-Page-Of-The-Note]]).
+The rest is not filed yet.
 - A cheaper way to draw dots, if the device run shows one. Today each dot is its own element, so a dotted area is slow.
 - Solid grey as one long back-and-forth line, to cut the number of elements.
 - Tone inside a PDF or a document. The first version works in notes only.

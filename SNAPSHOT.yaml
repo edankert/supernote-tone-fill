@@ -137,7 +137,7 @@ items:
       depends: ["TASK-0039", "TASK-0040", "TASK-0041", "TASK-0042", "TASK-0004"]
     TASK-0042:
       file: docs/features/first-public-release/plan/tasks/TASK-0042-Run-The-Tests-On-GitHub.md
-      status: backlog
+      status: doing
       parent: FEAT-0007
     TASK-0041:
       file: docs/features/first-public-release/plan/tasks/TASK-0041-Search-Tree-And-History-For-Private-Material.md
@@ -146,11 +146,11 @@ items:
       depends: ["TASK-0039", "TASK-0040"]
     TASK-0040:
       file: docs/features/first-public-release/plan/tasks/TASK-0040-README-And-Plugin-Description-For-1-0-0.md
-      status: backlog
+      status: doing
       parent: FEAT-0007
     TASK-0039:
       file: docs/features/first-public-release/plan/tasks/TASK-0039-Nothing-Developer-Only-Reaches-A-User.md
-      status: backlog
+      status: doing
       parent: FEAT-0007
     TASK-0038:
       file: docs/features/tone-fill-first-version/plan/tasks/TASK-0038-Background-Covers-On-The-Shading-Page-And-A-List-That-Scrolls-To-Its-End.md

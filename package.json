@@ -1,7 +1,7 @@
 {
   "name": "ToneFill",
   "version": "0.1.18",
-  "description": "Supernote plugin that fills a lassoed outline with tone: lines, crossed lines or dots, at a chosen density, with an optional fade",
+  "description": "Supernote plugin that fills a lassoed outline with tone, or puts tone beside lassoed lines: lines, crossed lines, dots, solid and more, at a chosen density, with shading and a light",
   "license": "MIT",
   "author": "Edwin Dankert",
   "private": true,

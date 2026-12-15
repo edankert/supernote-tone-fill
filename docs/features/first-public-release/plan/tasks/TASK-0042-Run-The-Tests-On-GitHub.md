@@ -2,7 +2,7 @@
 type: "[[task]]"
 id: TASK-0042
 title: "Make sure GitHub CI runs npm test"
-status: backlog
+status: doing
 phase:
 owner: user:edwin
 created: 2026-12-15
@@ -22,12 +22,21 @@ tests: ["[[TST-0001-Unit-Tests]]"]
 On Perspective Guides' first push, CI failed because the runner had no Node and could not run `npm test`. Here `.github/workflows/validate-docs.yml` already sets up Node 20 and runs `npm ci` when `package-lock.json` exists, so the same failure should not happen. This task checks that before the push, and confirms it after.
 
 ## Definition of Done
-- [ ] `validate-docs.yml` was read: it sets up Node 20 and runs `npm ci` before `tools/scripts/run-tests.py --ci`, which runs [[TST-0001-Unit-Tests]] (`npm test`). This note says whether the repository declares a `ci.suite_command` and what CI will therefore run.
-- [ ] The same steps pass on the Mac from a clean install: `npm ci && npm test`, then `python3 tools/scripts/run-tests.py --ci`.
-- [ ] `.github/workflows/link-check.yml` was read, and this note says what it checks and whether a link in the README or the notes would fail it on the first push.
+- [x] `validate-docs.yml` was read: it sets up Node 20 and runs `npm ci` before `tools/scripts/run-tests.py --ci`, which runs [[TST-0001-Unit-Tests]] (`npm test`). This note says whether the repository declares a `ci.suite_command` and what CI will therefore run.
+- [x] The same steps pass on the Mac from a clean install: `npm ci && npm test`, then `python3 tools/scripts/run-tests.py --ci`.
+- [x] `.github/workflows/link-check.yml` was read, and this note says what it checks and whether a link in the README or the notes would fail it on the first push.
 - [ ] After the first push ([[TASK-0043-Publish-Tone-Fill-1-0-0-On-GitHub]]), `python3 tools/scripts/ci-status.py --wait` reports green on `main`. If it is red, the cause is fixed here.
 
 ## Steps
-- [ ] Read both workflows and `tools/scripts/run-tests.py` (`--ci`).
-- [ ] Run the local equivalent.
+- [x] Read both workflows and `tools/scripts/run-tests.py` (`--ci`).
+- [x] Run the local equivalent.
 - [ ] Tick the last box after the push.
+
+## Outcome
+Checked before the push; the last box waits for the push, so the task stays `doing`. No workflow was added or changed: the existing one already runs `npm test`.
+- `validate-docs.yml` sets up Node 20 with the npm cache and runs `npm ci` when `package-lock.json` exists (it does), then runs `python3 tools/scripts/run-tests.py --ci`. `SNAPSHOT.yaml` declares no `ci.suite_command`, so CI runs every test note's `command:`. Only [[TST-0001-Unit-Tests]] has one, `npm test`; the acceptance notes have an empty command.
+- Local equivalent: a copy of the repository without `node_modules`, `.git` and `build` was put in the session scratchpad, and `npm ci` then `npm test` ran there. The install worked (with a scratchpad npm cache, because the user's `~/.npm` cache reported a "File exists" error). The tests passed in the repository with `npx jest --runInBand` (540 of 540) and `CI=1 python3 tools/scripts/run-tests.py --ci` reported TST-0001 passing. In the copy, run with parallel workers, one timing test (`__tests__/tone.test.ts`, a 1000 ms limit on a 600 x 600 px band) failed once; it passes alone and in band. If it fails on the GitHub runner it is a fix for this task.
+- `link-check.yml` runs only on a weekly schedule and by hand, never on a push. It checks external http(s) links in `docs/**/*.md`, `tools/**/*.md` and `*.md` with lychee, and fails on a dead one. So no link fails the first push. The README's new link, `https://github.com/edankert/supernote-tone-fill/releases`, works only once the repository is public.
+- Left open: `ci-status.py --wait` after the first push ([[TASK-0043-Publish-Tone-Fill-1-0-0-On-GitHub]]).
+
+- 2026-12-15, the coordinator: the speed tests no longer fail on a busy machine. The five tests in `__tests__/tone.test.ts` that time real work with the wall clock (500 ms and 1000 ms limits) now read their limit through `speedLimit`, which doubles it, and doubles it again when `CI` is set, as on GitHub's runners. They still catch a slowdown of several times. `npx jest --runInBand __tests__/tone.test.ts`: 289 passed; tsc and eslint clean.

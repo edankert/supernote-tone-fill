@@ -67,6 +67,16 @@ import {
 import type {Point} from '../src/geometry';
 import {drawnElements} from '../src/plan';
 
+/**
+ * The limit for a speed test, in ms. The tests time real work with the wall clock, so a busy machine slows them: a 1000 ms
+ * test failed once with parallel workers (TASK-0042), and a shared CI runner is slower still. They are there to catch a
+ * slowdown of several times, so the limit is doubled, and doubled again on CI.
+ */
+function speedLimit(ms: number): number {
+  return ms * (process.env.CI ? 4 : 2);
+}
+
+
 const PAGE = {width: 1404, height: 1872};
 
 /** A square outline from (x0, y0) to (x1, y1) as four separate strokes. */
@@ -1242,7 +1252,7 @@ describe('toneMarks: outline and lit fades', () => {
         expect(toneMarks(region, opts({pattern: 'dots', size: 'fine', density: 50, fade: outline('middle')})).length).toBeGreaterThan(1000);
         expect(toneMarks(region, opts({pattern: 'dots', size: 'fine', density: 50, fade: lit('upLeft')})).length).toBeGreaterThan(1000);
       }
-      expect(Date.now() - started).toBeLessThan(500);
+      expect(Date.now() - started).toBeLessThan(speedLimit(500));
     }
   });
 });
@@ -1420,7 +1430,7 @@ describe('toneMarks: order and speed', () => {
       const marks = toneMarks(found.region, opts({angle: 45, density: 100, size: 'fine'}));
       expect(marks.length).toBeGreaterThan(800);
     }
-    expect(Date.now() - started).toBeLessThan(500);
+    expect(Date.now() - started).toBeLessThan(speedLimit(500));
   });
 });
 
@@ -1550,7 +1560,7 @@ describe('toneLines: Along, lines that run along the walls', () => {
     const region = regionOf(squareStrokes(200, 200, 800, 800));
     const lines = bent(region, along({density: 100, size: 'fine', fade: {shape: 'lit', direction: 'upLeft', toward: 'edges', to: 0}}));
     expect(lines.length).toBeGreaterThan(200);
-    expect(Date.now() - started).toBeLessThan(1000);
+    expect(Date.now() - started).toBeLessThan(speedLimit(1000));
   });
 
   it('gives the straight pieces of its lines to toneMarks, and the other patterns the same marks as before', () => {
@@ -2670,7 +2680,7 @@ describe('Edge tone: findEdgeBand and edgeLines (TASK-0019)', () => {
     expect(band.areas).toBe(1);
     expect(edgeLines(band, opts({pattern: 'along', size: 'fine', density: 100})).length).toBeGreaterThan(10);
     expect(edgeLines(band, opts({pattern: 'lines', size: 'fine', density: 100})).length).toBeGreaterThan(100);
-    expect(Date.now() - started).toBeLessThan(1000);
+    expect(Date.now() - started).toBeLessThan(speedLimit(1000));
   });
 });
 
@@ -3693,7 +3703,7 @@ describe('Edge tone reads the light: Form, Front and the Cast shadow (TASK-0023)
     const marks = edgeLines(band, toneOf('lines', {density: 100, size: 'fine'}));
     expect(band.areaPx).toBeGreaterThan(100000);
     expect(marks.length).toBeGreaterThan(300);
-    expect(Date.now() - started).toBeLessThan(1000);
+    expect(Date.now() - started).toBeLessThan(speedLimit(1000));
   });
 });
 

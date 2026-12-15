@@ -1222,7 +1222,7 @@ export function foundSentence(result: InsideResult): string {
 }
 
 /**
- * The time a fill takes, from one fill timed on Edwin's Supernote on 2026-12-14, on a page of 5,931 elements: 316
+ * The time a fill takes, from one fill timed on the author's Supernote on 2026-12-14, on a page of 5,931 elements: 316
  * straight lines, made in 1,791 ms (5.7 ms each) and inserted in 22,978 ms (72.7 ms each), 36.2 s in all. The fills of
  * 2026-12-12, on smaller pages, took 62 to 64 ms a mark and 2.9 s for the part that does not grow with the marks.
  * Reading the page and removing the old tone grow with what is on the page, so a page with less on it fills faster.
