@@ -30,7 +30,7 @@ A Supernote owner reads the README on GitHub and the description in the plugin l
 - [x] `README.md` names no other plugin, and calls the Supernote feature "Smart Straight Line" or "straight lines" (CLAUDE.md, "Project-specific notes").
 - [x] The `package.json` `description` matches the plugin of today (it says "with an optional fade"). `ROADMAP.md` "Now" lists the 1.0.0 release instead of the first device run, and "Later" lists saved tones ([[FEAT-0006-Saved-Tones-On-A-Page-Of-The-Note]]).
 - [x] `npm test` passes, and `bash tools/scripts/validate-docs.sh` reports no new finding.
-- [ ] Pictures, when Edwin has answered [[FEAT-0007-First-Public-Release]] open question 5: the README's first picture shows the tablet (a page with fills), cropped to about 800 to 1200 px wide, under `docs/images/`.
+- [x] Pictures, when Edwin has answered [[FEAT-0007-First-Public-Release]] open question 5: the README's first picture shows the tablet (a page with fills), cropped to about 800 to 1200 px wide, under `docs/images/`. Done 2026-12-15: `docs/images/shape-tone-page.png`, Edwin's page of sixteen fills taken from the tablet (1100 px wide), opens the README; `edge-tone-page.png` is in the Edge tone section.
 
 ## Steps
 - [x] Read the README against `src/plan.ts` and fix what differs.

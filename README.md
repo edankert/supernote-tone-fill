@@ -2,9 +2,9 @@
 
 Tone Fill is a plugin for Supernote tablets that fills an area of your drawing with tone, the way manga pages are shaded. You draw a closed outline, select it with the lasso, and tap "Shape tone". The plugin then fills the inside with lines, crossed lines, dots, a solid tone, lines that run along the walls of the area, or crossed lines built up in layers, in the shade and density you choose, on a layer of its own. A second item, "Edge tone", puts tone beside the lines you select instead: on the shaded side of a form, or as the shadow the lines cast, placed by where the light comes from. The lines need not be closed.
 
-![Nine example fills: lines, crossed lines and dots at several densities and sizes, three of them fading to one side, and one with two inner shapes left empty](docs/images/patterns.png)
+![A Supernote page with sixteen fills in four rows of four: a square filled evenly, a square fading to one side, an L-shaped pipe and a bean shape shaded by their outline, in lines, crossed lines, dots, lines that follow the walls and thick lines on a grey background](docs/images/shape-tone-page.png)
 
-*Example fills, drawn by the plugin's own code on a computer.*
+*Shape tone fills on a Supernote page.*
 
 ## Why tone is made of lines and dots
 
@@ -27,6 +27,10 @@ Lasso the next outline and tap "Shape tone" again. The screen opens with the set
 ## Tone beside a line: Edge tone
 
 "Edge tone" puts tone in a band beside the lines you lasso. Where the band lies depends on where the light comes from and on the kind of shadow: Form, the shaded side of a form, or Cast, the shadow a line throws. With the boundary Soft, the tone is darkest at the line and fades to paper away from it. The lines can be open: a fold in a curtain or a single S-shaped line gets tone too.
+
+![A Supernote page with Edge tone: two framed squares with tone beside the lines inside them and a shadow outside the frame, and three clouds with tone along their inner curves, in dots on a light grey background, in lines, and in crossed lines](docs/images/edge-tone-page.png)
+
+*Edge tone on a Supernote page.*
 
 1. Draw the lines: freehand, or with Smart Straight Line.
 2. Select them with the lasso and tap "Edge tone". The screen says what it found, for example "Found 3 lines and 1 closed area, 420 × 300 px."
