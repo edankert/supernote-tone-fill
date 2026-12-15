@@ -357,7 +357,7 @@ items:
     TST-0006:
       file: "docs/tests/acceptance/TST-0006-Install-Published-Release-On-Device.md"
       title: "Published release installs and fills an outline on a Supernote"
-      status: draft
+      status: active
   releases:
     REL-0001:
       file: "docs/releases/REL-0001-v1.0.0.md"

@@ -2,7 +2,7 @@
 type: "[[test]]"
 id: TST-0006
 title: "Published release installs and fills an outline on a Supernote"
-status: draft
+status: active
 owner: user:edwin
 created: 2026-12-15
 updated: 2026-12-15
@@ -11,7 +11,7 @@ scope: feature
 level: acceptance
 entrypoint: "GitHub release page, then Settings → Apps → Plugins"
 command: ""
-last_verified: ""
+last_verified: "2026-12-15"
 covers: ["[[FEAT-0007-First-Public-Release]]"]
 issues: []
 tasks: ["[[TASK-0039-Nothing-Developer-Only-Reaches-A-User]]", "[[TASK-0040-README-And-Plugin-Description-For-1-0-0]]", "[[TASK-0043-Publish-Tone-Fill-1-0-0-On-GitHub]]", "[[TASK-0044-Upload-Tone-Fill-To-InkHub]]"]
@@ -62,4 +62,5 @@ Release v1.0.0 is published on GitHub. The Supernote is connected to the Mac by 
 
 ## Evidence
 - 2026-12-15, steps 1, 2 and 8, by the coordinator: the release page has `ToneFill.snplg` attached; the file downloaded from it has md5 `2030abf883b56a2b376bab6102a541b7`, the same as the build in [[REL-0001-v1.0.0]]. That downloaded file was pushed to `MyStyle` and has the same md5 there. The repository is public, GitHub reports the MIT licence, and the README's Install section points to InkHub and the releases page. Steps 3 to 7 wait for Edwin on the tablet.
-- 2026-12-15 22:50, step 4, Edwin ("Done"): the tablet's plugin page logged Tone Fill version 1.0.0, versionCode 19, author "Edwin Dankert", the whole description naming Shape tone and Edge tone, and package md5 `2030abf883b56a2b376bab6102a541b7`, the release's md5. The tablet log, which reaches back to 14:46, has no Tone Fill code load or fill after 22:19, so no Shape tone or Edge tone fill has run since the release was downloaded. Steps 5 to 7 are still open.
+- 2026-12-15 22:50, step 4, Edwin ("Done"): the tablet's plugin page logged Tone Fill version 1.0.0, versionCode 19, author "Edwin Dankert", the whole description naming Shape tone and Edge tone, and package md5 `2030abf883b56a2b376bab6102a541b7`, the release's md5. Steps 5 to 7 were asked again because the log showed no fill after 22:19; that reading was wrong, because the tablet's main log holds only about a minute (each fill writes the page's outlines into it), so it could not show an earlier fill.
+- 2026-12-15 22:52, steps 5 to 7, Edwin ("done"), on the installed 1.0.0 whose md5 is the release's: a screenshot at 22:50:44 shows the empty circle and the plain straight line; one at 22:52:26 shows the circle filled with Lines by Shape tone and Edge tone beside the straight line, with the plugin screen closed in both. The log line for the Edge tone fill: `fill: 53 of 53 marks on "Tone", 0 old marks removed, make 779 ms, insert 4859 ms, total 10228 ms, asleep 0 ms`. The Shape tone fill's lines had already left the log. Edwin reported nothing amiss on any screen. Result: passing.
