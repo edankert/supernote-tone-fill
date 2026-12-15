@@ -127,7 +127,7 @@ items:
   tasks:
     TASK-0044:
       file: docs/features/first-public-release/plan/tasks/TASK-0044-Upload-Tone-Fill-To-InkHub.md
-      status: backlog
+      status: doing
       parent: FEAT-0007
       depends: ["TASK-0043"]
     TASK-0043:
