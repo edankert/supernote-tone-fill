@@ -54,12 +54,32 @@ Constraints: only the coordinator builds and commits. No adb. Other plugins and 
 No new dependency, permission, setting or path, and no longer run. The Shading page gets one more row and may now scroll; behaviour steps 7 and 8 cover that. The log line is one line for each scroll, read by nobody on the tablet.
 
 ## Definition of Done
-- [ ] The row is on the Shading page and off the Tone page, with the name, choices, greying and texts of steps 1 to 4, with unit tests.
-- [ ] The main screen's Shading row names "Shade only" and the Tone row no longer does (step 5), with unit tests.
-- [ ] The list reads its position at the end of a drag and of a glide, the band's rule and the room under the last row are as in steps 7 and 8, with unit tests for the rule, and the log line of step 9 is written.
-- [ ] `npm test`, `npx tsc --noEmit` and `npx eslint src App.tsx index.js __tests__` are clean.
+- [x] The row is on the Shading page and off the Tone page, with the name, choices, greying and texts of steps 1 to 4, with unit tests. Evidence: the first two tests of "A Covers row" in `__tests__/plan.test.ts` (`shadingPageRows`, `COVERS_ROW_NAME`, `COVERS_NEEDS_BACKGROUND_TEXT`, the key `covers` read back); `App.tsx` adds the row only where `shadingPageRows(kind)` lists it, read twice.
+- [x] The main screen's Shading row names "Shade only" and the Tone row no longer does (step 5), with unit tests. Evidence: "counts the background apart in the cost line, sends it first, and names "Shade only" on the Shading row, not the Tone row", which also checks the Shading page's sample (step 6).
+- [x] The list reads its position at the end of a drag and of a glide, the band's rule and the room under the last row are as in steps 7 and 8, with unit tests for the rule, and the log line of step 9 is written. Evidence: the two new tests under "showsMoreBelow"; `ListWindow` in `App.tsx`, read twice.
+- [x] `npm test`, `npx tsc --noEmit` and `npx eslint src App.tsx index.js __tests__` are clean. Evidence: `npx jest --runInBand` 540 passed, 0 failed, exit 0; tsc exit 0; eslint exit 0 (2026-12-15).
 - [ ] On the Supernote: the Shading page shows "Background covers" as its last row, and the page scrolls until that row is wholly in view with "▼ More below" gone. [[TST-0002-Tone-Fill-On-Device]] has the steps.
 
 ## Outcome
 
-Not built yet.
+Both changes are built and pass the automated checks. The device check is still open. What a fill draws did not change: `src/tone.ts` and `shadeBackgroundLines` are untouched, and the fingerprint tests pass as they were.
+
+**The row.** `COVERS_ROW_NAME` is now "Background covers". `App.tsx` draws the row after Core on the Shading page, where the new `shadingPageRows(kind)` in `src/plan.ts` lists it: Shape tone only. `tonePageRows` again returns `TONE_PAGE_ROWS` on both screens, as before TASK-0037, and the type `TonePageRow` is gone. `coversDescription` gives the new text "Needs a Background colour. Choose one on the Tone page." (55 characters) when no background is drawn, and the usual text otherwise, Shading None included. `COVERS_NEEDS_SHADING_TEXT` is gone. When the row is greyed did not change: `coversApplies` already said "a background is drawn and Shading is Flat or Form".
+
+**The main screen.** `fadeSummary` adds the value "Background covers" / "Shade only" after the other values when `shadeOnly` is true. `toneSummary` no longer takes `covers`, and `SHADE_ONLY_SUFFIX` is gone.
+
+**The sample.** Step 6 needed no code. The Shading page's sample was already the same piece of work as the Tone page's, with the background under the shade only. A test now checks the Shading page's sample.
+
+**The list.** `ListWindow` reads the position in `onScrollEndDrag` and `onMomentumScrollEnd` as well, and writes `TFTIME list: content …, window …, at …, more below yes|no` there (`listLine`). Every list has empty room under its last row, as a `paddingBottom` of `MORE_BELOW_HEIGHT` (40 px). The band "▼ More below" has that same height. `showsMoreBelow` now subtracts that room from the list's height: the band shows only while the rows reach more than 4 px (`MORE_BELOW_TOLERANCE`) below the window's bottom edge.
+
+**Readings chosen.**
+1. "Background covers" is not a `FadeRowKey`: it has its own name, texts and greying, as the Covers row did. So `FADE_ROWS`, `fadeRowApplies` and their tests are unchanged.
+2. The band was 6 px of padding above and below 20 px text, about 38 px. It is now a fixed 40 px with the text centred, so the band and the room are one number.
+3. The room is under every list, the main screen's and the Layer page's too. A list that fitted before may now scroll by up to 40 px of empty room; the band does not show for it.
+4. A drag that ends in a glide writes two log lines, one when the finger lifts and one when the glide stops. The content and window heights in the line are the last ones the list was told about; only the position comes from the scroll event.
+5. On the main screen the Shading row shows "Background covers" as a name with "Shade only" under it, as it shows its other values.
+6. The describe block "A Covers row" in the tests keeps its name, because TASK-0037's evidence points to it by that name.
+
+**Departures from the note.** None in what was built. With Pattern Solid the Shading page cannot be opened, so the "Needs a Background colour" text shows on the tablet only with Background None.
+
+**Tests.** `npx jest --runInBand`: 540 passed, 0 failed (two new tests under "showsMoreBelow"). Changed tests: the first two tests and the cost-line test of "A Covers row", and the TASK-0034 test that listed the Tone page's rows for Shape tone. The README's lines on the row, FEAT-0001's row tables, [[TST-0002-Tone-Fill-On-Device]] (steps 51 and 52 reworded, step 53 new) and TASK-0037's Outcome are updated.

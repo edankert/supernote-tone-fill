@@ -132,9 +132,9 @@ export const BACKGROUND_CHOICES: (Choice<number | null> & {swatch: string | null
 ];
 
 /**
- * The Covers row (TASK-0037), Shape tone only: where the background is drawn. 'whole' puts it under the whole shape, as
- * before this row existed. 'shade' puts it only where the Shading page puts shade, ending in a hard edge where the
- * shade reaches nothing; the lit part keeps the paper.
+ * The "Background covers" row (TASK-0037), the last row of Shape tone's Shading page since TASK-0038: where the
+ * background is drawn. 'whole' puts it under the whole shape, as before this row existed. 'shade' puts it only where the
+ * Shading page puts shade, ending in a hard edge where the shade reaches nothing; the lit part keeps the paper.
  */
 export type Covers = 'whole' | 'shade';
 export const COVERS_CHOICES: Choice<Covers>[] = [
@@ -372,7 +372,7 @@ export function rememberSettings(settings: ToneSettings): void {
 export type RowKey = 'tone' | 'fade' | 'closeGaps' | 'inner' | 'oldTone' | 'layer' | 'style' | 'pattern' | 'angle' | 'density' | 'size' | 'hand' | 'towardLight' | 'shade' | 'background';
 /** The rows of the main screen, top to bottom. The Tone, Shading and Layer rows each open a page of their own. */
 export const MAIN_ROWS: RowKey[] = ['tone', 'fade', 'closeGaps', 'inner', 'oldTone', 'layer'];
-/** The rows of the Tone page, top to bottom, on both screens. Shape tone adds the Covers row under them (tonePageRows). */
+/** The rows of the Tone page, top to bottom, on both screens (tonePageRows). */
 export const TONE_PAGE_ROWS: RowKey[] = ['style', 'pattern', 'angle', 'density', 'size', 'hand', 'towardLight', 'shade', 'background'];
 
 export const ROW_NAMES: Record<RowKey, string> = {
@@ -438,28 +438,31 @@ export function backgroundOf(settings: {pattern: EdgePattern; background?: numbe
   return settings.pattern === 'solid' ? null : settings.background ?? null;
 }
 
-// ---- The Covers row (TASK-0037) ----
+// ---- The "Background covers" row (TASK-0037, TASK-0038) ----
 
-/** The Covers row's name. It is not a RowKey: only Shape tone's Tone page has it, under Background. */
-export const COVERS_ROW_NAME = 'Covers';
-/** The Covers row's usual text. */
+/**
+ * The "Background covers" row's name. It is not a FadeRowKey: only Shape tone's Shading page has it, as its last row,
+ * under Core (shadingPageRows). It was the Tone page's "Covers" row until TASK-0038.
+ */
+export const COVERS_ROW_NAME = 'Background covers';
+/** The row's usual text, also while Shading is None. */
 export const COVERS_DESCRIPTION = 'Whole shape: a base colour everywhere. Shade only: just under the shaded part.';
-/** The Covers row's text when a background is drawn but Shading is None, so there is no shade to put it under. */
-export const COVERS_NEEDS_SHADING_TEXT = 'Shade only needs Shading set to Flat or Form on the Shading page.';
+/** The row's text when no background is drawn (Background is None, or Pattern is Solid): the Tone page sets one. */
+export const COVERS_NEEDS_BACKGROUND_TEXT = 'Needs a Background colour. Choose one on the Tone page.';
 
 type CoversSettings = {pattern: EdgePattern; background?: number | null; shading?: Shading; covers?: Covers};
 
-/** Whether the Covers row does anything: a background is drawn (backgroundOf) and Shading is Flat or Form. Else it is greyed. */
+/** Whether the "Background covers" row does anything: a background is drawn (backgroundOf) and Shading is Flat or Form. Else it is greyed. */
 export function coversApplies(settings: CoversSettings): boolean {
   return backgroundOf(settings) !== null && (settings.shading ?? 'none') !== 'none';
 }
 
-/** The Covers row's text: COVERS_NEEDS_SHADING_TEXT when a background is drawn and Shading is None, else the usual text. */
+/** The "Background covers" row's text: COVERS_NEEDS_BACKGROUND_TEXT when no background is drawn, else the usual text. */
 export function coversDescription(settings: CoversSettings): string {
-  return backgroundOf(settings) !== null && (settings.shading ?? 'none') === 'none' ? COVERS_NEEDS_SHADING_TEXT : COVERS_DESCRIPTION;
+  return backgroundOf(settings) === null ? COVERS_NEEDS_BACKGROUND_TEXT : COVERS_DESCRIPTION;
 }
 
-/** True when the background is drawn under the shade only: Covers is "Shade only" and the row applies (coversApplies). */
+/** True when the background is drawn under the shade only: "Background covers" is "Shade only" and the row applies (coversApplies). */
 export function shadeOnly(settings: CoversSettings): boolean {
   return settings.covers === 'shade' && coversApplies(settings);
 }
@@ -594,11 +597,10 @@ const labelOf = <T>(choices: Choice<T>[], value: T): string => choices.find(c =>
  * The settings of the Tone page that apply to the pattern, for the Tone row: Pattern "Lines", Angle "45°",
  * Density "30 %", Size "Medium", Shade "Black". A solid tone shows Pattern and Shade only. Hand and "Toward the light"
  * show only when they are not at their defaults (Even, Stops), so the row stays one line long. Background shows after
- * Shade only when a background is drawn (backgroundOf), with "shade only" after its colour when it is drawn under the
- * shade only (Covers, TASK-0037; `fade` other than 'none' means Shading is Flat or Form).
+ * Shade only when a background is drawn (backgroundOf). Whether it covers the shade only is on the Shading row (fadeSummary).
  */
 export function toneSummary(
-  settings: Pick<ToneSettings, 'angle' | 'density' | 'size' | 'shade'> & Partial<Pick<ToneSettings, 'hand' | 'towardLight' | 'boundary' | 'background' | 'covers'>> & {pattern: EdgePattern; fade?: FadeShape},
+  settings: Pick<ToneSettings, 'angle' | 'density' | 'size' | 'shade'> & Partial<Pick<ToneSettings, 'hand' | 'towardLight' | 'boundary' | 'background'>> & {pattern: EdgePattern; fade?: FadeShape},
 ): NamedValue[] {
   const hand = settings.hand ?? DEFAULT_SETTINGS.hand;
   const towardLight = settings.towardLight ?? DEFAULT_SETTINGS.towardLight;
@@ -618,16 +620,12 @@ export function toneSummary(
   // The background shows only when one is drawn (TASK-0034).
   const background = backgroundOf(settings);
   if (background !== null) {
-    const underShade = settings.covers === 'shade' && (settings.fade ?? 'none') !== 'none';
-    all.push(['background', labelOf(BACKGROUND_CHOICES, background) + (underShade ? SHADE_ONLY_SUFFIX : '')]);
+    all.push(['background', labelOf(BACKGROUND_CHOICES, background)]);
   }
   return all
     .filter(([row]) => toneRowApplies(settings.pattern, row, settings.fade ?? 'none', settings.boundary ?? DEFAULT_SETTINGS.boundary))
     .map(([row, value]) => ({name: ROW_NAMES[row], value}));
 }
-
-/** What the Tone row adds after the background's colour when it is drawn under the shade only: "Light grey, shade only". */
-export const SHADE_ONLY_SUFFIX = ', shade only';
 
 /** Where the light comes from in words: "Front", or the arrow and the side or corner, "↖ Top left". */
 export function lightWords(light: Light): string {
@@ -642,8 +640,10 @@ const atDefault = (row: 'boundary' | 'core', settings: Pick<ToneSettings, 'bound
  * The shading for the Shading row of the main screen: one named value for each row of the Shading page that applies to
  * the shading and light, in the page's order. None shows Shading alone. Flat and Form show Light ("↖ Top left" or
  * "Front"), "Fades toward" only with Front, "Fade to" and Reach; Boundary and Core only when they are Hard and On.
+ * After them, "Background covers: Shade only" when the background will be drawn under the shade only (shadeOnly,
+ * TASK-0038); with "Whole shape", or where the row is greyed, nothing.
  */
-export function fadeSummary(settings: FadeSettings): NamedValue[] {
+export function fadeSummary(settings: FadeSettings & CoversSettings): NamedValue[] {
   const valueOf = (row: FadeRowKey): string => {
     switch (row) {
       case 'shading':
@@ -662,9 +662,10 @@ export function fadeSummary(settings: FadeSettings): NamedValue[] {
         return labelOf(CORE_CHOICES, settings.core);
     }
   };
-  return FADE_ROWS.filter(row => fadeRowApplies(settings.shading, row, settings.light))
+  const rows = FADE_ROWS.filter(row => fadeRowApplies(settings.shading, row, settings.light))
     .filter(row => !((row === 'boundary' || row === 'core') && atDefault(row, settings)))
     .map(row => ({name: FADE_ROW_NAMES[row], value: valueOf(row)}));
+  return shadeOnly(settings) ? [...rows, {name: COVERS_ROW_NAME, value: labelOf(COVERS_CHOICES, 'shade')}] : rows;
 }
 
 // ---- The drawn sample --------------------------------------------------------------------------------------------------
@@ -972,7 +973,7 @@ const wholeBackground = (region: Region): ToneLine[] => toneLines(region, {...to
 
 /**
  * The background's marks in the area found: a Solid tone, so the colour is even where the pattern fades out. None when
- * no background is drawn (backgroundOf). TASK-0034. With Covers "Whole shape", or where Covers does not apply, it covers
+ * no background is drawn (backgroundOf). TASK-0034. With "Background covers" on "Whole shape", or where that row does not apply, it covers
  * the whole area, the same whatever the Tone and Shading pages say. With "Shade only" it covers the shaded part only
  * (shadeBackgroundLines, with the fade of the Shading page). TASK-0037.
  */
@@ -997,7 +998,7 @@ const SHADE_REACH_PX = 1;
 const SHADE_GAP_PX = SOLID_LINE_PX;
 
 /**
- * The background under the shade only (Covers "Shade only", TASK-0037): the level lines of a Solid tone, SOLID_LINE_PX
+ * The background under the shade only ("Background covers" on "Shade only", TASK-0037): the level lines of a Solid tone, SOLID_LINE_PX
  * wide and SOLID_PITCH_PX apart, kept where the fade's share is above 0. That is where the pattern can put a mark, so no
  * mark lies outside it. The share reaches 0 at the same place for Soft and Hard, so Boundary does not move the edge;
  * Density, Size, Hand, Angle and "Toward the light" are not read. Core with Soft carries the shade past the Reach
@@ -1185,15 +1186,20 @@ export function backgroundOn(kind: ScreenKind, settings: Pick<ToneSettings, 'pat
   return backgroundOf(kind === 'edge' ? {...settings, pattern: edgePatternOf(settings.pattern, strokes)} : settings);
 }
 
-/** A row of the Tone page: a row with a RowKey, or Shape tone's Covers row. */
-export type TonePageRow = RowKey | 'covers';
+/** The rows of the Tone page on this screen: the same on both since Edge tone got the Background row (TASK-0036). */
+export function tonePageRows(_kind: ScreenKind): RowKey[] {
+  return TONE_PAGE_ROWS;
+}
+
+/** A row of the Shading page: a row with a FadeRowKey, or Shape tone's "Background covers" row. */
+export type ShadingPageRow = FadeRowKey | 'covers';
 
 /**
- * The rows of the Tone page on this screen: TONE_PAGE_ROWS on both since Edge tone got the Background row (TASK-0036);
- * Shape tone adds Covers under Background (TASK-0037). Edge tone's background already covers only the band.
+ * The rows of the Shading page on this screen, top to bottom: FADE_ROWS, and in Shape tone "Background covers" under
+ * Core (TASK-0038). Edge tone has no Shading page, and its background already covers only the band.
  */
-export function tonePageRows(kind: ScreenKind): TonePageRow[] {
-  return kind === 'fill' ? [...TONE_PAGE_ROWS, 'covers'] : TONE_PAGE_ROWS;
+export function shadingPageRows(kind: ScreenKind): ShadingPageRow[] {
+  return kind === 'fill' ? [...FADE_ROWS, 'covers'] : FADE_ROWS;
 }
 
 // ---- The sentences the screen shows -----------------------------------------------------------------------------------
@@ -1883,8 +1889,7 @@ export function edgeToneSummary(
   strokes: boolean,
 ): NamedValue[] {
   // The background shows after Shade when one is drawn, judged by the pattern Edge tone draws (TASK-0036).
-  // Covers is Shape tone's: Edge tone's Tone row never says "shade only".
-  const all = toneSummary({...settings, pattern: edgePatternOf(settings.pattern, strokes), fade: EDGE_FADE_SHAPE, boundary: 'soft', covers: 'whole'});
+  const all = toneSummary({...settings, pattern: edgePatternOf(settings.pattern, strokes), fade: EDGE_FADE_SHAPE, boundary: 'soft'});
   return settings.boundary === 'hard' ? all.filter(v => v.name !== ROW_NAMES.towardLight) : all;
 }
 
@@ -2249,14 +2254,38 @@ export function isNoteFile(filePath: string): boolean {
 export const MORE_BELOW_TOLERANCE = 4;
 
 /**
- * Whether "▼ More below" shows under a list: true while the list (`contentHeight`) is taller than its window
- * (`windowHeight`) and is not scrolled to the end. False when it fits, and false before the heights are known (zero).
+ * The height of the white band "▼ More below" over the bottom edge of a list, in pixels. Every list also has empty room
+ * of this height under its last row (TASK-0038). At the end of the list the last row so sits wholly above the band's
+ * place, and a band that stayed by mistake would cover only that room.
  */
-export function showsMoreBelow(contentHeight: number, windowHeight: number, scrollY: number, tolerance: number = MORE_BELOW_TOLERANCE): boolean {
+export const MORE_BELOW_HEIGHT = 40;
+
+/**
+ * Whether "▼ More below" shows under a list: true while part of a row lies below the window's bottom edge, by more than
+ * `tolerance`. `contentHeight` is the whole list with the empty room under its last row (`room`, the band's height);
+ * `windowHeight` is the window's; `scrollY` is how far the list is scrolled. False when the rows fit, and false before
+ * the heights are known (zero).
+ */
+export function showsMoreBelow(
+  contentHeight: number,
+  windowHeight: number,
+  scrollY: number,
+  room: number = MORE_BELOW_HEIGHT,
+  tolerance: number = MORE_BELOW_TOLERANCE,
+): boolean {
   if (contentHeight <= 0 || windowHeight <= 0) {
     return false;
   }
-  return contentHeight - (Math.max(0, scrollY) + windowHeight) > tolerance;
+  const rowsEnd = contentHeight - room;
+  return rowsEnd - (Math.max(0, scrollY) + windowHeight) > tolerance;
+}
+
+/**
+ * The device log's line when a drag or a glide of a list ends (TASK-0038), in whole pixels:
+ * "list: content 1234, window 1100, at 134, more below no". It shows whether a list reached its end.
+ */
+export function listLine(contentHeight: number, windowHeight: number, scrollY: number, more: boolean): string {
+  return `list: content ${Math.round(contentHeight)}, window ${Math.round(windowHeight)}, at ${Math.round(scrollY)}, more below ${more ? 'yes' : 'no'}`;
 }
 
 // ---- The work after a tap (TASK-0028) -----------------------------------------------------------------------------------

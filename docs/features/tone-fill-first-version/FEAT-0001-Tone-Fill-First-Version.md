@@ -95,7 +95,6 @@ While a fill runs, the screen names the step and shows one bar of 20 squares for
 | Toward the light | Stops, Breaks up ([[TASK-0014-Hand-Row-And-Lines-That-Break-Up-Toward-The-Light]]) | Stops |
 | Shade | Black, Dark grey, Light grey, White | Black |
 | Background | None, White, Light grey, Dark grey, Black ([[TASK-0034-A-Background-Colour-Under-The-Marks]]). A solid colour under the marks, drawn in the same fill before them. Greyed out with Solid. On Edge tone's Tone page too, under the band, Strokes included ([[TASK-0036-A-Background-Under-The-Band-Of-Edge-Tone]]) | None |
-| Covers | Whole shape, Shade only ([[TASK-0037-A-Background-Under-The-Shaded-Part-Only]]). Shape tone only. Shade only draws the background only where the Shading page puts any shade, with a hard edge where the shade ends. Greyed out unless a background is drawn and Shading is Flat or Form | Whole shape |
 
 With Solid, the Angle, Density, Size and Hand rows are greyed out, because a solid tone has none of them (`toneRowApplies`). "Toward the light" is greyed out with Solid and Dots, with Shading None, and with Flat or Form when the Boundary is Hard ([[FEAT-0005-Fixes-After-Trying-Build-0-1-11]]). The Tone row on the main screen shows Hand and "Toward the light" only when they are not at Even and Stops. On the main screen the Shading row is then greyed out too (`fadeApplies` decides it), does not open, and reads "A solid tone has no shading."; the Tone row shows only Pattern and Shade. A solid tone that fades is Lines at 100 % with Flat or Form shading ([[TASK-0009-Solid-Pattern-And-White-Shade]]).
 
@@ -110,6 +109,7 @@ On the Shading page, a row that does nothing for the chosen shading and light is
 | Boundary (Flat and Form) | Soft, Hard; shared with Edge tone | Soft |
 | Reach (Flat and Form) | A third, Half, Most, All, in one row | Half |
 | Core (Flat and Form) | Off, On; shared with Edge tone | Off |
+| Background covers (Flat and Form, with a background drawn) | Whole shape, Shade only ([[TASK-0037-A-Background-Under-The-Shaded-Part-Only]]; on the Tone page as "Covers" until [[TASK-0038-Background-Covers-On-The-Shading-Page-And-A-List-That-Scrolls-To-Its-End]]). Shape tone only. Shade only draws the background only where the Shading page puts any shade, with a hard edge where the shade ends. Greyed out with Shading None, and when no background is drawn; then it reads "Needs a Background colour. Choose one on the Tone page." The main screen's Shading row names "Background covers: Shade only" when that will be drawn | Whole shape |
 
 The choices are remembered until the Supernote restarts the plugin, so a second fill starts where the first ended.
 

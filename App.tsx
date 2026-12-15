@@ -30,6 +30,7 @@ import {
   HAND_CHOICES,
   INNER_CHOICES,
   LIGHT_PAD,
+  MORE_BELOW_HEIGHT,
   NO_FADE_NOTE,
   OLD_TONE_CHOICES,
   PATTERN_CHOICES,
@@ -75,6 +76,7 @@ import {
   layerDescription,
   layersTopFirst,
   layersVerdict,
+  listLine,
   openingFor,
   pickEdgePattern,
   pickLight,
@@ -90,6 +92,7 @@ import {
   ringBox,
   sampleBar,
   sampleBox,
+  shadingPageRows,
   shadowRowApplies,
   showsMoreBelow,
   stepDensity,
@@ -363,18 +366,32 @@ function SettingRow({
 }
 
 /**
- * A scrolling list that fills the space above the footer. While the list is longer than its window and not scrolled to
- * the end, "▼ More below" shows over its bottom edge, so a row below the Fill button is not missed.
+ * A scrolling list that fills the space above the footer. While part of a row lies below the window's bottom edge,
+ * "▼ More below" shows over that edge, so a row below the Fill button is not missed. Under its last row the list has
+ * empty room as high as the band, so at the end no row lies under the band (showsMoreBelow, TASK-0038).
  */
 function ListWindow({children}: {children: React.ReactNode}): React.JSX.Element {
   const sizes = useRef({content: 0, window: 0, y: 0});
   const [more, setMore] = useState(false);
   const update = () => setMore(showsMoreBelow(sizes.current.content, sizes.current.window, sizes.current.y));
+  /**
+   * The end of a drag or of a glide. Scroll events come at most every 100 ms and Android sends no last one when the
+   * list stops, so the position is read here too, and one line goes to the device log (TASK-0038).
+   */
+  const settle = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+    sizes.current.y = e.nativeEvent.contentOffset.y;
+    const {content, window: windowHeight, y} = sizes.current;
+    logLine(listLine(content, windowHeight, y, showsMoreBelow(content, windowHeight, y)));
+    update();
+  };
   return (
     <View style={styles.scroll}>
       <ScrollView
         style={styles.scroll}
+        contentContainerStyle={styles.listEnd}
         scrollEventThrottle={100}
+        onScrollEndDrag={settle}
+        onMomentumScrollEnd={settle}
         onLayout={e => {
           sizes.current.window = e.nativeEvent.layout.height;
           update();
@@ -821,8 +838,9 @@ function App(): React.JSX.Element {
   );
 
   /**
-   * The Covers row of Shape tone's Tone page, under Background (TASK-0037): Whole shape or Shade only. Greyed out unless
-   * a background is drawn and Shading is Flat or Form (coversApplies); its text says when Shading is the reason.
+   * The "Background covers" row, the last row of Shape tone's Shading page (TASK-0037, TASK-0038): Whole shape or Shade
+   * only. Greyed out unless a background is drawn and Shading is Flat or Form (coversApplies); its text says when no
+   * background is drawn.
    */
   const coversRow = (
     <SettingRow key="covers" name={COVERS_ROW_NAME} description={coversDescription(settings)} dim={!coversApplies(settings)}>
@@ -935,7 +953,6 @@ function App(): React.JSX.Element {
           {choiceRow('towardLight', TOWARD_LIGHT_CHOICES, settings.towardLight, v => change({towardLight: v}))}
           {shadeRow}
           {tonePageRows(kind).includes('background') && backgroundRow}
-          {tonePageRows(kind).includes('covers') && coversRow}
         </ListWindow>
         {subPageFooter}
       </View>
@@ -973,6 +990,7 @@ function App(): React.JSX.Element {
             'core',
             choiceGroup(CORE_CHOICES, core, v => change({core: v})),
           )}
+          {shadingPageRows(kind).includes('covers') && coversRow}
         </ListWindow>
         {subPageFooter}
       </View>
@@ -1094,15 +1112,18 @@ const styles = StyleSheet.create({
   barButton: {paddingHorizontal: 20, height: 72, justifyContent: 'center'},
   barIcon: {fontSize: 34, color: '#ffffff'},
   scroll: {flex: 1},
+  // The band "▼ More below" and the empty room under a list's last row have the same height (TASK-0038).
   moreBelow: {
     position: 'absolute',
     left: 0,
     right: 0,
     bottom: 0,
+    height: MORE_BELOW_HEIGHT,
+    justifyContent: 'center',
     paddingHorizontal: 28,
-    paddingVertical: 6,
     backgroundColor: '#ffffff',
   },
+  listEnd: {paddingBottom: MORE_BELOW_HEIGHT},
   moreBelowText: {fontSize: 20, color: '#000000'},
   // What was found, directly under the title bar, with a line under it.
   foundBand: {

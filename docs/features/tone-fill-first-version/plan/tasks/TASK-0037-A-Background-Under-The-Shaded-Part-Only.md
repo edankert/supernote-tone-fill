@@ -70,3 +70,5 @@ The Covers row is built, and the background under the shade only is drawn by `sh
 **Readings chosen.** Covers is not one of the `RowKey` rows: it has its own name and texts, and `tonePageRows` now returns `TonePageRow`. The Tone row adds ", shade only" after the colour only when Shade only will be drawn. The background's line ends may lie up to 1 px into the lit part, because of the look-around.
 
 **Tests.** `npx jest --runInBand`: 538 passed, 0 failed (ten new tests in "A Covers row"). Three earlier tests changed because the settings gained `covers`: the defaults, the count of remembered settings (24) and the Tone page's rows for Shape tone. The README's Background lines, FEAT-0001's row table and [[TST-0002-Tone-Fill-On-Device]] steps 51 and 52 are updated.
+
+2026-12-15: the row moved to the last row of the Shading page, under the name "Background covers", in [[TASK-0038-Background-Covers-On-The-Shading-Page-And-A-List-That-Scrolls-To-Its-End]]. The main screen's Shading row now names "Shade only", and the Tone row no longer adds ", shade only".

@@ -244,10 +244,13 @@ import {EDGE_WIDTH_PX, NO_FADE, REACH_SHARE, edgeLines, findEdgeBand, type EdgeB
 import {
   COVERS_CHOICES,
   COVERS_DESCRIPTION,
-  COVERS_NEEDS_SHADING_TEXT,
+  COVERS_NEEDS_BACKGROUND_TEXT,
   COVERS_ROW_NAME,
-  SHADE_ONLY_SUFFIX,
+  MORE_BELOW_HEIGHT,
+  MORE_BELOW_TOLERANCE,
   coversApplies,
+  listLine,
+  shadingPageRows,
   coversDescription,
   shadeBackgroundLines,
   shadeOnly,
@@ -1039,6 +1042,29 @@ describe('showsMoreBelow', () => {
     expect(showsMoreBelow(1000, 600, 398)).toBe(false);
     expect(showsMoreBelow(500, 600, 0)).toBe(false);
     expect(showsMoreBelow(0, 0, 0)).toBe(false);
+  });
+
+  it('shows only while part of a row lies below the window, the list having room as high as the band under its last row', () => {
+    // The tablet's Tone page of build 0.1.17: rows about 100 px taller than the window, plus the room under them.
+    const window = 1100;
+    const content = window + 100 + MORE_BELOW_HEIGHT;
+    expect(showsMoreBelow(content, window, 0)).toBe(true);
+    // The last row's bottom edge reaches the window's bottom edge 100 px down; within the tolerance counts as there.
+    expect(showsMoreBelow(content, window, 100 - MORE_BELOW_TOLERANCE - 1)).toBe(true);
+    expect(showsMoreBelow(content, window, 100 - MORE_BELOW_TOLERANCE)).toBe(false);
+    expect(showsMoreBelow(content, window, 100)).toBe(false);
+    // At the very end the last row sits wholly above the band's place: the band's height of room lies under it.
+    expect(showsMoreBelow(content, window, content - window)).toBe(false);
+    // Rows that fit, with the room making the list a little longer than its window: no band.
+    expect(showsMoreBelow(window + MORE_BELOW_HEIGHT / 2, window, 0)).toBe(false);
+    // The band's height is the room's: one number.
+    expect(MORE_BELOW_HEIGHT).toBe(40);
+    expect(showsMoreBelow(content, window, 50, 0)).toBe(true);
+  });
+
+  it('writes one log line for the end of a drag or a glide, in whole pixels', () => {
+    expect(listLine(1234, 1100, 134, false)).toBe('list: content 1234, window 1100, at 134, more below no');
+    expect(listLine(1234.4, 1099.6, 12.5, true)).toBe('list: content 1234, window 1100, at 13, more below yes');
   });
 });
 
@@ -3177,8 +3203,8 @@ describe('A Background row: a solid colour under the marks of Shape tone (TASK-0
   it('is a row of Shape tone\'s Tone page under Shade, None, White, Light grey, Dark grey or Black, starting on None', () => {
     expect(TONE_PAGE_ROWS.slice(-2)).toEqual(['shade', 'background']);
     expect(ROW_NAMES.background).toBe('Background');
-    // Shape tone adds the Covers row under Background since TASK-0037.
-    expect(tonePageRows('fill')).toEqual([...TONE_PAGE_ROWS, 'covers']);
+    // The Tone page has the same rows in Shape tone and Edge tone again since "Background covers" moved (TASK-0038).
+    expect(tonePageRows('fill')).toEqual(TONE_PAGE_ROWS);
     expect(BACKGROUND_CHOICES.map(c => [c.label, c.value])).toEqual([
       ['None', null],
       ['White', WHITE_SHADE],
@@ -3824,18 +3850,21 @@ describe('A Covers row: the background under the whole shape or under the shaded
     }
   };
 
-  it('is a row of Shape tone\'s Tone page under Background, Whole shape or Shade only, starting on Whole shape', () => {
-    expect(tonePageRows('fill')).toEqual([...TONE_PAGE_ROWS, 'covers']);
-    expect(tonePageRows('fill').slice(-2)).toEqual(['background', 'covers']);
-    // Edge tone's background already covers only the band.
-    expect(tonePageRows('edge')).not.toContain('covers');
-    expect(COVERS_ROW_NAME).toBe('Covers');
+  it('is the last row of Shape tone\'s Shading page, "Background covers", Whole shape or Shade only, starting on Whole shape', () => {
+    // Under Core, since TASK-0038; the Tone page no longer has it.
+    expect(shadingPageRows('fill')).toEqual([...FADE_ROWS, 'covers']);
+    expect(shadingPageRows('fill').slice(-2)).toEqual(['core', 'covers']);
+    expect(tonePageRows('fill')).toEqual(tonePageRows('edge'));
+    // Edge tone has no such row anywhere: its background already covers only the band.
+    expect(shadingPageRows('edge')).toEqual(FADE_ROWS);
+    expect(COVERS_ROW_NAME).toBe('Background covers');
     expect(COVERS_CHOICES.map(c => [c.label, c.value])).toEqual([
       ['Whole shape', 'whole'],
       ['Shade only', 'shade'],
     ]);
     expect(DEFAULT_SETTINGS.covers).toBe('whole');
-    // Remembered with the other settings; a preset neither sets nor clears it, and a change of it keeps the preset.
+    // Remembered with the other settings under its key `covers`, so a choice saved by build 0.1.17 is read back; a preset
+    // neither sets nor clears it, and a change of it keeps the preset.
     rememberSettings(settings({covers: 'shade'}));
     expect(recallSettings().covers).toBe('shade');
     rememberSettings(DEFAULT_SETTINGS);
@@ -3849,8 +3878,8 @@ describe('A Covers row: the background under the whole shape or under the shaded
 
   it('keeps its texts within 85 characters, and greys out unless a background is drawn and Shading is Flat or Form', () => {
     expect(COVERS_DESCRIPTION).toBe('Whole shape: a base colour everywhere. Shade only: just under the shaded part.');
-    expect(COVERS_NEEDS_SHADING_TEXT).toBe('Shade only needs Shading set to Flat or Form on the Shading page.');
-    for (const text of [COVERS_DESCRIPTION, COVERS_NEEDS_SHADING_TEXT]) {
+    expect(COVERS_NEEDS_BACKGROUND_TEXT).toBe('Needs a Background colour. Choose one on the Tone page.');
+    for (const text of [COVERS_DESCRIPTION, COVERS_NEEDS_BACKGROUND_TEXT]) {
       expect([text, text.length <= ROW_DESCRIPTION_MAX]).toEqual([text, true]);
       expect(text).not.toMatch(/shape tool/i);
     }
@@ -3861,11 +3890,14 @@ describe('A Covers row: the background under the whole shape or under the shaded
       expect(coversApplies(settings({shading, background: null}))).toBe(false);
       expect(coversApplies(settings({shading, pattern: 'solid'}))).toBe(false);
     }
+    // Greyed with Shading None, like every other row of the Shading page, with its usual text.
     expect(coversApplies(settings({shading: 'none'}))).toBe(false);
-    expect(coversDescription(settings({shading: 'none'}))).toBe(COVERS_NEEDS_SHADING_TEXT);
-    // With no background drawn, the reason it is greyed is the Background row, so the usual text stays.
-    expect(coversDescription(settings({shading: 'none', background: null}))).toBe(COVERS_DESCRIPTION);
-    expect(coversDescription(settings({shading: 'none', pattern: 'solid'}))).toBe(COVERS_DESCRIPTION);
+    expect(coversDescription(settings({shading: 'none'}))).toBe(COVERS_DESCRIPTION);
+    // With no background drawn the text says where to set one, whatever the Shading.
+    for (const shading of ['none', 'flat', 'form'] as Shading[]) {
+      expect(coversDescription(settings({shading, background: null}))).toBe(COVERS_NEEDS_BACKGROUND_TEXT);
+      expect(coversDescription(settings({shading, pattern: 'solid'}))).toBe(COVERS_NEEDS_BACKGROUND_TEXT);
+    }
     // Shade only is drawn only where the row applies.
     expect(shadeOnly(settings({shading: 'flat'}))).toBe(true);
     expect(shadeOnly(settings({shading: 'flat', covers: 'whole'}))).toBe(false);
@@ -4023,7 +4055,7 @@ describe('A Covers row: the background under the whole shape or under the shaded
     expect(straightPieces(asOne.background).filter(m => m.b.x < 540).length).toBe(0);
   });
 
-  it('counts the background apart in the cost line, sends it first, and adds "shade only" to the Tone row', () => {
+  it('counts the background apart in the cost line, sends it first, and names "Shade only" on the Shading row, not the Tone row', () => {
     const s = settings({shading: 'flat', light: 'upLeft', pattern: 'dots', shade: 0});
     const made = fillMarks('fill', RECTANGLE, PAGE_SIZE, s, DEFAULT_EDGE_SETTINGS);
     if (!made.found.ok || made.kind !== 'fill') {
@@ -4045,7 +4077,7 @@ describe('A Covers row: the background under the whole shape or under the shaded
     ]);
     expect(now.count).toBe(made.background.length + drawnElements(made.lines).length);
     expect(now.cost.text).toBe(`${now.count} marks, ${made.background.length} of them the background, ${aboutTime(fillSeconds(now.count))}`);
-    // A tap on Covers works the sample and the marks out again, only where it changes what is drawn.
+    // A tap on "Background covers" works the sample and the marks out again, only where it changes what is drawn.
     const changed = (over: Partial<ToneSettings>, from: Partial<ToneSettings>) => {
       const keys = workKeys('fill', settings({...from, ...over}), DEFAULT_EDGE_SETTINGS, 1);
       const before = workKeys('fill', settings({...from, covers: 'whole'}), DEFAULT_EDGE_SETTINGS, 1);
@@ -4054,22 +4086,39 @@ describe('A Covers row: the background under the whole shape or under the shaded
     expect(changed({covers: 'shade'}, {shading: 'flat'})).toEqual(['sample', 'marks', 'count']);
     expect(changed({covers: 'shade'}, {shading: 'none'})).toEqual([]);
     expect(changed({covers: 'shade'}, {shading: 'form', background: null})).toEqual([]);
-    // The sample draws the same background as the fill, under the shade only.
+    // The Shading page's sample draws the same background as the fill, under the shade only; the Tone page's the same.
     const sampleStore: WorkStore = new Map();
-    workAll(sampleStore, inputsFor('fill', s, null), 'tone');
+    workAll(sampleStore, inputsFor('fill', s, null), 'fade');
     const drawn = latestWork(sampleStore, 'sample', 'fill', 1);
     expect(drawn?.background?.marks).toEqual(straightPieces(backgroundLines(TONE_SCENE.region, s)));
     expect(lengthOf(drawn?.background?.marks ?? [])).toBeLessThan(lengthOf(solidIn(TONE_SCENE.region)));
-    // The Tone row of the main screen.
+    const toneStore: WorkStore = new Map();
+    workAll(toneStore, inputsFor('fill', s, null), 'tone');
+    expect(latestWork(toneStore, 'sample', 'fill', 1)?.background).toEqual(drawn?.background);
+    // The main screen's Tone row names the background's colour alone, also with Shade only (TASK-0038).
     const row = (over: Partial<ToneSettings>) => {
       const t = settings({shading: 'flat', ...over});
       return toneSummary({...t, fade: fadeOf(t).shape}).slice(-1)[0];
     };
-    expect(SHADE_ONLY_SUFFIX).toBe(', shade only');
-    expect(row({})).toEqual({name: 'Background', value: 'Light grey, shade only'});
+    expect(row({})).toEqual({name: 'Background', value: 'Light grey'});
     expect(row({covers: 'whole'})).toEqual({name: 'Background', value: 'Light grey'});
     expect(row({shading: 'none'})).toEqual({name: 'Background', value: 'Light grey'});
     expect(row({pattern: 'solid'})).toEqual({name: 'Shade', value: 'Black'});
+    // The main screen's Shading row names it after the other values, only when Shade only will be drawn.
+    expect(fadeSummary(settings({shading: 'flat', light: 'upLeft'}))).toEqual([
+      {name: 'Shading', value: 'Flat'},
+      {name: 'Light', value: '↖ Top left'},
+      {name: 'Fade to', value: '0 %'},
+      {name: 'Reach', value: 'Half'},
+      {name: 'Background covers', value: 'Shade only'},
+    ]);
+    expect(fadeSummary(settings({shading: 'form', light: 'front', core: true})).slice(-2)).toEqual([
+      {name: 'Core', value: 'On'},
+      {name: 'Background covers', value: 'Shade only'},
+    ]);
+    for (const over of [{covers: 'whole'}, {shading: 'none'}, {background: null}, {pattern: 'solid'}] as Partial<ToneSettings>[]) {
+      expect(fadeSummary(settings({shading: 'flat', ...over})).map(v => v.name)).not.toContain('Background covers');
+    }
     expect(edgeToneSummary(settings({shading: 'flat'}), false).slice(-1)[0]).toEqual({name: 'Background', value: 'Light grey'});
     // White under the shade gives the Layer row its White text, as a White background does.
     expect(layerDescription(0, backgroundOn('fill', settings({shading: 'flat', background: WHITE_SHADE})))).toBe(LAYER_DESCRIPTION_WHITE);
