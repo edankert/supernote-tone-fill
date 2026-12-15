@@ -49,7 +49,7 @@ counters:
   CHG:
     last_date: 0
   DES: 0
-  FEAT: 5
+  FEAT: 6
   ISS: 0
   PHASE: 0
   REQ: 0
@@ -110,6 +110,12 @@ items:
       tasks: ["TASK-0025", "TASK-0026", "TASK-0027", "TASK-0028", "TASK-0029", "TASK-0030", "TASK-0031", "TASK-0032"]
       tests: ["TST-0001", "TST-0002", "TST-0003", "TST-0004", "TST-0005"]
       risks: ["RISK-0001", "RISK-0002"]
+    FEAT-0006:
+      file: "docs/features/saved-tones/FEAT-0006-Saved-Tones-On-A-Page-Of-The-Note.md"
+      title: "Saved tones: a tones page in the note that keeps named tones as swatches"
+      status: backlog
+      owner: "user:edwin"
+      tasks: []
   tasks:
     TASK-0038:
       file: docs/features/tone-fill-first-version/plan/tasks/TASK-0038-Background-Covers-On-The-Shading-Page-And-A-List-That-Scrolls-To-Its-End.md
@@ -317,7 +323,7 @@ items:
 
 metrics:
   counts:
-    features_total: 5
+    features_total: 6
     features_done: 0
     phases_total: 1
     phases_done: 0
