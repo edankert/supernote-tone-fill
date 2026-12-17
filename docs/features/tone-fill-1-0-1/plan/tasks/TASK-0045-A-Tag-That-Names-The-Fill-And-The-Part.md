@@ -6,9 +6,9 @@ status: backlog
 phase:
 owner: unassigned
 created: 2026-12-16
-updated: 2026-12-16
+updated: 2026-12-17
 source: ["Edwin, 2026-12-16, in the Layer Tools project: \"We can update the other plugins, please suggest\"; and to the question whether Tone Fill and Perspective Guides take the shared tag: \"1. yes\""]
-parent: "[[FEAT-0001-Tone-Fill-First-Version]]"
+parent: "[[FEAT-0008-Tone-Fill-1-0-1]]"
 effort: "S"
 due: ""
 depends: []
@@ -60,4 +60,5 @@ When the tone layer holds none of the outline, Replace uses the rule 'all' and r
 - [ ] Extend `isToneElement` and `toneElementsToRemove` in `src/plan.ts`. Tests that expect `TONE_TAG` to be `tone-fill` stay valid for the old tag.
 
 ## Notes
+- Moved from [[FEAT-0001-Tone-Fill-First-Version]] to [[FEAT-0008-Tone-Fill-1-0-1]] on 2026-12-17, so that FEAT-0001 can close. The task is planned for release 1.0.1, and FEAT-0008 holds the work of that release. Nothing in the task itself changed.
 - Removing or replacing one single fill is possible afterwards, but it is not part of this task.

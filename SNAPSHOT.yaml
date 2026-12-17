@@ -49,7 +49,7 @@ counters:
   CHG:
     last_date: 0
   DES: 0
-  FEAT: 7
+  FEAT: 8
   ISS: 1
   PHASE: 0
   REQ: 0
@@ -75,7 +75,7 @@ items:
       title: "Tone Fill, first version: fill a lassoed outline with lines, crossed lines or dots"
       status: doing
       owner: "user:edwin"
-      tasks: ["TASK-0001", "TASK-0002", "TASK-0003", "TASK-0004", "TASK-0005", "TASK-0006", "TASK-0007", "TASK-0008", "TASK-0009", "TASK-0010", "TASK-0011", "TASK-0012", "TASK-0013", "TASK-0018", "TASK-0033", "TASK-0034", "TASK-0035", "TASK-0036", "TASK-0037", "TASK-0038", "TASK-0045", "TASK-0046"]
+      tasks: ["TASK-0001", "TASK-0002", "TASK-0003", "TASK-0004", "TASK-0005", "TASK-0006", "TASK-0007", "TASK-0008", "TASK-0009", "TASK-0010", "TASK-0011", "TASK-0012", "TASK-0013", "TASK-0018", "TASK-0033", "TASK-0034", "TASK-0035", "TASK-0036", "TASK-0037", "TASK-0038", "TASK-0046"]
       tests: ["TST-0001", "TST-0002"]
       risks: ["RISK-0001", "RISK-0002"]
     FEAT-0002:
@@ -124,15 +124,21 @@ items:
       tasks: ["TASK-0039", "TASK-0040", "TASK-0041", "TASK-0042", "TASK-0043", "TASK-0044"]
       tests: ["TST-0006"]
       risks: ["RISK-0003"]
+    FEAT-0008:
+      file: "docs/features/tone-fill-1-0-1/FEAT-0008-Tone-Fill-1-0-1.md"
+      title: "Tone Fill 1.0.1: a faster Edge tone on long lines and a tag that names each fill"
+      status: backlog
+      owner: "user:edwin"
+      tasks: ["TASK-0045"]
   tasks:
     TASK-0046:
       file: docs/features/tone-fill-first-version/plan/tasks/TASK-0046-Device-Checks-Cut-To-What-Only-The-Tablet-Shows.md
       status: done
       parent: FEAT-0001
     TASK-0045:
-      file: docs/features/tone-fill-first-version/plan/tasks/TASK-0045-A-Tag-That-Names-The-Fill-And-The-Part.md
+      file: docs/features/tone-fill-1-0-1/plan/tasks/TASK-0045-A-Tag-That-Names-The-Fill-And-The-Part.md
       status: backlog
-      parent: FEAT-0001
+      parent: FEAT-0008
     TASK-0044:
       file: docs/features/first-public-release/plan/tasks/TASK-0044-Upload-Tone-Fill-To-InkHub.md
       status: done
@@ -383,7 +389,7 @@ items:
 
 metrics:
   counts:
-    features_total: 7
+    features_total: 8
     features_done: 1
     phases_total: 1
     phases_done: 0
