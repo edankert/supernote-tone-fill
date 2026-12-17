@@ -55,15 +55,15 @@ counters:
   REQ: 0
   RISK: 3
   REL: 1
-  TASK: 45
+  TASK: 46
   TST: 6
   WF: 0
 
 # Current focus (set when something is actively being worked).
 focus:
   phase: ""        # Active development phase (PHASE-### note link/ID preferred)
-  feature: ""
-  task: ""
+  feature: "FEAT-0001"
+  task: "TASK-0046"
   issue: "ISS-0001"
   release: ""
 
@@ -75,7 +75,7 @@ items:
       title: "Tone Fill, first version: fill a lassoed outline with lines, crossed lines or dots"
       status: doing
       owner: "user:edwin"
-      tasks: ["TASK-0001", "TASK-0002", "TASK-0003", "TASK-0004", "TASK-0005", "TASK-0006", "TASK-0007", "TASK-0008", "TASK-0009", "TASK-0010", "TASK-0011", "TASK-0012", "TASK-0013", "TASK-0018", "TASK-0033", "TASK-0034", "TASK-0035", "TASK-0036", "TASK-0037", "TASK-0038", "TASK-0045"]
+      tasks: ["TASK-0001", "TASK-0002", "TASK-0003", "TASK-0004", "TASK-0005", "TASK-0006", "TASK-0007", "TASK-0008", "TASK-0009", "TASK-0010", "TASK-0011", "TASK-0012", "TASK-0013", "TASK-0018", "TASK-0033", "TASK-0034", "TASK-0035", "TASK-0036", "TASK-0037", "TASK-0038", "TASK-0045", "TASK-0046"]
       tests: ["TST-0001", "TST-0002"]
       risks: ["RISK-0001", "RISK-0002"]
     FEAT-0002:
@@ -125,6 +125,10 @@ items:
       tests: ["TST-0006"]
       risks: ["RISK-0003"]
   tasks:
+    TASK-0046:
+      file: docs/features/tone-fill-first-version/plan/tasks/TASK-0046-Device-Checks-Cut-To-What-Only-The-Tablet-Shows.md
+      status: doing
+      parent: FEAT-0001
     TASK-0045:
       file: docs/features/tone-fill-first-version/plan/tasks/TASK-0045-A-Tag-That-Names-The-Fill-And-The-Part.md
       status: backlog
@@ -383,7 +387,7 @@ metrics:
     features_done: 0
     phases_total: 1
     phases_done: 0
-    tasks_total: 45
+    tasks_total: 46
     tasks_done: 20
     tests_total: 1
     tests_passing: 0
