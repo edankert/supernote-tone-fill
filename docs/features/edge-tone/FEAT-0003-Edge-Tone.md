@@ -111,6 +111,7 @@ Not in this feature:
 ## Verification
 - [[TST-0001-Unit-Tests]]: the edge maths and the screen's rules, run with `npm test`. This feature adds its tests to the same suites, as [[FEAT-0002-Line-Styles]] did.
 - [[TST-0004-Edge-Tone-On-Device]]: the device steps, on Edwin's Supernote. Draft until the tasks adjust their steps to what was built.
+- Full run, 2026-12-17, before the independent review: `npm test`, 5 suites, 542 tests, all passed; `npx tsc --noEmit`: no errors.
 - Pictures made by the real code under `docs/images/`: one by [[TASK-0019-Edge-Tone-Band-And-Its-Fade]] and one by [[TASK-0020-Strokes-Pattern]], looked at before each task is reported.
 
 ## Assumptions

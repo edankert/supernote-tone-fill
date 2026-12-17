@@ -133,6 +133,7 @@ Not in this feature:
 - [[TST-0005-Shadows-And-The-Light-On-Device]]: the device steps, on Edwin's Supernote. Draft until [[TASK-0024-The-Light-And-Shadow-Rows-On-The-Screen]] adjusts its steps to what was built.
 - Pictures made by the real code under `docs/images/`, one set by [[TASK-0022-Shadow-Profile-Reach-Boundary-And-Core]] and one by [[TASK-0023-Edge-Tone-Reads-The-Light-Form-And-Cast]], looked at before each task is reported.
 - `App.tsx` has no automated test; the device steps check it.
+- Full run, 2026-12-17, before the independent review: `npm test`, 5 suites, 542 tests, all passed; `npx tsc --noEmit`: no errors.
 
 The tasks will stay `doing` after they are built, because their device test has not run; that is accepted, as for [[FEAT-0003-Edge-Tone]].
 
