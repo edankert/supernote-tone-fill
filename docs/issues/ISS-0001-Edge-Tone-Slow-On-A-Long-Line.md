@@ -53,6 +53,8 @@ The band took 29.5 s when the screen opened, and 58.7 s again after a change of 
 
 ## Next Actions
 
+Handoff, 2026-12-17 (11:27): Edwin asked whether the timings and counts are logged, for TST-0004 in particular. Every fill writes its counts and times to the tablet's log on `TFTIME` lines. That log is a rolling buffer, and on 2026-12-17 it held no Tone Fill lines, so it has to be read with adb soon after the steps are run. Offered, not done: reword TST-0004 step 7 so Edwin no longer times the Along fill or notes the counts, which are read from the log instead. Nothing in this issue changed.
+
 Handoff, 2026-12-17 (11:12): at Edwin's request, the stuck worker cards are filed in project-os-cockpit as ISS-0333 (triage), commit 66b09a69, not pushed. A web-fetch helper reproduces the problem: its tool calls reach the cockpit, but no SubagentStart or SubagentStop does, and only SubagentStop takes a helper off its card. Nothing in this issue changed; its fixes are still planned under FEAT-0008.
 
 Handoff, 2026-12-17 (11:05): Edwin's card answer asked for the idle sessions to be closed as well. 17 idle Claude sessions were stopped by pid with SIGTERM, each after `ps` matched its start time to `~/.claude/sessions/<pid>.json`. Their last real turns ended between 14 November and 16 December. 19 cockpit terminals left with an empty shell were closed with `tmux kill-session`. Two stayed open: this session, and the supernote-perspective-guides session (pid 73157), because it launched a background session that was busy. Every session can be reopened with `claude --resume`. The man-on-spacehopper card stays live until about 11:10, because the cleanup's own stop message counted as activity and the cockpit waits ten minutes after the last one.
