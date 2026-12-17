@@ -1,0 +1,44 @@
+---
+type: "[[issue]]"
+id: ISS-0002
+title: "Shape tone's Close gaps and Inner shapes take 2 to 3 seconds to turn black"
+status: open
+phase:
+owner: unassigned
+created: 2026-12-17
+updated: 2026-12-17
+source: ["Edwin, 2026-12-17, during TST-0002 step 35: \"Close gaps and Inner shapes, choices turned black lateish\""]
+reported_by: "user:Edwin"
+question: ""
+severity: medium
+component: "App.tsx Shape tone main screen; src/tone.ts closed-area search"
+parent: ""
+related: ["[[ISS-0001-Edge-Tone-Slow-On-A-Long-Line]]", "[[FEAT-0001-Tone-Fill-First-Version]]", "[[FEAT-0005-Fixes-After-Trying-Build-0-1-11]]", "[[FEAT-0008-Tone-Fill-1-0-1]]", "[[TST-0002-Tone-Fill-On-Device]]"]
+tests: ["[[TST-0002-Tone-Fill-On-Device]]"]
+---
+
+# Shape tone's Close gaps and Inner shapes take 2 to 3 seconds to turn black
+
+## Problem
+On Shape tone's main screen, a tap on Close gaps or Inner shapes turns black only after 1.6 to 2.7 seconds on an outline a third of the page wide. Every tap on those two rows finds the closed area again, and that search is one long piece of work, so the screen does not redraw until it ends. Anyone who taps those rows sees it; several taps in a row pile up.
+
+> [!quote] As reported — 2026-12-17 (user:Edwin)
+> Close gaps and Inner shapes, choices turned black lateish
+
+## Repro
+1. Draw a closed freehand outline about a third of the page wide, lasso it and tap "Shape tone".
+2. Tap Close gaps Small, then Off, then Large; tap Inner shapes Skip, then Fill.
+3. Watch when each choice turns black, and read the "TFTIME screen: area" lines in the device log.
+
+## Expected
+Each tapped choice turns black at once, before anything else on the screen changes ([[TST-0002-Tone-Fill-On-Device]] step 35, from [[TASK-0028-A-Tap-Answers-At-Once]]).
+
+## Actual
+Each tap finds the closed area again (`screen: area`), 1.6 to 2.7 s for an outline of 872 points, and the choice turns black only after that. Going back to a choice already tried (Off after Small) works the area out again, because the screen keeps only the latest area. Six taps in a row took 9.7 s to their result. The Tone and Shading pages are not affected: their taps took 192 to 417 ms.
+
+## Evidence
+- [[TST-0002-Tone-Fill-On-Device]] Evidence, step 35, 2026-12-17, build 1.0.0 (versionCode 19), Edwin's A5 X2: 13 area searches between 14:31:18 and 14:31:48, each 1.6 to 2.7 s.
+- The same fault on Edge tone, slower, is [[ISS-0001-Edge-Tone-Slow-On-A-Long-Line]]. Its fixes (1) and (4) cover this issue too: work the area out in slices that give the screen a turn, and keep earlier areas by their settings.
+
+## Next Actions
+- [ ] Fix with ISS-0001's fixes (1) and (4) under [[FEAT-0008-Tone-Fill-1-0-1]] (1.0.1), then repeat TST-0002 step 35 on the tablet.

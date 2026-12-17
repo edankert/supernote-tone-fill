@@ -50,7 +50,7 @@ counters:
     last_date: 0
   DES: 0
   FEAT: 8
-  ISS: 1
+  ISS: 2
   PHASE: 0
   REQ: 0
   RISK: 3
@@ -336,6 +336,10 @@ items:
       file: "docs/issues/ISS-0001-Edge-Tone-Slow-On-A-Long-Line.md"
       title: "Edge tone shows Working out the tone for up to a minute on a long line"
       status: open
+    ISS-0002:
+      file: "docs/issues/ISS-0002-Shape-Tone-Choices-Answer-Late-On-The-Main-Screen.md"
+      title: "Shape tone's Close gaps and Inner shapes take 2 to 3 seconds to turn black"
+      status: open
   requirements: {}
   phases: {}
   risks:
@@ -359,7 +363,7 @@ items:
     TST-0002:
       file: "docs/tests/acceptance/TST-0002-Tone-Fill-On-Device.md"
       title: "Tone fill on a Supernote"
-      status: draft
+      status: active
     TST-0003:
       file: "docs/tests/acceptance/TST-0003-Line-Styles-On-Device.md"
       title: "Line styles on a Supernote"
@@ -398,7 +402,7 @@ metrics:
     tests_total: 1
     tests_passing: 0
     tests_failing: 0
-    issues_open: 1
+    issues_open: 2
     issues_triage: 0
     risks_open: 2
     releases_total: 1

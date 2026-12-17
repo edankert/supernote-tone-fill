@@ -19,7 +19,7 @@ reviewed_by: ""
 review_date: ""
 review_verdict: ""
 review_round: ""
-related: ["[[FEAT-0001-Tone-Fill-First-Version]]", "[[FEAT-0003-Edge-Tone]]", "[[FEAT-0007-First-Public-Release]]", "[[ISS-0001-Edge-Tone-Slow-On-A-Long-Line]]", "[[REL-0001-v1.0.0]]"]
+related: ["[[FEAT-0001-Tone-Fill-First-Version]]", "[[FEAT-0003-Edge-Tone]]", "[[FEAT-0007-First-Public-Release]]", "[[ISS-0001-Edge-Tone-Slow-On-A-Long-Line]]", "[[ISS-0002-Shape-Tone-Choices-Answer-Late-On-The-Main-Screen]]", "[[REL-0001-v1.0.0]]"]
 ---
 
 # Tone Fill 1.0.1: a faster Edge tone on long lines and a tag that names each fill
@@ -32,7 +32,7 @@ This feature is the home of the 1.0.1 work. It was made on 2026-12-17 so that [[
 ## Scope
 In scope:
 - **A tag on every mark:** [[TASK-0045-A-Tag-That-Names-The-Fill-And-The-Part]]. A new mark carries `tf1`, an id for its fill, and its part (`shape`, `edge` or `background`). Tone drawn by 1.0.0 and earlier keeps the old text `tone-fill`, and Replace still removes it.
-- **Edge tone on a long line:** the two fixes listed under Next Actions in [[ISS-0001-Edge-Tone-Slow-On-A-Long-Line]]. Fix 1: the band beside the line is worked out in slices, and each slice gives the screen a turn, so taps answer at once and a change of setting stops the old work. Fix 2: the band for the marks and the band for the background are found in one pass, which roughly halves the 58.7 s case. No task exists for this work yet.
+- **Edge tone on a long line:** the two fixes listed under Next Actions in [[ISS-0001-Edge-Tone-Slow-On-A-Long-Line]]. Fix 1: the band beside the line is worked out in slices, and each slice gives the screen a turn, so taps answer at once and a change of setting stops the old work. Fix 2: the band for the marks and the band for the background are found in one pass, which roughly halves the 58.7 s case. The same fixes make Shape tone's Close gaps and Inner shapes answer at once ([[ISS-0002-Shape-Tone-Choices-Answer-Late-On-The-Main-Screen]]). No task exists for this work yet.
 - The release itself: a build, a release note and the published package, as 1.0.0 was published in [[FEAT-0007-First-Public-Release]].
 
 Out of scope:
