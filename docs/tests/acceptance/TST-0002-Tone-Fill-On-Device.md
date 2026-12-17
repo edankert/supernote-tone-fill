@@ -5,12 +5,13 @@ title: "Tone fill on a Supernote"
 status: draft
 owner: user:edwin
 created: 2026-12-12
-updated: 2026-12-15
+updated: 2026-12-17
 source: ["Edwin, 2026-12-12: \"I have another idea for a plugin, this would fill a selection with a colour or a gradient, similar to how manga used to be 'coloured'. Review and suggest.\"", "Edwin, 2026-12-12, cockpit card cd31f679e47e in supernote-perspective-guides: its own plugin in a new repo, \"Yes, probe first\", and on what to fill: \"Not sure, what do the original manga apps do, I assume they draw on a lower layer and then how do they enable this can you review this? Also I am not sure how to actually select a free hand outline ... will need to test? We should be able to use dots ... not sure how to handle gradients as you suggest, I like the lines and crossed lines as well but we probably need to be able to select the density? I think we need lots of options for this to be useful.\"", "Edwin, 2026-12-12: \"Create the Tone Fill project and the initial plugin. (do not use any of the Palette code!)\"", "Edwin, 2026-12-12: \"Make sure to create a project icon\""]
 scope: feature
 level: acceptance
 entrypoint: "Shape tone lasso button"
-command: ""
+command: "npm test"
+hand_steps: [1, 3, 10, 12, 13, 20, 22, 26, 32, 46, 47, 49, 50, 51, 52, 53]
 last_verified: ""
 covers: ["[[FEAT-0001-Tone-Fill-First-Version]]", "[[FEAT-0005-Fixes-After-Trying-Build-0-1-11]]"]
 issues: []
@@ -35,53 +36,90 @@ The latest build is in `MyStyle` (`npm run install:device`) and installed under 
 ## Steps
 1. Draw a closed freehand outline about a third of the page wide. Select it with the lasso and open the lasso menu.
 2. Tap "Shape tone". Read the first line of the screen.
+   - Covered by the unit tests 'finds one area the size of a square drawn as four strokes' and 'names the areas found and their size'.
 3. Leave every setting as it is and tap Fill. Time it, and watch the bar of squares.
 4. Lasso the same outline again. Tap the Tone row, set Pattern to Crossed, go back with ‹, and Fill.
+   - Same as step 3, and covered by the unit test 'crossed: two directions, about the same ink as lines at the same density'.
 5. Again with Pattern Dots, Size Coarse, both on the Tone page. Look closely at the dots.
+   - Same as step 3, and covered by the unit tests 'caps the dot size at 1.1 times the pitch at 100 %' and 'puts one dot at the centre of the bounds, and 0 and 90 degrees give the same grid'.
 6. Again with Lines, Density 60 %, then 100 %.
+   - Same as step 3, and covered by the unit test 'holds the density between 10 % and 100 %'.
 7. Again with Lines at 0°: tap the Shading row, set Shading to Flat, the light to ↓ and Reach All, go back with ‹, and Fill. Then 45° with →; then Dots with ↑.
+   - Same as step 3, and covered by the unit tests 'moves lines across the fade further apart toward the light side' and 'makes dots smaller toward the light side'.
 8. Draw an outline with a gap of a few millimetres. Lasso it and tap "Shape tone". Then set Close gaps to Small, and to Large.
+   - Covered by the unit tests 'reports a 6 px gap as open with Close gaps Off and fills it with Small', 'reports a 16 px gap as open with Small and fills it with Large', 'closes gaps of the sizes CLOSE_GAP_CELLS promises', 'says the outline has a gap, or that nothing was selected' and 'says what the line above Fill and the sub-pages' footer show: being worked out, worked out, changed since, nothing to fill'.
 9. Draw a face with two closed eyes inside. Fill with Inner shapes on Fill, then on Skip.
+   - Covered by the unit tests ''fill' tones both levels' and ''skip' leaves the shape inside empty'.
 10. Draw an outline from straight lines (Smart Straight Line) and fill it.
 11. Fill one outline twice with Old tone on Keep.
+   - Covered by the unit test 'Keep: a second fill of the same outline leaves the first fill's marks and adds the new ones'.
 12. Open the Layers panel: find the "Tone" layer, hide it, show it, and try to move it below the drawing.
 13. Open the plugin list and the lasso menu and look at the icon.
 14. Open the Shading page and look at it: the rows, the eight arrows and Front of the Light pad, and the rows that are greyed out for None, Flat and Form, with the light at an arrow and at Front. Go back and read the Shading row.
+   - Covered by the unit tests 'fadeRowApplies: Shading always; under None nothing else; under Flat and Form all but "Fades toward", which needs Front', 'fadeSummary: gives the four examples of the note exactly' and 'shows the Light pad, named Light, on every choice of Shading'.
 15. Fill with Lines at 45°, Flat, the light at ↘, Reach All. Then Dots, Flat, the light at ↗, Reach All.
+   - Same as step 7, and covered by the unit tests 'moves 45° lines further apart toward the corner they fade to' and 'makes dots smaller toward the light side'.
 16. Fill a round outline with Dots, Flat, the light at Front, Boundary Hard, Reach Half, Fades toward Middle.
+   - Same as step 39, and covered by the unit tests 'Outline toward Middle: the chosen density at a wall, the "Fade to" density on the centre line' and 'Outline toward Middle, Reach Half, Soft: the tone lies in the outer half of each half-width'.
 17. Fill a round outline with Dots, Flat, the light at Front, Boundary Soft, Reach All, Fades toward Edges; then Fades toward Middle; then Lines, Edges.
+   - Same as step 39, and covered by the unit tests 'Outline toward Middle: the chosen density at a wall, the "Fade to" density on the centre line' and 'Outline toward Edges: the other way round'.
 18. Fill with Dots, Density 60 %, Flat, the light at ↓, Reach All, Fade to 20 %.
+   - Same as step 7, and covered by the unit test 'sizes each dot for the density between the two ends'.
 19. Open the screen and look at the main screen without scrolling. Look at the Sample row and compare the sample with a fill on the page. Open the Tone page and change Pattern, Angle, Density, Size and Shade one at a time, watching the sample. Do the same on the Shading page. Open the Layer page. Go back with ‹ each time.
+   - Covered by the unit test 'Samples that show what will be drawn (TASK-0027)'.
 20. Draw an outline with Smart Straight Line on the Main Layer. Lasso it, open Shape tone, set Layer to "Main Layer" and Old tone to Replace, and Fill. Lasso the same outline again and Fill a second time with other settings.
 21. Fill an outline with Solid, Black. Then lasso another outline and fill it with Solid, Light grey.
+   - Same as step 3, and covered by the unit test 'leaves no paper between the lines: every row of the area is under the ink of a line'.
 22. Fill an outline with Solid, Black; then fill the same outline on a layer above it with Solid, White.
 23. Fill an outline with Lines, Dark grey; then on a layer above fill it with Dots, White.
+   - Same as step 22.
 24. On the Tone page choose Solid and look at the rows and the sample; then choose White and look at the sample and the four shade squares. Go back and look at the Tone, Shading and Layer rows.
+   - Covered by the unit tests 'greys out Angle, Density, Size, Hand and "Toward the light" with Solid, and nothing else with Lines and Crossed', 'greys out the Shading row with Solid, which says why' and 'draws white tone on dark grey, because white on white shows nothing, and every other shade on white'.
 25. Install this build over build 0.1.11 or older, which had "Repeat tone". Lasso an outline and open the lasso menu, the "⋯" list too.
+   - Retired: Repeat tone was removed (TASK-0026).
 26. Restart the Supernote. Lasso an outline and open the lasso menu. Tap "Shape tone", close it with ✕, then tap "Edge tone".
 27. Read the device log for the line that starts "TFTIME unregister button 101 (Repeat tone):".
+   - Retired: Repeat tone was removed (TASK-0026).
 28. Draw an outline on the Main Layer. Lasso it, open Shape tone, leave Layer on "Tone" and Old tone on Replace, and Fill. Lasso the outline again and Fill with other settings. Repeat on an outline whose "Tone" layer holds tone drawn by build 0.1.4, if a note still has one.
+   - Same as step 20.
 29. Draw a bent pipe. Fill it with Dots, Shading Form, the light at Front (the middle of the Light pad), Fades toward Middle, Fade to 0 %, Reach All.
+   - Covered by the unit test 'hands Form to the maths as the lit fade with an arrow, as the outline fade with Front, each with its profile'.
 30. Fill the same pipe with Shading Form, the light to the top left, Reach All.
+   - Covered by the unit test 'Lit from the top left: darkest at the walls away from the light, in a bend too'.
 31. Do steps 29 and 30 on a ball, and on a pipe that joins a wider part. Open the Shading page and change the shading a few times.
+   - Same as steps 29 and 30.
 32. Draw a bent pipe and fill it with Pattern Along and no fade. Time the fill.
 33. Fill it again with Shading Form, the light to the top left, Reach All.
+   - Same as step 32, and covered by the unit test 'with Lit draws no line at the wall that faces the light, and lines along the wall away from it'.
 34. Use "Old tone: Replace" on the filled pipe with another pattern.
+   - Covered by the unit test 'removes the Along pattern's tagged polygons when all their points are in or near the area'.
 35. Draw a closed outline about a third of the page wide and lasso it. Tap "Shape tone". On the Tone page tap through every choice of every row, one at a time; do the same on the Shading page. Go back to the main screen after each page and watch the line above Fill. Tap Close gaps Small and Off. Close the screen with ✕, open it again with "Shape tone", then run `adb logcat -d -s ReactNativeJS | grep TFTIME` on the Mac.
+   - Covered by the unit tests 'A tap answers at once (TASK-0028)' and 'writes the load, open and tap lines for the device log'.
 
 36. After installing this build, lasso an outline and open the lasso menu, and the "⋯" list if the menu is full.
+   - Same as step 13.
 37. Lasso an outline, tap "Shape tone" and open the Shading page with Shading on None. Look at the bottom of the page. Then tap Flat, and Form.
+   - Covered by the unit test 'The Shading page (TASK-0031)'.
 38. Draw a rectangle about a third of the page wide. Fill it with Dots, Shading Flat, the light at ↖, Reach Half, Boundary Soft, Core Off. Fill it again with Boundary Hard; then once more with Boundary Hard and Core On.
+   - Covered by the unit tests 'Lit with Reach Half on the ball: tone on the half away from the light, none on the half toward it' and 'Hard and Core shape every pattern: full density up to the boundary, the half tone behind the core'.
 39. Draw a ball. Fill it with Dots, Shading Flat, the light at Front, Fades toward Middle, Reach Half, Boundary Soft; then with Boundary Hard.
+   - Covered by the unit tests 'Lit with Reach Half on the ball: tone on the half away from the light, none on the half toward it', 'profileShare gives the four cases, with the worked values of step 4 (r = 0.5)' and 'Hard and Core shape every pattern: full density up to the boundary, the half tone behind the core'.
 40. Do steps 38 and 39 again with Shading Form, on the same rectangle and the same ball.
+   - Same as steps 38 and 39, and covered by the unit test 'draws Form with Reach All, Soft and no Core mark for mark as the old Lit and Outline fades'.
 41. Set Shading Flat, the light at ↖, and every other row of the Shading page at its starting value. Go back and read the Shading row on the main screen.
+   - Covered by the unit test 'fadeSummary: gives the four examples of the note exactly'.
 42. Draw an outline about half the page wide, lasso it, tap "Shape tone" and set Lines, Density 60 %, so the line above Fill says several hundred lines (over 200). Note the clock time, tap Fill, and put the pen and your hands away from the tablet. Read the screen once without touching it. After about five minutes touch the screen with a finger. When the fill has ended, read the screen and note the clock time again. Then, with the USB cable plugged in, run `adb logcat -d -s ReactNativeJS | grep TFTIME` and `adb logcat -d -b kernel | grep -i -E "Disabling non-boot CPUs|wacom"` on the Mac.
+   - Same as step 46.
 43. Lasso an outline about a quarter of the page wide, tap "Shape tone" and open the Tone page. Scroll to its bottom and look at the Background row. Set Pattern Dots, Shade White and Background Black, go back, read the Tone row and the line above Fill, and tap Fill. Then set Pattern Lines, Shade Black and Background Light grey, keep Old tone on Replace, and tap Fill again. Read the TFTIME lines as in step 42.
+   - Covered by the unit tests 'is a row of Shape tone's Tone page under Shade, None, White, Light grey, Dark grey or Black, starting on None', 'sends the background's marks first and the pattern's after, each in its colour, across both insert calls' and 'counts the background in the cost line, the time and the limit, and names it apart'.
 44. On the Tone page set Background to the same colour as Shade and read the row's text. Then set Pattern Solid.
+   - Covered by the unit tests 'keeps its texts within 85 characters, and says when the marks have the colour of the background' and 'greys the row with Solid and draws nothing extra then; every other pattern takes a background'.
 45. Set Pattern Dots, Shade White, Background Black, Shading Form with the light at ↖, and Fill with Replace.
+   - Same as step 43.
 46. Unplug the USB cable: while the log is read over USB the tablet does not sleep at all. Draw an outline about half the page wide, lasso it, tap "Shape tone" and set Lines, Density 60 %, so the line above Fill says several hundred lines. Note the clock time, tap Fill, and put the pen and your hands away from the tablet. Do not touch the tablet until the fill has ended, or for ten minutes if it has not. Read the screen once during the fill without touching it, and note the clock time when the fill ends. Then plug the cable in and run on the Mac: `adb logcat -d -s ReactNativeJS | grep TFTIME`, `adb logcat -d -b kernel | grep -i -E "Disabling non-boot CPUs|wacom"` and `adb shell dumpsys power | grep -i vibrator`.
 47. Open the tablet's Settings and the Battery page. Find the switch "No Load Shutdown" and read its text.
 48. With "No Load Shutdown" switched off (step 47) and the USB cable out, draw an outline about half the page wide, lasso it, tap "Shape tone" and set Lines, Density 60 %, so the line above Fill says several hundred lines. Note the clock time, tap Fill, and leave the tablet alone until the fill has ended. Note the clock time again. Plug the cable in and run `adb logcat -d -s ReactNativeJS | grep TFTIME` on the Mac. Then switch "No Load Shutdown" on again if you want it on.
+   - Same as step 46.
 49. Draw a curved line about a quarter of the page long, not closed. Lasso it, tap "Edge tone" and open the Tone page. Look at the Background row under Shade. Set Pattern Dots, Shade White and Background Dark grey, with the light at ↖ and Shadow Form. Go back, read the Tone row and the line above Fill, and tap Fill. Then set Shade Black and Background Light grey, keep Old tone on Replace, and tap Fill again. Read the TFTIME lines as in step 42.
 50. On Edge tone's Tone page set Strokes on and Background Black, and look at the sample. Then set Pattern Solid with Strokes off, and look at the Background row. Last, with Pattern Dots and Background Black, draw a level straight line, lasso it, tap "Edge tone", set the light at → with Shadow Form, and read the line above Fill.
 51. Draw a closed round outline about a quarter of the page wide, lasso it and tap "Shape tone". Open the Tone page, set Pattern Dots, Shade Black and Background None, and look at the rows under Shade. Go back, open the Shading page, set Flat with the light at ↖, and look at the "Background covers" row at the bottom of the page. Go to the Tone page and set Background Light grey. Back on the Shading page, set "Background covers" to "Shade only" and look at the sample. Go back, read the Shading row, the Tone row and the line above Fill, and tap Fill. Look closely at the edge of the grey.

@@ -5,12 +5,13 @@ title: "Edge tone on a Supernote"
 status: draft
 owner: user:edwin
 created: 2026-12-13
-updated: 2026-12-14
+updated: 2026-12-17
 source: ["Edwin, 2026-12-13: \"I just realise that I think we need another way to shade/apply tone, this should be edge based not shape based, please review and suggest if this makes sense, should this be another option or should this be a different menu-item or should it be a different plugin?\"", "Edwin, 2026-12-13: \"Also, review and suggest if this makes sense and what it should look like.\"", "Edwin, 2026-12-13: \"There is one thing I would like to investigate, how could this work with something like clouds, can you do some examples, straight lines are not necessarily correct there? (I assume all the current fill options and the new strokes would also be available for this?)\"", "Edwin, 2026-12-13, after the suggestion and the cloud examples: \"Go for it, make it so.\""]
 scope: feature
 level: acceptance
 entrypoint: "Edge tone lasso button"
-command: ""
+command: "npm test"
+hand_steps: [7]
 last_verified: ""
 covers: ["[[FEAT-0003-Edge-Tone]]", "[[FEAT-0005-Fixes-After-Trying-Build-0-1-11]]"]
 issues: []
@@ -43,18 +44,30 @@ The latest build is in `MyStyle` (`npm run install:device`) and installed under 
 
 ## Steps
 1. Lasso the first S-line and open the lasso menu. Tap "Edge tone". Look at the main screen, then open the Tone page and look at it. Go back. Open the Shadow page with the Shadow row and look at it. Go back.
+   - Covered by the unit tests 'has the rows Tone, Shadow, Close gaps, Old tone and Layer, and no Shading or Inner shapes row', 'offers the Light pad, eight arrows with Front in the middle, and starts on top left', 'lays its seven patterns out four to a row, so its Tone page has two rows of pattern buttons as Shape tone has' and 'registers two lasso items in index.js, each with a picture of its own, and unregisters 101 when the code loads'.
 2. On the Shadow page set the light to the right arrow (→), Shadow Form, Width Medium, and on the Tone page Pattern Lines, Angle 45°, Density 30 %, Size Medium. Fill.
+   - Covered by the unit tests 'puts tone only on the right of a vertical line with the arrow right: 0.5 at 30 px, none from 60 px' and 'gives no tone round a free end of a line, so the band ends square there'.
 3. Lasso the same S-line again. On the Shadow page set the light to Front; set Old tone Replace. Fill.
+   - Covered by the unit tests 'puts tone on both sides with Both, as wide on each' and 'Form with the light ↖ and with Front draws mark for mark what Side ↖ and Side Both drew'.
 4. Lasso the same S-line again. Set the light to → and Width Narrow; Fill. Then the same with Width Wide.
+   - Covered by the unit test 'offers Narrow, Medium and Wide (30, 60 and 120 px), and starts on Medium'.
 5. Lasso the cloud together with the straight line beside it. Set the light to the top-left arrow (↖), Shadow Form, Width Medium, Pattern Lines, Angle 0°. Read the "Found ..." line, then Fill.
+   - Covered by the unit tests 'gives a closed circle tone only inside, and an open line beside it tone outside the circle', 'counts an end as joined when another line comes within FREE_END_PX, so strokes that meet end to end leave no gap' and 'says what it found: the lines, the closed areas and their size; open lines are never an error'.
 6. Lasso the cloud alone. Set Pattern Strokes, Density 30 %, Size Medium, Hand Even; look at the Tone page, then Fill. Lasso it again, set Hand Loose and Fill. Then lasso the first S-line, set the light to Front and Fill with Strokes.
+   - Covered by the unit tests 'Edge tone: Strokes, short strokes off the line (TASK-0020)' and 'greys out Angle and "Toward the light" for Strokes; Density, Size, Hand and Shade apply'.
 7. Lasso the cloud alone each time and Fill, with Replace, in turn with: Crossed, Dots, Solid, Along, Layered (light ↖, Shadow Form, Width Medium). Read the count on the screen before each fill and time the Along fill.
 8. Lasso the second S-line, tap "Edge tone", look at the Shadow row and Fill. Then lasso the cloud, tap "Shape tone" and Fill with Lines. Then lasso the first S-line and tap "Edge tone" again.
+   - Covered by the unit tests 'remembers Shadow, Width and Strokes for Edge tone alone' and 'says what it found: the lines, the closed areas and their size; open lines are never an error'.
 9. Lasso the cloud, tap "Edge tone", set Old tone Keep and Pattern Dots, and Fill. Then set Old tone Replace and Pattern Lines, and Fill again.
+   - Same as step 11 of TST-0002, and covered by the unit test 'removes old tone near the band with Replace, with the same slack and rule as Shape tone'.
 10. Lasso the cloud, tap "Edge tone", pick Pattern Strokes and go back. Then tap "Shape tone" and open its Tone page.
+   - Covered by the unit tests 'keeps Strokes apart from the shared Pattern' and 'offers Strokes in the Edge tone list after the six of Shape tone, and not in PATTERN_CHOICES'.
 11. Lasso the level straight line and tap "Edge tone". With Shadow Form, set the light to the right arrow (→) and read the line above Fill. Then set the light to the bottom arrow (↓).
+   - Same as step 50 of TST-0002, and covered by the unit test 'says so and keeps Fill off when no tone lands beside the lines with this light'.
 12. Lasso the first S-line, tap "Edge tone" and open the Shadow page, with Shadow Form, Width Medium, Boundary Soft and Core Off. Set the light in turn to ↖, →, ↓ and Front, and look at the sample after each tap. Then set Shadow Cast and do the same.
+   - Covered by the unit tests 'puts the sun at the corner or side the light comes from, or in the middle for Front, wholly inside the box', 'puts Edge tone's Form tone inside the ball on the side away from the light, for ↖, → and ↓', 'puts Edge tone's Cast tone behind the ball and behind the bent line, away from the light, for ↖, → and ↓' and 'gives no marks for Cast with the light at Front, and tone all round for Form at Front'.
 13. Lasso the cloud. Tap "Edge tone". On the Tone page tap through every choice of every row, one at a time; do the same on the Shadow page, Boundary and Core included. Go back to the main screen after each page and watch the line above Fill. Close the screen with ✕, open it again with "Edge tone", then run `adb logcat -d -s ReactNativeJS | grep TFTIME` on the Mac.
+   - Same as step 35 of TST-0002.
 
 ## Expect
 1. The lasso menu shows "Shape tone" and "Edge tone", each with its own picture, and no "Repeat tone". The screen's title is "Edge tone". Under the Sample row it has the rows Tone, Shadow, Close gaps, Old tone and Layer, and no Fade or Inner shapes row. The Shadow row shows Light "↖ Top left", Shadow "Form" and Width "Medium" under its "Change ›" button. The Shadow page, titled "Shadow", has the Sample row and the rows Light, Shadow, Width, Boundary and Core: Light shows eight arrows with "Front" in the middle, and the top-left arrow is chosen; Shadow shows Form and Cast, and Form is chosen; Width shows Narrow, Medium and Wide, and Medium is chosen; Boundary is on Soft and Core on Off. The Shadow page fits the screen without scrolling. The "Found ..." line names the strokes found and their size, for example "Found 1 line, W × H px.", and shows no gap message. The Sample shows the outline of a ball and of a gently bent line, and a small sun in its top-left corner. Inside the ball, tone lies along its bottom-right edge; the bent line has tone on its top-left side. The Tone page shows seven patterns four to a row (Lines, Crossed, Dots, Solid, then Along, Layered, Strokes) and fits the screen without scrolling; the main screen does too, with no "▼ More below". No text names another plugin or an artist.

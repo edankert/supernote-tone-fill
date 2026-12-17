@@ -127,7 +127,7 @@ items:
   tasks:
     TASK-0046:
       file: docs/features/tone-fill-first-version/plan/tasks/TASK-0046-Device-Checks-Cut-To-What-Only-The-Tablet-Shows.md
-      status: doing
+      status: done
       parent: FEAT-0001
     TASK-0045:
       file: docs/features/tone-fill-first-version/plan/tasks/TASK-0045-A-Tag-That-Names-The-Fill-And-The-Part.md
@@ -388,7 +388,7 @@ metrics:
     phases_total: 1
     phases_done: 0
     tasks_total: 46
-    tasks_done: 20
+    tasks_done: 21
     tests_total: 1
     tests_passing: 0
     tests_failing: 0

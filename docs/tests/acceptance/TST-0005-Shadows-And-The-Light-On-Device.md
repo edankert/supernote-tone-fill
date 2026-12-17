@@ -5,12 +5,13 @@ title: "Shadows and the light on a Supernote"
 status: draft
 owner: user:edwin
 created: 2026-12-13
-updated: 2026-12-14
+updated: 2026-12-17
 source: ["Edwin, 2026-12-13: \"Since all of this has to do with shadows, can you consider if we should change anything to allow for the different shadow and light types ... for both the shape fill and the edge shading\"","Edwin, 2026-12-13: \"Can you also consider core shadow?\"","Edwin, 2026-12-13: \"How would the light arrow work? How does this work with the 8 direction buttons, and would it need to be selected each time? Also how would it work with the guides ???\"","Edwin, 2026-12-13: \"But don't we already have that arrow in the settings (apart from front)? Does this replace that?\"","Edwin, 2026-12-13: \"So now we can have a light set to top left and we can outline fade like we have the light set from the front, that feels wrong\"","Edwin, 2026-12-13, after the revised suggestion: \"Go for it, make it so.\""]
 scope: feature
 level: acceptance
 entrypoint: "Shape tone and Edge tone lasso buttons"
-command: ""
+command: "npm test"
+hand_steps: [16]
 last_verified: ""
 covers: ["[[FEAT-0004-Shadows-And-The-Light]]", "[[FEAT-0005-Fixes-After-Trying-Build-0-1-11]]"]
 issues: []
@@ -45,20 +46,35 @@ The latest build is in `MyStyle` (`npm run install:device`) and installed under 
 
 ## Steps
 1. Lasso the ball and tap "Shape tone". Open the Shading page and look at the Shading row and the Light row. Tap Flat, then Form, and look at the Light row and the greyed rows each time.
+   - Covered by the unit tests 'The Shading page (TASK-0031)' and 'shows the Light pad, named Light, on every choice of Shading'.
 2. With Form, set the light to the top-left arrow (↖), Reach All, Boundary Soft, Core Off, "Fade to" 0 %. On the Tone page set Dots, Size Fine, Density 60 %. Fill.
+   - Covered by the unit tests 'Lit: dots near the dark wall are larger than dots at the light end' and 'draws Form with Reach All, Soft and no Core mark for mark as the old Lit and Outline fades'.
 3. Lasso the ball again; with Old tone Replace, Fill with Reach A third, then Half, then Most.
+   - Covered by the unit tests 'Lit with Reach Half on the ball: tone on the half away from the light, none on the half toward it' and 'profileShare gives the four cases, with the worked values of step 4 (r = 0.5)'.
 4. Lasso the ball again. Set Reach Half and Boundary Hard, then open the Tone page and look at "Toward the light". Set Pattern Lines, Angle 45°, and Fill.
+   - Covered by the unit tests 'greys "Toward the light" with a Hard boundary, for Flat and Form in Shape tone and in Edge tone' and 'Lit with Reach Half on the ball: tone on the half away from the light, none on the half toward it'.
 5. Lasso the ball again. Set Boundary Soft and Core On, Pattern Layered, Density 60 %, and Fill. Then set Boundary Hard and Fill again.
+   - Covered by the unit tests 'Hard and Core shape every pattern: full density up to the boundary, the half tone behind the core' and 'profileShare gives the four cases, with the worked values of step 4 (r = 0.5)'.
 6. Lasso the pipe. On the Shading page set Boundary Soft, Core Off, Reach All, Pattern Dots, and tap Front on the pad. Look at "Fades toward", then Fill. Set "Fades toward" to Edges and Fill. Then set Reach Half and Fill.
+   - Covered by the unit tests 'sets "Fades toward" to Middle when Front is picked on the Shading page, and not on the Shadow page', 'Outline toward Middle, Reach Half, Soft: the tone lies in the outer half of each half-width' and 'Outline toward Edges, Reach Half, Soft: the tone lies in the middle half of the width, darkest on the middle line'.
 7. On the Shading page of the pipe, tap Flat and look at the Light row and the sample, then Form again. Close the screen with ✕.
+   - Covered by the unit tests 'draws Flat with ↖ as the straight fade toward ↖, and Flat with Front as the round fade, with the same profile' and 'shows the Light pad, named Light, on every choice of Shading'.
 8. Lasso the cloud and tap "Edge tone". Look at the main screen and its Shadow row, then open the Shadow page and look at it.
+   - Covered by the unit tests 'has a Shadow page with Light, Shadow, Width, Boundary and Core', 'shows the light, Shadow and Width on the Shadow row, and Boundary and Core only when Hard and On and where they apply' and 'has the rows Tone, Shadow, Close gaps, Old tone and Layer, and no Shading or Inner shapes row'.
 9. On the Shadow page set the light ↖, Shadow Form, Width Medium, Boundary Soft, Core Off; Pattern Lines, Angle 0°. Fill. Then set Core On and Fill again.
+   - Same as step 5 of TST-0004, and covered by the unit test 'Edge tone, Soft with Core: half tone at the line, darkest in the outer part, and the tone ends at the Width (coordinator, 2026-12-13)'.
 10. Lasso the ball and tap "Edge tone". Set Shadow Cast, Pattern Lines, Angle 45°, Boundary Soft. Fill. Then Boundary Hard and Fill again. Do the same with the box.
+   - Covered by the unit tests 'puts the cast tone of a closed circle lit from ↖ only outside it, below and to the right, and none inside', 'is flat with Hard: share 1 up to W, 0 beyond, as wide as Soft; Core is ignored with Cast' and 'greys Core for Cast, and Boundary and Core for Solid, on the Shadow page'.
 11. Lasso the S-line and Fill with Cast, Soft. Then lasso the sleeve with its fold and Fill with Cast, Soft.
+   - Covered by the unit tests 'puts the cast tone of an open S-line only behind it, on the side away from the light' and 'lets a fold line and an inner shape inside an outline cast tone inside it, but not the outline itself'.
 12. Lasso the ball and Fill with Shadow Form, Old tone Keep. Then Fill again with Shadow Cast, Old tone Keep.
+   - Same as step 9 of TST-0004, and covered by the unit test 'Keep: a second fill of the same outline leaves the first fill's marks and adds the new ones'.
 13. Lasso the box. Set the light to Front with Shadow Cast and read the line above Fill.
+   - Covered by the unit test 'says why the band is empty, for Cast at Front, Cast and Form, and keeps Fill off'.
 14. Lasso the level line, tap "Edge tone", set Shadow Form and the light to the left arrow (←), and read the line above Fill.
+   - Same as step 11 of TST-0004.
 15. Lasso the S-line and tap "Edge tone". Then lasso the ball, tap "Shape tone" and Fill with Form. Then lasso the pipe and tap "Shape tone".
+   - Covered by the unit tests 'remembers Shadow, Width and Strokes for Edge tone alone' and 'starts the shared light on top left, Boundary on Soft, Reach on Half and Core off, and remembers them'.
 16. Open, in turn, Shape tone's Shading page, Edge tone's Shadow page and Edge tone's main screen, and look at the bottom of each.
 
 ## Expect
