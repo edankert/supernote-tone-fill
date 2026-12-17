@@ -2,7 +2,7 @@
 type: "[[test]]"
 id: TST-0005
 title: "Shadows and the light on a Supernote"
-status: draft
+status: active
 owner: user:edwin
 created: 2026-12-13
 updated: 2026-12-17

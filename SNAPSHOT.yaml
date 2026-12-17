@@ -55,7 +55,7 @@ counters:
   REQ: 0
   RISK: 3
   REL: 1
-  TASK: 46
+  TASK: 48
   TST: 6
   WF: 0
 
@@ -89,17 +89,17 @@ items:
     FEAT-0003:
       file: "docs/features/edge-tone/FEAT-0003-Edge-Tone.md"
       title: "Edge tone: tone beside a drawn line, on the side the arrow points to"
-      status: doing
+      status: done
       owner: "user:edwin"
-      tasks: ["TASK-0019", "TASK-0020", "TASK-0021"]
+      tasks: ["TASK-0019", "TASK-0020", "TASK-0021", "TASK-0047"]
       tests: ["TST-0001", "TST-0004"]
       risks: ["RISK-0001", "RISK-0002"]
     FEAT-0004:
       file: "docs/features/shadows-and-light/FEAT-0004-Shadows-And-The-Light.md"
       title: "Shadows and the light: one light for Lit and Edge tone, with reach, a hard or soft boundary, a core shadow and cast shadows"
-      status: doing
+      status: done
       owner: "user:edwin"
-      tasks: ["TASK-0022", "TASK-0023", "TASK-0024"]
+      tasks: ["TASK-0022", "TASK-0023", "TASK-0024", "TASK-0048"]
       tests: ["TST-0001", "TST-0005"]
       risks: ["RISK-0001", "RISK-0002"]
     FEAT-0005:
@@ -367,11 +367,11 @@ items:
     TST-0004:
       file: "docs/tests/acceptance/TST-0004-Edge-Tone-On-Device.md"
       title: "Edge tone on a Supernote"
-      status: draft
+      status: active
     TST-0005:
       file: "docs/tests/acceptance/TST-0005-Shadows-And-The-Light-On-Device.md"
       title: "Shadows and the light on a Supernote"
-      status: draft
+      status: active
     TST-0006:
       file: "docs/tests/acceptance/TST-0006-Install-Published-Release-On-Device.md"
       title: "Published release installs and fills an outline on a Supernote"
@@ -390,11 +390,11 @@ items:
 metrics:
   counts:
     features_total: 8
-    features_done: 2
+    features_done: 4
     phases_total: 1
     phases_done: 0
-    tasks_total: 46
-    tasks_done: 45
+    tasks_total: 48
+    tasks_done: 47
     tests_total: 1
     tests_passing: 0
     tests_failing: 0

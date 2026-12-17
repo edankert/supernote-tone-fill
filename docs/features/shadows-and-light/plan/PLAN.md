@@ -1,7 +1,7 @@
 ---
 type: "[[plan]]"
 title: "Shadows and the light plan"
-status: active
+status: done
 owner: user:edwin
 created: 2026-12-13
 updated: 2026-12-13

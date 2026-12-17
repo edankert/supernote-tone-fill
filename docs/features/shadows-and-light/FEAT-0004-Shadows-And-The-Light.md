@@ -2,7 +2,7 @@
 type: "[[feature]]"
 id: FEAT-0004
 title: "Shadows and the light: one light for Lit and Edge tone, with reach, a hard or soft boundary, a core shadow and cast shadows"
-status: doing
+status: done
 phase:
 owner: user:edwin
 created: 2026-12-13
@@ -10,15 +10,15 @@ updated: "2026-12-17"
 source: ["Edwin, 2026-12-13: \"Since all of this has to do with shadows, can you consider if we should change anything to allow for the different shadow and light types ... for both the shape fill and the edge shading\"","Edwin, 2026-12-13: \"Can you also consider core shadow?\"","Edwin, 2026-12-13: \"How would the light arrow work? How does this work with the 8 direction buttons, and would it need to be selected each time? Also how would it work with the guides ???\"","Edwin, 2026-12-13: \"But don't we already have that arrow in the settings (apart from front)? Does this replace that?\"","Edwin, 2026-12-13: \"So now we can have a light set to top left and we can outline fade like we have the light set from the front, that feels wrong\"","Edwin, 2026-12-13, after the revised suggestion: \"Go for it, make it so.\""]
 goal: "Edwin sets where the light comes from once, a side, a corner or Front, and both the Lit fade of Shape tone and Edge tone shade by it, with a shadow that covers a chosen part of the form, a soft or hard boundary, an optional core shadow, and in Edge tone a cast shadow as well as a form shadow."
 requirements: []
-tasks: ["[[TASK-0022-Shadow-Profile-Reach-Boundary-And-Core]]", "[[TASK-0023-Edge-Tone-Reads-The-Light-Form-And-Cast]]", "[[TASK-0024-The-Light-And-Shadow-Rows-On-The-Screen]]"]
+tasks: ["[[TASK-0022-Shadow-Profile-Reach-Boundary-And-Core]]", "[[TASK-0023-Edge-Tone-Reads-The-Light-Form-And-Cast]]", "[[TASK-0024-The-Light-And-Shadow-Rows-On-The-Screen]]", "[[TASK-0048-A-Cast-Shadow-Test-For-A-Box]]"]
 release: ""
 acceptance_exception: ""
 acceptance: ""
 design: ""
-reviewed_by: ""
-review_date: ""
-review_verdict: ""
-review_round: ""
+reviewed_by: "round 1: two independent-reviewer sessions (claude-opus-5-5), clean context, each in its own git worktree"
+review_date: "2026-12-17"
+review_verdict: "approved"
+review_round: "1"
 related: ["[[FEAT-0001-Tone-Fill-First-Version]]", "[[FEAT-0002-Line-Styles]]", "[[FEAT-0003-Edge-Tone]]", "[[TASK-0004-Run-The-First-Build-On-A-Supernote]]", "[[RISK-0001-A-Fill-May-Take-Too-Long]]", "[[RISK-0002-Device-Calls-Not-Yet-Run]]"]
 ---
 
@@ -115,27 +115,47 @@ Not in this feature:
 - Contact shadows as their own kind: the light at Front covers today's Both.
 
 ## Acceptance
-- [x] The Shading page shows None, Flat and Form in one row; its pad is named Light, with the eight arrows and Front in the middle, and is the same pad as on Edge tone's Shadow page. Reworded 2026-12-17: the Fade page and its shapes were replaced by the Shading page in [[TASK-0031-The-Shading-Page]], so the line now names the current screen; it still waits for a device run. Evidence: unit tests 'The Shading page (TASK-0031)', 'shows the Light pad, named Light, on every choice of Shading' and 'offers the Light pad, eight arrows with Front in the middle, and starts on top left'; the Shading page was seen on the tablet in [[TST-0002-Tone-Fill-On-Device]] steps 51 and 52 (Edwin: "That is all correct", "Step 52 is correct").
-- [x] Form with the light at Front, Reach All, Soft, Core off looks as Outline did, for Middle and Edges; picking Front sets "Fades toward" to Middle. Reworded 2026-12-17: the Fade page and its shapes were replaced by the Shading page in [[TASK-0031-The-Shading-Page]], so the line now names the current screen; it still waits for a device run. Evidence: unit tests 'sets "Fades toward" to Middle when Front is picked on the Shading page, and not on the Shadow page' and 'draws Form with Reach All, Soft and no Core mark for mark as the old Lit and Outline fades'.
+- [x] The Shading page shows None, Flat and Form in one row; its pad is named Light, with the eight arrows and Front in the middle, and is the same pad as on Edge tone's Shadow page. Reworded 2026-12-17: the Fade page and its shapes were replaced by the Shading page in [[TASK-0031-The-Shading-Page]], so the line now names the current screen. Evidence: unit tests 'The Shading page (TASK-0031)', 'shows the Light pad, named Light, on every choice of Shading' and 'offers the Light pad, eight arrows with Front in the middle, and starts on top left'; the Shading page was seen on the tablet in [[TST-0002-Tone-Fill-On-Device]] steps 51 and 52 (Edwin: "That is all correct", "Step 52 is correct").
+- [x] Form with the light at Front, Reach All, Soft, Core off looks as Outline did, for Middle and Edges; picking Front sets "Fades toward" to Middle. Reworded 2026-12-17: the Fade page and its shapes were replaced by the Shading page in [[TASK-0031-The-Shading-Page]], so the line now names the current screen. Evidence: unit tests 'sets "Fades toward" to Middle when Front is picked on the Shading page, and not on the Shadow page' and 'draws Form with Reach All, Soft and no Core mark for mark as the old Lit and Outline fades'. The unit tests are the evidence; no device step checks this on its own.
 - [x] Reach A third, Half, Most and All put a third, half, most and all of a ball or pipe in shadow, from the side away from the light. Evidence: unit tests 'Lit with Reach Half on the ball: tone on the half away from the light, none on the half toward it' and 'profileShare gives the four cases, with the worked values of step 4 (r = 0.5)'.
 - [x] Hard gives one flat tone that stops at a clean line; "Toward the light" is greyed with Hard. Evidence: unit tests 'Hard and Core shape every pattern: full density up to the boundary, the half tone behind the core' and 'greys "Toward the light" with a Hard boundary, for Flat and Form in Shape tone and in Edge tone'.
-- [x] Core On gives a dark band just inside the boundary and half the tone behind it, in Shape tone's Form and in Edge tone's Form shadow. Reworded 2026-12-17: the Fade page and its shapes were replaced by the Shading page in [[TASK-0031-The-Shading-Page]], so the line now names the current screen; it still waits for a device run. Evidence: unit tests 'Hard and Core shape every pattern: full density up to the boundary, the half tone behind the core' and 'Edge tone, Soft with Core: half tone at the line, darkest in the outer part, and the tone ends at the Width (coordinator, 2026-12-13)'.
+- [x] Core On gives a dark band just inside the boundary and half the tone behind it, in Shape tone's Form and in Edge tone's Form shadow. Reworded 2026-12-17: the Fade page and its shapes were replaced by the Shading page in [[TASK-0031-The-Shading-Page]], so the line now names the current screen. Evidence: unit tests 'Hard and Core shape every pattern: full density up to the boundary, the half tone behind the core' and 'Edge tone, Soft with Core: half tone at the line, darkest in the outer part, and the tone ends at the Width (coordinator, 2026-12-13)'. The unit tests are the evidence; no device step checks this on its own.
 - [x] Edge tone's main screen has the rows Tone, Shadow, Close gaps, Old tone and Layer; the Shadow page has Light, Shadow, Width, Boundary and Core. Evidence: unit tests 'has the rows Tone, Shadow, Close gaps, Old tone and Layer, and no Shading or Inner shapes row' and 'has a Shadow page with Light, Shadow, Width, Boundary and Core'.
 - [x] Edge tone Form with the light at a side, Soft and Core off draws what Side did with the same arrow; with Front, what Both did. Evidence: unit test 'Form with the light ↖ and with Front draws mark for mark what Side ↖ and Side Both drew'.
-- [x] Cast puts tone behind a ball, a box and an open line, away from the light, within the Width; none inside a closed outline from its own wall; a fold inside an outline casts inside it. Evidence: unit tests 'puts the cast tone of a closed circle lit from ↖ only outside it, below and to the right, and none inside', 'puts the cast tone of an open S-line only behind it, on the side away from the light' and 'lets a fold line and an inner shape inside an outline cast tone inside it, but not the outline itself'.
+- [x] Cast puts tone behind a ball, a box and an open line, away from the light, within the Width; none inside a closed outline from its own wall; a fold inside an outline casts inside it. Evidence: unit tests 'puts the cast tone of a closed circle lit from ↖ only outside it, below and to the right, and none inside', 'puts the cast tone of an open S-line only behind it, on the side away from the light' and 'lets a fold line and an inner shape inside an outline cast tone inside it, but not the outline itself', and 'puts the cast tone of a closed box lit from ↖ only outside it, below and to the right within the Width, and none inside' ([[TASK-0048-A-Cast-Shadow-Test-For-A-Box]]).
 - [x] Cast with the light at Front shows the empty-band message and Fill is off. Evidence: unit tests 'says why the band is empty, for Cast at Front, Cast and Form, and keeps Fill off' and 'gives no marks for Cast with the light at Front, and tone all round for Form at Front'.
-- [x] One light change shows in both Shape tone's Form and Edge tone. Reworded 2026-12-17: the Fade page and its shapes were replaced by the Shading page in [[TASK-0031-The-Shading-Page]], so the line now names the current screen; it still waits for a device run. Evidence: unit test 'starts the shared light on top left, Boundary on Soft, Reach on Half and Core off, and remembers them'.
-- [x] The Shading page, the Shadow page and Edge tone's main screen fit without scrolling. Reworded 2026-12-17: the Fade page and its shapes were replaced by the Shading page in [[TASK-0031-The-Shading-Page]], so the line now names the current screen; it still waits for a device run. Evidence: Shape tone's Shading page: [[TST-0002-Tone-Fill-On-Device]] step 53 (Edwin, 2026-12-15: "There is no scroll on the pages anymore"). Shape tone's Shading page, Edge tone's Shadow page and Edge tone's main screen each fit the screen with no "▼ More below", seen on the tablet in [[TST-0005-Shadows-And-The-Light-On-Device]] step 16 (2026-12-17, on the A5 X2; screenshots taken over USB while Edwin held each page open; a Nomad's smaller screen is not checked).
+- [x] One light change shows in both Shape tone's Form and Edge tone. Reworded 2026-12-17: the Fade page and its shapes were replaced by the Shading page in [[TASK-0031-The-Shading-Page]], so the line now names the current screen. Evidence: unit test 'starts the shared light on top left, Boundary on Soft, Reach on Half and Core off, and remembers them'. That test also checks that Edge tone (`edgeOptionsOf`) and Shape tone's Form (`fadeOf`) both read the one remembered light. The unit tests are the evidence; no device step checks this on its own.
+- [x] The Shading page, the Shadow page and Edge tone's main screen fit without scrolling. Reworded 2026-12-17: the Fade page and its shapes were replaced by the Shading page in [[TASK-0031-The-Shading-Page]], so the line now names the current screen. Evidence: Shape tone's Shading page: [[TST-0002-Tone-Fill-On-Device]] step 53 (Edwin, 2026-12-15: "There is no scroll on the pages anymore"). Shape tone's Shading page, Edge tone's Shadow page and Edge tone's main screen each fit the screen with no "▼ More below", seen on the tablet in [[TST-0005-Shadows-And-The-Light-On-Device]] step 16 (2026-12-17, on the A5 X2; screenshots taken over USB while Edwin held each page open; a Nomad's smaller screen is not checked).
 - [x] Every one of the above also works with `BENT_LINE_AS` set to `'pieces'`. Evidence: `BENT_LINE_AS` only chooses how a bent Along line is sent. Unit tests: "draws Along with Hard and with Core as polygons or as straight pieces (BENT_LINE_AS 'pieces'), in Shape tone and Edge tone" and "draws Along in a cast band as polygons or as straight pieces (BENT_LINE_AS 'pieces'), in the band both ways". No tablet step sets it to 'pieces'.
 
 ## Verification
 - [[TST-0001-Unit-Tests]]: the profile, the cast shadow and the screen's rules, run with `npm test`. This feature adds its tests to the same suites, as [[FEAT-0003-Edge-Tone]] did.
-- [[TST-0005-Shadows-And-The-Light-On-Device]]: the device steps, on Edwin's Supernote. Draft until [[TASK-0024-The-Light-And-Shadow-Rows-On-The-Screen]] adjusts its steps to what was built.
+- [[TST-0005-Shadows-And-The-Light-On-Device]]: the device steps, on Edwin's Supernote. Its steps match what was built, so it is `active`. Step 16, its only hand step, passed on the A5 X2 on 2026-12-17.
 - Pictures made by the real code under `docs/images/`, one set by [[TASK-0022-Shadow-Profile-Reach-Boundary-And-Core]] and one by [[TASK-0023-Edge-Tone-Reads-The-Light-Form-And-Cast]], looked at before each task is reported.
 - `App.tsx` has no automated test; the device steps check it.
 - Full run, 2026-12-17, before the independent review: `npm test`, 5 suites, 542 tests, all passed; `npx tsc --noEmit`: no errors.
 
-The tasks will stay `doing` after they are built, because their device test has not run; that is accepted, as for [[FEAT-0003-Edge-Tone]].
+The tasks stayed `doing` after they were built, until their device test ran; they are now `done`.
+
+## Review
+**Independent review, round 1 (2026-12-17):** two reviewers, each an independent-reviewer session on claude-opus-5-5 with a clean context, on the same packet. Each worked in its own git worktree. A first attempt had all four reviewers of FEAT-0003 and FEAT-0004 breaking code in the one working copy at once, so their test runs mixed. It was stopped, the code was restored to the commit, and the review was run again. The first packet left out the Shading page, which criteria 1, 2, 5, 10 and 11 now name: it is commit 85e19db, filed under [[TASK-0031-The-Shading-Page]] in FEAT-0005. Its diff was added to the second packet. Neither reviewer refuted a criterion, so the combined verdict is approved.
+
+As a check that the tests bite, reviewer A broke four guards and reviewer B five, one at a time. Each break made tests fail: Front setting "Fades toward" to Middle (1 and 3 failed), Hard's flat tone (4 and 9), a closed outline's own wall casting inside it (2 and 2), Cast at Front (2), Reach ignored (9), and "Toward the light" greyed with Hard (1). Every break was undone.
+
+Claims, combined: criteria 2 to 7, 9 and 10 hold by their unit tests. Criterion 1 holds by its unit tests, and the Shading page was seen on the tablet in TST-0002 steps 51 and 52. Criterion 8 held for the ball, the open line, the own wall and the fold; the box had no test, and now has one. Criterion 11 holds on the A5 X2 only. Criterion 12 holds by the unit tests for Along and Cast, and no tablet run used `'pieces'`.
+
+Findings, all acted on the same day:
+- Criterion 8 names a box, and no test covered one. One now does ([[TASK-0048-A-Cast-Shadow-Test-For-A-Box]]); it failed with the own-wall guard broken.
+- Criteria 1, 2, 5, 10 and 11 were ticked while their text said they still waited for a device run. That phrase is gone. Criteria 2, 5 and 10 now say the unit tests are their evidence and no device step checks them on their own.
+- The note said TST-0005 was a draft and the tasks would stay `doing`. TST-0005 is now `active`, and the tasks are `done`.
+
+Not acted on, recorded only:
+- `toneRowApplies` in `src/plan.ts` names the four fade shapes one by one, so a fifth shape added later would leave "Toward the light" on with Hard unless it is added there too.
+- The code still calls the Shading page `'fade'` (`ScreenPage`, `FadeRowKey`, `pickLight`). Its comment says so; the screen word and the code word differ.
+- Criterion 10's test checks that both screens read the one stored light, not that a change redraws the other screen's sample.
+- FEAT-0004's evidence leans on TASK-0031, which belongs to FEAT-0005, so a change to the Shading page moves this feature's evidence too.
+
+Independent: fresh context, separate sessions, separate worktrees. Not independent: the model, claude-opus-5-5, is the one that wrote the work.
 
 ## Assumptions
 Recorded where Edwin's words leave a choice open. Each is the reading his words or the accepted suggestion most directly support; he can dispute any of them.

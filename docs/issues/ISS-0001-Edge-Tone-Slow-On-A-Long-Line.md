@@ -53,6 +53,8 @@ The band took 29.5 s when the screen opened, and 58.7 s again after a change of 
 
 ## Next Actions
 
+Handoff, 2026-12-17 (13:42): FEAT-0003 (Edge tone) and FEAT-0004 (Shadows and the light) passed their independent review, round 1, approved, and are `done`. The reviewers' fixes are TASK-0047 and TASK-0048 (tests only). TST-0004 and TST-0005 are `active`. Next: TST-0002's remaining tablet steps (10, 12, 13, 19, 20, 22, 26, 32, 35, 47), then FEAT-0001's review. The live tablet log copy, background task b9wfwrrf3, still runs.
+
 Handoff, 2026-12-17 (13:18): Edwin settled the Nomad question: a page may scroll on a smaller screen ("I don't mind if it scrolls on a nomad"). Supernote's plugin documentation has no UI guidelines; what it does say, the A5 X2 measured over USB, and that rule are now supernote-plugins-common REF-0009 (commits d07f853 and the one after, not pushed: that repo has no remote). All four plugins already meet it. Next: the independent reviews of FEAT-0003 and FEAT-0004, then TST-0002's remaining tablet steps.
 
 Handoff, 2026-12-17 (13:09): TST-0004 step 7 and TST-0005 step 16 passed on Edwin's A5 X2. FEAT-0003 and FEAT-0004 have no acceptance line left waiting on the tablet; their independent reviews are next. Edwin pointed out that a Nomad's smaller screen is not checked. Measured from the screenshots, Edge tone's Tone page and Shape tone's Shading page would most likely scroll on a Nomad. Open question for Edwin: must the pages fit without scrolling on a Nomad too (then a layout task under FEAT-0008), or is "▼ More below" enough on smaller screens? Still left on the tablet: TST-0002 steps 10, 12, 13, 19, 20, 22, 26, 32, 35 and 47. The live tablet log copy, background task b9wfwrrf3, still runs.

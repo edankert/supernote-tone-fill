@@ -65,7 +65,7 @@ import {
   type ToneOptions,
 } from '../src/tone';
 import type {Point} from '../src/geometry';
-import {drawnElements} from '../src/plan';
+import {PATTERN_CHOICES, drawnElements} from '../src/plan';
 
 /**
  * The limit for a speed test, in ms. The tests time real work with the wall clock, so a busy machine slows them: a 1000 ms
@@ -2317,6 +2317,22 @@ describe('Edge tone: findEdgeBand and edgeLines (TASK-0019)', () => {
     }
   });
 
+  it('ends the tone at about 30 px with Narrow and about 120 px with Wide, on a drawn vertical line with the arrow right', () => {
+    for (const [width, reach] of [['narrow', 30], ['wide', 120]] as const) {
+      const band = edgeBandOf([VERTICAL], 'right', {width});
+      const share = edgeShare(band);
+      // Just inside the reach there is tone; from a little past it there is none.
+      expect([width, share({x: 300 + reach / 2, y: 400}) > 0]).toEqual([width, true]);
+      expect([width, share({x: 300 + reach - 5, y: 400}) > 0]).toEqual([width, true]);
+      expect([width, share({x: 300 + reach + 5, y: 400})]).toEqual([width, 0]);
+      expect([width, share({x: 300 + reach + 30, y: 400})]).toEqual([width, 0]);
+      const xs = cellCentres(band).map(p => p.x);
+      expect(xs.length).toBeGreaterThan(0);
+      expect(Math.max(...xs)).toBeLessThan(300 + reach + 2);
+      expect(Math.max(...xs)).toBeGreaterThan(300 + reach - 10);
+    }
+  });
+
   it('gives a level line no tone with the arrow right or left, and a vertical line none with the arrow up', () => {
     const level = line([
       [200, 300],
@@ -2913,8 +2929,13 @@ describe('Edge tone: Strokes, short strokes off the line (TASK-0020)', () => {
     // Shape tone's Pattern type has no 'strokes'; the six patterns draw as they did, and Strokes needs a band.
     const marks = toneMarks(SQUARE, opts({pattern: 'lines'}));
     expect(marks.length).toBeGreaterThan(0);
-    const patterns: ToneOptions['pattern'][] = ['lines', 'crossed', 'dots', 'solid', 'along', 'layered'];
-    expect(patterns).not.toContain('strokes');
+    // The list the Tone page offers (src/plan.ts), not a list written here: Strokes in it would put Strokes on Shape tone.
+    const offered: string[] = PATTERN_CHOICES.map(c => c.value);
+    expect(offered).toEqual(['lines', 'crossed', 'dots', 'solid', 'along', 'layered']);
+    expect(offered).not.toContain('strokes');
+    for (const pattern of PATTERN_CHOICES.map(c => c.value)) {
+      expect([pattern, toneMarks(SQUARE, opts({pattern})).length > 0]).toEqual([pattern, true]);
+    }
   });
 });
 
@@ -3516,6 +3537,27 @@ describe('Edge tone reads the light: Form, Front and the Cast shadow (TASK-0023)
     const small = castOf([circleOf(400, 400, 20)], 'upLeft');
     expect(cellCentres(small).every(p => Math.hypot(p.x - 400, p.y - 400) > 18.5)).toBe(true);
     expect(small.areaPx).toBeGreaterThan(0);
+  });
+
+  it('puts the cast tone of a closed box lit from ↖ only outside it, below and to the right within the Width, and none inside', () => {
+    // A box has straight walls and corners; its own walls must not throw tone into its inside.
+    const band = castOf([squareLoop(300, 300, 500, 500, 3)], 'upLeft');
+    const centres = cellCentres(band);
+    expect(centres.length).toBeGreaterThan(500);
+    for (const p of centres) {
+      // Outside the box: right of x = 500 or below y = 500 (a cell and half the ink of slack), never inside it.
+      expect([p.x, p.y, p.x > 498 || p.y > 498]).toEqual([p.x, p.y, true]);
+      // Below and to the right of the light's side: nothing left of or above the box's top-left corner.
+      expect(p.x).toBeGreaterThan(300);
+      expect(p.y).toBeGreaterThan(300);
+      // Within the Width of the far walls.
+      expect(p.x).toBeLessThan(500 + W + 2);
+      expect(p.y).toBeLessThan(500 + W + 2);
+    }
+    expect(centres.some(p => p.x > 500 && p.y < 500)).toBe(true);
+    expect(centres.some(p => p.y > 500 && p.x < 500)).toBe(true);
+    expect(band.share(400, 400)).toBe(0);
+    expect(band.share(330, 330)).toBe(0);
   });
 
   it('lets a fold line and an inner shape inside an outline cast tone inside it, but not the outline itself', () => {

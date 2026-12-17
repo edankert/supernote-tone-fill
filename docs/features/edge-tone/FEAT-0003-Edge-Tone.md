@@ -2,7 +2,7 @@
 type: "[[feature]]"
 id: FEAT-0003
 title: "Edge tone: tone beside a drawn line, on the side the arrow points to"
-status: doing
+status: done
 phase:
 owner: user:edwin
 created: 2026-12-13
@@ -10,15 +10,15 @@ updated: "2026-12-17"
 source: ["Edwin, 2026-12-13: \"I just realise that I think we need another way to shade/apply tone, this should be edge based not shape based, please review and suggest if this makes sense, should this be another option or should this be a different menu-item or should it be a different plugin?\"", "Edwin, 2026-12-13: \"Also, review and suggest if this makes sense and what it should look like.\"", "Edwin, 2026-12-13: \"There is one thing I would like to investigate, how could this work with something like clouds, can you do some examples, straight lines are not necessarily correct there? (I assume all the current fill options and the new strokes would also be available for this?)\"", "Edwin, 2026-12-13, after the suggestion and the cloud examples: \"Go for it, make it so.\""]
 goal: "Edwin can lasso any lines he drew, open or closed, tap \"Edge tone\", and get tone in a band beside the lines on the side he picks, fading to paper, with the patterns of Shape tone and a new Strokes pattern."
 requirements: []
-tasks: ["[[TASK-0019-Edge-Tone-Band-And-Its-Fade]]", "[[TASK-0020-Strokes-Pattern]]", "[[TASK-0021-Edge-Tone-Lasso-Item-And-Screen]]"]
+tasks: ["[[TASK-0019-Edge-Tone-Band-And-Its-Fade]]", "[[TASK-0020-Strokes-Pattern]]", "[[TASK-0021-Edge-Tone-Lasso-Item-And-Screen]]", "[[TASK-0047-Edge-Tone-Tests-That-Can-Fail]]"]
 release: ""
 acceptance_exception: ""
 acceptance: ""
 design: ""
-reviewed_by: ""
-review_date: ""
-review_verdict: ""
-review_round: ""
+reviewed_by: "round 1: two independent-reviewer sessions (claude-opus-5-5), clean context, each in its own git worktree"
+review_date: "2026-12-17"
+review_verdict: "approved"
+review_round: "1"
 related: ["[[FEAT-0001-Tone-Fill-First-Version]]", "[[FEAT-0002-Line-Styles]]", "[[TASK-0004-Run-The-First-Build-On-A-Supernote]]", "[[RISK-0001-A-Fill-May-Take-Too-Long]]", "[[RISK-0002-Device-Calls-Not-Yet-Run]]"]
 ---
 
@@ -36,7 +36,7 @@ The coordinator's reasons, accepted by Edwin with "Go for it, make it so":
 - **Shape tone does not switch to it by itself** when the lines do not close. An outline with a small gap would then get edge tone without a warning.
 
 ## Why a new feature
-This is a new capability, so it is a feature of its own and not more tasks under [[FEAT-0001-Tone-Fill-First-Version]] or [[FEAT-0002-Line-Styles]]. Both of those wait for their device runs ([[TST-0002-Tone-Fill-On-Device]], [[TST-0003-Line-Styles-On-Device]]). Nothing of builds 0.1.7 to 0.1.9 has run on the Supernote yet, so this work also adds to a build that is not proven there.
+This is a new capability, so it is a feature of its own and not more tasks under [[FEAT-0001-Tone-Fill-First-Version]] or [[FEAT-0002-Line-Styles]]. Both of those wait for their device runs ([[TST-0002-Tone-Fill-On-Device]], [[TST-0003-Line-Styles-On-Device]]). When this feature was planned on 2026-12-13, nothing of builds 0.1.7 to 0.1.9 had run on the Supernote, so this work added to a build not yet proven there. Those builds have since run there ([[TST-0002-Tone-Fill-On-Device]], [[TST-0004-Edge-Tone-On-Device]]).
 
 ## The rule: where the tone goes and how strong it is
 Terms used below:
@@ -101,18 +101,39 @@ Not in this feature:
 ## Acceptance
 - [x] The lasso menu shows "Shape tone" and "Edge tone". Evidence: unit test 'registers two lasso items in index.js, each with a picture of its own'; on the tablet [[TST-0006-Install-Published-Release-On-Device]] Evidence of 2026-12-15 22:52 (Edwin: the menu shows "Shape tone" and "Edge tone").
 - [x] An open line lassoed alone gets tone on the side the arrow points to, fading to paper within the chosen width; with "Both" on both sides. Evidence: unit tests 'puts tone only on the right of a vertical line with the arrow right: 0.5 at 30 px, none from 60 px' and 'puts tone on both sides with Both, as wide on each'; on the tablet [[TST-0002-Tone-Fill-On-Device]] step 49 (Edwin: "Step 49 works correctly"). The Side arrow and "Both" became the light and Front in [[FEAT-0004-Shadows-And-The-Light]].
-- [x] Narrow, Medium and Wide give bands of about 30, 60 and 120 px where the line faces the arrow squarely. Evidence: unit test 'offers Narrow, Medium and Wide (30, 60 and 120 px), and starts on Medium'.
+- [x] Narrow, Medium and Wide give bands of about 30, 60 and 120 px where the line faces the arrow squarely. Evidence: unit tests 'offers Narrow, Medium and Wide (30, 60 and 120 px), and starts on Medium', 'puts tone only on the right of a vertical line with the arrow right: 0.5 at 30 px, none from 60 px' (Medium on a drawn band) and 'ends the tone at about 30 px with Narrow and about 120 px with Wide, on a drawn vertical line with the arrow right' ([[TASK-0047-Edge-Tone-Tests-That-Can-Fail]]).
 - [x] A closed cloud with inner arcs gets tone only inside the cloud, beside the arcs and the outline on the arrow's side; an open line lassoed with it gets its tone outside the cloud too. Evidence: unit tests 'gives a closed circle tone only inside, and an open line beside it tone outside the circle' and 'counts an end as joined when another line comes within FREE_END_PX, so strokes that meet end to end leave no gap'.
 - [x] Every pattern draws in the band, Strokes and Along included, and no mark is shorter than about 4 px. Evidence: unit tests 'draws every pattern inside the band, with no straight mark shorter than EDGE_MIN_MARK_PX but dots' and 'gives the strokes different lengths, none under 4 px, the longest reaching about the width of the band'; Dots, Solid and Strokes were seen on the tablet in [[TST-0002-Tone-Fill-On-Device]] steps 49 and 50. Crossed, Dots, Solid, Along and Layered passed on the tablet in [[TST-0004-Edge-Tone-On-Device]] step 7 (Edwin, 2026-12-17); Along drew as 79 bent lines and the device took them, and the counts and times are in that test's Evidence.
 - [x] "Old tone: Replace" removes the old edge tone of the same lines. Evidence: unit test 'removes old tone near the band with Replace, with the same slack and rule as Shape tone'; on the tablet [[TST-0002-Tone-Fill-On-Device]] step 49 (second fill removed the first fill's grey and dots; Edwin: "Step 49 works correctly").
-- [x] The Tone page fits the screen without scrolling in both Shape tone and Edge tone. Evidence: Shape tone's Tone page: [[TST-0002-Tone-Fill-On-Device]] step 53 (Edwin, 2026-12-15: "There is no scroll on the pages anymore"); page heights in [[TASK-0021-Edge-Tone-Lasso-Item-And-Screen]]. Edwin looked at Edge tone's Tone page in steps 49 and 50 and said nothing about scrolling, but no step reads its bottom. Edge tone's Tone page and Shape tone's Tone page each fit the screen with no "▼ More below", every row down to Background above the count line, seen on the tablet in [[TST-0005-Shadows-And-The-Light-On-Device]] step 16 (2026-12-17, on the A5 X2; screenshots taken over USB while Edwin held each page open; a Nomad's smaller screen is not checked).
+- [x] The Tone page fits the screen without scrolling in both Shape tone and Edge tone. Evidence: Shape tone's Tone page: [[TST-0002-Tone-Fill-On-Device]] step 53 (Edwin, 2026-12-15: "There is no scroll on the pages anymore"); page heights in [[TASK-0021-Edge-Tone-Lasso-Item-And-Screen]]. Edwin looked at Edge tone's Tone page in steps 49 and 50 and said nothing about scrolling, but no step reads its bottom. Edge tone's Tone page and Shape tone's Tone page each fit the screen with no "▼ More below", every row down to Background above the count line. They were read in the same sitting as [[TST-0005-Shadows-And-The-Light-On-Device]] step 16, though that step itself asks only for Edge tone's main screen and Shadow page and Shape tone's Shading page (2026-12-17, on the A5 X2; screenshots taken over USB while Edwin held each page open; a Nomad's smaller screen is not checked).
 - [x] Every one of the above also works with `BENT_LINE_AS` set to `'pieces'`. Evidence: `BENT_LINE_AS` only chooses how a bent Along line is sent; the other patterns are straight lines either way. Unit tests: 'draws Along as polygons or as straight pieces (BENT_LINE_AS), in the band both ways' and "draws the same elements with BENT_LINE_AS 'polygon' and 'pieces': every stroke is one straight line". No tablet step sets it to 'pieces'.
 
 ## Verification
 - [[TST-0001-Unit-Tests]]: the edge maths and the screen's rules, run with `npm test`. This feature adds its tests to the same suites, as [[FEAT-0002-Line-Styles]] did.
-- [[TST-0004-Edge-Tone-On-Device]]: the device steps, on Edwin's Supernote. Draft until the tasks adjust their steps to what was built.
+- [[TST-0004-Edge-Tone-On-Device]]: the device steps, on Edwin's Supernote. Its steps match what was built, so it is `active`. Step 7, its only hand step, passed on 2026-12-17.
 - Full run, 2026-12-17, before the independent review: `npm test`, 5 suites, 542 tests, all passed; `npx tsc --noEmit`: no errors.
 - Pictures made by the real code under `docs/images/`: one by [[TASK-0019-Edge-Tone-Band-And-Its-Fade]] and one by [[TASK-0020-Strokes-Pattern]], looked at before each task is reported.
+
+## Review
+**Independent review, round 1 (2026-12-17):** two reviewers, each an independent-reviewer session on claude-opus-5-5 with a clean context, on the same packet. Each worked in its own git worktree. A first attempt had all four reviewers of FEAT-0003 and FEAT-0004 breaking code in the one working copy at once, so their test runs mixed. It was stopped, the code was restored to the commit, and the review was run again. Neither reviewer refuted a criterion, so the combined verdict is approved.
+
+As a check that the tests bite, reviewer A broke the inside-only rule for a closed outline (5 tests failed) and the 4 px short-mark filter (1 failed). Reviewer B broke the side rule in `ruleS` (14 failed), the short-mark filter (2 failed) and the inside-only rule (5 failed). Every break was undone.
+
+Claims, combined: criteria 1, 2, 4, 5 and 6 hold by their unit tests, and their tablet parts rest on the recorded runs. Criterion 3 held only through the table of widths; it is now also tested on drawn bands. Criterion 7 holds on the A5 X2 only. Criterion 8 holds by the unit tests for Along and Strokes, and no tablet run used `'pieces'`.
+
+Findings, all acted on the same day:
+- The test 'is not a pattern of Shape tone' could not fail: it checked a list it built itself. It now checks Shape tone's real list ([[TASK-0047-Edge-Tone-Tests-That-Can-Fail]]).
+- No test measured a Narrow or Wide band. One now does (TASK-0047).
+- A comment in `__tests__/plan.test.ts` said "the line itself stays" where the 'all' rule removes it. Corrected (TASK-0047).
+- The note said TST-0004 was a draft, and that no build had run on the Supernote. TST-0004 is now `active`, and the planning paragraph is dated.
+- Criterion 7 cited TST-0005 step 16 for Edge tone's Tone page, which that step does not ask for. The evidence now says the page was read in the same sitting.
+
+Not acted on, recorded only:
+- Reviewer B read the verification gate as needing TST-0004 `passing`. An acceptance test rests at `active` and a test with `command:` holds no verdict (`tools/instructions/STATUSES.md`), so the gate is met.
+- Reviewer A found that the `f <= 0` guard in `ruleShare` adds nothing, because `pow` of a negative number is NaN and gives no tone. Reviewer B showed the side rule itself is guarded in `ruleS`, where breaking it failed 14 tests.
+- Criteria 2 and 4 describe the Side arrow and Both, which [[FEAT-0004-Shadows-And-The-Light]] turned into the light and Front; the tests now use the light's names.
+
+Independent: fresh context, separate sessions, separate worktrees. Not independent: the model, claude-opus-5-5, is the one that wrote the work.
 
 ## Assumptions
 Recorded where Edwin's words leave a choice open. Each is the reading his words or the accepted suggestion most directly support; he can dispute any of them.

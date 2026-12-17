@@ -2,7 +2,7 @@
 type: "[[test]]"
 id: TST-0004
 title: "Edge tone on a Supernote"
-status: draft
+status: active
 owner: user:edwin
 created: 2026-12-13
 updated: 2026-12-17

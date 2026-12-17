@@ -2022,7 +2022,7 @@ describe('Edge tone, the third lasso item (TASK-0021)', () => {
   });
 
   it('removes old tone near the band with Replace, with the same slack and rule as Shape tone', () => {
-    // The S-line with the arrow right: old tone on its right is removed, tone on its left stays, the line itself stays.
+    // The S-line with the arrow right: old tone on its right is removed, tone on its left stays. With the 'all' rule the user's own untagged line is also in the removal list; with a rule that keeps the user's lines only the tone is.
     const band = bandOf([sLine], 'right');
     const tagged = (n: number, a: {x: number; y: number}, b: {x: number; y: number}) => ({type: 700, layerNum: 1, numInPage: n, userData: TONE_TAG, geometry: {type: 'straightLine', points: [a, b]}});
     // At the top of the S the line runs straight down at x = 400, so the right side is x > 400.
