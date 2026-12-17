@@ -2,7 +2,7 @@
 type: "[[feature]]"
 id: FEAT-0001
 title: "Tone Fill, first version: fill a lassoed outline with lines, crossed lines or dots"
-status: doing
+status: done
 phase:
 owner: user:edwin
 created: 2026-12-12
@@ -16,10 +16,10 @@ release: ""
 acceptance_exception: ""
 acceptance: ""
 design: ""
-reviewed_by: "round 1: two independent-reviewer sessions (claude-opus-5-5), clean context, each in its own git worktree"
+reviewed_by: "round 1: two independent-reviewer sessions (claude-opus-5-5); round 2: one independent-reviewer session (claude-opus-5-5); clean context, each in its own git worktree"
 review_date: "2026-12-17"
-review_verdict: "changes-requested"
-review_round: "1"
+review_verdict: "approved"
+review_round: "2"
 related: ["[[RISK-0001-A-Fill-May-Take-Too-Long]]", "[[RISK-0002-Device-Calls-Not-Yet-Run]]"]
 ---
 
@@ -193,6 +193,8 @@ Findings, all acted on the same day:
 Not acted on, recorded only:
 - Both reviewers read the verification gate as needing TST-0002 `passing`. An acceptance test rests at `active` (`tools/instructions/STATUSES.md`), so the gate is met. Its step 35, which failed in part, belongs to [[TASK-0028-A-Tap-Answers-At-Once]] under [[FEAT-0005-Fixes-After-Trying-Build-0-1-11]] and is filed as [[ISS-0002-Shape-Tone-Choices-Answer-Late-On-The-Main-Screen]].
 - Reviewer B noted that TASK-0033 to TASK-0038 and TASK-0046 are in this note's tasks but not described in Scope; they have their own criteria in their task notes.
+
+**Independent review, round 2 (2026-12-17):** one independent-reviewer session (claude-opus-5-5), clean context, its own worktree, on the round-two packet (round one's Review and the source diff since 662ef95). Verdict: approved. All four refuted claims are fixed. To check that the new tests bite, it moved every Crossed and Dots mark 8 px sideways in `toneMarks` (8 tests failed, the 4 Lines cases passed) and set "Fade to" to 0 in `fadeOf` (the Fade to test failed). Both breaks were undone. It also read the corrected Scope, "What is drawn" and the comment at `src/supernote.ts` line 559 against `TONE_GEOMETRIES`.
 
 Independence: fresh context, separate sessions, separate worktrees; not independent of the author's model (claude-opus-5-5).
 
