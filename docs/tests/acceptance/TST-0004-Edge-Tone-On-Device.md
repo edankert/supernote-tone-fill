@@ -90,7 +90,7 @@ Shape tone's own checks are [[TST-0002-Tone-Fill-On-Device]] and [[TST-0003-Line
 
 ## Evidence (fill after running)
 
-2026-12-17, step 7, run by Edwin on his Supernote; times from the tablet's log (`TFTIME` lines), read with adb. The log kept only the last two fills; Crossed, Dots and Solid had rotated out of the tablet's log before it was read.
+2026-12-17, step 7: passed (Edwin, 2026-12-17: "done, I will mark the run as passed"). The cockpit cannot record the verdict, because this test has a `command:` (ADR-0038), so it is written here and on [[FEAT-0003-Edge-Tone]]. Run by Edwin on his Supernote; times from the tablet's log (`TFTIME` lines), read with adb. The log kept only the last two fills; Crossed, Dots and Solid had rotated out of the tablet's log before it was read.
 - Layered, cloud alone, Replace: 220 of 220 straight lines, 79 old marks removed. Total 25.9 s against an estimate of 28.2 s (11 s + 220 × 78.4 ms); making 1.5 s, inserting 18.5 s in two calls (84 ms a line), asleep 0 ms.
 - Along, cloud alone, Replace: 79 of 79 marks, drawn as bent lines (79 polygons, 821 points), 220 old marks removed. Total 14.4 s against an estimate of 17.2 s (11 s + 79 × 78.4 ms); making 1.1 s, inserting 7.1 s (90 ms a polygon), asleep 0 ms. The device took the polygons: no "refused the polygons" line, so `BENT_LINE_AS` stays `'polygons'`.
 - Both openings ran code id 1797490245311, loaded about 4 h 45 min earlier, so the tablet did not load the code again between them.
