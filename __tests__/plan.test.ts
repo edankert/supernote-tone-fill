@@ -2986,6 +2986,52 @@ describe('The Shading page (TASK-0031)', () => {
   const LIGHTS: Light[] = LIGHT_PAD.flat().map(c => c.value);
   const SHADINGS: Shading[] = SHADING_CHOICES.map(c => c.value);
 
+  it('Flat with ↖ keeps the "Fade to" tone at the far corner: some ink at 20 %, almost none at 0 % (FEAT-0001, acceptance criterion 4)', () => {
+    const rectangle: OutlineStroke = {
+      points: [
+        {x: 100, y: 100},
+        {x: 400, y: 100},
+        {x: 400, y: 300},
+        {x: 100, y: 300},
+        {x: 100, y: 100},
+      ],
+      widthPx: 2,
+    };
+    const found = findInside([rectangle], {width: 1404, height: 1872}, {closeGaps: 'off', inner: 'fill'});
+    if (!found.ok) {
+      throw new Error('expected an area, got ' + found.reason);
+    }
+    const {region} = found;
+    /** The ink (length times width) of the marks inside the 80 x 80 px square at a corner, counted every half pixel along each mark. */
+    const inkAt = (marks: ToneMark[], x0: number, y0: number): number => {
+      let ink = 0;
+      for (const m of marks) {
+        const steps = Math.max(1, Math.ceil(Math.hypot(m.b.x - m.a.x, m.b.y - m.a.y) * 2));
+        for (let k = 0; k <= steps; k++) {
+          const x = m.a.x + ((m.b.x - m.a.x) * k) / steps;
+          const y = m.a.y + ((m.b.y - m.a.y) * k) / steps;
+          if (x >= x0 && x < x0 + 80 && y >= y0 && y < y0 + 80) {
+            ink += (m.widthPx * Math.hypot(m.b.x - m.a.x, m.b.y - m.a.y)) / (steps + 1);
+          }
+        }
+      }
+      return ink;
+    };
+    const corners = (fadeTo: number) => {
+      const chosen = settings({shading: 'flat', light: 'upLeft', pattern: 'lines', angle: 0, density: 60, size: 'medium', fadeTo});
+      const marks = toneLines(region, toneOptionsOf(chosen)).filter((l): l is ToneMark => !isBentLine(l));
+      // The light is at the top left, so the tone fades toward it: the bottom right is the dark end, the top left the far one.
+      return {near: inkAt(marks, 320, 220), far: inkAt(marks, 100, 100)};
+    };
+    const to20 = corners(20);
+    expect(to20.near).toBeGreaterThan(0);
+    expect(to20.far).toBeGreaterThan(0);
+    expect(to20.far).toBeLessThan(0.6 * to20.near);
+    const to0 = corners(0);
+    expect(to0.far).toBeLessThan(0.1 * to0.near);
+    expect(to20.far).toBeGreaterThan(3 * to0.far);
+  });
+
   it('names the main screen row and its page Shading, and starts on None with the light top left and Reach Half', () => {
     expect(ROW_NAMES.fade).toBe('Shading');
     expect(FADE_ROW_NAMES.shading).toBe('Shading');

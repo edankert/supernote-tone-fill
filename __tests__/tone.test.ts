@@ -4106,3 +4106,68 @@ describe('Reach, Boundary and Core on the straight and the round fade (TASK-0030
     }
   });
 });
+
+describe('Lines, Crossed and Dots stay inside the outline (FEAT-0001, acceptance criterion 2)', () => {
+  const polygon = (corners: [number, number][]): OutlineStroke => ({points: [...corners, corners[0]].map(([x, y]) => ({x, y})), widthPx: 2});
+  /** A ball, and a pipe 60 px wide bent at a right angle. */
+  const SHAPES: [string, Region][] = [
+    ['ball', regionOf([circleLoop(300, 300, 120)])],
+    [
+      'bent shape',
+      regionOf([
+        polygon([
+          [100, 100],
+          [400, 100],
+          [400, 500],
+          [340, 500],
+          [340, 160],
+          [100, 160],
+        ]),
+      ]),
+    ],
+  ];
+  const PATTERNS = ['lines', 'crossed', 'dots'] as const;
+  const FADES: [string, Fade][] = [
+    ['no shading', NO_FADE],
+    ['Flat shading', straight('upLeft', 20)],
+  ];
+  /** The eight points around a mark's end or middle, half its width away: where the pen's round end reaches. */
+  const RING: Point[] = [0, 1, 2, 3, 4, 5, 6, 7].map(k => ({x: Math.cos((k * Math.PI) / 4), y: Math.sin((k * Math.PI) / 4)}));
+
+  /** True when the point lies in the area, or within slackPx of it. */
+  const nearArea = (region: Region, p: Point, slackPx: number) => inRegion(region, p) || RING.some(v => inRegion(region, {x: p.x + v.x * slackPx, y: p.y + v.y * slackPx}));
+  /** The marks of a fill that have a point, widened by half the mark's width, outside the area and its slack. */
+  function leavers(region: Region, marks: ToneMark[], slackPx: number): ToneMark[] {
+    return marks.filter(m => {
+      const half = m.widthPx / 2;
+      return !pointsAlong(m).every(p => RING.every(v => nearArea(region, {x: p.x + v.x * half, y: p.y + v.y * half}, slackPx)));
+    });
+  }
+
+  it.each(SHAPES.flatMap(([shape, region]) => PATTERNS.flatMap(pattern => FADES.map(([fadeName, fade]) => [shape, pattern, fadeName, region, fade] as const))))(
+    '%s, %s, %s: no mark, widened by half its width, leaves the area',
+    (shape, pattern, _fadeName, region, fade) => {
+      for (const angle of [0, 45, 90, 135] as Angle[]) {
+        for (const density of [20, 60, 90]) {
+          for (const size of ['fine', 'medium', 'coarse'] as const) {
+            const marks = toneMarks(region, opts({pattern, angle, density, size, fade}));
+            expect(marks.length).toBeGreaterThan(0);
+            // One cell of slack: the tone reaches one cell under the outline's lines, and a diagonal mark can clip a cell corner.
+            expect(leavers(region, marks, TONE_CELL)).toEqual([]);
+            // The bent shape has level and upright walls, so the round end of a level or upright mark, half a width past its
+            // end point, must stay inside to within half a cell. This is what catches the pull-in of line ends.
+            if (shape === 'bent shape' && pattern !== 'dots') {
+              expect(
+                marks.filter(m => {
+                  const half = m.widthPx / 2;
+                  const unit = {x: (m.b.x - m.a.x) / length(m), y: (m.b.y - m.a.y) / length(m)};
+                  return directionOf(m) % 90 === 0 && !(nearArea(region, {x: m.a.x - unit.x * half, y: m.a.y - unit.y * half}, TONE_CELL / 2) && nearArea(region, {x: m.b.x + unit.x * half, y: m.b.y + unit.y * half}, TONE_CELL / 2));
+                }),
+              ).toEqual([]);
+            }
+          }
+        }
+      }
+    },
+  );
+});

@@ -556,7 +556,7 @@ async function drawToneTimed(
       if (!listed?.success || !Array.isArray(listed.result)) {
         removeFailed = 'getElements failed: ' + describeError(listed);
       } else {
-        // Every straight line in the area goes when the tone layer holds none of the outline; else only tagged marks.
+        // Every straight line and every bent line (polygon) on the tone layer in the area goes when that layer holds none of the outline (TONE_GEOMETRIES); else only tagged marks.
         const rule = replaceRule(opts.outlineLayers, target.layerId);
         const nums = toneElementsToRemove(listed.result, target.layerId, opts.region, rule);
         if (nums.length > 0) {
