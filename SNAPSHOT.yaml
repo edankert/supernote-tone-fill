@@ -206,7 +206,7 @@ items:
       depends: ["TASK-0028"]
     TASK-0030:
       file: docs/features/after-trying-build-0-1-11/plan/tasks/TASK-0030-Reach-Boundary-And-Core-On-The-Straight-And-Round-Fades.md
-      status: doing
+      status: done
       parent: FEAT-0005
     TASK-0031:
       file: docs/features/after-trying-build-0-1-11/plan/tasks/TASK-0031-The-Shading-Page.md
@@ -384,7 +384,7 @@ metrics:
     phases_total: 1
     phases_done: 0
     tasks_total: 45
-    tasks_done: 19
+    tasks_done: 20
     tests_total: 1
     tests_passing: 0
     tests_failing: 0
