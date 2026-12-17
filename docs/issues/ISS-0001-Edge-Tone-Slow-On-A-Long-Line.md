@@ -56,6 +56,8 @@ The band took 29.5 s when the screen opened, and 58.7 s again after a change of 
 
 ## Next Actions
 
+Handoff, 2026-12-17 (14:45): TST-0002's tablet steps are all run. Steps 13, 47 and 26 passed after the 14:36 handoff; only step 35 failed in part, which is this issue's fault in Shape tone (fix (4) above). The results are in TST-0002's Evidence. The live tablet log copy ended when the tablet restarted. Next: FEAT-0001's independent review, then FEAT-0005 round 2; this issue's fixes are planned under FEAT-0008 (1.0.1).
+
 Handoff, 2026-12-17 (14:36): TST-0002 on the tablet. Steps 10, 12, 19, 20, 22 and 32 passed. Step 35 failed in part: on Shape tone's main screen, Close gaps and Inner shapes answer late, because each tap finds the closed area again in 1.6 to 2.7 s; that is this issue's fault in Shape tone, recorded above with fix (4). The step results are in TST-0002's Evidence. Next: steps 13 (icons, Edwin is opening the lasso menu for a screenshot), 47 (Battery page) and 26 (restart, last). The live tablet log copy, background task b9wfwrrf3, still runs; it ends when the tablet restarts.
 
 Handoff, 2026-12-17 (13:42): FEAT-0003 (Edge tone) and FEAT-0004 (Shadows and the light) passed their independent review, round 1, approved, and are `done`. The reviewers' fixes are TASK-0047 and TASK-0048 (tests only). TST-0004 and TST-0005 are `active`. Next: TST-0002's remaining tablet steps (10, 12, 13, 19, 20, 22, 26, 32, 35, 47), then FEAT-0001's review. The live tablet log copy, background task b9wfwrrf3, still runs.
