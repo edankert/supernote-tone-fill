@@ -6,7 +6,7 @@ status: review
 phase:
 owner: user:edwin
 created: 2026-12-15
-updated: 2026-12-15
+updated: 2026-12-17
 source: ["Edwin, 2026-12-15: \"let's create a 1.0.0 release and publish it on inkhub, please check the perspectiveguide plugin on how to release these plugins.\""]
 goal: "Supernote owners can get Tone Fill 1.0.0 from InkHub, the Supernote's plugin directory, or from a public GitHub release, and use it without meeting anything only a developer needs."
 requirements: []
@@ -19,6 +19,8 @@ reviewed_by: "two independent-reviewer sessions (claude-opus-5-5), clean context
 review_date: "2026-12-15"
 review_verdict: "changes-requested"
 review_round: "1"
+review_response: "The one refuted criterion, citations of /private/tmp files in old commits, is accepted as an exception by Edwin on 2026-12-17 and recorded under that criterion in Acceptance; no commit was rewritten. The other observations are follow-ups, listed in the round 1 paragraph."
+review_response_date: "2026-12-17"
 related: ["[[FEAT-0001-Tone-Fill-First-Version]]", "[[FEAT-0002-Line-Styles]]", "[[FEAT-0003-Edge-Tone]]", "[[FEAT-0004-Shadows-And-The-Light]]", "[[FEAT-0005-Fixes-After-Trying-Build-0-1-11]]", "[[FEAT-0006-Saved-Tones-On-A-Page-Of-The-Note]]", "[[TASK-0004-Run-The-First-Build-On-A-Supernote]]", "[[RISK-0003-Private-Material-In-A-Public-Repo]]"]
 ---
 
@@ -82,6 +84,7 @@ None of these blocks [[TASK-0039-Nothing-Developer-Only-Reaches-A-User]], [[TASK
 - The plugin list on the Supernote shows "Tone Fill", version 1.0.0, author "Edwin Dankert", and a description that names both "Shape tone" and "Edge tone" and says how to start.
 - `README.md` no longer says the plugin was not tried on a Supernote, points to InkHub and the GitHub release for installing, ends its Licence section with "Developed using an LLM.", names no other plugin, and calls the Supernote feature "Smart Straight Line" or "straight lines".
 - No tracked file and no commit holds a token, a key, a chat transcript, a `.env` file, a copy of the Supernote's own app, or a note citing a file under `/private/tmp`.
+  - Exception accepted by Edwin on 2026-12-17 (cockpit card 00443445286f, "Record an exception"): three old commits cite files under `/private/tmp` in their notes, and the history is kept as it is. They are c057818 (two pictures of the icons at 48 px), 8c93103 (the script that drew `docs/images/flat-shading.png`) and 4719636 (where a copy of the tablet's host app was kept while reading what its calls do). None of them holds the file itself or anything secret, and cc280d5 removed the citations from the tree before publishing. Four more commits found by `git log --all -S'/private/tmp'` (553e87e, cc280d5, 1c50268, d352d1d) only name the folder in this criterion or in the search command; they cite no file. History is not rewritten now that the repository is public (RISK-0003). Everything else in this line holds.
 - `github.com/edankert/supernote-tone-fill` (or the name Edwin chooses) is public, and release v1.0.0 has `ToneFill.snplg` attached, with the same md5 as the build.
 - CI on `main` is green and has run `npm test`.
 - Edwin has uploaded Tone Fill to InkHub under Plugins, with the MIT licence, the GitHub link and the pictures.
@@ -92,7 +95,7 @@ Built and published on 2026-12-15 ([[CHG-20261215-Tone-Fill-1-0-0-Published]], [
 
 **Independent review, round 1 (2026-12-15):** two reviewers on the same packet. One approved; the other refuted the fourth criterion for the history: `git log --all -S'/private/tmp'` finds six old commits whose notes cite scratchpad files (for example `git show 8c93103` and `git show 4719636`). Nothing secret is in them; the current tree has no such citation, and TASK-0041 decided before publishing that rewriting history for them was not worth it. Now that the repository is public, history may not be rewritten (RISK-0003), so the criterion is either recorded as an exception for those six commits or the feature stays open; that is Edwin's call. Every other criterion holds, except the InkHub upload, which only Edwin could see. Their other observations, not acted on in this feature: TST-0006 ran Edge tone on a straight line, not a bent one (bent lines on the same 1.0.0 package are in TST-0002 steps 49 to 53); "no developer text on any screen" rests on Edwin reporting nothing amiss; the Form test in `__tests__/tone.test.ts` now compares against values re-recorded from Form, so its name overstates it; the speed tests on CI let a slowdown of up to four times pass; the `v1.0.0` tag is on 5bea8ef, where CI failed one test on Node 20 (the package is the same as on green `main`); the README says Node 18 or newer, which no one has run; `ROADMAP.md` "Later" still says "if the device run shows one".
 
-**Why it is `review` and not `done`:** a feature reaching `done` needs an independent review (`tools/instructions/QUALITY.md`, "Independent review"), and none has run. It stays at `review` until one is recorded in `reviewed_by`, `review_date` and `review_verdict`.
+**Edwin's decision on the refuted criterion (2026-12-17):** record an exception, have one reviewer re-check, then close (cockpit card 00443445286f, written into [[ISS-0001-Edge-Tone-Slow-On-A-Long-Line]] under "Decision record"). The exception is under the criterion in Acceptance. It sits there and not in `acceptance_exception:`, because that field says a feature can never have an acceptance check, and this one has [[TST-0006-Install-Published-Release-On-Device]].
 
 ## Spec-ambiguity check (2026-12-15)
 - Terms: "publish it on inkhub" could mean the agent uploads it or Edwin does; InkHub uploads happen on the tablet under Edwin's account, so Edwin does (Assumptions). "A 1.0.0 release" is read as the GitHub release plus the InkHub upload (Assumptions).

@@ -6,7 +6,7 @@ status: open
 phase:
 owner: unassigned
 created: 2026-12-15
-updated: 2026-12-15
+updated: "2026-12-17"
 source: []
 reported_by: "user:Edwin"
 question: ""
@@ -59,3 +59,9 @@ The band took 29.5 s when the screen opened, and 58.7 s again after a change of 
 - [x] Edwin decided on 2026-12-15 (cockpit card 1267643013fa): "Ship, fix in 1.0.1: Publish 1.0.0 now with this as a known issue in the release note; fix it in 1.0.1." It is listed under Known Issues in [[REL-0001-v1.0.0]].
 - [ ] In 1.0.1: fixes 1 and 2 above (slices that let taps through, and one pass for both bands).
 - [ ] Find which setting changes make the band be worked out again, and whether the band could be kept between them.
+
+## Decision record
+
+> [!note] Answered in the bar, asked by agent:claude — 2026-12-17 (user:edwin)
+> FEAT-0007 review: six old commits in the now-public Tone Fill repo have notes citing session scratchpad paths (/private/tmp/claude-502/…), e.g. a script name and the place a host app copy was kept; nothing secret, and the current tree is clean. The acceptance line says no commit may hold such a citation. History can no longer be rewritten. How should FEAT-0007 close?
+> → Accept — option 1: Record an exception (Recommended): Write the six commits into acceptance_exception with the reason (harmless paths, history fixed once public); one reviewer re-checks; FEAT-0007 goes to done.
