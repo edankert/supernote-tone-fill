@@ -48,7 +48,7 @@ No new dependency, permission, setting or path. A background adds marks to every
 - [x] The texts, the cost line, the sample and the Layer row follow steps 5 and 6. Evidence: the tests "names the background in the Tone row ...", "keeps a White background off the ink ..." (the Layer row) and "works the sample and the marks out again ...".
 - [x] The picture is made with the real code and looked at; what looks wrong in it is written in the Outcome. Evidence: `docs/images/edge-background.png`.
 - [x] `npm test`, `npx tsc --noEmit` and `npx eslint src App.tsx index.js __tests__` are clean. Evidence: 528 tests passed, 0 failed, 2026-12-14; tsc and eslint printed nothing.
-- [ ] On the Supernote: an Edge tone fill with a grey background and white marks shows the grey band under the marks, and Replace removes both. [[TST-0002-Tone-Fill-On-Device]] has the steps.
+- [x] On the Supernote: an Edge tone fill with a grey background and white marks shows the grey band under the marks, and Replace removes both. [[TST-0002-Tone-Fill-On-Device]] has the steps. Met on 2026-12-15 on 1.0.0: [[TST-0002-Tone-Fill-On-Device]] step 49 (Edwin: "Step 49 works correctly.").
 
 ## Outcome
 Edge tone's Tone page now has the Background row, and a fill with a colour chosen draws the band solid in that colour before the pattern's marks. Nothing has been tried on the tablet yet; the last box waits for steps 49 and 50 of [[TST-0002-Tone-Fill-On-Device]].

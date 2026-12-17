@@ -58,9 +58,9 @@ The cases: no closed outline (a gap), more than the 3,000-mark limit, no free la
 
 ## Definition of Done
 - [x] The lasso menu has a second item, "Repeat tone" (`BUTTON_REPEAT_TONE = 101`), registered like "Tone fill".
-- [ ] With a tone picked since the plugin started, Repeat tone shows the progress page, fills once by itself with the remembered settings and layer, and closes when done.
-- [ ] With nothing picked since the plugin started, it opens the main screen with the line "No tone was picked yet. Repeat tone will use what you choose here."
-- [ ] When the fill cannot start or fails, the page shows the main screen's message, a "Settings" button that opens the main screen with the same outline, and ✕.
+- [~] With a tone picked since the plugin started, Repeat tone shows the progress page, fills once by itself with the remembered settings and layer, and closes when done. Not applicable since 2026-12-17: [[TASK-0026-A-Picture-For-Each-Lasso-Item-And-No-Repeat-Tone]] removed Repeat tone ([[CHG-20261214-Fixes-After-Trying-Build-0-1-11]]), so there is no such item to check.
+- [~] With nothing picked since the plugin started, it opens the main screen with the line "No tone was picked yet. Repeat tone will use what you choose here." Not applicable since 2026-12-17: [[TASK-0026-A-Picture-For-Each-Lasso-Item-And-No-Repeat-Tone]] removed Repeat tone ([[CHG-20261214-Fixes-After-Trying-Build-0-1-11]]), so there is no such item to check.
+- [~] When the fill cannot start or fails, the page shows the main screen's message, a "Settings" button that opens the main screen with the same outline, and ✕. Not applicable since 2026-12-17: [[TASK-0026-A-Picture-For-Each-Lasso-Item-And-No-Repeat-Tone]] removed Repeat tone ([[CHG-20261214-Fixes-After-Trying-Build-0-1-11]]), so there is no such item to check.
 - [x] Unit tests: the flag (false at start, set by a change, set by a fill); the texts; any pure decision, such as which page Repeat tone opens and which message it shows.
 - [x] `npm test`, `npx tsc --noEmit` and `npx eslint src App.tsx index.js __tests__` are clean.
 - [x] The README names the second menu item; [[FEAT-0001-Tone-Fill-First-Version]] and [[TST-0002-Tone-Fill-On-Device]] (the device steps below) match.

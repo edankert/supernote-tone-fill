@@ -161,7 +161,7 @@ Mine, not Edwin's; each is a first guess to tune on the device.
 - [ ] Lassoing a closed freehand outline and tapping "Shape tone" opens the screen, and it says an area was found.
 - [ ] "Fill" with Lines, with Crossed and with Dots each fills the inside and stays inside the outline.
 - [ ] A higher density gives visibly darker tone; a fade gets lighter toward the chosen side.
-- [ ] Flat shading with the light at a corner and Flat with the light at Front each get lighter where the Shading page says, and "Fade to" 20 % leaves a light tone at the end of the shading (the mirrored fade is no longer offered, [[FEAT-0005-Fixes-After-Trying-Build-0-1-11]]).
+- [ ] Flat shading with the light at a corner and Flat with the light at Front each get lighter where the Shading page says, and "Fade to" 20 % leaves a light tone at the end of the shading (the mirrored fade is no longer offered, [[FEAT-0005-Fixes-After-Trying-Build-0-1-11]]). Reworded 2026-12-17: the criterion named the straight, mirrored and round fades of the old Fade page; the screen now offers them as Flat, with a side light or with the light at Front ([[TASK-0031-The-Shading-Page]]), and it still waits for a device run.
 - [ ] An outline with a gap is reported, not filled; "Close gaps" then fills it.
 - [ ] A second fill of the same outline with Replace leaves only the new tone, and an outline on the same layer as the tone stays. With the tone on a layer of its own, Replace also removes tone that carries no tag.
 - [ ] Solid fills the area evenly with no paper showing; solid white over a black area blanks it and leaves the outline at full width.

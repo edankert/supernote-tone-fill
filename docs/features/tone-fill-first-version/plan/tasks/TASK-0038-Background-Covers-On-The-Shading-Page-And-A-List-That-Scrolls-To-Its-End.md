@@ -58,7 +58,7 @@ No new dependency, permission, setting or path, and no longer run. The Shading p
 - [x] The main screen's Shading row names "Shade only" and the Tone row no longer does (step 5), with unit tests. Evidence: "counts the background apart in the cost line, sends it first, and names "Shade only" on the Shading row, not the Tone row", which also checks the Shading page's sample (step 6).
 - [x] The list reads its position at the end of a drag and of a glide, the band's rule and the room under the last row are as in steps 7 and 8, with unit tests for the rule, and the log line of step 9 is written. Evidence: the two new tests under "showsMoreBelow"; `ListWindow` in `App.tsx`, read twice.
 - [x] `npm test`, `npx tsc --noEmit` and `npx eslint src App.tsx index.js __tests__` are clean. Evidence: `npx jest --runInBand` 540 passed, 0 failed, exit 0; tsc exit 0; eslint exit 0 (2026-12-15).
-- [ ] On the Supernote: the Shading page shows "Background covers" as its last row, and the page scrolls until that row is wholly in view with "▼ More below" gone. [[TST-0002-Tone-Fill-On-Device]] has the steps.
+- [~] On the Supernote: the Shading page shows "Background covers" as its last row, and the page scrolls until that row is wholly in view with "▼ More below" gone. [[TST-0002-Tone-Fill-On-Device]] has the steps. Not applicable as written, 2026-12-17: since the layout change neither the Shading page nor the Tone page scrolls ([[TST-0002-Tone-Fill-On-Device]] step 53, Edwin 2026-12-15: "There is no scroll on the pages anymore."), so the scrolling code was never exercised on the tablet. The Shading page showing "Background covers" as its last row was seen in step 51.
 
 ## Outcome
 

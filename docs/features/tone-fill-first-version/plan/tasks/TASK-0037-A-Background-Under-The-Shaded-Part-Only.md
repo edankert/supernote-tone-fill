@@ -45,7 +45,7 @@ No new dependency, permission, setting or path. The Tone page gets one more row 
 - [x] Step 7 holds, with tests for the cost line and the main screen's Tone row. Evidence: the last three tests of "A Covers row"; the fingerprint tests pass untouched.
 - [x] The picture is made with the real code and looked at; what looks wrong in it is written in the Outcome.
 - [x] `npm test`, `npx tsc --noEmit` and `npx eslint src App.tsx index.js __tests__` are clean. Evidence: `npx jest --runInBand` 538 passed, 0 failed, exit 0; tsc exit 0; eslint exit 0 (2026-12-14).
-- [ ] On the Supernote: a Shape tone fill with Shading Flat, a grey background and "Shade only" shows grey only under the shade, with a clean edge. [[TST-0002-Tone-Fill-On-Device]] has the steps.
+- [x] On the Supernote: a Shape tone fill with Shading Flat, a grey background and "Shade only" shows grey only under the shade, with a clean edge. [[TST-0002-Tone-Fill-On-Device]] has the steps. Met on 2026-12-15 on 1.0.0: [[TST-0002-Tone-Fill-On-Device]] step 51 (Edwin: "That is all correct ...", with the size Fine refused as designed); an earlier fill of 2026-12-14 is in the same Evidence.
 
 ## Outcome
 

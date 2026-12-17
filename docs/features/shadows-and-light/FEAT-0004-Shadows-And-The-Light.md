@@ -115,17 +115,17 @@ Not in this feature:
 - Contact shadows as their own kind: the light at Front covers today's Both.
 
 ## Acceptance
-- [ ] The Fade page shows the shapes None, Straight, Mirrored, Round and Lit; with Lit its pad is named Light and has Front in the middle; with Straight and Mirrored it is named Direction and has no Front.
-- [ ] Lit with Front, Reach All, Soft, Core off looks as Outline did, for Middle and Edges; picking Front sets "Fades toward" to Middle.
+- [ ] The Shading page shows None, Flat and Form in one row; its pad is named Light, with the eight arrows and Front in the middle, and is the same pad as on Edge tone's Shadow page. Reworded 2026-12-17: the Fade page and its shapes were replaced by the Shading page in [[TASK-0031-The-Shading-Page]], so the line now names the current screen; it still waits for a device run.
+- [ ] Form with the light at Front, Reach All, Soft, Core off looks as Outline did, for Middle and Edges; picking Front sets "Fades toward" to Middle. Reworded 2026-12-17: the Fade page and its shapes were replaced by the Shading page in [[TASK-0031-The-Shading-Page]], so the line now names the current screen; it still waits for a device run.
 - [ ] Reach A third, Half, Most and All put a third, half, most and all of a ball or pipe in shadow, from the side away from the light.
 - [ ] Hard gives one flat tone that stops at a clean line; "Toward the light" is greyed with Hard.
-- [ ] Core On gives a dark band just inside the boundary and half the tone behind it, in Lit and in Edge tone's Form shadow.
+- [ ] Core On gives a dark band just inside the boundary and half the tone behind it, in Shape tone's Form and in Edge tone's Form shadow. Reworded 2026-12-17: the Fade page and its shapes were replaced by the Shading page in [[TASK-0031-The-Shading-Page]], so the line now names the current screen; it still waits for a device run.
 - [ ] Edge tone's main screen has the rows Tone, Shadow, Close gaps, Old tone and Layer; the Shadow page has Light, Shadow, Width, Boundary and Core.
 - [ ] Edge tone Form with the light at a side, Soft and Core off draws what Side did with the same arrow; with Front, what Both did.
 - [ ] Cast puts tone behind a ball, a box and an open line, away from the light, within the Width; none inside a closed outline from its own wall; a fold inside an outline casts inside it.
 - [ ] Cast with the light at Front shows the empty-band message and Fill is off.
-- [ ] One light change shows in both Shape tone's Lit and Edge tone.
-- [ ] The Fade page, the Shadow page and Edge tone's main screen fit without scrolling.
+- [ ] One light change shows in both Shape tone's Form and Edge tone. Reworded 2026-12-17: the Fade page and its shapes were replaced by the Shading page in [[TASK-0031-The-Shading-Page]], so the line now names the current screen; it still waits for a device run.
+- [ ] The Shading page, the Shadow page and Edge tone's main screen fit without scrolling. Reworded 2026-12-17: the Fade page and its shapes were replaced by the Shading page in [[TASK-0031-The-Shading-Page]], so the line now names the current screen; it still waits for a device run.
 - [ ] Every one of the above also works with `BENT_LINE_AS` set to `'pieces'`.
 
 ## Verification
