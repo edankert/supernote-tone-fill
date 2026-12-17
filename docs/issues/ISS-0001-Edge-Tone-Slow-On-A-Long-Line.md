@@ -53,6 +53,8 @@ The band took 29.5 s when the screen opened, and 58.7 s again after a change of 
 
 ## Next Actions
 
+2026-12-17, Edwin: "Review features, mark what is done and suggest what is next." Feature review done (commits 3c4a122, 78e7048): boxes that evidence settles were ticked or marked [~], obsolete criteria in FEAT-0001 and FEAT-0004 reworded, TASK-0030 done. Every other task with all boxes settled was refused done by VERIFY-ACCEPTANCE, because TST-0002 to TST-0005 have no ledger verdict. Suggested next, for Edwin to choose: FEAT-0007's exception (cockpit card 00443445286f) then review round 2; a tablet session for TST-0003, TST-0004, TST-0005 and the rest of TST-0002, or excused ledger entries; 1.0.1 with this issue's fixes 1 and 2 and TASK-0045.
+
 2026-12-15, handoff: 1.0.0 is published with this issue as a known issue (Edwin: "Ship, fix in 1.0.1"). No work on the fix has started. Next: write a task under FEAT-0003 for fixes 1 and 2 above (the band worked out in slices that yield, and one pass for both grounds), then hand it to an implementer. Separately, cockpit card 00443445286f (filed under this issue because it is the focus) asks Edwin whether FEAT-0007 closes with an exception for six old commits that cite scratchpad paths; on his answer, record it in FEAT-0007 and run review round 2 with one reviewer.
 - [x] Edwin decided on 2026-12-15 (cockpit card 1267643013fa): "Ship, fix in 1.0.1: Publish 1.0.0 now with this as a known issue in the release note; fix it in 1.0.1." It is listed under Known Issues in [[REL-0001-v1.0.0]].
 - [ ] In 1.0.1: fixes 1 and 2 above (slices that let taps through, and one pass for both bands).
