@@ -102,8 +102,9 @@ Shape tone's and Edge tone's own checks are [[TST-0002-Tone-Fill-On-Device]], [[
 
 ## Evidence (fill after running)
 
-2026-12-17, step 16: passed. Edwin held each page open on his Supernote, and each was read from a screenshot taken over USB (`adb exec-out screencap`). The cockpit cannot record the verdict, because this test has a `command:` (ADR-0038), so it is written here and on [[FEAT-0003-Edge-Tone]] and [[FEAT-0004-Shadows-And-The-Light]]. On the cloud (6 lines, 1 closed area, 627 × 417 px), Pattern Along:
+2026-12-17, step 16: passed. Edwin held each page open on Edwin's Supernote A5 X2 (1920 × 2560 px, 300 dpi, so 1024 × 1365 dp), and each was read from a screenshot taken over USB (`adb exec-out screencap`). The cockpit cannot record the verdict, because this test has a `command:` (ADR-0038), so it is written here and on [[FEAT-0003-Edge-Tone]] and [[FEAT-0004-Shadows-And-The-Light]]. On the cloud (6 lines, 1 closed area, 627 × 417 px), Pattern Along:
 - Shape tone's Shading page: the rows Sample, Shading, Light, Fades toward, Fade to, Boundary, Reach, Core and Background covers, then "This fill: 75 lines, about 17 seconds". No "▼ More below".
 - Edge tone's Shadow page: Sample, Light, Shadow, Width, Boundary and Core, then "This fill: 79 lines, about 17 seconds". No "▼ More below".
 - Edge tone's main screen: "Found 6 lines and 1 closed area, 627 × 417 px.", Sample, Tone, Shadow, Close gaps, Old tone and Layer, then "79 lines, about 17 seconds" and Fill. No "▼ More below".
+- This shows the pages fit on the A5 X2 only. A Nomad (A6 X2, 1404 × 1872 px, about 749 × 998 dp at the same density) has about 27 % less height. Measured from these screenshots, Edge tone's Tone page runs to about 1,235 dp and Shape tone's Shading page to about 1,105 dp, so on a Nomad both would most likely scroll and show "▼ More below". Not run on a Nomad.
 - Also read, though step 16 does not ask: Edge tone's Tone page (ten rows, Strokes among the patterns) and Shape tone's Tone page (nine rows, Along the walls). Both fit, with no "▼ More below".
