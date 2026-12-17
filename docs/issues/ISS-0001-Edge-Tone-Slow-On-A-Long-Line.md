@@ -51,7 +51,12 @@ The band took 29.5 s when the screen opened, and 58.7 s again after a change of 
 - The screen cannot answer taps meanwhile because the band is one call: `runInTurns` in `App.tsx` gives each piece of work its own turn, but the band is a single piece.
 - Fixes, ranked: (1) work out the band in slices that each give the screen a turn, so taps answer at once and a change of setting stops the old work; the band itself does not change. (2) Find the marks' and the background's band in one pass, since they differ only at the ink; this halves the 58.7 s case. (3) Work only on cells near the line; a quick try gave about 25 % on the Mac, and it changes the band far from the line.
 
+- Shape tone has the same fault, smaller, measured 2026-12-17 in [[TST-0002-Tone-Fill-On-Device]] step 35 (build 1.0.0). On the main screen every tap on Close gaps or Inner shapes finds the closed area again (`screen: area`), 1.6 to 2.7 s on an outline a third of the page wide (872 points). The area is one piece of work, so a tap made meanwhile turns black only when it ends: Edwin, "choices turned black lateish"; six taps took 9.7 s to their result. Going back to a choice already tried (Off after Small) works the area out again, because the screen keeps only the latest area.
+- Fixes this adds: fix (1) covers the area as well as the band; and (4) keep the areas and bands already worked out in this opening, by their settings, so going back to a choice is instant.
+
 ## Next Actions
+
+Handoff, 2026-12-17 (14:36): TST-0002 on the tablet. Steps 10, 12, 19, 20, 22 and 32 passed. Step 35 failed in part: on Shape tone's main screen, Close gaps and Inner shapes answer late, because each tap finds the closed area again in 1.6 to 2.7 s; that is this issue's fault in Shape tone, recorded above with fix (4). The step results are in TST-0002's Evidence. Next: steps 13 (icons, Edwin is opening the lasso menu for a screenshot), 47 (Battery page) and 26 (restart, last). The live tablet log copy, background task b9wfwrrf3, still runs; it ends when the tablet restarts.
 
 Handoff, 2026-12-17 (13:42): FEAT-0003 (Edge tone) and FEAT-0004 (Shadows and the light) passed their independent review, round 1, approved, and are `done`. The reviewers' fixes are TASK-0047 and TASK-0048 (tests only). TST-0004 and TST-0005 are `active`. Next: TST-0002's remaining tablet steps (10, 12, 13, 19, 20, 22, 26, 32, 35, 47), then FEAT-0001's review. The live tablet log copy, background task b9wfwrrf3, still runs.
 
