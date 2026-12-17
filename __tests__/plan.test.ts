@@ -145,6 +145,9 @@ import {
   runInTurns,
   settingsInShort,
   tapLine,
+  noteTap,
+  oneTap,
+  tapsWaitingCount,
   workKeys,
   workOnPage,
   type ScreenKind,
@@ -2971,6 +2974,26 @@ describe('A tap answers at once (TASK-0028)', () => {
     expect(short).toContain('shadow=form width=medium strokes=false');
     expect(tapLine(1000, 1840, 2)).toBe('screen: tap to result 840 ms, 2 taps');
     expect(tapLine(1000, 1300, 1)).toBe('screen: tap to result 300 ms, 1 tap');
+  });
+
+  it('counts one tap once in the device log when it changes both the shared and the Edge tone settings (TASK-0050)', () => {
+    const waiting: number[] = [];
+    const scope = {at: null as number | null};
+    // One tap: two changes noted a few ms apart.
+    oneTap(scope, 1000, () => {
+      noteTap(waiting, scope, 1000);
+      noteTap(waiting, scope, 1003);
+    });
+    expect(tapsWaitingCount(waiting)).toEqual({first: 1000, taps: 1});
+    // A second, separate tap is counted too.
+    oneTap(scope, 1500, () => {
+      noteTap(waiting, scope, 1500);
+      noteTap(waiting, scope, 1502);
+    });
+    expect(tapsWaitingCount(waiting)).toEqual({first: 1000, taps: 2});
+    // A plain tap outside oneTap still counts once, and the scope is left clear.
+    expect(scope.at).toBeNull();
+    expect(tapsWaitingCount([])).toBeNull();
   });
 
   it('takes the fill time of the device run of 2026-12-14: 316 marks in about 35.8 s, within 1 s of the 36.2 s measured', () => {

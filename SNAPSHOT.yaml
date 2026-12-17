@@ -55,14 +55,14 @@ counters:
   REQ: 0
   RISK: 3
   REL: 1
-  TASK: 49
+  TASK: 50
   TST: 6
   WF: 0
 
 # Current focus (set when something is actively being worked).
 focus:
   phase: ""        # Active development phase (PHASE-### note link/ID preferred)
-  feature: ""
+  feature: "FEAT-0005"
   task: ""
   issue: "ISS-0001"
   release: ""
@@ -107,7 +107,7 @@ items:
       title: "After trying build 0.1.11: presets that stay chosen, a picture for each lasso item, samples that show the light, taps that answer at once, settings that are kept, a Shading page built on the light, and the name Shape tone"
       status: doing
       owner: "user:edwin"
-      tasks: ["TASK-0025", "TASK-0026", "TASK-0027", "TASK-0028", "TASK-0029", "TASK-0030", "TASK-0031", "TASK-0032"]
+      tasks: ["TASK-0025", "TASK-0026", "TASK-0027", "TASK-0028", "TASK-0029", "TASK-0030", "TASK-0031", "TASK-0032", "TASK-0050"]
       tests: ["TST-0001", "TST-0002", "TST-0003", "TST-0004", "TST-0005"]
       risks: ["RISK-0001", "RISK-0002"]
     FEAT-0006:
@@ -397,8 +397,8 @@ metrics:
     features_done: 5
     phases_total: 1
     phases_done: 0
-    tasks_total: 49
-    tasks_done: 48
+    tasks_total: 50
+    tasks_done: 49
     tests_total: 1
     tests_passing: 0
     tests_failing: 0

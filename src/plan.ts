@@ -2746,6 +2746,31 @@ export function openLine(kind: ScreenKind, id: number, nowMs: number, settings: 
   return `open: ${SCREEN_TITLES[kind]}, code id ${id}, loaded ${Math.round((nowMs - id) / 1000)} s ago, settings ${settingsInShort(settings, edge)}`;
 }
 
+/**
+ * Notes one tap's time in the list of taps waiting for their result. Inside `oneTap` every note carries the tap's own
+ * time, so a tap that changes two groups of settings is counted once: the list is counted by distinct times.
+ */
+export function noteTap(waiting: number[], scope: {at: number | null}, nowMs: number): void {
+  waiting.push(scope.at ?? nowMs);
+}
+
+/** Runs the changes one tap makes; each `noteTap` inside it carries the tap's time, whatever the clock says in between. */
+export function oneTap(scope: {at: number | null}, nowMs: number, change: () => void): void {
+  const outer = scope.at;
+  scope.at = outer ?? nowMs;
+  try {
+    change();
+  } finally {
+    scope.at = outer;
+  }
+}
+
+/** The taps in a waiting list: the earliest time and how many distinct taps (one tap may be noted more than once). */
+export function tapsWaitingCount(waiting: number[]): {first: number; taps: number} | null {
+  const distinct = new Set(waiting);
+  return distinct.size > 0 ? {first: Math.min(...distinct), taps: distinct.size} : null;
+}
+
 /** The line from the first of some taps to their worked-out result being shown: "screen: tap to result 840 ms, 2 taps". */
 export function tapLine(firstTapMs: number, shownMs: number, taps: number): string {
   return `screen: tap to result ${Math.round(shownMs - firstTapMs)} ms, ${plural(taps, 'tap', 'taps')}`;

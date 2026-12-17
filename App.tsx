@@ -130,7 +130,10 @@ import {
   latestWork,
   openLine,
   runInTurns,
+  noteTap,
+  oneTap,
   tapLine,
+  tapsWaitingCount,
   workKeys,
   workOnPage,
   type FillState,
@@ -456,6 +459,8 @@ function App(): React.JSX.Element {
   const [opening, setOpening] = useState(0);
   /** The times of the taps not yet taken up by the work (see the work's effect below). */
   const tapsWaiting = useRef<number[]>([]);
+  /** The time of the tap being handled, so its changes to two groups of settings count as one tap (oneTap). */
+  const tapScope = useRef<{at: number | null}>({at: null});
   /** The taps the running work answers: the first one's time and how many. */
   const tapsAnswered = useRef<{first: number; taps: number} | null>(null);
   /** The taps whose result the screen is about to show, for the "tap to result" line. */
@@ -470,7 +475,7 @@ function App(): React.JSX.Element {
    * "Toward the light" clears the chosen preset; any other row leaves it (changeRows).
    */
   const change = useCallback((patch: Partial<Omit<ToneSettings, 'preset'>>) => {
-    tapsWaiting.current.push(Date.now());
+    noteTap(tapsWaiting.current, tapScope.current, Date.now());
     setSettings(prev => {
       const next = changeRows(prev, patch);
       rememberSettings(next);
@@ -480,7 +485,7 @@ function App(): React.JSX.Element {
 
   /** A tap on a preset: sets its Pattern, Hand and "Toward the light", shows it as chosen, and keeps them (applyStyle). */
   const pickPreset = useCallback((preset: Style) => {
-    tapsWaiting.current.push(Date.now());
+    noteTap(tapsWaiting.current, tapScope.current, Date.now());
     setSettings(prev => {
       const next = applyStyle(prev, preset);
       rememberSettings(next);
@@ -490,7 +495,7 @@ function App(): React.JSX.Element {
 
   /** Changes some of Edge tone's own choices, and keeps them for the next opening. */
   const changeEdge = useCallback((patch: Partial<EdgeSettings>) => {
-    tapsWaiting.current.push(Date.now());
+    noteTap(tapsWaiting.current, tapScope.current, Date.now());
     setEdge(prev => {
       const next = {...prev, ...patch};
       rememberEdgeSettings(next);
@@ -572,11 +577,11 @@ function App(): React.JSX.Element {
   const keys = workKeys(kind, settings, edge, opening);
   useEffect(() => {
     // The taps made since the last run started join the taps the work answers; a cancelled run's taps carry over.
-    const waiting = new Set(tapsWaiting.current);
+    const waiting = tapsWaitingCount(tapsWaiting.current);
     tapsWaiting.current = [];
-    if (waiting.size > 0) {
+    if (waiting) {
       const before = tapsAnswered.current;
-      tapsAnswered.current = {first: before ? before.first : Math.min(...waiting), taps: (before ? before.taps : 0) + waiting.size};
+      tapsAnswered.current = {first: before ? before.first : waiting.first, taps: (before ? before.taps : 0) + waiting.taps};
     }
     const inputs: WorkInputs = {
       kind,
@@ -934,17 +939,21 @@ function App(): React.JSX.Element {
         {sampleRow}
         <ListWindow>
           {kind === 'edge'
-            ? choiceRow('style', STYLE_CHOICES, settings.preset, v => {
-                pickPreset(v);
-                changeEdge({strokes: applyEdgeStyle({pattern, hand, towardLight}, edge.strokes, v).strokes});
-              })
+            ? choiceRow('style', STYLE_CHOICES, settings.preset, v =>
+                oneTap(tapScope.current, Date.now(), () => {
+                  pickPreset(v);
+                  changeEdge({strokes: applyEdgeStyle({pattern, hand, towardLight}, edge.strokes, v).strokes});
+                }),
+              )
             : choiceRow('style', STYLE_CHOICES, settings.preset, pickPreset)}
           {kind === 'edge'
-            ? choiceRow('pattern', EDGE_PATTERN_CHOICES, shownPattern, v => {
-                const picked = pickEdgePattern(v);
-                change(picked.settings);
-                changeEdge({strokes: picked.strokes});
-              })
+            ? choiceRow('pattern', EDGE_PATTERN_CHOICES, shownPattern, v =>
+                oneTap(tapScope.current, Date.now(), () => {
+                  const picked = pickEdgePattern(v);
+                  change(picked.settings);
+                  changeEdge({strokes: picked.strokes});
+                }),
+              )
             : choiceRow('pattern', PATTERN_CHOICES, settings.pattern, v => change({pattern: v}))}
           {choiceRow('angle', ANGLE_CHOICES, settings.angle, v => change({angle: v}))}
           {densityRow}
