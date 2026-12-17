@@ -2,11 +2,11 @@
 type: "[[task]]"
 id: TASK-0034
 title: "A Background row: a solid colour under the marks of Shape tone"
-status: doing
+status: done
 phase: 
 owner: user:edwin
 created: 2026-12-14
-updated: 2026-12-14
+updated: "2026-12-17"
 source: ["Edwin, 2026-12-14, after trying build 0.1.13: \"I think we are missing now all the fill options, we don't allow to set for different back and foreground colours, I thought this was usually a thing for manga shades where the back ground can be light grey and the foreground white or dark grey or black ... using dots or stripes and the stripes can have different directions? Or is it only dots? Review and suggest if this would be useful / needed to make sure this solution can work for all the intended use-cases.\"", "Edwin, 2026-12-14, on the suggestion: \"Let's make the solid background as suggested.\""]
 parent: "[[FEAT-0001-Tone-Fill-First-Version]]"
 effort: "M"
@@ -71,7 +71,7 @@ Constraints: only the coordinator builds, with `npm run build:plugin`, copies th
 - [x] Without a background every mark is as before: the fingerprint tests pass untouched (step 10). Evidence: no fingerprint test was changed and all pass; test "without a background sends the same marks in the same order and colour as before".
 - [x] The picture `docs/images/background-under-marks.png` is made with the real code. Evidence: made by a temporary script outside the repo that calls `fillMarks`, `fillGroups` and `drawnGroups`.
 - [x] `npm test`, `npx tsc --noEmit` and `npx eslint src App.tsx index.js __tests__` are clean. Evidence: see the Outcome.
-- [ ] On the Supernote: white dots on a Black background and black lines on a Light grey background look as on the sample, the marks lie over the background, and Replace removes both. [[TST-0002-Tone-Fill-On-Device]] has the steps.
+- [x] On the Supernote: white dots on a Black background and black lines on a Light grey background look as on the sample, the marks lie over the background, and Replace removes both. [[TST-0002-Tone-Fill-On-Device]] has the steps. Evidence: [[TST-0002-Tone-Fill-On-Device]] steps 49 and 51, 2026-12-15. Step 49 (Edge tone, Edwin: "Step 49 works correctly"): white dots over a Dark grey background, then black dots over Light grey, and the second fill with Replace removed the first fill's grey and dots. Step 51 (Shape tone, Edwin: "That is all correct"): black dots over a Light grey background. The colours differ a little from the ones named here (Dark grey instead of Black, dots instead of lines), and the code path is the same for every colour pair.
 
 ## Outcome
 

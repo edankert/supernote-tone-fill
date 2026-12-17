@@ -168,27 +168,27 @@ items:
       parent: FEAT-0007
     TASK-0038:
       file: docs/features/tone-fill-first-version/plan/tasks/TASK-0038-Background-Covers-On-The-Shading-Page-And-A-List-That-Scrolls-To-Its-End.md
-      status: doing
+      status: done
       parent: FEAT-0001
     TASK-0037:
       file: docs/features/tone-fill-first-version/plan/tasks/TASK-0037-A-Background-Under-The-Shaded-Part-Only.md
-      status: doing
+      status: done
       parent: FEAT-0001
     TASK-0036:
       file: docs/features/tone-fill-first-version/plan/tasks/TASK-0036-A-Background-Under-The-Band-Of-Edge-Tone.md
-      status: doing
+      status: done
       parent: FEAT-0001
     TASK-0035:
       file: docs/features/tone-fill-first-version/plan/tasks/TASK-0035-A-Fill-Keeps-The-Tablet-Awake.md
-      status: doing
+      status: done
       parent: FEAT-0001
     TASK-0034:
       file: docs/features/tone-fill-first-version/plan/tasks/TASK-0034-A-Background-Colour-Under-The-Marks.md
-      status: doing
+      status: done
       parent: FEAT-0001
     TASK-0033:
       file: docs/features/tone-fill-first-version/plan/tasks/TASK-0033-A-Fill-And-The-Sleep-Of-The-Tablet.md
-      status: doing
+      status: done
       parent: FEAT-0001
     TASK-0025:
       file: docs/features/after-trying-build-0-1-11/plan/tasks/TASK-0025-Presets-Stay-Chosen-When-The-Pattern-Changes.md
@@ -196,22 +196,22 @@ items:
       parent: FEAT-0005
     TASK-0026:
       file: docs/features/after-trying-build-0-1-11/plan/tasks/TASK-0026-A-Picture-For-Each-Lasso-Item-And-No-Repeat-Tone.md
-      status: doing
+      status: done
       parent: FEAT-0005
       depends: ["TASK-0025"]
     TASK-0027:
       file: docs/features/after-trying-build-0-1-11/plan/tasks/TASK-0027-Samples-That-Show-What-Will-Be-Drawn.md
-      status: doing
+      status: done
       parent: FEAT-0005
       depends: ["TASK-0026"]
     TASK-0028:
       file: docs/features/after-trying-build-0-1-11/plan/tasks/TASK-0028-A-Tap-Answers-At-Once.md
-      status: doing
+      status: done
       parent: FEAT-0005
       depends: ["TASK-0027"]
     TASK-0029:
       file: docs/features/after-trying-build-0-1-11/plan/tasks/TASK-0029-Settings-Kept-Between-Runs-Of-The-Plugin.md
-      status: doing
+      status: done
       parent: FEAT-0005
       depends: ["TASK-0028"]
     TASK-0030:
@@ -220,40 +220,40 @@ items:
       parent: FEAT-0005
     TASK-0031:
       file: docs/features/after-trying-build-0-1-11/plan/tasks/TASK-0031-The-Shading-Page.md
-      status: doing
+      status: done
       parent: FEAT-0005
       depends: ["TASK-0030"]
     TASK-0032:
       file: docs/features/after-trying-build-0-1-11/plan/tasks/TASK-0032-Tone-Fill-Renamed-Shape-Tone.md
-      status: doing
+      status: done
       parent: FEAT-0005
       depends: ["TASK-0031"]
     TASK-0022:
       file: docs/features/shadows-and-light/plan/tasks/TASK-0022-Shadow-Profile-Reach-Boundary-And-Core.md
-      status: doing
+      status: done
       parent: FEAT-0004
     TASK-0023:
       file: docs/features/shadows-and-light/plan/tasks/TASK-0023-Edge-Tone-Reads-The-Light-Form-And-Cast.md
-      status: doing
+      status: done
       parent: FEAT-0004
       depends: ["TASK-0022"]
     TASK-0024:
       file: docs/features/shadows-and-light/plan/tasks/TASK-0024-The-Light-And-Shadow-Rows-On-The-Screen.md
-      status: doing
+      status: done
       parent: FEAT-0004
       depends: ["TASK-0023"]
     TASK-0019:
       file: docs/features/edge-tone/plan/tasks/TASK-0019-Edge-Tone-Band-And-Its-Fade.md
-      status: doing
+      status: done
       parent: FEAT-0003
     TASK-0020:
       file: docs/features/edge-tone/plan/tasks/TASK-0020-Strokes-Pattern.md
-      status: doing
+      status: done
       parent: FEAT-0003
       depends: ["TASK-0019"]
     TASK-0021:
       file: docs/features/edge-tone/plan/tasks/TASK-0021-Edge-Tone-Lasso-Item-And-Screen.md
-      status: doing
+      status: done
       parent: FEAT-0003
       depends: ["TASK-0020"]
     TASK-0018:
@@ -297,7 +297,7 @@ items:
       parent: FEAT-0001
     TASK-0004:
       file: docs/features/tone-fill-first-version/plan/tasks/TASK-0004-Run-The-First-Build-On-A-Supernote.md
-      status: backlog
+      status: done
       parent: FEAT-0001
     TASK-0005:
       file: docs/features/tone-fill-first-version/plan/tasks/TASK-0005-More-Fades-On-A-Fade-Page.md
@@ -394,7 +394,7 @@ metrics:
     phases_total: 1
     phases_done: 0
     tasks_total: 46
-    tasks_done: 26
+    tasks_done: 45
     tests_total: 1
     tests_passing: 0
     tests_failing: 0

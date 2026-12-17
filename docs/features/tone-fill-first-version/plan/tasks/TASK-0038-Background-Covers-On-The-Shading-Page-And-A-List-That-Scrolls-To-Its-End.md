@@ -2,11 +2,11 @@
 type: "[[task]]"
 id: TASK-0038
 title: "The Covers row moves to the Shading page as \"Background covers\", and a list scrolls to its end"
-status: doing
+status: done
 phase: 
 owner: user:edwin
 created: 2026-12-15
-updated: 2026-12-15
+updated: "2026-12-17"
 source: ["Edwin, 2026-12-14, after trying build 0.1.17: \"The covers option is not enabled on the Tone page until you enable shading so, should this not be part of the shading page instead? Also I cannot scroll down fully when covers is on that page.\"", "Edwin, 2026-12-14, a moment later: \"But it should have a different title then because covers on its own doesn't mean much\""]
 parent: "[[FEAT-0001-Tone-Fill-First-Version]]"
 effort: "M"

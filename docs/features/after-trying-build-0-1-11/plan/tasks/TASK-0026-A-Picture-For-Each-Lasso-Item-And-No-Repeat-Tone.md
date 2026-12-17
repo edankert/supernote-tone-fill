@@ -2,11 +2,11 @@
 type: "[[task]]"
 id: TASK-0026
 title: "A picture of its own for Tone fill and Edge tone, and Repeat tone removed"
-status: doing
+status: done
 phase: 
 owner: user:edwin
 created: 2026-12-14
-updated: 2026-12-14
+updated: "2026-12-17"
 source: ["Edwin, 2026-12-14, on Edge tone: \"it needs its own distinct icon\"", "Edwin, 2026-12-14, on Tone fill (his \"Shape Tone\"): \"distinct icon\"", "Edwin, 2026-12-14: \"Repeat icon also needs to be different (what does it repeat, edge or shape or both??) ... probably needs to be removed.\""]
 parent: "[[FEAT-0005-Fixes-After-Trying-Build-0-1-11]]"
 effort: "M"

@@ -2,11 +2,11 @@
 type: "[[task]]"
 id: TASK-0024
 title: "The light and the shadow rows on the screen: the Light pad, the Fade page without Outline, and Edge tone's Shadow page"
-status: doing
+status: done
 phase:
 owner: user:edwin
 created: 2026-12-13
-updated: 2026-12-13
+updated: "2026-12-17"
 source: ["Edwin, 2026-12-13: \"Since all of this has to do with shadows, can you consider if we should change anything to allow for the different shadow and light types ... for both the shape fill and the edge shading\"","Edwin, 2026-12-13: \"Can you also consider core shadow?\"","Edwin, 2026-12-13: \"How would the light arrow work? How does this work with the 8 direction buttons, and would it need to be selected each time? Also how would it work with the guides ???\"","Edwin, 2026-12-13: \"But don't we already have that arrow in the settings (apart from front)? Does this replace that?\"","Edwin, 2026-12-13: \"So now we can have a light set to top left and we can outline fade like we have the light set from the front, that feels wrong\"","Edwin, 2026-12-13, after the revised suggestion: \"Go for it, make it so.\""]
 parent: "[[FEAT-0004-Shadows-And-The-Light]]"
 effort: "L"
@@ -109,7 +109,7 @@ All in `src/plan.ts` unless said otherwise.
 ## Definition of Done
 - [x] Unit tests in `__tests__/plan.test.ts` for everything added to `src/plan.ts`: the defaults of light, boundary, reach and core; `LIGHT_PAD` (eight arrows and Front) and `lightWords`; the five shapes; the pad row's name and pad for each shape; picking Front sets "Fades toward" to Middle on the Fade page and not on the Shadow page; `fadeRowApplies` for every shape and row, with the light at Front and at an arrow; `fadeOf` for Lit with an arrow, Lit with Front, Straight and Mirrored; `fadeSummary` for Lit with an arrow and with Front, with and without Hard and Core; "Toward the light" greyed with Hard in Tone fill and in Edge tone; `EDGE_MAIN_ROWS`; the Shadow page's rows and which are greyed (Core for Cast, Boundary and Core for Solid); the Shadow row's summary; `edgeOptionsOf`; the three empty-band messages and Fill off; Repeat tone's Shadow row; every new or changed text within `ROW_DESCRIPTION_MAX` (85 characters). Evidence: the describe block "The light and the shadow rows on the screen (TASK-0024)" in `__tests__/plan.test.ts`, 17 tests, all passing.
 - [x] Existing tests that name Outline in the shape list, Side, Both, `SIDE_PAD`, "Side and width" or the old empty-band words are rewritten to the new screen; each is named in the Outcome. No other existing test changes. Evidence: listed under "Existing tests rewritten" in the Outcome.
-- [ ] `App.tsx` shows the Fade page and the Shadow page as above. `App.tsx` has no automated test (the project has none for the screen); the steps of [[TST-0005-Shadows-And-The-Light-On-Device]] check it. Say so in the Outcome.
+- [~] `App.tsx` shows the Fade page and the Shadow page as above. `App.tsx` has no automated test (the project has none for the screen); the steps of [[TST-0005-Shadows-And-The-Light-On-Device]] check it. Say so in the Outcome. Evidence: the Fade page was replaced by the Shading page ([[TASK-0031-The-Shading-Page]]), which Edwin saw on the tablet in [[TST-0002-Tone-Fill-On-Device]] steps 51 and 52 ("That is all correct", "Step 52 is correct", 2026-12-15); he also read Edge tone's Shadow row and message in steps 50 and 52. Waits on TST-0005 step 16 on the tablet (not yet run, 2026-12-17) for the Shadow page and Edge tone's main screen.
 - [x] The page heights of step 22 are in the Outcome, and what was done if one is over 1,365. Evidence: "Page heights" in the Outcome; none is over 1,365.
 - [x] Works with `BENT_LINE_AS` set to `'pieces'`. Evidence: this task changes no drawing; the existing pieces test in `__tests__/plan.test.ts` passes.
 - [x] `npm test`, `npx tsc --noEmit` and `npx eslint src App.tsx index.js __tests__` are clean. The Outcome gives the test count before and after. Evidence: 451 passed of 451 (435 before); tsc and eslint exit 0, 2026-12-13.

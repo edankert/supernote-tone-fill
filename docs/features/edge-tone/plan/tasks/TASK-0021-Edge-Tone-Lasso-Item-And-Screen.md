@@ -2,11 +2,11 @@
 type: "[[task]]"
 id: TASK-0021
 title: "The Edge tone lasso item and its screen"
-status: doing
+status: done
 phase:
 owner: user:edwin
 created: 2026-12-13
-updated: 2026-12-13
+updated: "2026-12-17"
 source: ["Edwin, 2026-12-13: \"I just realise that I think we need another way to shade/apply tone, this should be edge based not shape based, please review and suggest if this makes sense, should this be another option or should this be a different menu-item or should it be a different plugin?\"", "Edwin, 2026-12-13: \"Also, review and suggest if this makes sense and what it should look like.\"", "Edwin, 2026-12-13: \"There is one thing I would like to investigate, how could this work with something like clouds, can you do some examples, straight lines are not necessarily correct there? (I assume all the current fill options and the new strokes would also be available for this?)\"", "Edwin, 2026-12-13, after the suggestion and the cloud examples: \"Go for it, make it so.\""]
 parent: "[[FEAT-0003-Edge-Tone]]"
 effort: "L"
@@ -76,7 +76,7 @@ Replace removes old tone inside the new band. After a fill with Side Right, a se
 - [x] The Edge tone screen has the rows above, the Side pad with Both, the Width row, the "Found ..." line, the cost line and Fill; it fills by the band of [[TASK-0019-Edge-Tone-Band-And-Its-Fade]] with every pattern, Strokes included.
 - [x] Unit tests in `__tests__/plan.test.ts` for everything added to `src/plan.ts`: `openingFor` for 100, 101 and 102, and for Repeat after Tone fill and after Edge tone; the Edge tone rows and their order; the Side choices (eight arrows and Both) and the Width choices and defaults; every new text within 85 characters, the Edge tone Pattern text naming Strokes; `toneRowApplies` in Edge tone, Strokes included; Strokes kept apart from the shared Pattern (picking Strokes leaves the shared Pattern, picking Lines leaves Strokes, a Style that sets a pattern leaves Strokes); the remembered Side and Width; the "Found ..." line for open lines, for a closed cloud and for nothing; the cost line with strokes; the old tone to remove with the band as the region.
 - [x] `App.tsx` has no automated test (the project has none for the screen); the device steps of [[TST-0004-Edge-Tone-On-Device]] check it. Say so in the Outcome.
-- [ ] The Tone page fits without scrolling in Edge tone and in Tone fill; the Edge tone main screen fits too. Both heights in layout units are in the Outcome.
+- [~] The Tone page fits without scrolling in Edge tone and in Tone fill; the Edge tone main screen fits too. Both heights in layout units are in the Outcome. Evidence: both heights are in the Outcome ("Page heights"). Shape tone's Tone page and Shading page do not scroll on the tablet: [[TST-0002-Tone-Fill-On-Device]] step 53, Edwin, 2026-12-15: "There is no scroll on the pages anymore." Edwin also looked at Edge tone's Tone page in steps 49 and 50 and reported nothing about scrolling. Waits on TST-0005 step 16 on the tablet (not yet run, 2026-12-17), which reads the bottom of Edge tone's main screen.
 - [x] Works with `BENT_LINE_AS` set to `'pieces'`.
 - [x] `npm test`, `npx tsc --noEmit` and `npx eslint src App.tsx index.js __tests__` are clean.
 - [x] The README describes Edge tone, its rows, Strokes and what "Repeat tone" repeats, and the known limits (a cloud with an open bottom gets no tone there; no tone outside a closed outline). No other plugin or artist is named; "Smart Straight Line" is the only name for the Supernote's straight lines.

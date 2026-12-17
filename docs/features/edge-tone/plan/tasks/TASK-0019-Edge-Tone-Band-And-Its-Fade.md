@@ -2,11 +2,11 @@
 type: "[[task]]"
 id: TASK-0019
 title: "Edge tone maths: a band of tone beside the lassoed lines"
-status: doing
+status: done
 phase:
 owner: user:edwin
 created: 2026-12-13
-updated: 2026-12-13
+updated: "2026-12-17"
 source: ["Edwin, 2026-12-13: \"I just realise that I think we need another way to shade/apply tone, this should be edge based not shape based, please review and suggest if this makes sense, should this be another option or should this be a different menu-item or should it be a different plugin?\"", "Edwin, 2026-12-13: \"Also, review and suggest if this makes sense and what it should look like.\"", "Edwin, 2026-12-13: \"There is one thing I would like to investigate, how could this work with something like clouds, can you do some examples, straight lines are not necessarily correct there? (I assume all the current fill options and the new strokes would also be available for this?)\"", "Edwin, 2026-12-13, after the suggestion and the cloud examples: \"Go for it, make it so.\""]
 parent: "[[FEAT-0003-Edge-Tone]]"
 effort: "L"

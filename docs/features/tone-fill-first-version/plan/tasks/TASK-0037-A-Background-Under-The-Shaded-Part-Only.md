@@ -2,11 +2,11 @@
 type: "[[task]]"
 id: TASK-0037
 title: "A Covers row in Shape tone: the background under the whole shape, or under the shaded part only"
-status: doing
+status: done
 phase: 
 owner: user:edwin
 created: 2026-12-14
-updated: 2026-12-14
+updated: "2026-12-17"
 source: ["Edwin, 2026-12-14, after trying build 0.1.15: \"The background fills the whole shape is this correct, it probably is for the shape fill (although it might be a nice option, shade only)\"", "Edwin, 2026-12-14, cockpit card c1ac91cdd45f, on the question whether Shape tone should get a choice to put the Background under the shaded part only, with a hard edge where the shade ends: \"Accept — option 1: Yes, add it (Recommended)\""]
 parent: "[[FEAT-0001-Tone-Fill-First-Version]]"
 effort: "M"

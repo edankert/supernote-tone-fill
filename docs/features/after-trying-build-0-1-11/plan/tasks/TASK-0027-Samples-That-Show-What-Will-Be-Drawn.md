@@ -2,11 +2,11 @@
 type: "[[task]]"
 id: TASK-0027
 title: "Samples that show what will be drawn: a ball and a bent line shaded with the light, and one function for the marks Fill draws"
-status: doing
+status: done
 phase: 
 owner: user:edwin
 created: 2026-12-14
-updated: 2026-12-14
+updated: "2026-12-17"
 source: ["Edwin, 2026-12-14, on Edge tone: \"The sample does not look representative, when I change the light it does not change the sample direction. Review and suggest how to make this better\"", "Edwin, 2026-12-14, on Edge tone: \"the end result looks different to what was selected (can you recheck that the actual drawing uses the options selected?)\"", "Edwin, 2026-12-14, on Tone fill: \"the sample is not very clear, suggest how to make this better\"", "Edwin, 2026-12-14, on Tone fill: \"The end result seems to be the same as selected, not sure if I had it wrong with the edge tone option?\""]
 parent: "[[FEAT-0005-Fixes-After-Trying-Build-0-1-11]]"
 effort: "L"

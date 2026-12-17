@@ -2,11 +2,11 @@
 type: "[[task]]"
 id: TASK-0029
 title: "Settings kept between runs of the plugin, if the Supernote offers a place to keep them"
-status: doing
+status: done
 phase: 
 owner: user:edwin
 created: 2026-12-14
-updated: 2026-12-14
+updated: "2026-12-17"
 source: ["Edwin, 2026-12-14, on Edge tone: \"I don't think the shadow options are saved between opening of the page\""]
 parent: "[[FEAT-0005-Fixes-After-Trying-Build-0-1-11]]"
 effort: "M"

@@ -2,11 +2,11 @@
 type: "[[task]]"
 id: TASK-0035
 title: "A fill keeps the tablet awake, through the tablet's vibration service"
-status: doing
+status: done
 phase: 
 owner: user:edwin
 created: 2026-12-14
-updated: 2026-12-14
+updated: "2026-12-17"
 source: ["Edwin, 2026-12-14, on the sleep notice of build 0.1.14: \"I don't like that fix ... can you review this fully again and make sure there is no way around this (is there a setting I can use to stop the supernote to go to sleep after x number of secs?)\"", "Edwin, 2026-12-14: \"how would a vibration pattern work? does the device vibrate now and again, that would not be a solution.\"", "Edwin, 2026-12-14: \"Is there a system setting for the 20seconds\"", "Edwin, 2026-12-14: \"we can tell people to turn this off or make them aware that this can cause the plugin to go to sleep?\""]
 parent: "[[FEAT-0001-Tone-Fill-First-Version]]"
 effort: "S"

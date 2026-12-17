@@ -2,11 +2,11 @@
 type: "[[task]]"
 id: TASK-0031
 title: "The Shading page: None, Flat or Form, shaded from the one light"
-status: doing
+status: done
 phase: 
 owner: user:edwin
 created: 2026-12-14
-updated: 2026-12-14
+updated: "2026-12-17"
 source: ["Edwin, 2026-12-14, on Tone fill: \"Fade shape and the direction seem to clash, not all the options are shapes and can we not handle this with different light options instead? Should the shape not come from the shape itself?\"", "Edwin, 2026-12-14, on Tone fill: \"Why are the light options not possible when chosing a certain shape?\"", "Edwin, 2026-12-14, on the suggested Shading row: \"Why do boundary reach and core only influence form, they should also be able to influence flat? Evaluate each of them and suggest.\"", "Edwin, 2026-12-14: \"Flat with light at the front, can we not then have the shade radiant out from the middle or is this too much like the shape?\"", "Edwin, 2026-12-14, on cockpit card 776d9fb72571, asked whether to rebuild the Fade page around the light (a Shading row of None, Flat and Form in place of the Shape list, the light pad always available, Mirrored and Round removed): \"Yes, build it (Recommended)\""]
 parent: "[[FEAT-0005-Fixes-After-Trying-Build-0-1-11]]"
 effort: "L"

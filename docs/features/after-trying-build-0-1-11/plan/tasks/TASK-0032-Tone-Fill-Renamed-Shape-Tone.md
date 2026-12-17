@@ -2,11 +2,11 @@
 type: "[[task]]"
 id: TASK-0032
 title: "Tone fill is renamed Shape tone: the lasso item, its screen title and the README"
-status: doing
+status: done
 phase: 
 owner: user:edwin
 created: 2026-12-14
-updated: 2026-12-14
+updated: "2026-12-17"
 source: ["Edwin, 2026-12-14, after trying build 0.1.11, called the lasso item 'Tone fill' \"Shape Tone\" in his report", "Edwin, 2026-12-14, on cockpit card 776d9fb72571, asked whether to rename 'Tone fill' to 'Shape tone': \"Rename to 'Shape tone'\""]
 parent: "[[FEAT-0005-Fixes-After-Trying-Build-0-1-11]]"
 effort: "S"

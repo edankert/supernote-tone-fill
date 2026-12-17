@@ -2,11 +2,11 @@
 type: "[[task]]"
 id: TASK-0033
 title: "A fill says when the tablet's sleep holds it up, and keeps the tablet awake if it can"
-status: doing
+status: done
 phase: 
 owner: user:edwin
 created: 2026-12-14
-updated: 2026-12-14
+updated: "2026-12-17"
 source: ["Edwin, 2026-12-14, after trying build 0.1.13: \"I noticed that the screen (or at least the progress doesn't refresh unless you tocuh it with a finger or the stylus)\""]
 parent: "[[FEAT-0001-Tone-Fill-First-Version]]"
 effort: "M"

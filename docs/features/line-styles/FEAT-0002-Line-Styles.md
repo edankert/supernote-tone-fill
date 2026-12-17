@@ -6,7 +6,7 @@ status: doing
 phase:
 owner: user:edwin
 created: 2026-12-13
-updated: 2026-12-13
+updated: "2026-12-17"
 source: ["Edwin, 2026-12-12: \"Looking at this, it looks like it might be possible to become even more expressive and try to potentially fill in a whole drawing using a certain line style (moebius, rembrandt, kley, etc ...), what do you think would this be possible?\"", "Edwin, 2026-12-13, after the answer summarised under Goal: \"Go for it, make it so.\""]
 goal: "Edwin can fill areas of a drawing with tone that looks drawn by hand in a chosen line style (Clean lines, Etching, Loose pen), and shade a drawing of many enclosed areas in one fill, each area as its own form under one light."
 requirements: []
@@ -61,14 +61,14 @@ Artist names appear only here, in notes under `docs/`. They never appear in the 
 | Loose pen | Lines that follow the walls, drawn loosely with lifted pen, breaking up toward the light. | Heinrich Kley: quick pen lines that follow the form. |
 
 ## Acceptance
-- [ ] The Tone page has a Hand row with Even, Steady and Loose. With Even the fill is exactly what build 0.1.8 draws. With Steady and Loose the lines are visibly uneven, and no mark lies outside the outline.
-- [ ] Two fills of the same outline with the same settings draw the same marks, and the count on the screen matches the elements drawn.
-- [ ] With a fade and "Toward the light" on Breaks up, lines turn into dashes and then dots before they end.
-- [ ] Pattern Layered gets darker by adding directions of lines: the light end of a fade has one set of lines, the dark end up to four.
-- [ ] The Preset row (the Style row before [[TASK-0025-Presets-Stay-Chosen-When-The-Pattern-Changes]]) sets Pattern, Hand and Toward the light at once and leaves Density, Size, Shade and the Fade alone. The tapped preset stays chosen when Pattern changes; a change of Hand or Toward the light by hand clears it.
-- [ ] With Inner shapes on Each, a lassoed drawing of several enclosed areas is filled in one fill, and Outline, Lit and Along shade each area against its own walls, with the light from the one Direction.
-- [ ] Every one of the above also works with `BENT_LINE_AS` set to `'pieces'`.
-- [ ] No artist name appears in the code, its comments, the screen texts or the README.
+- [x] The Tone page has a Hand row with Even, Steady and Loose. With Even the fill is exactly what build 0.1.8 draws. With Steady and Loose the lines are visibly uneven, and no mark lies outside the outline. Evidence: unit tests 'draws mark for mark what build 0.1.8 drew with Hand and "Toward the light" %s', 'Steady moves and turns each line by an amount you can see; Loose draws a long line as more strokes than Steady, all straight' and 'no mark leaves the area, with any fade, hand and "Toward the light"'.
+- [x] Two fills of the same outline with the same settings draw the same marks, and the count on the screen matches the elements drawn. Evidence: unit tests 'gives the same marks for the same area and settings twice, also for an outline found again' and 'counts Loose's strokes as the fill draws them, as polygons or as straight pieces'.
+- [x] With a fade and "Toward the light" on Breaks up, lines turn into dashes and then dots before they end. Evidence: unit test '%s, Breaks up: the full lines of Stops, then dashes and dots toward the light'.
+- [x] Pattern Layered gets darker by adding directions of lines: the light end of a fade has one set of lines, the dark end up to four. Evidence: unit tests 'without a fade: the sets together cover about the density, each with the same distance between its lines' and 'with a Straight fade: more directions at the dark end than at the light end, and each set keeps its spacing'.
+- [x] The Preset row (the Style row before [[TASK-0025-Presets-Stay-Chosen-When-The-Pattern-Changes]]) sets Pattern, Hand and Toward the light at once and leaves Density, Size, Shade and the Fade alone. The tapped preset stays chosen when Pattern changes; a change of Hand or Toward the light by hand clears it. Evidence: unit tests 'sets exactly Pattern, Hand, "Toward the light" and the chosen preset, and leaves every other setting as it was', 'keeps each preset chosen through every pattern change of Shape tone' and 'clears the chosen preset when Hand is changed by hand'.
+- [x] With Inner shapes on Each, a lassoed drawing of several enclosed areas is filled in one fill, and Outline, Lit and Along shade each area against its own walls, with the light from the one Direction. Evidence: unit tests 'finds the two areas as two parts, and fills every level', 'Lit: each half is darkest at its own wall away from the one light' and 'Along runs its lines round each half by itself'.
+- [x] Every one of the above also works with `BENT_LINE_AS` set to `'pieces'`. Evidence: `BENT_LINE_AS` only chooses how a bent Along line is sent, as polygons or as straight pieces; every other pattern is straight lines whatever it says. Unit tests: "draws Layered with Hand Loose as straight lines only, so BENT_LINE_AS 'pieces' draws the same elements as 'polygon'", "draws Along with Each as straight pieces too (BENT_LINE_AS 'pieces'), every piece inside its own square" and "draws the same elements with BENT_LINE_AS 'polygon' and 'pieces': every stroke is one straight line". No tablet step sets it to 'pieces'; the shipped value is 'polygon'.
+- [x] No artist name appears in the code, its comments, the screen texts or the README. Evidence: unit test 'names no artist in the code, its comments, the screen texts or the README'.
 
 ## Verification
 - [[TST-0001-Unit-Tests]]: the tone maths and the screen's rules, run with `npm test`. This feature adds its tests to the same suites, so it uses the same note (assumption below).

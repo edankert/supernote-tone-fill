@@ -1,10 +1,10 @@
 ---
 type: "[[plan]]"
 title: "First public release: delivery plan"
-status: active
+status: done
 owner: user:edwin
 created: 2026-12-15
-updated: 2026-12-15
+updated: "2026-12-17"
 source: ["Edwin, 2026-12-15: \"let's create a 1.0.0 release and publish it on inkhub, please check the perspectiveguide plugin on how to release these plugins.\""]
 implements: ["[[FEAT-0007-First-Public-Release]]"]
 related: ["[[REL-0001-v1.0.0]]"]

@@ -2,11 +2,11 @@
 type: "[[task]]"
 id: TASK-0036
 title: "A Background row in Edge tone: a solid colour under the band"
-status: doing
+status: done
 phase: 
 owner: user:edwin
 created: 2026-12-14
-updated: 2026-12-14
+updated: "2026-12-17"
 source: ["Edwin, 2026-12-14, after trying build 0.1.15: \"The background fills the whole shape is this correct, it probably is for the shape fill (although it might be a nice option, shade only) but don't we need a background option for the edge fill as well?\""]
 parent: "[[FEAT-0001-Tone-Fill-First-Version]]"
 effort: "M"
