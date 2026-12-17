@@ -1,7 +1,7 @@
 ---
 type: "[[plan]]"
 title: "After trying build 0.1.11 plan"
-status: active
+status: done
 owner: user:edwin
 created: 2026-12-14
 updated: 2026-12-14

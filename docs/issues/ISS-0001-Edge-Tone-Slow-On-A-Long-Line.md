@@ -56,6 +56,8 @@ The band took 29.5 s when the screen opened, and 58.7 s again after a change of 
 
 ## Next Actions
 
+Handoff, 2026-12-17 (15:40): FEAT-0005 is `done` after review round 2 (approved); its round-one finding, a tap counted twice in the device log, was fixed by TASK-0050, which is in the code but not yet in a build. Its criterion 7 (a tap answers at once) is cut to 1.0.1 with this issue and ISS-0002. Next: this issue's fixes under FEAT-0008 (1.0.1).
+
 Handoff, 2026-12-17 (15:15): FEAT-0001 is `done`: its independent review needed two rounds and ended approved, and the round-one fixes were tests and note text only (TASK-0049). Shape tone's late answers on Close gaps and Inner shapes are now filed as their own issue, [[ISS-0002-Shape-Tone-Choices-Answer-Late-On-The-Main-Screen]], fixed by this issue's fixes (1) and (4). Next: FEAT-0005's review round 2, then this issue's fixes under FEAT-0008 (1.0.1).
 
 Handoff, 2026-12-17 (14:45): TST-0002's tablet steps are all run. Steps 13, 47 and 26 passed after the 14:36 handoff; only step 35 failed in part, which is this issue's fault in Shape tone (fix (4) above). The results are in TST-0002's Evidence. The live tablet log copy ended when the tablet restarted. Next: FEAT-0001's independent review, then FEAT-0005 round 2; this issue's fixes are planned under FEAT-0008 (1.0.1).

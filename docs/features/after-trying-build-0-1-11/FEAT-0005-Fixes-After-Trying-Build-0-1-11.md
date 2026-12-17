@@ -2,7 +2,7 @@
 type: "[[feature]]"
 id: FEAT-0005
 title: "After trying build 0.1.11: presets that stay chosen, a picture for each lasso item, samples that show the light, taps that answer at once, settings that are kept, a Shading page built on the light, and the name Shape tone"
-status: doing
+status: done
 phase: 
 owner: user:edwin
 created: 2026-12-14
@@ -15,10 +15,10 @@ release: ""
 acceptance_exception: ""
 acceptance: ""
 design: ""
-reviewed_by: "round 1: two independent-reviewer sessions (claude-opus-5-5), clean context"
+reviewed_by: "round 1: two independent-reviewer sessions (claude-opus-5-5), clean context; round 2: one independent-reviewer session (claude-opus-5-5), clean context, its own git worktree"
 review_date: "2026-12-17"
-review_verdict: "changes-requested"
-review_round: "1"
+review_verdict: "approved"
+review_round: "2"
 related: ["[[FEAT-0001-Tone-Fill-First-Version]]", "[[FEAT-0002-Line-Styles]]", "[[FEAT-0003-Edge-Tone]]", "[[FEAT-0004-Shadows-And-The-Light]]", "[[TASK-0004-Run-The-First-Build-On-A-Supernote]]", "[[RISK-0001-A-Fill-May-Take-Too-Long]]", "[[RISK-0002-Device-Calls-Not-Yet-Run]]"]
 ---
 
@@ -168,6 +168,8 @@ What I changed in this note on 2026-12-17: criteria 3, 4, 5, 7, 8 and 11 now cit
 - The double tap count: one tap on Edge tone's Style or Pattern row now counts once in the "tap to result" line ([[TASK-0050-One-Tap-Counts-Once-In-The-Device-Log]]; `oneTap`, `noteTap` and `tapsWaitingCount` in `src/plan.ts`, with a test that fails when one tap is counted twice).
 - Criteria 3, 4, 5 and 8 now cite the tablet run of 2026-12-17 ([[TST-0002-Tone-Fill-On-Device]] steps 13, 19, 26 and 35, and the log read after the restart, which holds the load and open lines). Criterion 7 ran on the tablet in step 35 and failed in part: Shape tone's Close gaps and Inner shapes answer late. It is marked [~], cut to 1.0.1 as [[ISS-0002-Shape-Tone-Choices-Answer-Late-On-The-Main-Screen]] and [[ISS-0001-Edge-Tone-Slow-On-A-Long-Line]].
 - Criterion 12's tablet evidence says that step 52 checks one of the rows, and criterion 13's tablet fill was checked in the log ("shading=flat light=upLeft").
+
+**Independent review, round 2 (2026-12-17):** one independent-reviewer session (claude-opus-5-5), clean context, its own worktree, on the round-two packet (round one's Review and the source diff since 3a6cb48). Verdict: approved. The double tap count is fixed: with `noteTap` made to ignore the tap's time, the new test failed (expected 1 tap, received 2), and it passed again when restored. Criteria 4, 5, 8 and 11 no longer cite the wrong device steps, criterion 3 is evidenced from screenshots, and criteria 12 and 13 hold. Criterion 7 stays [~], cut to 1.0.1 ([[ISS-0002-Shape-Tone-Choices-Answer-Late-On-The-Main-Screen]], [[ISS-0001-Edge-Tone-Slow-On-A-Long-Line]]); the reviewer called it recorded honestly and the author's call. It noted that step 26's Evidence did not describe Edge tone's sample, which criterion 4 cites; that description is now in [[TST-0002-Tone-Fill-On-Device]] Evidence.
 
 ## Open questions for Edwin (none blocks the work)
 1. Is it right to remove "Repeat tone"? It is built as removed.
