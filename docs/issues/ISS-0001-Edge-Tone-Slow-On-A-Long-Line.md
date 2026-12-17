@@ -53,6 +53,8 @@ The band took 29.5 s when the screen opened, and 58.7 s again after a change of 
 
 ## Next Actions
 
+Handoff, 2026-12-17 (11:35): Edwin ran TST-0004 step 7 and will mark the run passed. The tablet's log held only the last fill, because it keeps about the last minute or two. That fill was Layered: 220 of 220 lines, 25.9 s against an estimate of 28.2 s, nothing asleep. The Along fill's time, and whether the device refused its polygons (which decides `BENT_LINE_AS`), were lost. Edwin was asked for one more Along fill with Replace. A live copy of the tablet log now runs on the Mac as background task b9wfwrrf3, writing to the session's tasks folder; stop it by its task id when device testing ends.
+
 Handoff, 2026-12-17 (11:27): Edwin asked whether the timings and counts are logged, for TST-0004 in particular. Every fill writes its counts and times to the tablet's log on `TFTIME` lines. That log is a rolling buffer, and on 2026-12-17 it held no Tone Fill lines, so it has to be read with adb soon after the steps are run. Offered, not done: reword TST-0004 step 7 so Edwin no longer times the Along fill or notes the counts, which are read from the log instead. Nothing in this issue changed.
 
 Handoff, 2026-12-17 (11:12): at Edwin's request, the stuck worker cards are filed in project-os-cockpit as ISS-0333 (triage), commit 66b09a69, not pushed. A web-fetch helper reproduces the problem: its tool calls reach the cockpit, but no SubagentStart or SubagentStop does, and only SubagentStop takes a helper off its card. Nothing in this issue changed; its fixes are still planned under FEAT-0008.
