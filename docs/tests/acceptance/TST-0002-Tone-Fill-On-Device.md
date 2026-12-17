@@ -11,7 +11,7 @@ scope: feature
 level: acceptance
 entrypoint: "Shape tone lasso button"
 command: "npm test"
-hand_steps: [1, 3, 10, 12, 13, 20, 22, 26, 32, 46, 47, 49, 50, 51, 52, 53]
+hand_steps: [1, 3, 10, 12, 13, 19, 20, 22, 26, 32, 35, 46, 47, 49, 50, 51, 52, 53]
 last_verified: ""
 covers: ["[[FEAT-0001-Tone-Fill-First-Version]]", "[[FEAT-0005-Fixes-After-Trying-Build-0-1-11]]"]
 issues: []
@@ -66,7 +66,7 @@ The latest build is in `MyStyle` (`npm run install:device`) and installed under 
 18. Fill with Dots, Density 60 %, Flat, the light at ↓, Reach All, Fade to 20 %.
    - Same as step 7, and covered by the unit test 'sizes each dot for the density between the two ends'.
 19. Open the screen and look at the main screen without scrolling. Look at the Sample row and compare the sample with a fill on the page. Open the Tone page and change Pattern, Angle, Density, Size and Shade one at a time, watching the sample. Do the same on the Shading page. Open the Layer page. Go back with ‹ each time.
-   - Covered by the unit test 'Samples that show what will be drawn (TASK-0027)'.
+   - The device part returned to the hand list on 2026-12-17 after the FEAT-0005 review: no document records anyone looking at the samples on the tablet. The unit tests 'Samples that show what will be drawn (TASK-0027)' still cover the maths.
 20. Draw an outline with Smart Straight Line on the Main Layer. Lasso it, open Shape tone, set Layer to "Main Layer" and Old tone to Replace, and Fill. Lasso the same outline again and Fill a second time with other settings.
 21. Fill an outline with Solid, Black. Then lasso another outline and fill it with Solid, Light grey.
    - Same as step 3, and covered by the unit test 'leaves no paper between the lines: every row of the area is under the ink of a line'.
@@ -94,7 +94,7 @@ The latest build is in `MyStyle` (`npm run install:device`) and installed under 
 34. Use "Old tone: Replace" on the filled pipe with another pattern.
    - Covered by the unit test 'removes the Along pattern's tagged polygons when all their points are in or near the area'.
 35. Draw a closed outline about a third of the page wide and lasso it. Tap "Shape tone". On the Tone page tap through every choice of every row, one at a time; do the same on the Shading page. Go back to the main screen after each page and watch the line above Fill. Tap Close gaps Small and Off. Close the screen with ✕, open it again with "Shape tone", then run `adb logcat -d -s ReactNativeJS | grep TFTIME` on the Mac.
-   - Covered by the unit tests 'A tap answers at once (TASK-0028)' and 'writes the load, open and tap lines for the device log'.
+   - The device part returned to the hand list on 2026-12-17 after the FEAT-0005 review: no document records a tap read on the tablet or the load, open and screen TFTIME lines. The unit tests 'A tap answers at once (TASK-0028)' and 'writes the load, open and tap lines for the device log' still cover the rules.
 
 36. After installing this build, lasso an outline and open the lasso menu, and the "⋯" list if the menu is full.
    - Same as step 13.

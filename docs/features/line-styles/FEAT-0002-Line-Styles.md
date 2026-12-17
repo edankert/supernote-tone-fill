@@ -2,7 +2,7 @@
 type: "[[feature]]"
 id: FEAT-0002
 title: "Line styles: tone that looks drawn by hand, and a whole drawing shaded in one fill"
-status: doing
+status: done
 phase:
 owner: user:edwin
 created: 2026-12-13
@@ -15,10 +15,10 @@ release: ""
 acceptance_exception: ""
 acceptance: ""
 design: ""
-reviewed_by: ""
-review_date: ""
-review_verdict: ""
-review_round: ""
+reviewed_by: "round 1: two independent-reviewer sessions (claude-opus-5-5), clean context"
+review_date: "2026-12-17"
+review_verdict: "approved"
+review_round: "1"
 related: ["[[FEAT-0001-Tone-Fill-First-Version]]", "[[RISK-0001-A-Fill-May-Take-Too-Long]]", "[[RISK-0002-Device-Calls-Not-Yet-Run]]"]
 ---
 
@@ -61,18 +61,18 @@ Artist names appear only here, in notes under `docs/`. They never appear in the 
 | Loose pen | Lines that follow the walls, drawn loosely with lifted pen, breaking up toward the light. | Heinrich Kley: quick pen lines that follow the form. |
 
 ## Acceptance
-- [x] The Tone page has a Hand row with Even, Steady and Loose. With Even the fill is exactly what build 0.1.8 draws. With Steady and Loose the lines are visibly uneven, and no mark lies outside the outline. Evidence: unit tests 'draws mark for mark what build 0.1.8 drew with Hand and "Toward the light" %s', 'Steady moves and turns each line by an amount you can see; Loose draws a long line as more strokes than Steady, all straight' and 'no mark leaves the area, with any fade, hand and "Toward the light"'.
+- [x] The Tone page has a Hand row with Even, Steady and Loose. With Even the fill is exactly what build 0.1.8 draws. With Steady and Loose the lines are visibly uneven, and no mark lies outside the outline. Evidence: unit tests 'draws mark for mark what build 0.1.8 drew with Hand and "Toward the light" %s', 'Steady moves and turns each line by an amount you can see; Loose draws a long line as more strokes than Steady, all straight' and 'Steady and Loose: no mark in the %s has a point outside the area'. "Visibly uneven" rests on the second test, which measures how far each line moves and turns. No word of Edwin's says he looked at Steady or Loose lines on the tablet, so the look of the unevenness was seen only in the pictures made on the Mac (see the Review).
 - [x] Two fills of the same outline with the same settings draw the same marks, and the count on the screen matches the elements drawn. Evidence: unit tests 'gives the same marks for the same area and settings twice, also for an outline found again' and 'counts Loose's strokes as the fill draws them, as polygons or as straight pieces'.
 - [x] With a fade and "Toward the light" on Breaks up, lines turn into dashes and then dots before they end. Evidence: unit test '%s, Breaks up: the full lines of Stops, then dashes and dots toward the light'.
 - [x] Pattern Layered gets darker by adding directions of lines: the light end of a fade has one set of lines, the dark end up to four. Evidence: unit tests 'without a fade: the sets together cover about the density, each with the same distance between its lines' and 'with a Straight fade: more directions at the dark end than at the light end, and each set keeps its spacing'.
-- [x] The Preset row (the Style row before [[TASK-0025-Presets-Stay-Chosen-When-The-Pattern-Changes]]) sets Pattern, Hand and Toward the light at once and leaves Density, Size, Shade and the Fade alone. The tapped preset stays chosen when Pattern changes; a change of Hand or Toward the light by hand clears it. Evidence: unit tests 'sets exactly Pattern, Hand, "Toward the light" and the chosen preset, and leaves every other setting as it was', 'keeps each preset chosen through every pattern change of Shape tone' and 'clears the chosen preset when Hand is changed by hand'.
+- [x] The Preset row (the Style row before [[TASK-0025-Presets-Stay-Chosen-When-The-Pattern-Changes]]) sets Pattern, Hand and Toward the light at once and leaves Density, Size, Shade and the Fade alone. The tapped preset stays chosen when Pattern changes; a change of Hand or Toward the light by hand clears it. Evidence: unit tests 'sets exactly Pattern, Hand, "Toward the light" and the chosen preset, and leaves every other setting as it was', 'keeps each preset chosen through every pattern change of Shape tone' and 'clears the chosen preset when Hand is changed by hand'. On the tablet Edwin used the Style row and changed the pattern under it (2026-12-14, after trying build 0.1.11, quoted in [[TST-0003-Line-Styles-On-Device]], Evidence); that report is what led to [[TASK-0025-Presets-Stay-Chosen-When-The-Pattern-Changes]].
 - [x] With Inner shapes on Each, a lassoed drawing of several enclosed areas is filled in one fill, and Outline, Lit and Along shade each area against its own walls, with the light from the one Direction. Evidence: unit tests 'finds the two areas as two parts, and fills every level', 'Lit: each half is darkest at its own wall away from the one light' and 'Along runs its lines round each half by itself'.
-- [x] Every one of the above also works with `BENT_LINE_AS` set to `'pieces'`. Evidence: `BENT_LINE_AS` only chooses how a bent Along line is sent, as polygons or as straight pieces; every other pattern is straight lines whatever it says. Unit tests: "draws Layered with Hand Loose as straight lines only, so BENT_LINE_AS 'pieces' draws the same elements as 'polygon'", "draws Along with Each as straight pieces too (BENT_LINE_AS 'pieces'), every piece inside its own square" and "draws the same elements with BENT_LINE_AS 'polygon' and 'pieces': every stroke is one straight line". No tablet step sets it to 'pieces'; the shipped value is 'polygon'.
+- [x] Every one of the above also works with `BENT_LINE_AS` set to `'pieces'`. Evidence: `BENT_LINE_AS` only chooses how a bent Along line is sent, as polygons or as straight pieces; every other pattern is straight lines whatever it says. Unit tests: "draws Layered with Hand Loose as straight lines only, so BENT_LINE_AS 'pieces' draws the same elements as 'polygon'", "draws Along with Each as straight pieces too (BENT_LINE_AS 'pieces'), every piece inside its own square" and "draws the same elements with BENT_LINE_AS 'polygon' and 'pieces': every stroke is one straight line". No tablet step sets it to 'pieces'; the shipped value is 'polygon'. The tests above hold Layered with Loose and Along with Each. No test shows that Lines, Crossed or Dots with Loose draw no bent lines; that rests on the statement above that only Along draws bent lines, which no reviewer contradicted (see the Review).
 - [x] No artist name appears in the code, its comments, the screen texts or the README. Evidence: unit test 'names no artist in the code, its comments, the screen texts or the README'.
 
 ## Verification
 - [[TST-0001-Unit-Tests]]: the tone maths and the screen's rules, run with `npm test`. This feature adds its tests to the same suites, so it uses the same note (assumption below).
-- [[TST-0003-Line-Styles-On-Device]]: the device steps for the four tasks, on Edwin's Supernote.
+- [[TST-0003-Line-Styles-On-Device]]: the steps for the four tasks. Since [[TASK-0046-Device-Checks-Cut-To-What-Only-The-Tablet-Shows]] every one of them is covered by a unit test, and the note lists no step to do by hand. It records no device evidence of its own beyond the one report of Edwin quoted in its Evidence section.
 - Pictures made by the real code under `docs/images/`, one per task, looked at before each task is reported.
 
 ## Assumptions
@@ -103,6 +103,17 @@ No conflict needs Edwin's decision.
 
 ## Risks
 Risk scan, 2026-12-13: no new dependency, setting, environment variable, path or permission. One trigger applies: a runtime increase, because Loose, Layered and Each draw more elements. It is on [[RISK-0001-A-Fill-May-Take-Too-Long]]. More polygons go on [[RISK-0002-Device-Calls-Not-Yet-Run]].
+
+## Review
+**Independent review, round 1 (2026-12-17):** two reviewers, each an independent-reviewer session on claude-opus-5-5 with a clean context, on the same packet. Neither refuted a criterion, so the combined verdict is approved. As a check that the tests bite, reviewer A broke the preset clearing, the Breaks up code and the Each guards, and 4, 7 and 8 tests failed; reviewer B broke the preset clearing, the Hand outline code and the Each guards, and 4, 7 and 12 tests failed. All the breaks were undone.
+
+Claims, combined: each of the eight acceptance criteria holds by the unit tests it cites. Four observations, all acted on in this note on the same day:
+- **Criterion 1** cited a test about Layered alone for "no mark outside the outline". It now cites 'Steady and Loose: no mark in the %s has a point outside the area', which runs over every baseline shape.
+- **Criterion 7** cited `__tests__/tone.test.ts` line 2902, a test of Edge tone's Strokes pattern, which does not belong to this feature. It is not cited any more. The note now says that Crossed, Dots and Lines with Loose are not shown by a test to draw no bent lines.
+- **TST-0003** was described here as device steps run on Edwin's Supernote. That was not true: since TASK-0046 its steps are covered by unit tests, it lists no hand step, and it holds no device evidence. The Verification section says so.
+- **Edwin's own words on the tablet.** I searched `docs/features/after-trying-build-0-1-11` and `docs/features/line-styles` for his words. He wrote nothing about Hand, Layered, Each or lines that look uneven. The one thing he said that bears on this feature is that he used the Style row and changed the pattern under it (2026-12-14, after trying build 0.1.11). It is quoted in the Evidence section of TST-0003 and cited under the Preset criterion. "Visibly uneven", the Layered look and the Each fill have no recorded sight of the tablet, only the Mac pictures under `docs/images/` and the tests.
+
+What was independent: a fresh context and a separate session for each reviewer. What was not: both ran on the same model as the author's work.
 
 ## Links
 - Plan: `docs/features/line-styles/plan/PLAN.md`

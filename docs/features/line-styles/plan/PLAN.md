@@ -1,10 +1,10 @@
 ---
 type: "[[plan]]"
 title: "Line styles plan"
-status: active
+status: done
 owner: user:edwin
 created: 2026-12-13
-updated: 2026-12-13
+updated: "2026-12-17"
 source: ["Edwin, 2026-12-12: \"Looking at this, it looks like it might be possible to become even more expressive and try to potentially fill in a whole drawing using a certain line style (moebius, rembrandt, kley, etc ...), what do you think would this be possible?\"", "Edwin, 2026-12-13, after the answer summarised under Goal: \"Go for it, make it so.\""]
 implements: ["[[FEAT-0002-Line-Styles]]"]
 related: []
