@@ -119,7 +119,7 @@ items:
     FEAT-0007:
       file: "docs/features/first-public-release/FEAT-0007-First-Public-Release.md"
       title: "First public release: Tone Fill 1.0.0 on GitHub and InkHub"
-      status: review
+      status: done
       owner: "user:edwin"
       tasks: ["TASK-0039", "TASK-0040", "TASK-0041", "TASK-0042", "TASK-0043", "TASK-0044"]
       tests: ["TST-0006"]
@@ -384,7 +384,7 @@ items:
 metrics:
   counts:
     features_total: 7
-    features_done: 0
+    features_done: 1
     phases_total: 1
     phases_done: 0
     tasks_total: 46

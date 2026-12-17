@@ -2,7 +2,7 @@
 type: "[[feature]]"
 id: FEAT-0007
 title: "First public release: Tone Fill 1.0.0 on GitHub and InkHub"
-status: review
+status: done
 phase:
 owner: user:edwin
 created: 2026-12-15
@@ -15,10 +15,10 @@ release: "[[REL-0001-v1.0.0]]"
 acceptance_exception: ""
 acceptance: ""
 design: ""
-reviewed_by: "two independent-reviewer sessions (claude-opus-5-5), clean context"
-review_date: "2026-12-15"
-review_verdict: "changes-requested"
-review_round: "1"
+reviewed_by: "round 1: two independent-reviewer sessions (claude-opus-5-5), clean context; round 2: one independent-reviewer session (claude-opus-5-5), clean context"
+review_date: "2026-12-17"
+review_verdict: "approved"
+review_round: "2"
 review_response: "The one refuted criterion, citations of /private/tmp files in old commits, is accepted as an exception by Edwin on 2026-12-17 and recorded under that criterion in Acceptance; no commit was rewritten. The other observations are follow-ups, listed in the round 1 paragraph."
 review_response_date: "2026-12-17"
 related: ["[[FEAT-0001-Tone-Fill-First-Version]]", "[[FEAT-0002-Line-Styles]]", "[[FEAT-0003-Edge-Tone]]", "[[FEAT-0004-Shadows-And-The-Light]]", "[[FEAT-0005-Fixes-After-Trying-Build-0-1-11]]", "[[FEAT-0006-Saved-Tones-On-A-Page-Of-The-Note]]", "[[TASK-0004-Run-The-First-Build-On-A-Supernote]]", "[[RISK-0003-Private-Material-In-A-Public-Repo]]"]
@@ -84,7 +84,7 @@ None of these blocks [[TASK-0039-Nothing-Developer-Only-Reaches-A-User]], [[TASK
 - The plugin list on the Supernote shows "Tone Fill", version 1.0.0, author "Edwin Dankert", and a description that names both "Shape tone" and "Edge tone" and says how to start.
 - `README.md` no longer says the plugin was not tried on a Supernote, points to InkHub and the GitHub release for installing, ends its Licence section with "Developed using an LLM.", names no other plugin, and calls the Supernote feature "Smart Straight Line" or "straight lines".
 - No tracked file and no commit holds a token, a key, a chat transcript, a `.env` file, a copy of the Supernote's own app, or a note citing a file under `/private/tmp`.
-  - Exception accepted by Edwin on 2026-12-17 (cockpit card 00443445286f, "Record an exception"): three old commits cite files under `/private/tmp` in their notes, and the history is kept as it is. They are c057818 (two pictures of the icons at 48 px), 8c93103 (the script that drew `docs/images/flat-shading.png`) and 4719636 (where a copy of the tablet's host app was kept while reading what its calls do). None of them holds the file itself or anything secret, and cc280d5 removed the citations from the tree before publishing. Four more commits found by `git log --all -S'/private/tmp'` (553e87e, cc280d5, 1c50268, d352d1d) only name the folder in this criterion or in the search command; they cite no file. History is not rewritten now that the repository is public (RISK-0003). Everything else in this line holds.
+  - Exception accepted by Edwin on 2026-12-17 (cockpit card 00443445286f, "Record an exception"): three old commits added notes citing files under `/private/tmp`, and every commit after them up to cc280d5 still holds those citations; the history is kept as it is. The three are c057818 (two pictures of the icons at 48 px), 8c93103 (the script that drew `docs/images/flat-shading.png`) and 4719636 (where a copy of the tablet's host app was kept while reading what its calls do). None of them holds the file itself or anything secret, and cc280d5 removed the citations from the tree before publishing. Four more commits found by `git log --all -S'/private/tmp'` (553e87e, cc280d5, 1c50268, d352d1d) only name the folder in this criterion or in the search command; they cite no file. History is not rewritten now that the repository is public (RISK-0003). Everything else in this line holds.
 - `github.com/edankert/supernote-tone-fill` (or the name Edwin chooses) is public, and release v1.0.0 has `ToneFill.snplg` attached, with the same md5 as the build.
 - CI on `main` is green and has run `npm test`.
 - Edwin has uploaded Tone Fill to InkHub under Plugins, with the MIT licence, the GitHub link and the pictures.
@@ -93,7 +93,10 @@ None of these blocks [[TASK-0039-Nothing-Developer-Only-Reaches-A-User]], [[TASK
 ## Verification
 Built and published on 2026-12-15 ([[CHG-20261215-Tone-Fill-1-0-0-Published]], [[REL-0001-v1.0.0]]). All six tasks are `done`. [[TST-0006-Install-Published-Release-On-Device]] passed on the tablet with the file downloaded from the release (a `pass` entry in `docs/releases/ledgers/WORKING-supernote.json`). `npx jest --runInBand`: 540 passed, with tsc and eslint clean ([[TST-0001-Unit-Tests]]), and CI is green on `main`. Acceptance, line by line: the lasso menu and plugin list were seen on the tablet; the README and the no-private-material search are in [[TASK-0040-README-And-Plugin-Description-For-1-0-0]] and [[TASK-0041-Search-Tree-And-History-For-Private-Material]]; the repository is public with the release and the same md5; Edwin uploaded to InkHub, where the listing is Under Review.
 
+## Review
 **Independent review, round 1 (2026-12-15):** two reviewers on the same packet. One approved; the other refuted the fourth criterion for the history: `git log --all -S'/private/tmp'` finds six old commits whose notes cite scratchpad files (for example `git show 8c93103` and `git show 4719636`). Nothing secret is in them; the current tree has no such citation, and TASK-0041 decided before publishing that rewriting history for them was not worth it. Now that the repository is public, history may not be rewritten (RISK-0003), so the criterion is either recorded as an exception for those six commits or the feature stays open; that is Edwin's call. Every other criterion holds, except the InkHub upload, which only Edwin could see. Their other observations, not acted on in this feature: TST-0006 ran Edge tone on a straight line, not a bent one (bent lines on the same 1.0.0 package are in TST-0002 steps 49 to 53); "no developer text on any screen" rests on Edwin reporting nothing amiss; the Form test in `__tests__/tone.test.ts` now compares against values re-recorded from Form, so its name overstates it; the speed tests on CI let a slowdown of up to four times pass; the `v1.0.0` tag is on 5bea8ef, where CI failed one test on Node 20 (the package is the same as on green `main`); the README says Node 18 or newer, which no one has run; `ROADMAP.md` "Later" still says "if the device run shows one".
+
+**Independent review, round 2 (2026-12-17):** one reviewer, clean context, on the round-two packet. Verdict: fixed. Each part of the exception held when checked: the three commits that added the citations and what they cite; no `.apk`, transcript or key in any commit (`git log --all -p` searched for `ghp_`, `sk-`, `PRIVATE KEY-----`, `AKIA`, `xox[bp]-`); cc280d5 removed the citations; the current tree cites no file under `/private/tmp`. Two wording notes: commits between c057818 and cc280d5 still hold the citations (now said in the exception), and the decision record's commit itself names the folder, not a file.
 
 **Edwin's decision on the refuted criterion (2026-12-17):** record an exception, have one reviewer re-check, then close (cockpit card 00443445286f, written into [[ISS-0001-Edge-Tone-Slow-On-A-Long-Line]] under "Decision record"). The exception is under the criterion in Acceptance. It sits there and not in `acceptance_exception:`, because that field says a feature can never have an acceptance check, and this one has [[TST-0006-Install-Published-Release-On-Device]].
 
