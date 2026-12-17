@@ -2,7 +2,7 @@
 type: "[[task]]"
 id: TASK-0014
 title: "A Hand row, and lines that break up toward the light"
-status: doing
+status: done
 phase:
 owner: user:edwin
 created: 2026-12-13

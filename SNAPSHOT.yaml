@@ -186,7 +186,7 @@ items:
       parent: FEAT-0001
     TASK-0025:
       file: docs/features/after-trying-build-0-1-11/plan/tasks/TASK-0025-Presets-Stay-Chosen-When-The-Pattern-Changes.md
-      status: doing
+      status: done
       parent: FEAT-0005
     TASK-0026:
       file: docs/features/after-trying-build-0-1-11/plan/tasks/TASK-0026-A-Picture-For-Each-Lasso-Item-And-No-Repeat-Tone.md
@@ -256,21 +256,21 @@ items:
       parent: FEAT-0001
     TASK-0014:
       file: docs/features/line-styles/plan/tasks/TASK-0014-Hand-Row-And-Lines-That-Break-Up-Toward-The-Light.md
-      status: doing
+      status: done
       parent: FEAT-0002
     TASK-0015:
       file: docs/features/line-styles/plan/tasks/TASK-0015-Layered-Pattern.md
-      status: doing
+      status: done
       parent: FEAT-0002
       depends: ["TASK-0014"]
     TASK-0016:
       file: docs/features/line-styles/plan/tasks/TASK-0016-Style-Row.md
-      status: doing
+      status: done
       parent: FEAT-0002
       depends: ["TASK-0015"]
     TASK-0017:
       file: docs/features/line-styles/plan/tasks/TASK-0017-Each-Enclosed-Area-Shaded-As-Its-Own-Form.md
-      status: doing
+      status: done
       parent: FEAT-0002
       depends: ["TASK-0016"]
     TASK-0013:
@@ -388,7 +388,7 @@ metrics:
     phases_total: 1
     phases_done: 0
     tasks_total: 46
-    tasks_done: 21
+    tasks_done: 26
     tests_total: 1
     tests_passing: 0
     tests_failing: 0

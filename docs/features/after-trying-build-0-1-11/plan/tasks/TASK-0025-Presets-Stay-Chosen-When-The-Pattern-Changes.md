@@ -2,7 +2,7 @@
 type: "[[task]]"
 id: TASK-0025
 title: "Presets stay chosen when the pattern changes: the Style row becomes the Preset row"
-status: doing
+status: done
 phase: 
 owner: user:edwin
 created: 2026-12-14

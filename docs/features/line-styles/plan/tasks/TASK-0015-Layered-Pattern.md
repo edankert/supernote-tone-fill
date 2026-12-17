@@ -2,7 +2,7 @@
 type: "[[task]]"
 id: TASK-0015
 title: "A sixth pattern, Layered: crossed hatching built in layers"
-status: doing
+status: done
 phase:
 owner: user:edwin
 created: 2026-12-13
