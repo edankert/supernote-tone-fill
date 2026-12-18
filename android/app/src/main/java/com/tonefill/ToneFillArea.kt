@@ -390,7 +390,7 @@ object ToneFillArea {
   }
 
   /** usableStrokes: the strokes with two or more finite points, those points only, and a width of 0 when it is not positive. */
-  private fun usableStrokes(strokes: List<Stroke>): List<Stroke> {
+  internal fun usableStrokes(strokes: List<Stroke>): List<Stroke> {
     val used = ArrayList<Stroke>()
     for (s in strokes) {
       val kept = DoubleList()
@@ -410,7 +410,7 @@ object ToneFillArea {
   }
 
   /** drawStroke: marks the cells a stroke covers, each segment walked half a cell at a time. */
-  private fun drawStroke(ink: ByteArray, cols: Int, rows: Int, originX: Int, originY: Int, s: Stroke) {
+  internal fun drawStroke(ink: ByteArray, cols: Int, rows: Int, originX: Int, originY: Int, s: Stroke) {
     val radius = max(s.widthPx / 2, CELL_D / 2)
     val reach = ceil(radius / CELL_D).toInt() + 1
     val radiusSq = radius * radius
@@ -663,7 +663,7 @@ object ToneFillArea {
     fun toArray(): IntArray = a.copyOf(size)
   }
 
-  private class DoubleList {
+  internal class DoubleList {
     private var a = DoubleArray(16)
     var size = 0
       private set

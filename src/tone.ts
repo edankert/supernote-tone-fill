@@ -2669,16 +2669,11 @@ export function edgeBandFrom(ground: EdgeGround, profile: {boundary?: Boundary; 
 }
 
 /**
- * The slow part of findEdgeBand, for the light, Shadow, Width, Close gaps and `underInk`: the nearest piece of line
- * to every cell, the free ends, the enclosed areas, the ink, and which cells are in the band. Null when no usable lines
- * were given. The rules are those of findEdgeBand.
+ * The straight pieces of the lines: piece s runs from (sx[s], sy[s]) by (svx[s], svy[s]); it starts `from[s]` pixels
+ * along its line. Pieces of no length are left out. `lineFirst` and `lineLast` are each line's first and last piece.
  */
-export function findEdgeGround(strokes: OutlineStroke[], page: Size, opts: EdgeGroundOptions): EdgeGround | null {
-  const {ceil, floor, hypot, max, min, pow, sqrt} = Math;
-  const used = usableStrokes(strokes);
-
-  // The straight pieces of the lines: piece s runs from (px[s], py[s]) by (pvx[s], pvy[s]); it starts `from[s]` pixels
-  // along its line. Pieces of no length are left out.
+function edgePieces(used: OutlineStroke[]) {
+  const {hypot} = Math;
   const px: number[] = [];
   const py: number[] = [];
   const pvx: number[] = [];
@@ -2708,9 +2703,6 @@ export function findEdgeGround(strokes: OutlineStroke[], page: Size, opts: EdgeG
     lineLast.push(px.length - 1);
     lineLength.push(along);
   });
-  if (px.length === 0) {
-    return null;
-  }
   const sx = Float64Array.from(px);
   const sy = Float64Array.from(py);
   const svx = Float64Array.from(pvx);
@@ -2718,6 +2710,30 @@ export function findEdgeGround(strokes: OutlineStroke[], page: Size, opts: EdgeG
   const sl2 = new Float64Array(sx.length);
   for (let s = 0; s < sx.length; s++) {
     sl2[s] = svx[s] * svx[s] + svy[s] * svy[s];
+  }
+  return {sx, sy, svx, svy, sl2, from, lineOf, lineFirst, lineLast, lineLength};
+}
+
+/** What the options say before any search: the Width in pixels, the light's axis (null for Front), the Shadow and the Close gaps cells. */
+function edgeSetup(opts: EdgeGroundOptions) {
+  const W = EDGE_WIDTH_PX[opts.width] ?? EDGE_WIDTH_PX.medium;
+  const axis = opts.light === 'front' ? null : (FADE_AXIS[opts.light] ?? null);
+  const light: Light = axis ? opts.light : 'front';
+  const shadow: Shadow = opts.shadow === 'cast' ? 'cast' : 'form';
+  return {W, axis, light, shadow, cast: shadow === 'cast', gap: CLOSE_GAP_CELLS[opts.closeGaps] ?? 0, ownInk: opts.underInk !== false};
+}
+
+/**
+ * The slow part of findEdgeBand, for the light, Shadow, Width, Close gaps and `underInk`: the nearest piece of line
+ * to every cell, the free ends, the enclosed areas, the ink, and which cells are in the band. Null when no usable lines
+ * were given. The rules are those of findEdgeBand.
+ */
+export function findEdgeGround(strokes: OutlineStroke[], page: Size, opts: EdgeGroundOptions): EdgeGround | null {
+  const {ceil, floor, max, min, sqrt} = Math;
+  const used = usableStrokes(strokes);
+  const {sx, sy, svx, svy, sl2, from, lineOf, lineFirst, lineLast, lineLength} = edgePieces(used);
+  if (sx.length === 0) {
+    return null;
   }
   /** The squared distance from (x, y) to piece s. */
   const dist2 = (s: number, x: number, y: number): number => {
@@ -2730,13 +2746,7 @@ export function findEdgeGround(strokes: OutlineStroke[], page: Size, opts: EdgeG
     return dx * dx + dy * dy;
   };
 
-  const W = EDGE_WIDTH_PX[opts.width] ?? EDGE_WIDTH_PX.medium;
-  const axis = opts.light === 'front' ? null : (FADE_AXIS[opts.light] ?? null);
-  const light: Light = axis ? opts.light : 'front';
-  const shadow: Shadow = opts.shadow === 'cast' ? 'cast' : 'form';
-  const cast = shadow === 'cast';
-  const gap = CLOSE_GAP_CELLS[opts.closeGaps] ?? 0;
-  const ownInk = opts.underInk !== false;
+  const {W, axis, light, shadow, cast, gap, ownInk} = edgeSetup(opts);
 
   // The grid covers every point plus the widest band, on whole cells of the page.
   const cell = TONE_CELL;
@@ -2953,6 +2963,196 @@ export function findEdgeGround(strokes: OutlineStroke[], page: Size, opts: EdgeG
     }
     return grown;
   });
+  const data: EdgeGroundData = {used, W, axis, light, shadow, cast, cols, rows, cell, origin, page, minX, minY, areas, sx, sy, svx, svy, sl2, lineOf, lineFirst, lineLast, near, toLine, startFree, endFree, enclosed, ink, borders, walls};
+  const probes = edgeProbes(data);
+
+  // s at each cell centre, and the cells of Soft without Core: the band's cells, whatever the Boundary and Core.
+  const centreS = new Float64Array(total);
+  // The cells of Soft without Core when the band reaches under the ink, and when it stays off it (the same, less the ink).
+  const plainUnder = new Uint8Array(total);
+  const plainOff = new Uint8Array(total);
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const i = r * cols + c;
+      if (near[i] < 0) {
+        continue;
+      }
+      const s = probes.centreSAt(i, centreX(c), centreY(r));
+      centreS[i] = s;
+      if (plainEdgeShare(s) > 0 && probes.onPage(c, r)) {
+        plainUnder[i] = 1;
+        if (ink[i] === 0) {
+          plainOff[i] = 1;
+        }
+      }
+    }
+  }
+
+  /** The cells of the band for one Boundary and Core: the plain cells, and the cells under the ink next to them. */
+  const cellsOf = (underInk: boolean, boundary: Boundary, core: boolean): EdgeBandCells => {
+    const plainCells = underInk ? plainUnder : plainOff;
+    const profiled = edgeProfiled(cast, boundary, core);
+    const cells = plainCells.slice();
+    // One cell under the ink: an ink cell next to the band takes the largest share of its neighbours in the band.
+    const underAt: number[] = [];
+    const underShare: number[] = [];
+    if (underInk) {
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const i = r * cols + c;
+          if (ink[i] === 0 || cells[i] === 1 || !probes.onPage(c, r)) {
+            continue;
+          }
+          let most = 0;
+          let next = false;
+          for (let rr = max(0, r - 1); rr <= min(rows - 1, r + 1); rr++) {
+            for (let cc = max(0, c - 1); cc <= min(cols - 1, c + 1); cc++) {
+              const j = rr * cols + cc;
+              if (cells[j] === 1) {
+                most = max(most, near[j] >= 0 ? profiled(centreS[j]) : 0);
+                next = true;
+              }
+            }
+          }
+          if (next) {
+            underAt.push(i);
+            underShare.push(most);
+          }
+        }
+      }
+      for (const i of underAt) {
+        cells[i] = 1;
+      }
+    }
+    let count = 0;
+    let minC = cols;
+    let maxC = -1;
+    let minR = rows;
+    let maxR = -1;
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        if (cells[r * cols + c] === 1) {
+          count++;
+          minC = min(minC, c);
+          maxC = max(maxC, c);
+          minR = min(minR, r);
+          maxR = max(maxR, r);
+        }
+      }
+    }
+    const bounds = count > 0 ? {left: origin.x + minC * cell, top: origin.y + minR * cell, right: origin.x + (maxC + 1) * cell, bottom: origin.y + (maxR + 1) * cell} : null;
+    return {cells, count, bounds, underAt, underShare};
+  };
+  return edgeGroundFrom(data, probes, ownInk, cellsOf, centreS);
+}
+
+/** What a test reads of a ground beyond its bands: the grids, s at each cell centre (null when the ground came from the module) and the cells of any band. */
+export type EdgeGroundDetails = {data: EdgeGroundData; centreS: Float64Array | null; cellsOf: (underInk: boolean, boundary: Boundary, core: boolean) => EdgeBandCells};
+const edgeDetails = new WeakMap<EdgeGround, EdgeGroundDetails>();
+
+/** The nearest piece at each cell and s at each centre of a ground findEdgeGround or edgeGroundFromNative gave; for tests and the shared fixture. */
+export function edgeGroundDetails(ground: EdgeGround): EdgeGroundDetails | undefined {
+  return edgeDetails.get(ground);
+}
+
+/** What the marks and the band's shares need of the lines, whichever way the nearest pieces were found (JavaScript or the Kotlin module). */
+export type EdgeGroundData = {
+  used: OutlineStroke[];
+  W: number;
+  axis: Point | null;
+  light: Light;
+  shadow: Shadow;
+  cast: boolean;
+  cols: number;
+  rows: number;
+  cell: number;
+  origin: Point;
+  page: Size;
+  /** The first point of the lines, where the bounds of an empty band lie. */
+  minX: number;
+  minY: number;
+  areas: number;
+  /** The straight pieces of the lines: piece s runs from (sx[s], sy[s]) by (svx[s], svy[s]). */
+  sx: Float64Array;
+  sy: Float64Array;
+  svx: Float64Array;
+  svy: Float64Array;
+  sl2: Float64Array;
+  lineOf: number[];
+  lineFirst: number[];
+  lineLast: number[];
+  /** The nearest piece to each cell's centre (-1 for none). */
+  near: Int32Array;
+  /** The distance from each cell's centre to the nearest line; null when it is worked out only when asked (edgeToLine). */
+  toLine: Float64Array | null;
+  startFree: Uint8Array;
+  endFree: Uint8Array;
+  enclosed: Uint8Array;
+  ink: Uint8Array;
+  borders: (Uint8Array | null)[];
+  walls: (Uint8Array | null)[];
+};
+
+/**
+ * What a band holds that depends on its Boundary and Core and on `underInk`: its cells, how many, their bounds (null
+ * when there are none), and the cells under the ink next to the band with the share each takes.
+ */
+export type EdgeBandCells = {cells: Uint8Array; count: number; bounds: Rect | null; underAt: ArrayLike<number>; underShare: ArrayLike<number>};
+
+/** The share of Soft without Core at s: 1 − s, and 0 from s = 1 on. It decides which cells are in the band. */
+function plainEdgeShare(s: number): number {
+  const share = 1 - s;
+  return share > 0 ? share : 0;
+}
+
+/** The share at s for a Boundary and Core, the same for every cell: Cast has no Core, and Soft Cast is the plain share. */
+export function edgeProfiled(cast: boolean, boundary: Boundary, core: boolean): (s: number) => number {
+  const profile: ShadowProfile = {reach: 1, boundary, core};
+  const squeeze = core && boundary === 'soft' ? CORE_SOFT_END : 1;
+  const castProfile: ShadowProfile = {reach: 1, boundary, core: false};
+  return cast
+    ? boundary === 'hard'
+      ? (s: number) => profileShare(s, castProfile)
+      : plainEdgeShare
+    : isPlainProfile(profile)
+      ? plainEdgeShare
+      : (s: number) => profileShare(s * squeeze, profile);
+}
+
+/** The squared distance from (x, y) to piece s of the lines. */
+function pieceDist2(d: EdgeGroundData, s: number, x: number, y: number): number {
+  const ox = x - d.sx[s];
+  const oy = y - d.sy[s];
+  let t = (ox * d.svx[s] + oy * d.svy[s]) / d.sl2[s];
+  t = t < 0 ? 0 : t > 1 ? 1 : t;
+  const dx = ox - t * d.svx[s];
+  const dy = oy - t * d.svy[s];
+  return dx * dx + dy * dy;
+}
+
+/** The distance from each cell's centre to the nearest line, from the nearest piece of each cell (what findEdgeGround finds as it spreads). */
+function edgeToLine(d: EdgeGroundData): Float64Array {
+  const out = new Float64Array(d.near.length).fill(Infinity);
+  for (let r = 0; r < d.rows; r++) {
+    const y = d.origin.y + (r + 0.5) * d.cell;
+    for (let c = 0; c < d.cols; c++) {
+      const i = r * d.cols + c;
+      if (d.near[i] >= 0) {
+        out[i] = Math.sqrt(pieceDist2(d, d.near[i], d.origin.x + (c + 0.5) * d.cell, y));
+      }
+    }
+  }
+  return out;
+}
+
+/**
+ * The closures that read a cell's nearest piece and the eight cells round it: the share at a point between cell centres,
+ * the distance to the line, and what Solid and Strokes ask (TASK-0053 split them out of findEdgeGround, so the answer of
+ * the Kotlin module is read by the same code).
+ */
+function edgeProbes(ground: EdgeGroundData) {
+  const {floor, max, min, pow, sqrt} = Math;
+  const {W, axis, cast, cols, rows, cell, origin, page, near, sx, sy, svx, svy, sl2, lineOf, lineFirst, lineLast, startFree, endFree, enclosed, ink, borders, walls} = ground;
   // Cast: every ray runs along the light, so a ray is known by where it lies across the light, u = p · (−a.y, a.x).
   // Each piece that is not along the light is kept in the strips of u it spans, CAST_STRIP_PX wide.
   const castNx = axis ? -axis.y : 0;
@@ -3098,11 +3298,7 @@ export function findEdgeGround(strokes: OutlineStroke[], page: Size, opts: EdgeG
     }
     return d / (W * pow(f, EDGE_SLANT));
   };
-  /** The share of Soft without Core at s: 1 − s, and 0 from s = 1 on. It decides which cells are in the band. */
-  const plainShare = (s: number): number => {
-    const share = 1 - s;
-    return share > 0 ? share : 0;
-  };
+  const plainShare = plainEdgeShare;
   /** Finds the nearest point to (x, y) among the pieces kept by its cell and the eight round it; false off the grid. */
   const nearestAt = (x: number, y: number): boolean => {
     hitSeg = -1;
@@ -3123,39 +3319,11 @@ export function findEdgeGround(strokes: OutlineStroke[], page: Size, opts: EdgeG
     return hitSeg >= 0;
   };
 
-  // s at each cell centre, and the cells of Soft without Core: the band's cells, whatever the Boundary and Core.
   const onPage = (c: number, r: number) => {
     const x = origin.x + c * cell;
     const y = origin.y + r * cell;
     return x >= 0 && x < page.width && y >= 0 && y < page.height;
   };
-  const centreS = new Float64Array(total);
-  // The cells of Soft without Core when the band reaches under the ink, and when it stays off it (the same, less the ink).
-  const plainUnder = new Uint8Array(total);
-  const plainOff = new Uint8Array(total);
-  for (let r = 0; r < rows; r++) {
-    for (let c = 0; c < cols; c++) {
-      const i = r * cols + c;
-      if (near[i] < 0) {
-        continue;
-      }
-      let s: number;
-      if (cast) {
-        s = ink[i] === 0 ? castS(centreX(c), centreY(r)) : Infinity;
-      } else {
-        hitD2 = Infinity;
-        take(near[i], centreX(c), centreY(r));
-        s = ruleS(centreX(c), centreY(r));
-      }
-      centreS[i] = s;
-      if (plainShare(s) > 0 && onPage(c, r)) {
-        plainUnder[i] = 1;
-        if (ink[i] === 0) {
-          plainOff[i] = 1;
-        }
-      }
-    }
-  }
   const distance = (x: number, y: number): number => (nearestAt(x, y) ? sqrt(hitD2) : Infinity);
   // What Solid and Strokes need beyond the cells: the same for every Boundary and Core.
   const solidAndStrokes: EdgeInside = {
@@ -3176,82 +3344,45 @@ export function findEdgeGround(strokes: OutlineStroke[], page: Size, opts: EdgeG
       : undefined,
   };
 
-  /** The ground for one rule at the ink: the band for one Boundary and Core has the share at every cell, and the cells under the ink next to the band. */
-  const groundFor = (underInk: boolean): EdgeGround => {
-    const plainCells = underInk ? plainUnder : plainOff;
-    const bandFor = (boundary: Boundary, core: boolean): EdgeBand => {
-      const profile: ShadowProfile = {reach: 1, boundary, core};
-      const squeeze = core && boundary === 'soft' ? CORE_SOFT_END : 1;
-      const castProfile: ShadowProfile = {reach: 1, boundary, core: false};
-      const profiled = cast
-        ? boundary === 'hard'
-          ? (s: number) => profileShare(s, castProfile)
-          : plainShare
-        : isPlainProfile(profile)
-          ? plainShare
-          : (s: number) => profileShare(s * squeeze, profile);
-      const ruleShare = (x: number, y: number): number => profiled(ruleS(x, y));
-      const centreShare = new Float64Array(total);
-      for (let i = 0; i < total; i++) {
-        if (near[i] >= 0) {
-          centreShare[i] = profiled(centreS[i]);
-        }
-      }
-      const cells = plainCells.slice();
-      // One cell under the ink: an ink cell next to the band takes the largest share of its neighbours in the band.
-      const under = new Float64Array(total);
-      const underCells: number[] = [];
-      if (underInk) {
-        for (let r = 0; r < rows; r++) {
-          for (let c = 0; c < cols; c++) {
-            const i = r * cols + c;
-            if (ink[i] === 0 || cells[i] === 1 || !onPage(c, r)) {
-              continue;
-            }
-            let most = 0;
-            let next = false;
-            for (let rr = max(0, r - 1); rr <= min(rows - 1, r + 1); rr++) {
-              for (let cc = max(0, c - 1); cc <= min(cols - 1, c + 1); cc++) {
-                const j = rr * cols + cc;
-                if (cells[j] === 1) {
-                  most = max(most, centreShare[j]);
-                  next = true;
-                }
-              }
-            }
-            if (next) {
-              under[i] = most;
-              underCells.push(i);
-            }
-          }
-        }
-        for (const i of underCells) {
-          cells[i] = 1;
-        }
-      }
+  /** s at the centre of cell i (Form and Cast), the way findEdgeGround finds it for every cell. */
+  const centreSAt = (i: number, x: number, y: number): number => {
+    if (cast) {
+      return ink[i] === 0 ? castS(x, y) : Infinity;
+    }
+    hitD2 = Infinity;
+    take(near[i], x, y);
+    return ruleS(x, y);
+  };
+  return {ruleS, castS, nearestAt, cellAt, onPage, distance, solidAndStrokes, centreSAt};
+}
 
-      let count = 0;
-      let minC = cols;
-      let maxC = -1;
-      let minR = rows;
-      let maxR = -1;
-      for (let r = 0; r < rows; r++) {
-        for (let c = 0; c < cols; c++) {
-          if (cells[r * cols + c] === 1) {
-            count++;
-            minC = min(minC, c);
-            maxC = max(maxC, c);
-            minR = min(minR, r);
-            maxR = max(maxR, r);
-          }
-        }
+/**
+ * The ground and its bands from the nearest pieces and the grids round them. `cellsOf` gives the cells of one band
+ * (JavaScript works them out; the Kotlin module's answer is read), and `toLine` is given when it is already known.
+ */
+function edgeGroundFrom(
+  d: EdgeGroundData,
+  probes: ReturnType<typeof edgeProbes>,
+  ownInk: boolean,
+  cellsOf: (underInk: boolean, boundary: Boundary, core: boolean) => EdgeBandCells,
+  centreS: Float64Array | null,
+): EdgeGround {
+  const {cast, cols, rows, cell, origin, W, areas, light, shadow, used} = d;
+  const total = cols * rows;
+  const {ruleS, castS, nearestAt, cellAt, distance, solidAndStrokes} = probes;
+  let toLineCache = d.toLine;
+  const groundFor = (underInk: boolean): EdgeGround => {
+    const bandFor = (boundary: Boundary, core: boolean): EdgeBand => {
+      const profiled = edgeProfiled(cast, boundary, core);
+      const ruleShare = (x: number, y: number): number => profiled(ruleS(x, y));
+      const found = cellsOf(underInk, boundary, core);
+      const cells = found.cells;
+      const under = new Float64Array(total);
+      for (let k = 0; k < found.underAt.length; k++) {
+        under[found.underAt[k]] = found.underShare[k];
       }
       // An empty band (a level line with the light along it) has bounds of no size at the first point of the lines.
-      const bounds =
-        count > 0
-          ? {left: origin.x + minC * cell, top: origin.y + minR * cell, right: origin.x + (maxC + 1) * cell, bottom: origin.y + (maxR + 1) * cell}
-          : {left: minX, top: minY, right: minX, bottom: minY};
-
+      const bounds = found.bounds ?? {left: d.minX, top: d.minY, right: d.minX, bottom: d.minY};
       const share = (x: number, y: number): number => {
         const i = cellAt(x, y);
         if (i < 0 || cells[i] === 0) {
@@ -3265,13 +3396,219 @@ export function findEdgeGround(strokes: OutlineStroke[], page: Size, opts: EdgeG
         }
         return nearestAt(x, y) ? ruleShare(x, y) : 0;
       };
-      const band: EdgeBand = {cols, rows, cell, origin, cells, bounds, areaPx: count * cell * cell, areas, light, shadow, boundary, core: core && !cast, widthPx: W, lines: used, toLine, share, distance};
+      const band = {cols, rows, cell, origin, cells, bounds, areaPx: found.count * cell * cell, areas, light, shadow, boundary, core: core && !cast, widthPx: W, lines: used, share, distance} as EdgeBand;
+      if (toLineCache) {
+        band.toLine = toLineCache;
+      } else {
+        Object.defineProperty(band, 'toLine', {
+          enumerable: true,
+          get: () => {
+            toLineCache = toLineCache ?? edgeToLine(d);
+            return toLineCache;
+          },
+        });
+      }
       edgeInsides.set(band, solidAndStrokes);
       return band;
     };
-    return {bandFor, forInk: groundFor};
+    const ground: EdgeGround = {bandFor, forInk: groundFor};
+    edgeDetails.set(ground, {data: d, centreS, cellsOf});
+    return ground;
   };
   return groundFor(ownInk);
+}
+
+
+// ---- The band from the Kotlin module (TASK-0053) -------------------------------------------------------------------------
+
+/** The module's answer for lines (ToneFillGrid.findEdge): the grids round the lines, packed. See ToneFillBand.kt for how. */
+export type NativeEdgeGround = {
+  /** The id the module keeps the full grids under, for bandCells. */
+  id: number;
+  ms: number;
+  cols: number;
+  rows: number;
+  originX: number;
+  originY: number;
+  areas: number;
+  /** The nearest piece at each cell, row by row, as runs: base64 of little-endian Int32 pairs (piece or -1, how many cells in a row). */
+  near: string;
+  /** Bits (as NativeRegion.cells): the enclosed areas, and the ink. */
+  enclosed: string;
+  ink: string;
+  /** Per line, 1 when the start or the end is a free end. */
+  startFree: number[];
+  endFree: number[];
+  /** Form: per distinct reach, the cells next to an enclosed area (bits); per line, which of them it uses (-1 for none). Cast: walls, the same. */
+  borderGrids: string[];
+  borderOf: number[];
+  wallGrids: string[];
+  wallOf: number[];
+};
+
+/** The module's answer for one band (ToneFillGrid.bandCells): the cells as bits, and the cells under the ink next to them with their shares. */
+export type NativeEdgeBand = {
+  count: number;
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+  cells: string;
+  /** Base64 of little-endian Int32: the cells under the ink next to the band. */
+  underAt: string;
+  /** Base64 of little-endian Float64: the share each of those cells takes. */
+  underShare: string;
+};
+
+/** The code the module rejects bandCells with when it no longer holds the grids of that id (it keeps only the last few). */
+export const NATIVE_BAND_GONE = 'E_TONE_BAND_GONE';
+
+/** True for the error bandCells gives when the id was dropped: the caller then asks findEdge again, or works the band out in JavaScript. */
+export function isNativeBandGone(error: unknown): boolean {
+  return typeof error === 'object' && error !== null && (error as {code?: unknown}).code === NATIVE_BAND_GONE;
+}
+
+/* eslint-disable no-bitwise -- decoding base64 bytes needs shifts and masks */
+/** The bytes of a base64 text; '=' and line breaks are skipped. */
+export function bytesFromBase64(base64: string): Uint8Array {
+  const out = new Uint8Array(Math.floor((base64.length * 3) / 4));
+  let buffer = 0;
+  let held = 0;
+  let at = 0;
+  for (let k = 0; k < base64.length; k++) {
+    const code = base64.charCodeAt(k);
+    const v = code < 128 ? BASE64_VALUE[code] : -1;
+    if (v < 0) {
+      continue;
+    }
+    buffer = (buffer << 6) | v;
+    held += 6;
+    if (held >= 8) {
+      held -= 8;
+      out[at++] = (buffer >> held) & 255;
+      buffer &= (1 << held) - 1;
+    }
+  }
+  return out.subarray(0, at);
+}
+/* eslint-enable no-bitwise */
+
+function viewOf(bytes: Uint8Array): DataView {
+  return new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+}
+
+/** Int32 values (little-endian) from base64. */
+export function int32sFromBase64(base64: string): Int32Array {
+  const view = viewOf(bytesFromBase64(base64));
+  const out = new Int32Array(Math.floor(view.byteLength / 4));
+  for (let i = 0; i < out.length; i++) {
+    out[i] = view.getInt32(i * 4, true);
+  }
+  return out;
+}
+
+/** Float64 values (little-endian) from base64. */
+export function float64sFromBase64(base64: string): Float64Array {
+  const view = viewOf(bytesFromBase64(base64));
+  const out = new Float64Array(Math.floor(view.byteLength / 8));
+  for (let i = 0; i < out.length; i++) {
+    out[i] = view.getFloat64(i * 8, true);
+  }
+  return out;
+}
+
+/** The nearest piece of each cell from its runs (NativeEdgeGround.near). */
+function nearFromRuns(base64: string, total: number): Int32Array {
+  const pairs = int32sFromBase64(base64);
+  const out = new Int32Array(total).fill(-1);
+  let at = 0;
+  for (let k = 0; k + 1 < pairs.length; k += 2) {
+    out.fill(pairs[k], at, at + pairs[k + 1]);
+    at += pairs[k + 1];
+  }
+  return out;
+}
+
+/**
+ * The EdgeGround that findEdgeGround gives, from the Kotlin module's answers: the grids from `found`, and, for each band
+ * asked, the cells from `bandOf` (the answer of the module's bandCells for that rule at the ink, Boundary and Core).
+ * `strokes`, `page` and `opts` are the ones the module was given. The marks' closures run on the same code as the
+ * JavaScript search's (edgeProbes), so the bands are the same mark for mark. `bandOf` is called each time bandFor is, and
+ * may throw; the caller keeps the answers it has asked for ahead of time.
+ */
+export function edgeGroundFromNative(
+  strokes: OutlineStroke[],
+  page: Size,
+  opts: EdgeGroundOptions,
+  found: NativeEdgeGround,
+  bandOf: (underInk: boolean, boundary: Boundary, core: boolean) => NativeEdgeBand,
+): EdgeGround | null {
+  const used = usableStrokes(strokes);
+  const pieces = edgePieces(used);
+  if (pieces.sx.length === 0) {
+    return null;
+  }
+  const {W, axis, light, shadow, cast, ownInk} = edgeSetup(opts);
+  const {cols, rows} = found;
+  const total = cols * rows;
+  const origin = {x: found.originX, y: found.originY};
+  let minX = Infinity;
+  let minY = Infinity;
+  for (const s of used) {
+    for (const p of s.points) {
+      minX = Math.min(minX, p.x);
+      minY = Math.min(minY, p.y);
+    }
+  }
+  const near = nearFromRuns(found.near, total);
+  const grids = (texts: string[], of: number[]): (Uint8Array | null)[] => {
+    const unpacked = texts.map(t => unpackBits(t, total));
+    return of.map(k => (k >= 0 ? unpacked[k] : null));
+  };
+  const data: EdgeGroundData = {
+    used,
+    W,
+    axis,
+    light,
+    shadow,
+    cast,
+    cols,
+    rows,
+    cell: TONE_CELL,
+    origin,
+    page,
+    minX,
+    minY,
+    areas: found.areas,
+    sx: pieces.sx,
+    sy: pieces.sy,
+    svx: pieces.svx,
+    svy: pieces.svy,
+    sl2: pieces.sl2,
+    lineOf: pieces.lineOf,
+    lineFirst: pieces.lineFirst,
+    lineLast: pieces.lineLast,
+    near,
+    toLine: null,
+    startFree: Uint8Array.from(found.startFree),
+    endFree: Uint8Array.from(found.endFree),
+    enclosed: unpackBits(found.enclosed, total),
+    ink: unpackBits(found.ink, total),
+    borders: grids(found.borderGrids, found.borderOf),
+    walls: grids(found.wallGrids, found.wallOf),
+  };
+  const probes = edgeProbes(data);
+  const cellsOf = (underInk: boolean, boundary: Boundary, core: boolean): EdgeBandCells => {
+    const n = bandOf(underInk, boundary, core);
+    return {
+      cells: unpackBits(n.cells, total),
+      count: n.count,
+      bounds: n.count > 0 ? {left: n.left, top: n.top, right: n.right, bottom: n.bottom} : null,
+      underAt: int32sFromBase64(n.underAt),
+      underShare: float64sFromBase64(n.underShare),
+    };
+  };
+  return edgeGroundFrom(data, probes, ownInk, cellsOf, null);
 }
 
 /**
