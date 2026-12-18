@@ -160,6 +160,7 @@ import {
   type WorkPiece,
   type WorkStore,
 } from '../src/plan';
+import {KEPT_WORK, forgetWork} from '../src/plan';
 import {BUTTON_EDGE_TONE, BUTTON_TONE_FILL, REMOVED_BUTTON_ID} from '../src/buttons';
 import {
   DEFAULT_EDGE_SETTINGS,
@@ -2891,6 +2892,99 @@ describe('A tap answers at once (TASK-0028)', () => {
       "screen: sample's band share 0 ms",
       'screen: sample 0 ms',
     ]);
+  });
+
+  describe('answers kept for choices already tried (TASK-0058)', () => {
+    const lines = (log: string[], words: string) => log.filter(text => text.startsWith(`screen: ${words} `));
+    const worked = (log: string[], words: string) => lines(log, words).filter(text => !text.endsWith(' kept'));
+
+    it('works the area out twice, not three times, for Close gaps Small, Off, Small', () => {
+      const store: WorkStore = new Map();
+      const at = (closeGaps: ToneSettings['closeGaps']) => ({...DEFAULT_SETTINGS, closeGaps});
+      const log = [
+        ...workAll(store, inputsFor('fill', at('small'), DEFAULT_EDGE_SETTINGS, SQUARE), 'main'),
+        ...workAll(store, inputsFor('fill', at('off'), DEFAULT_EDGE_SETTINGS, SQUARE), 'main'),
+      ];
+      expect(worked(log, 'area')).toHaveLength(2);
+      const back = workAll(store, inputsFor('fill', at('small'), DEFAULT_EDGE_SETTINGS, SQUARE), 'main');
+      // The log says the area was kept, and nothing else of the area is worked out; the marks and count are kept too.
+      expect(back).toContain('screen: area kept');
+      expect(worked(back, 'area')).toEqual([]);
+      expect(worked(back, 'marks')).toEqual([]);
+      const state = stateOf(store, 'fill', at('small'), DEFAULT_EDGE_SETTINGS);
+      expect(state.state === 'ready' && state.marks).toEqual(fillMarks('fill', SQUARE, PAGE_SIZE, at('small'), DEFAULT_EDGE_SETTINGS).lines);
+      // Going back to a choice counts as work the screen answers with: bringUpToDate reports it, so the screen draws again.
+      const keys = workKeys('fill', at('off'), DEFAULT_EDGE_SETTINGS, 1);
+      expect(bringUpToDate(store, 'area', keys, inputsFor('fill', at('off'), DEFAULT_EDGE_SETTINGS, SQUARE), () => undefined, () => 0)).toBe(1);
+    });
+
+    it('works the band out twice for Edge tone Width Narrow, Wide, Narrow', () => {
+      const store: WorkStore = new Map();
+      const at = (width: EdgeSettings['width']): EdgeSettings => ({...DEFAULT_EDGE_SETTINGS, width});
+      const log = ['narrow', 'wide', 'narrow'].flatMap(width => workAll(store, inputsFor('edge', DEFAULT_SETTINGS, at(width as EdgeSettings['width']), EDGE_DRAWING), 'main'));
+      expect(worked(log, 'band')).toHaveLength(2);
+      expect(lines(log, 'band').filter(text => text.endsWith(' kept'))).toHaveLength(1);
+      const state = stateOf(store, 'edge', DEFAULT_SETTINGS, at('narrow'));
+      const fresh: WorkStore = new Map();
+      workAll(fresh, inputsFor('edge', DEFAULT_SETTINGS, at('narrow'), EDGE_DRAWING), 'main');
+      expect(state.state).toBe('ready');
+      const again = stateOf(fresh, 'edge', DEFAULT_SETTINGS, at('narrow'));
+      // The band holds functions, which are never equal across two searches, so compare what Fill uses.
+      expect(state.state === 'ready' && {cost: state.cost, marks: state.marks, count: state.count}).toEqual(again.state === 'ready' && {cost: again.cost, marks: again.marks, count: again.count});
+    });
+
+    it('keeps four areas and drops the oldest first: a fifth choice drops the first', () => {
+      expect(KEPT_WORK.area).toBe(4);
+      expect(KEPT_WORK.band).toBe(2);
+      expect(KEPT_WORK.bandShare).toBe(2);
+      const store: WorkStore = new Map();
+      const choices: [ToneSettings['closeGaps'], ToneSettings['inner']][] = [['off', 'fill'], ['small', 'fill'], ['large', 'fill'], ['off', 'skip'], ['small', 'skip']];
+      const run = (k: number) => workAll(store, inputsFor('fill', {...DEFAULT_SETTINGS, closeGaps: choices[k][0], inner: choices[k][1]}, DEFAULT_EDGE_SETTINGS, SQUARE), 'main');
+      for (let k = 0; k < choices.length; k++) {
+        expect(worked(run(k), 'area')).toHaveLength(1);
+      }
+      // The second to fifth are kept; the first was dropped and is worked out again.
+      expect(run(1)).toContain('screen: area kept');
+      expect(worked(run(0), 'area')).toHaveLength(1);
+      expect(worked(run(4), 'area')).toEqual([]);
+    });
+
+    it('keeps two bands: a third width drops the first', () => {
+      const store: WorkStore = new Map();
+      const run = (width: EdgeSettings['width']) => workAll(store, inputsFor('edge', DEFAULT_SETTINGS, {...DEFAULT_EDGE_SETTINGS, width}, EDGE_DRAWING), 'main');
+      for (const width of ['narrow', 'wide', 'medium'] as const) {
+        expect(worked(run(width), 'band')).toHaveLength(1);
+      }
+      expect(run('medium')).toEqual([]);
+      expect(run('wide')).toContain('screen: band kept');
+      expect(worked(run('narrow'), 'band')).toHaveLength(1);
+    });
+
+    it('starts empty in a new opening, and keeps nothing of an earlier one', () => {
+      const store: WorkStore = new Map();
+      workAll(store, inputsFor('fill', DEFAULT_SETTINGS, DEFAULT_EDGE_SETTINGS, SQUARE), 'main', 1);
+      forgetWork(store);
+      expect(store.size).toBe(0);
+      const log = workAll(store, inputsFor('fill', DEFAULT_SETTINGS, DEFAULT_EDGE_SETTINGS, SQUARE), 'main', 2);
+      expect(worked(log, 'area')).toHaveLength(1);
+      expect(lines(log, 'area').some(text => text.endsWith(' kept'))).toBe(false);
+      // Even without forgetWork, an answer of opening 2 is not offered in opening 3.
+      const third = workAll(store, inputsFor('fill', DEFAULT_SETTINGS, DEFAULT_EDGE_SETTINGS, SQUARE), 'main', 3);
+      expect(worked(third, 'area')).toHaveLength(1);
+    });
+
+    it('keeps Fill on the settings on the screen: marks kept for other settings are never used', () => {
+      const store: WorkStore = new Map();
+      const a: ToneSettings = {...DEFAULT_SETTINGS, pattern: 'crossed'};
+      workAll(store, inputsFor('fill', DEFAULT_SETTINGS, DEFAULT_EDGE_SETTINGS, SQUARE), 'main');
+      workAll(store, inputsFor('fill', a, DEFAULT_EDGE_SETTINGS, SQUARE), 'main');
+      expect(stateOf(store, 'fill', {...DEFAULT_SETTINGS, pattern: 'dots'}, DEFAULT_EDGE_SETTINGS)).toEqual({state: 'working'});
+      // Going back brings the kept marks up to date from the store's kept answers, without working them out again.
+      const log = workAll(store, inputsFor('fill', DEFAULT_SETTINGS, DEFAULT_EDGE_SETTINGS, SQUARE), 'main');
+      expect(worked(log, 'marks')).toEqual([]);
+      const back = stateOf(store, 'fill', DEFAULT_SETTINGS, DEFAULT_EDGE_SETTINGS);
+      expect(back.state === 'ready' && back.marks).toEqual(fillMarks('fill', SQUARE, PAGE_SIZE, DEFAULT_SETTINGS, DEFAULT_EDGE_SETTINGS).lines);
+    });
   });
 
   it('never gives Fill marks worked out for older settings: until the marks belong to the settings on the screen, Fill waits', () => {

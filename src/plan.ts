@@ -2619,8 +2619,58 @@ function workOutAny(piece: WorkPiece, inputs: WorkInputs, from: unknown): WorkVa
   }
 }
 
-/** The pieces worked out so far, each with the key it was worked out for. Only the latest of each piece is kept. */
+/**
+ * The pieces worked out so far, each with the key it was worked out for. This map holds the latest of each piece;
+ * the answers kept for choices already tried are beside it (keptWork), so a plain `new Map()` is a store.
+ */
 export type WorkStore = Map<WorkPiece, {key: string; value: unknown}>;
+
+/**
+ * How many answers of each piece a store keeps for choices already tried in this opening, the latest included
+ * (TASK-0058). The band's search is the large piece: about 16 MB for the page-long line (1594 points, 500,000 cells),
+ * measured on the plugin's code. The plugin host is one process all plugins share on a 4 GB tablet, and the common case is
+ * going back and forth between two choices, so the band keeps 2 (about 32 MB) and its share, about 4.5 MB (9 MB with a
+ * background), keeps 2 too. The area is about 2.5 MB for both rules at the ink on the page-long closed loop, so four are
+ * about 10 MB; the marks, the count and the samples are small.
+ */
+export const KEPT_WORK: Record<WorkPiece, number> = {
+  area: 4,
+  band: 2,
+  bandShare: 2,
+  marks: 4,
+  count: 4,
+  sampleBand: 4,
+  sampleShare: 4,
+  sample: 4,
+};
+
+type KeptEntry = {key: string; value: unknown};
+/** The answers kept beside each store, oldest first. A WeakMap so a store made with `new Map()` needs nothing extra. */
+const keptWork = new WeakMap<WorkStore, Map<WorkPiece, KeptEntry[]>>();
+
+/** The part of a key that names the screen and the opening: what a new opening of the screen changes. */
+const openingOfKey = (key: string): string => key.slice(0, key.indexOf(' > '));
+
+/** Makes this answer the latest of its piece, and keeps it with the others of the piece, dropping the oldest past KEPT_WORK. */
+function remember(store: WorkStore, piece: WorkPiece, entry: KeptEntry): void {
+  store.set(piece, entry);
+  let byPiece = keptWork.get(store);
+  if (!byPiece) {
+    byPiece = new Map();
+    keptWork.set(store, byPiece);
+  }
+  const opening = openingOfKey(entry.key);
+  // An answer of an earlier opening or another screen can never match again, so it is not kept.
+  const list = (byPiece.get(piece) ?? []).filter(kept => kept.key !== entry.key && openingOfKey(kept.key) === opening);
+  list.push(entry);
+  byPiece.set(piece, list.slice(Math.max(0, list.length - KEPT_WORK[piece])));
+}
+
+/** Empties the store, and the answers kept beside it: a new opening of the screen starts with nothing. */
+export function forgetWork(store: WorkStore): void {
+  store.clear();
+  keptWork.delete(store);
+}
 
 /**
  * The latest value of a piece worked out in this opening of this screen, whatever settings it was worked out for, or
@@ -2641,20 +2691,28 @@ export function workKeys(kind: ScreenKind, settings: ToneSettings, edge: EdgeSet
 }
 
 /**
- * Makes `piece` current in the store: nothing when it was already worked out for these keys, else the piece it is made
- * from first, then the piece itself. Each piece worked out writes "screen: <words> <ms> ms" with `log`.
- * Returns how many pieces were worked out.
+ * Makes `piece` current in the store: nothing when it was already worked out for these keys; the answer kept for these
+ * keys when the store has one ("screen: <words> kept"); else the piece it is made from first, then the piece itself.
+ * Each piece worked out writes "screen: <words> <ms> ms" with `log`. Returns how many pieces were worked out or taken
+ * from the kept answers, so the screen draws again after either.
  */
 export function bringUpToDate(store: WorkStore, piece: WorkPiece, keys: Record<WorkPiece, string>, inputs: WorkInputs, log: (text: string) => void, clock: () => number): number {
   if (store.get(piece)?.key === keys[piece]) {
     return 0;
+  }
+  const kept = keptWork.get(store)?.get(piece)?.find(entry => entry.key === keys[piece]);
+  if (kept) {
+    // A kept answer was worked out from the answers of its own keys, so the piece it is made from is not needed here.
+    remember(store, piece, kept);
+    log(`screen: ${WORK_WORDS[piece]} kept`);
+    return 1;
   }
   const from = WORK_MADE_FROM[inputs.kind][piece];
   const before = from ? bringUpToDate(store, from, keys, inputs, log, clock) : 0;
   const t = clock();
   const value = workOut(piece, inputs, from ? store.get(from)?.value : undefined);
   log(`screen: ${WORK_WORDS[piece]} ${Math.round(clock() - t)} ms`);
-  store.set(piece, {key: keys[piece], value});
+  remember(store, piece, {key: keys[piece], value});
   return before + 1;
 }
 

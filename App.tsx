@@ -125,6 +125,7 @@ import {
   type AwakeNews,
   WORK_SHOWN,
   bringUpToDate,
+  forgetWork,
   currentWork,
   edgeSampleScene,
   fillLine,
@@ -526,7 +527,7 @@ function App(): React.JSX.Element {
         const start = recallSettings();
         const startEdge = recallEdgeSettings();
         logLine(openLine(opened, CODE_LOADED_AT, Date.now(), start, startEdge));
-        work.current.clear();
+        forgetWork(work.current);
         tapsWaiting.current = [];
         tapsAnswered.current = null;
         setOpening(n => n + 1);

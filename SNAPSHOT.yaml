@@ -155,7 +155,7 @@ items:
       parent: FEAT-0008
     TASK-0058:
       file: docs/features/tone-fill-1-0-1/plan/tasks/TASK-0058-Areas-And-Bands-Kept-For-Choices-Already-Tried.md
-      status: backlog
+      status: doing
       parent: FEAT-0008
     TASK-0059:
       file: docs/features/tone-fill-1-0-1/plan/tasks/TASK-0059-No-New-Layer-On-A-Full-Page.md
@@ -196,7 +196,7 @@ items:
       depends: ["TASK-0051"]
     TASK-0053:
       file: docs/features/native-band-and-area/plan/tasks/TASK-0053-The-Band-Beside-The-Lines-In-Kotlin.md
-      status: backlog
+      status: done
       parent: FEAT-0010
       depends: ["TASK-0052", "TASK-0057"]
     TASK-0054:
@@ -505,7 +505,7 @@ metrics:
     phases_total: 1
     phases_done: 0
     tasks_total: 64
-    tasks_done: 49
+    tasks_done: 50
     tests_total: 1
     tests_passing: 0
     tests_failing: 0
