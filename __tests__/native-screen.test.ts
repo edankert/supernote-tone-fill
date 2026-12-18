@@ -270,7 +270,7 @@ async function workMain(store: WorkStore, inputs: WorkInputs, source: NativeSour
   const pieces = inputs.kind === 'edge' ? ['band', 'bandShare', 'marks', 'count'] : ['area', 'marks', 'count'];
   for (const piece of pieces as (keyof typeof keys)[]) {
     if (piece === 'area' || piece === 'band' || piece === 'bandShare') {
-      await bringUpToDateLater(store, piece, keys, inputs, t => log.push(t), () => 0, source);
+      await bringUpToDateLater(store, piece, keys, inputs, t => log.push(t), () => 0, source, false);
     } else {
       bringUpToDate(store, piece, keys, inputs, t => log.push(t), () => 0);
     }
@@ -379,9 +379,9 @@ describe("Shape tone's area from the module (TASK-0054)", () => {
     const keysSmall = workKeys('fill', small.settings, small.edge, 1);
     const keysOff = workKeys('fill', off.settings, off.edge, 1);
     const slow = module.hold();
-    const first = bringUpToDateLater(store, 'area', keysSmall, small, t => log.push(t), () => 0, sourceOf(module));
+    const first = bringUpToDateLater(store, 'area', keysSmall, small, t => log.push(t), () => 0, sourceOf(module), false);
     // The tap: the new settings start their own work while the module is still working on the old.
-    const second = bringUpToDateLater(store, 'area', keysOff, off, t => log.push(t), () => 0, sourceOf(module));
+    const second = bringUpToDateLater(store, 'area', keysOff, off, t => log.push(t), () => 0, sourceOf(module), false);
     await second;
     slow.release();
     await first;
@@ -392,7 +392,7 @@ describe("Shape tone's area from the module (TASK-0054)", () => {
     expect(currentWork(store, keysSmall).area).toBeUndefined();
     // It is kept: going back to it asks the module for nothing.
     const again: string[] = [];
-    await bringUpToDateLater(store, 'area', keysSmall, small, t => again.push(t), () => 0, sourceOf(module));
+    await bringUpToDateLater(store, 'area', keysSmall, small, t => again.push(t), () => 0, sourceOf(module), false);
     expect(again).toEqual(['screen: area kept']);
     expect(module.calls.findInside).toBe(2);
   });
@@ -402,8 +402,8 @@ describe("Shape tone's area from the module (TASK-0054)", () => {
     const store: WorkStore = new Map();
     const keys = workKeys('fill', inputs.settings, inputs.edge, 1);
     const slow = module.hold();
-    const a = bringUpToDateLater(store, 'area', keys, inputs, () => undefined, () => 0, sourceOf(module));
-    const b = bringUpToDateLater(store, 'area', keys, inputs, () => undefined, () => 0, sourceOf(module));
+    const a = bringUpToDateLater(store, 'area', keys, inputs, () => undefined, () => 0, sourceOf(module), false);
+    const b = bringUpToDateLater(store, 'area', keys, inputs, () => undefined, () => 0, sourceOf(module), false);
     slow.release();
     expect((await a) > 0 && (await b) > 0).toBe(true);
     expect(module.calls.findInside).toBe(1);
@@ -414,7 +414,7 @@ describe("Shape tone's area from the module (TASK-0054)", () => {
     const store: WorkStore = new Map();
     const keys = workKeys('fill', inputs.settings, inputs.edge, 1);
     const slow = module.hold();
-    const late = bringUpToDateLater(store, 'area', keys, inputs, () => undefined, () => 0, sourceOf(module));
+    const late = bringUpToDateLater(store, 'area', keys, inputs, () => undefined, () => 0, sourceOf(module), false);
     forgetWork(store);
     slow.release();
     await late;
