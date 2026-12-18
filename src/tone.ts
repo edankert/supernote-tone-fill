@@ -322,6 +322,102 @@ export function findInsideBoth(strokes: OutlineStroke[], page: Size, opts: {clos
   };
 }
 
+/**
+ * One region as the Kotlin module answers it (android .../ToneFillGridModule.kt, findInside). `cells` is base64 bits: cell
+ * i = row * cols + col is bit (i % 8) of byte (i / 8), from the lowest bit. `left`, `top`, `right` and `bottom` are the bounds
+ * in page pixels and `count` the number of cells to fill. `parts` (Inner shapes Each only) are the enclosed areas, each
+ * on a grid of its own with the same fields; `cells` is then all the parts' cells together.
+ */
+export type NativeRegion = {
+  cols: number;
+  rows: number;
+  originX: number;
+  originY: number;
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+  count: number;
+  areas: number;
+  cells: string;
+  parts?: NativeRegion[];
+};
+
+/** The answer for one value of underInk. 'nothing' and 'open' are the two reasons findInside can fail. */
+export type NativeInsideSide = ({status: 'ok'} & NativeRegion) | {status: 'open' | 'nothing'};
+
+/** What the module's findInside resolves: both values of underInk from one search, and the milliseconds Kotlin took. */
+export type NativeInside = {ms: number; under: NativeInsideSide; off: NativeInsideSide};
+
+/* eslint-disable no-bitwise -- unpacking bits needs shifts and masks */
+const BASE64_VALUE: Int8Array = (() => {
+  const table = new Int8Array(128).fill(-1);
+  const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+  for (let i = 0; i < letters.length; i++) {
+    table[letters.charCodeAt(i)] = i;
+  }
+  return table;
+})();
+
+/** Cells 0 or 1 from base64 bits (see NativeRegion). A byte of no set bit costs one test, so a mostly empty grid unpacks fast. */
+export function unpackBits(base64: string, cellCount: number): Uint8Array {
+  const out = new Uint8Array(cellCount);
+  let buffer = 0;
+  let held = 0;
+  let byteAt = 0;
+  for (let k = 0; k < base64.length; k++) {
+    const code = base64.charCodeAt(k);
+    const v = code < 128 ? BASE64_VALUE[code] : -1;
+    if (v < 0) {
+      continue; // '=' padding or a line break
+    }
+    buffer = (buffer << 6) | v;
+    held += 6;
+    if (held >= 8) {
+      held -= 8;
+      const byte = (buffer >> held) & 255;
+      buffer &= (1 << held) - 1;
+      if (byte !== 0) {
+        const base = byteAt * 8;
+        for (let b = 0; b < 8; b++) {
+          if ((byte >> b) & 1 && base + b < cellCount) {
+            out[base + b] = 1;
+          }
+        }
+      }
+      byteAt++;
+    }
+  }
+  return out;
+}
+
+/* eslint-enable no-bitwise */
+
+function regionFromNative(n: NativeRegion): Region {
+  const region: Region = {
+    cols: n.cols,
+    rows: n.rows,
+    cell: TONE_CELL,
+    origin: {x: n.originX, y: n.originY},
+    cells: unpackBits(n.cells, n.cols * n.rows),
+    bounds: {left: n.left, top: n.top, right: n.right, bottom: n.bottom},
+    areaPx: n.count * TONE_CELL * TONE_CELL,
+    areas: n.areas,
+  };
+  if (n.parts) {
+    region.parts = n.parts.map(regionFromNative);
+  }
+  return region;
+}
+
+/** The InsideResult that findInside gives, from the Kotlin module's answer for one value of underInk (TASK-0052). */
+export function insideFromNative(side: NativeInsideSide): InsideResult {
+  if (side.status !== 'ok') {
+    return {ok: false, reason: side.status};
+  }
+  return {ok: true, region: regionFromNative(side)};
+}
+
 /** The strokes with two or more points that are numbers, those points only, and a width of 0 when it is not a positive number. */
 function usableStrokes(strokes: OutlineStroke[]): OutlineStroke[] {
   const used: OutlineStroke[] = [];
