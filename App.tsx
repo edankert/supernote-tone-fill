@@ -153,7 +153,7 @@ const CONTROL_WIDTH = 420;
 
 /**
  * The black bar across the top of every screen, with the title centred. The main screen has ✕, which closes the plugin.
- * A sub-page has ‹ instead, which goes back to the main screen, so nothing on a sub-page closes the plugin.
+ * A sub-page has a back arrow (a turned square, `styles.backChevron`) instead, which goes back to the main screen, so nothing on a sub-page closes the plugin.
  */
 function TitleBar({title, onBack}: {title: string; onBack?: () => void}): React.JSX.Element {
   return (
@@ -163,7 +163,7 @@ function TitleBar({title, onBack}: {title: string; onBack?: () => void}): React.
       </Text>
       {onBack ? (
         <Pressable accessibilityLabel="Back" style={styles.barButton} onPress={onBack}>
-          <Text style={styles.barIcon}>‹</Text>
+          <View style={styles.backChevron} />
         </Pressable>
       ) : (
         <Pressable accessibilityLabel="Close" style={styles.barButton} onPress={() => closeScreen()}>
@@ -1120,6 +1120,16 @@ const styles = StyleSheet.create({
   },
   barButton: {paddingHorizontal: 20, height: 72, justifyContent: 'center'},
   barIcon: {fontSize: 34, color: '#ffffff'},
+  // The back arrow is drawn as a square with two white sides, turned 45 degrees, so it is as tall as ✕. A ‹ character is only as tall as a small letter.
+  backChevron: {
+    width: 22,
+    height: 22,
+    marginLeft: 8,
+    borderLeftWidth: 2,
+    borderBottomWidth: 2,
+    borderColor: '#ffffff',
+    transform: [{rotate: '45deg'}],
+  },
   scroll: {flex: 1},
   // The band "▼ More below" and the empty room under a list's last row have the same height (TASK-0038).
   moreBelow: {

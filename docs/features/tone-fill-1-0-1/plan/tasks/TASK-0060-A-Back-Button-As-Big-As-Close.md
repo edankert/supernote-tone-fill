@@ -2,7 +2,7 @@
 type: "[[task]]"
 id: TASK-0060
 title: "The back button on the sub-pages is drawn as big as ✕"
-status: backlog
+status: doing
 phase: 
 owner: unassigned
 created: 2026-12-18
@@ -23,11 +23,14 @@ On the Tone, Shading, Shadow and Layer pages, the back button ‹ at the top lef
 The cause: ‹ is a text character, a quotation mark, drawn at the ✕'s font size. A quotation mark is drawn at the height of small letters, so it comes out about 19 × 30 px against the ✕'s 41 × 42 px on the tablet (the issue's estimate).
 
 ## Definition of Done
-- [ ] `TitleBar` in `App.tsx` draws the back button as a `View`, not as text: a square of about 22 × 22 style units with a white left and bottom border 2 units wide, turned 45 degrees, so it reads as an arrow pointing left. The size is chosen so the arrow is about as tall as ✕ (41 px on the tablet at 1920 × 2560).
-- [ ] The tap area stays at least `styles.barButton` (72 units high, 20 units of padding each side), and `accessibilityLabel="Back"` stays.
-- [ ] Every sub-page shows the new arrow: Tone, Shading, Shadow and Layer.
-- [ ] `npm test`, `npx tsc --noEmit` and `npm run lint` pass.
+- [x] `TitleBar` in `App.tsx` draws the back button as a `View`, not as text: a square of about 22 × 22 style units with a white left and bottom border 2 units wide, turned 45 degrees, so it reads as an arrow pointing left. The size is chosen so the arrow is about as tall as ✕ (41 px on the tablet at 1920 × 2560).
+- [x] The tap area stays at least `styles.barButton` (72 units high, 20 units of padding each side), and `accessibilityLabel="Back"` stays.
+- [x] Every sub-page shows the new arrow: Tone, Shading, Shadow and Layer.
+- [x] `npm test`, `npx tsc --noEmit` and `npm run lint` pass.
 - [ ] On the tablet: [[TST-0002-Tone-Fill-On-Device]] step 55 (the main session walks it with Edwin in [[TASK-0064-Build-1-0-1-And-Walk-Its-Tablet-Checks]]).
+
+## Outcome
+`TitleBar` in `App.tsx` now draws the back button as a `View` styled `styles.backChevron` (22 × 22, white left and bottom border of 2, turned 45 degrees, `marginLeft: 8`). The Pressable is unchanged, so the tap area (`styles.barButton`) and `accessibilityLabel="Back"` stay. All four sub-pages use `TitleBar`, so all show the new arrow. The tablet step 55 of TST-0002 is still open; if the arrow looks too big or small there, only the numbers change.
 
 ## Notes
 - Perspective Guides draws its back button this way (its TASK-0093, style `backChevron`: `{width: 22, height: 22, marginLeft: 8, borderLeftWidth: 2, borderBottomWidth: 2, borderColor: '#ffffff', transform: [{rotate: '45deg'}]}`). That is Edwin's own code and may be copied. The code must not name the other plugin.
