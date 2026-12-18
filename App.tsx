@@ -72,6 +72,8 @@ import {
   fillProgress,
   foundLine,
   freshLayerName,
+  canMakeLayer,
+  FULL_PAGE_LAYER_MESSAGE,
   layerChoiceFor,
   layerDescription,
   layersTopFirst,
@@ -1052,9 +1054,16 @@ function App(): React.JSX.Element {
               {layerPick === l.layerId && <Tick />}
             </SettingRow>
           ))}
-          <SettingRow name="+ New layer" bold onPress={() => pickLayer('new', layerPick === 'new' ? newName : freshLayerName(layers ?? []))}>
-            {layerPick === 'new' && <Tick />}
-          </SettingRow>
+          {canMakeLayer(layers ?? []) ? (
+            <SettingRow name="+ New layer" bold onPress={() => pickLayer('new', layerPick === 'new' ? newName : freshLayerName(layers ?? []))}>
+              {layerPick === 'new' && <Tick />}
+            </SettingRow>
+          ) : (
+            <>
+              <SettingRow name="+ New layer" bold dim />
+              <Text style={styles.layerFullNote}>{FULL_PAGE_LAYER_MESSAGE}</Text>
+            </>
+          )}
           {layerPick === 'new' && (
             <View style={styles.nameBox}>
               <TextInput style={styles.nameInput} value={newName} onChangeText={t => pickLayer('new', t)} placeholder="Layer name" placeholderTextColor="#777777" autoCorrect={false} />
@@ -1279,6 +1288,7 @@ const styles = StyleSheet.create({
   },
   tickText: {fontSize: 22, fontWeight: '700', color: '#ffffff'},
   nameBox: {marginHorizontal: 28, marginTop: 16},
+  layerFullNote: {marginHorizontal: 28, marginTop: 8, marginBottom: 16, fontSize: 18, color: '#000000'},
   nameInput: {
     borderWidth: 2,
     borderColor: '#000000',

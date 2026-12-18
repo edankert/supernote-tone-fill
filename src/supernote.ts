@@ -34,6 +34,7 @@ import {
   drawnGroups,
   elementKinds,
   penWidthFor,
+  layerFailedMessage,
   resolveLayerChoice,
   stepLabel,
   toneElementsToRemove,
@@ -586,7 +587,8 @@ async function drawToneTimed(
       PluginFileAPI.insertLayer(page.filePath, page.page, {layerId: target.layerId, name: target.name, isCurrentLayer: false, isVisible: true}),
     )) as ApiResponse<boolean>;
     if (!made?.success || made.result === false) {
-      throw new Error('Could not make the layer "' + target.name + '". ' + describeError(made));
+      logLine('fill: insertLayer failed: ' + describeError(made));
+      throw new Error(layerFailedMessage(target.name));
     }
   }
 

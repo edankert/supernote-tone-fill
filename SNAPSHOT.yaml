@@ -159,7 +159,7 @@ items:
       parent: FEAT-0008
     TASK-0059:
       file: docs/features/tone-fill-1-0-1/plan/tasks/TASK-0059-No-New-Layer-On-A-Full-Page.md
-      status: backlog
+      status: doing
       parent: FEAT-0008
     TASK-0060:
       file: docs/features/tone-fill-1-0-1/plan/tasks/TASK-0060-A-Back-Button-As-Big-As-Close.md
@@ -191,7 +191,7 @@ items:
       parent: FEAT-0010
     TASK-0052:
       file: docs/features/native-band-and-area/plan/tasks/TASK-0052-The-Closed-Area-Search-In-Kotlin.md
-      status: backlog
+      status: doing
       parent: FEAT-0010
       depends: ["TASK-0051"]
     TASK-0053:

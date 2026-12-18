@@ -2218,8 +2218,40 @@ export type LayerChoice = {kind: 'existing'; layerId: number} | {kind: 'new'; na
  */
 export function layerChoiceFor(layers: Layer[], name: string = TONE_LAYER_NAME): LayerChoice {
   const wanted = name.trim() === '' ? TONE_LAYER_NAME : name.trim();
-  const found = pickableLayers(layers).find(l => l.name === wanted);
-  return found ? {kind: 'existing', layerId: found.layerId} : {kind: 'new', name: wanted};
+  const usable = pickableLayers(layers);
+  const found = usable.find(l => l.name === wanted);
+  if (found) {
+    return {kind: 'existing', layerId: found.layerId};
+  }
+  if (canMakeLayer(layers) || usable.length === 0) {
+    return {kind: 'new', name: wanted};
+  }
+  // A full page has no room for a new layer: start on the layer being drawn on, else on the top layer.
+  const current = usable.find(l => l.isCurrentLayer === true);
+  return {kind: 'existing', layerId: (current ?? layersTopFirst(layers)[0]).layerId};
+}
+
+/** The ids a plugin may give a new layer. The page's other layers are the Background Layer (-1) and Main Layer (0). */
+const NEW_LAYER_IDS: readonly number[] = [1, 2, 3];
+
+/** The lowest of ids 1, 2 and 3 that no layer of the page uses, or null when the page holds all of them (five layers). */
+export function freeLayerId(layers: Layer[]): number | null {
+  const used = new Set(layers.map(l => l.layerId));
+  return NEW_LAYER_IDS.find(id => !used.has(id)) ?? null;
+}
+
+/** Whether the page has room for one more layer. */
+export function canMakeLayer(layers: Layer[]): boolean {
+  return freeLayerId(layers) !== null;
+}
+
+/** Shown under "+ New layer" on the Layer page when the page has no room for another layer. */
+export const FULL_PAGE_LAYER_MESSAGE =
+  'This page already has five layers, the most a page can hold. Delete a layer in the Layers panel to make a new one.';
+
+/** Shown when the device refuses a new layer anyway. The device's own message goes to the device log, not the screen. */
+export function layerFailedMessage(name: string): string {
+  return `Could not make the layer "${name}". Nothing was drawn. Pick a layer the page has on the Layer page.`;
 }
 
 /** The name the "New layer" field starts with: "Tone", or "Tone 2", "Tone 3"… when the page already has that name. */
@@ -2237,8 +2269,8 @@ export function freshLayerName(layers: Layer[]): string {
 
 /**
  * The layer a choice means on this page, or null when it cannot be drawn on: a new layer with an empty name, or an
- * existing id the page no longer has. A new name the page already has means that layer (no second layer of the same name);
- * a really new name gets the id one above the highest the page has (at least 0).
+ * existing id the page no longer has, or a really new name on a page with no room (freeLayerId). A new name the page
+ * already has means that layer (no second layer of the same name); a really new name gets the lowest free id of 1 to 3.
  */
 export function resolveLayerChoice(layers: Layer[], choice: LayerChoice): {layerId: number; name: string; exists: boolean} | null {
   const usable = pickableLayers(layers);
@@ -2254,8 +2286,8 @@ export function resolveLayerChoice(layers: Layer[], choice: LayerChoice): {layer
   if (same) {
     return {layerId: same.layerId, name: same.name, exists: true};
   }
-  const highest = layers.reduce((m, l) => Math.max(m, l.layerId), -1);
-  return {layerId: highest + 1, name, exists: false};
+  const id = freeLayerId(layers);
+  return id === null ? null : {layerId: id, name, exists: false};
 }
 
 export const NO_LAYERS_MESSAGE =

@@ -72,6 +72,8 @@ import {
   isNoteFile,
   isToneElement,
   countToneTags,
+  canMakeLayer,
+  freeLayerId,
   layerChoiceFor,
   layerDescription,
   layersTopFirst,
@@ -1006,6 +1008,13 @@ describe('the insert calls of a fill', () => {
 });
 
 describe('layer choices', () => {
+  const full = [
+    {name: 'Background', layerId: BACKGROUND_LAYER_ID},
+    {name: 'Main Layer', layerId: 0},
+    {name: 'A', layerId: 1},
+    {name: 'B', layerId: 2, isCurrentLayer: true},
+    {name: 'C', layerId: 3},
+  ];
   const layers = [
     {name: 'Background', layerId: BACKGROUND_LAYER_ID},
     {name: 'Main Layer', layerId: 0},
@@ -1034,9 +1043,28 @@ describe('layer choices', () => {
     expect(resolveLayerChoice(layers, {kind: 'existing', layerId: 9})).toBeNull();
     expect(resolveLayerChoice(layers, {kind: 'existing', layerId: BACKGROUND_LAYER_ID})).toBeNull();
   });
-  it('makes a new layer one id above the highest, with the typed name trimmed', () => {
-    expect(resolveLayerChoice(layers, {kind: 'new', name: '  Sketch '})).toEqual({layerId: 3, name: 'Sketch', exists: false});
-    expect(resolveLayerChoice([layers[0]], {kind: 'new', name: 'Tone'})).toEqual({layerId: 0, name: 'Tone', exists: false});
+  it('makes a new layer on the lowest free id, with the typed name trimmed', () => {
+    expect(resolveLayerChoice(layers, {kind: 'new', name: '  Sketch '})).toEqual({layerId: 1, name: 'Sketch', exists: false});
+    const ones = [{name: 'Main Layer', layerId: 0}, {name: 'A', layerId: 1}, {name: 'C', layerId: 3}];
+    expect(resolveLayerChoice(ones, {kind: 'new', name: 'Tone'})).toEqual({layerId: 2, name: 'Tone', exists: false});
+    expect(resolveLayerChoice([layers[0]], {kind: 'new', name: 'Tone'})).toEqual({layerId: 1, name: 'Tone', exists: false});
+  });
+  it('finds the lowest free layer id, and none on a full page', () => {
+    expect(freeLayerId([{name: 'Background', layerId: BACKGROUND_LAYER_ID}, {name: 'Main Layer', layerId: 0}])).toBe(1);
+    expect(freeLayerId([{name: 'Main Layer', layerId: 0}, {name: 'A', layerId: 1}, {name: 'C', layerId: 3}])).toBe(2);
+    expect(freeLayerId(full)).toBeNull();
+    expect(canMakeLayer(full)).toBe(false);
+    expect(canMakeLayer(layers)).toBe(true);
+  });
+  it('gives no layer for a new name on a full page', () => {
+    expect(resolveLayerChoice(full, {kind: 'new', name: 'Tone'})).toBeNull();
+    expect(resolveLayerChoice(full, {kind: 'new', name: 'B'})).toEqual({layerId: 2, name: 'B', exists: true});
+  });
+  it('starts a full page on the layer being drawn on, else on the top layer', () => {
+    expect(layerChoiceFor(full)).toEqual({kind: 'existing', layerId: 2});
+    expect(layerChoiceFor(full.map(l => ({...l, isCurrentLayer: false})))).toEqual({kind: 'existing', layerId: 0});
+    expect(layerChoiceFor(full.map(l => ({...l, isCurrentLayer: l.layerId === BACKGROUND_LAYER_ID})))).toEqual({kind: 'existing', layerId: 0});
+    expect(layerChoiceFor(full, 'C')).toEqual({kind: 'existing', layerId: 3});
   });
   it('uses the layer a typed name already has, not a second layer with the same name', () => {
     expect(resolveLayerChoice(layers, {kind: 'new', name: 'Main Layer'})).toEqual({layerId: 0, name: 'Main Layer', exists: true});
