@@ -6,7 +6,7 @@ import {BUTTON_EDGE_TONE, BUTTON_TONE_FILL} from './buttons';
 import type {Point, Rect, Size} from './geometry';
 import {PEN_UNITS_PER_PX} from './outline';
 import {OLD_TONE_TAG, isOldToneTag, isOtherPluginTag, readTag, type TonePart} from './tag';
-import {NO_FADE, REACH_SHARE, SOLID_LINE_PX, SOLID_PITCH_PX, TONE_CELL, edgeBandFrom, edgeLines, fadeShare, findEdgeBand, findEdgeGround, findInside, inRegion, isBentLine, piecesOf, toneLines} from './tone';
+import {NO_FADE, REACH_SHARE, SOLID_LINE_PX, SOLID_PITCH_PX, TONE_CELL, edgeBandFrom, edgeLines, fadeShare, findEdgeBand, findEdgeGround, findInside, findInsideBoth, inRegion, isBentLine, piecesOf, toneLines} from './tone';
 import type {
   Angle,
   BentLine,
@@ -2470,9 +2470,11 @@ function workOutAny(piece: WorkPiece, inputs: WorkInputs, from: unknown): WorkVa
         return {error: NOTHING_MESSAGE};
       }
       try {
-        const result = insideOf(selection.strokes, selection.page, {closeGaps: s.closeGaps, inner: s.inner, underInk: underInkFor(s.shade)});
+        // The marks' area and the background's own area differ only at the ink, so they come from one search (TASK-0057).
+        const areaAt = findInsideBoth(selection.strokes, selection.page, {closeGaps: s.closeGaps, inner: s.inner});
+        const result = areaAt(underInkFor(s.shade));
         const own = backgroundUnderInk(s);
-        return own === null ? {result} : {result, background: insideOf(selection.strokes, selection.page, {closeGaps: s.closeGaps, inner: s.inner, underInk: own})};
+        return own === null ? {result} : {result, background: areaAt(own)};
       } catch (err) {
         return {error: 'Could not look for the area inside the outline. ' + errorText(err)};
       }
@@ -2484,7 +2486,8 @@ function workOutAny(piece: WorkPiece, inputs: WorkInputs, from: unknown): WorkVa
         const choices = {light: s.light, closeGaps: s.closeGaps, shade: s.shade, shadow: e.shadow, width: e.width};
         const ground = edgeGroundOf(selection.strokes, selection.page, choices);
         const own = backgroundUnderInk(edgeBackgroundSettings(s, e.strokes));
-        return own === null ? {ground} : {ground, background: edgeGroundOf(selection.strokes, selection.page, choices, own)};
+        // The background's band differs from the marks' only at the ink, so it comes from the same search (TASK-0057).
+        return own === null ? {ground} : {ground, background: ground ? ground.forInk(own) : null};
       } catch (err) {
         return {error: 'Could not look for the lines. ' + errorText(err)};
       }

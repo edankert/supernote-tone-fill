@@ -151,6 +151,7 @@ import {
   tapsWaitingCount,
   workKeys,
   workOnPage,
+  workOut,
   type ScreenKind,
   type ScreenPage,
   type WorkInputs,
@@ -213,6 +214,7 @@ import {
   SAMPLE_BALL_RADIUS_PX,
   SUN_RADIUS_PX,
   edgeBandOf,
+  edgeGroundOf,
   edgeSampleScene,
   edgeToneLines,
   fillMarks,
@@ -259,7 +261,7 @@ import {
   shadeBackgroundLines,
   shadeOnly,
 } from '../src/plan';
-import {fadeShare, type ToneLine} from '../src/tone';
+import {edgeBandFrom, fadeShare, type EdgeGround, type ToneLine} from '../src/tone';
 import {TONE_CELL, findInside, inRegion, isBentLine, toneLines, toneMarks, type Angle, type BentLine, type Fade, type FadeDirection, type FadeShape, type Pattern, type Region} from '../src/tone';
 
 /**
@@ -3775,6 +3777,25 @@ describe('A Background row in Edge tone: a solid colour under the band (TASK-003
       expect(now.region.areaPx).toBe(band.areaPx);
       expect(now.cost).toEqual(costLine(now.count, strokes ? 'strokes' : pattern));
     }
+  });
+
+  it("works out the marks' band and the background's band in one search, the same bands as two searches give (TASK-0057)", () => {
+    const blackUnder = settings({pattern: 'dots', shade: WHITE_SHADE, background: 0});
+    const e = edgeOf();
+    const found = workOut('band', inputsFor(blackUnder, e, EDGE_DRAWING));
+    if ('error' in found || !found.ground || !found.background) {
+      throw new Error('no band');
+    }
+    const choices = {light: blackUnder.light, closeGaps: blackUnder.closeGaps, shade: blackUnder.shade, shadow: e.shadow, width: e.width};
+    const profile = {boundary: blackUnder.boundary, core: blackUnder.core};
+    const marksTwice = edgeBandFrom(edgeGroundOf(EDGE_DRAWING, PAGE_SIZE, choices) as EdgeGround, profile);
+    const backgroundTwice = edgeBandFrom(edgeGroundOf(EDGE_DRAWING, PAGE_SIZE, choices, true) as EdgeGround, profile);
+    const marksOnce = edgeBandFrom(found.ground, profile);
+    const backgroundOnce = edgeBandFrom(found.background, profile);
+    expect(Buffer.from(marksOnce.cells).equals(Buffer.from(marksTwice.cells))).toBe(true);
+    expect(Buffer.from(backgroundOnce.cells).equals(Buffer.from(backgroundTwice.cells))).toBe(true);
+    expect(backgroundOnce.areaPx).toBeGreaterThan(marksOnce.areaPx);
+    expect(solidBand(backgroundOnce)).toEqual(solidBand(backgroundTwice));
   });
 
   it('keeps a White background off the ink and every other colour just under it, as the marks do, in a band of its own when the two differ', () => {

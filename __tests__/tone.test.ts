@@ -35,6 +35,7 @@ import {
   findEdgeBand,
   findEdgeGround,
   findInside,
+  findInsideBoth,
   wallMeasuresFor,
   handSeed,
   inRegion,
@@ -48,6 +49,7 @@ import {
   type BentLine,
   type Boundary,
   type EdgeBand,
+  type EdgeGround,
   type EdgeOptions,
   type Light,
   type Shadow,
@@ -4170,4 +4172,141 @@ describe('Lines, Crossed and Dots stay inside the outline (FEAT-0001, acceptance
       }
     },
   );
+});
+
+describe('Edge tone: the band for the marks and the band for the background from one search (TASK-0057)', () => {
+  /** A long wavy line down the page: 'points' points, open. */
+  const wavy = (points: number, widthPx = 3): OutlineStroke => ({
+    points: Array.from({length: points}, (_, k) => ({x: 700 + 500 * Math.sin(k / 60) * Math.cos(k / 400), y: 100 + (1650 * k) / (points - 1)})),
+    widthPx,
+  });
+  const OPEN: OutlineStroke[] = [
+    {
+      points: [
+        {x: 300, y: 900},
+        {x: 420, y: 860},
+        {x: 520, y: 760},
+        {x: 640, y: 720},
+        {x: 760, y: 600},
+      ],
+      widthPx: 4,
+    },
+  ];
+  const CLOSED = [...squareStrokes(400, 500, 900, 1000, 3), circleLoop(650, 750, 120, 3)];
+  const LINES: [string, OutlineStroke[]][] = [
+    ['an open line', OPEN],
+    ['a closed outline with a ring inside', CLOSED],
+  ];
+  const PROFILES: {boundary: Boundary; core: boolean}[] = [
+    {boundary: 'soft', core: false},
+    {boundary: 'hard', core: true},
+  ];
+
+  /** Every number the two bands give, to compare: the cells, the nearest line at each cell, and the share and distance on a fine grid. */
+  const samples = (band: EdgeBand): number[] => {
+    const out: number[] = [band.areaPx, band.areas, band.bounds.left, band.bounds.top, band.bounds.right, band.bounds.bottom];
+    for (let y = band.bounds.top - 8; y < band.bounds.bottom + 8; y += 3.7) {
+      for (let x = band.bounds.left - 8; x < band.bounds.right + 8; x += 3.7) {
+        out.push(band.share(x, y), Math.min(band.distance(x, y), 1e6));
+      }
+    }
+    return out;
+  };
+
+  const SHADOWS: [Shadow, Light][] = [
+    ['form', 'upLeft'],
+    ['cast', 'upRight'],
+  ];
+  it.each(LINES)('gives the same bands as two separate searches, for %s: Form and Cast, Width Narrow and Wide, either rule at the ink first', (_name, strokes) => {
+    for (const [shadow, light] of SHADOWS) {
+      for (const width of ['narrow', 'wide'] as const) {
+        for (const first of [true, false]) {
+          const base = {light, shadow, width, closeGaps: 'off' as const};
+          const ground = findEdgeGround(strokes, PAGE, {...base, underInk: first});
+          if (!ground) {
+            throw new Error('no ground');
+          }
+          for (const underInk of [true, false]) {
+            for (const profile of PROFILES) {
+              const what = [shadow, width, 'first ' + first, 'ink ' + underInk, profile.boundary, profile.core];
+              const one = edgeBandFrom(ground.forInk(underInk), profile);
+              const separate = findEdgeBand(strokes, PAGE, {...base, ...profile, underInk});
+              if (!separate.ok) {
+                throw new Error('no band');
+              }
+              const two = separate.band;
+              expect([...what, Buffer.from(one.cells).equals(Buffer.from(two.cells))]).toEqual([...what, true]);
+              expect([...what, Buffer.from(one.toLine.buffer).equals(Buffer.from(two.toLine.buffer))]).toEqual([...what, true]);
+              const a = samples(one);
+              const b = samples(two);
+              expect([...what, a.length]).toEqual([...what, b.length]);
+              for (let i = 0; i < a.length; i++) {
+                if (!(Math.abs(a[i] - b[i]) <= 1e-9)) {
+                  throw new Error(what.join(' ') + ': sample ' + i + ' is ' + a[i] + ', separately ' + b[i]);
+                }
+              }
+              // The two rules do differ somewhere in a band with ink under it, so the check above is not empty.
+              if (underInk) {
+                const off = findEdgeBand(strokes, PAGE, {...base, ...profile, underInk: false});
+                expect(off.ok && off.band.areaPx <= two.areaPx).toBe(true);
+              }
+            }
+          }
+        }
+      }
+    }
+  });
+
+  it('gives a band under the ink that is wider than the band off it, from the same ground', () => {
+    const ground = findEdgeGround(CLOSED, PAGE, {light: 'front', shadow: 'form', width: 'medium', closeGaps: 'off'});
+    if (!ground) {
+      throw new Error('no ground');
+    }
+    const under = edgeBandFrom(ground.forInk(true), {});
+    const off = edgeBandFrom(ground.forInk(false), {});
+    expect(under.areaPx).toBeGreaterThan(off.areaPx);
+  });
+
+  it.each([
+    ['a closed outline, Inner shapes Fill', CLOSED, 'fill', 'off'],
+    ['a closed outline, Inner shapes Each', CLOSED, 'each', 'off'],
+    ['a square with a gap, Close gaps', squareStrokes(200, 200, 800, 800).slice(0, 3), 'fill', 'large'],
+    ['an open line', OPEN, 'fill', 'off'],
+    ['no lines', [], 'fill', 'off'],
+  ] as [string, OutlineStroke[], InnerShapes, CloseGaps][])('findInsideBoth gives the area of findInside for both rules at the ink: %s', (_name, strokes, inner, closeGaps) => {
+    const at = findInsideBoth(strokes, PAGE, {closeGaps, inner});
+    for (const underInk of [true, false]) {
+      expect(at(underInk)).toEqual(findInside(strokes, PAGE, {closeGaps, inner, underInk}));
+    }
+  });
+
+  it('works out the page-long line once for both bands in well under twice the time of one band', () => {
+    const line = [wavy(1594)];
+    const base = {light: 'upLeft' as const, shadow: 'form' as const, width: 'medium' as const, closeGaps: 'off' as const};
+    const time = (run: () => void): number => {
+      const t0 = performance.now();
+      run();
+      return performance.now() - t0;
+    };
+    findEdgeGround(line, PAGE, {...base, underInk: true}); // warm up
+    const oneBand = Math.min(time(() => edgeBandFrom(findEdgeGround(line, PAGE, {...base, underInk: true}) as EdgeGround, {})), time(() => edgeBandFrom(findEdgeGround(line, PAGE, {...base, underInk: true}) as EdgeGround, {})));
+    const onePass = Math.min(
+      time(() => {
+        const ground = findEdgeGround(line, PAGE, {...base, underInk: true}) as EdgeGround;
+        edgeBandFrom(ground, {});
+        edgeBandFrom(ground.forInk(false), {});
+      }),
+      time(() => {
+        const ground = findEdgeGround(line, PAGE, {...base, underInk: true}) as EdgeGround;
+        edgeBandFrom(ground, {});
+        edgeBandFrom(ground.forInk(false), {});
+      }),
+    );
+    const twoPasses = time(() => {
+      edgeBandFrom(findEdgeGround(line, PAGE, {...base, underInk: true}) as EdgeGround, {});
+      edgeBandFrom(findEdgeGround(line, PAGE, {...base, underInk: false}) as EdgeGround, {});
+    });
+    expect(onePass).toBeLessThan(oneBand * 1.6);
+    expect(onePass).toBeLessThan(twoPasses);
+  });
 });

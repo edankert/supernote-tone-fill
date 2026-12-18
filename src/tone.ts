@@ -45,10 +45,19 @@ export type InsideResult = {ok: true; region: Region} | {ok: false; reason: 'not
  * False for white tone, which would make the outline thinner there: the tone then stops at the edge of the ink.
  */
 export function findInside(strokes: OutlineStroke[], page: Size, opts: {closeGaps: CloseGaps; inner: InnerShapes; underInk?: boolean}): InsideResult {
+  return findInsideBoth(strokes, page, opts)(opts.underInk !== false);
+}
+
+/**
+ * Everything findInside finds before it reads `underInk`: the grid, the lines, the labelled areas and which are kept
+ * (steps 1 to 8). It gives back a function that finishes the region for one value of `underInk`, so the area under
+ * the ink and the area off it come from one search (TASK-0057). `underInk` in `opts` is not read.
+ */
+export function findInsideBoth(strokes: OutlineStroke[], page: Size, opts: {closeGaps: CloseGaps; inner: InnerShapes}): (underInk: boolean) => InsideResult {
   // Step 1: a stroke needs two points to be a line. Points that are not numbers are dropped first.
   const used = usableStrokes(strokes);
   if (used.length === 0) {
-    return {ok: false, reason: 'nothing'};
+    return () => ({ok: false, reason: 'nothing'});
   }
 
   // Step 2: the grid covers every point plus a margin. Its cells line up with whole cells of the page.
@@ -230,86 +239,87 @@ export function findInside(strokes: OutlineStroke[], page: Size, opts: {closeGap
     }
   }
   if (keptLabels.length === 0) {
-    return {ok: false, reason: 'open'};
+    return () => ({ok: false, reason: 'open'});
   }
 
   // Step 9: the tone also covers the wide ink near a kept area, so it reaches one cell under the real line.
   // With `underInk: false` it covers only the part of the wide ink that is not real ink: with "Close gaps" the tone
   // is still grown back to the lines, but stops at their edge.
   // With 'each' every kept area becomes a part of its own (areaPart), and the cells to fill are all the parts' cells.
-  const underInk = opts.underInk !== false;
-  const onPage = (c: number, r: number) => {
-    const x = origin.x + c * cell;
-    const y = origin.y + r * cell;
-    return x >= 0 && x < page.width && y >= 0 && y < page.height;
-  };
-  const cells = new Uint8Array(total);
-  let parts: Region[] | undefined;
-  if (opts.inner === 'each') {
-    parts = [];
-    const grid = {cols, rows, cell, origin, onPage};
-    for (const a of keptLabels) {
-      const part = areaPart(grid, lab, ink, members.subarray(areaStart[a], areaStart[a] + areaSize[a]), gap + 1, underInk);
-      if (!part) {
-        continue;
+  return (underInk: boolean): InsideResult => {
+    const onPage = (c: number, r: number) => {
+      const x = origin.x + c * cell;
+      const y = origin.y + r * cell;
+      return x >= 0 && x < page.width && y >= 0 && y < page.height;
+    };
+    const cells = new Uint8Array(total);
+    let parts: Region[] | undefined;
+    if (opts.inner === 'each') {
+      parts = [];
+      const grid = {cols, rows, cell, origin, onPage};
+      for (const a of keptLabels) {
+        const part = areaPart(grid, lab, ink, members.subarray(areaStart[a], areaStart[a] + areaSize[a]), gap + 1, underInk);
+        if (!part) {
+          continue;
+        }
+        parts.push(part);
+        const left = Math.round((part.origin.x - origin.x) / cell);
+        const top = Math.round((part.origin.y - origin.y) / cell);
+        for (let r = 0; r < part.rows; r++) {
+          for (let c = 0; c < part.cols; c++) {
+            if (part.cells[r * part.cols + c] === 1) {
+              cells[(r + top) * cols + c + left] = 1;
+            }
+          }
+        }
       }
-      parts.push(part);
-      const left = Math.round((part.origin.x - origin.x) / cell);
-      const top = Math.round((part.origin.y - origin.y) / cell);
-      for (let r = 0; r < part.rows; r++) {
-        for (let c = 0; c < part.cols; c++) {
-          if (part.cells[r * part.cols + c] === 1) {
-            cells[(r + top) * cols + c + left] = 1;
+    } else {
+      const near = growSquare(kept, cols, rows, gap + 1);
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const i = r * cols + c;
+          if (kept[i] === 0 && !(near[i] === 1 && lab[i] === INK && (underInk || ink[i] === 0))) {
+            continue;
+          }
+          if (onPage(c, r)) {
+            cells[i] = 1; // A cell off the page is never toned.
           }
         }
       }
     }
-  } else {
-    const near = growSquare(kept, cols, rows, gap + 1);
+    let count = 0;
+    let minC = cols;
+    let maxC = -1;
+    let minR = rows;
+    let maxR = -1;
     for (let r = 0; r < rows; r++) {
       for (let c = 0; c < cols; c++) {
-        const i = r * cols + c;
-        if (kept[i] === 0 && !(near[i] === 1 && lab[i] === INK && (underInk || ink[i] === 0))) {
-          continue;
-        }
-        if (onPage(c, r)) {
-          cells[i] = 1; // A cell off the page is never toned.
+        if (cells[r * cols + c] === 1) {
+          count++;
+          minC = Math.min(minC, c);
+          maxC = Math.max(maxC, c);
+          minR = Math.min(minR, r);
+          maxR = Math.max(maxR, r);
         }
       }
     }
-  }
-  let count = 0;
-  let minC = cols;
-  let maxC = -1;
-  let minR = rows;
-  let maxR = -1;
-  for (let r = 0; r < rows; r++) {
-    for (let c = 0; c < cols; c++) {
-      if (cells[r * cols + c] === 1) {
-        count++;
-        minC = Math.min(minC, c);
-        maxC = Math.max(maxC, c);
-        minR = Math.min(minR, r);
-        maxR = Math.max(maxR, r);
-      }
+    if (count === 0) {
+      return {ok: false, reason: 'open'};
     }
-  }
-  if (count === 0) {
-    return {ok: false, reason: 'open'};
-  }
 
-  // Step 10.
-  const bounds = {
-    left: origin.x + minC * cell,
-    top: origin.y + minR * cell,
-    right: origin.x + (maxC + 1) * cell,
-    bottom: origin.y + (maxR + 1) * cell,
+    // Step 10.
+    const bounds = {
+      left: origin.x + minC * cell,
+      top: origin.y + minR * cell,
+      right: origin.x + (maxC + 1) * cell,
+      bottom: origin.y + (maxR + 1) * cell,
+    };
+    const region: Region = {cols, rows, cell, origin, cells, bounds, areaPx: count * cell * cell, areas: parts ? parts.length : keptLabels.length};
+    if (parts) {
+      region.parts = parts;
+    }
+    return {ok: true, region};
   };
-  const region: Region = {cols, rows, cell, origin, cells, bounds, areaPx: count * cell * cell, areas: parts ? parts.length : keptLabels.length};
-  if (parts) {
-    region.parts = parts;
-  }
-  return {ok: true, region};
 }
 
 /** The strokes with two or more points that are numbers, those points only, and a width of 0 when it is not a positive number. */
@@ -2542,7 +2552,14 @@ export function findEdgeBand(strokes: OutlineStroke[], page: Size, opts: EdgeOpt
  * What findEdgeGround finds once for the light, Shadow, Width, Close gaps and `underInk`: everything of the band but
  * its Boundary and Core. `bandFor` gives the band for one Boundary and Core (edgeBandFrom).
  */
-export type EdgeGround = {readonly bandFor: (boundary: Boundary, core: boolean) => EdgeBand};
+export type EdgeGround = {
+  readonly bandFor: (boundary: Boundary, core: boolean) => EdgeBand;
+  /**
+   * The ground for the other rule at the ink, from the same search: `underInk` true or false. The bands differ only in
+   * the cells at the ink, so nothing is searched again (TASK-0057).
+   */
+  readonly forInk: (underInk: boolean) => EdgeGround;
+};
 /** What findEdgeGround reads: the options of findEdgeBand without Boundary and Core. */
 export type EdgeGroundOptions = Omit<EdgeOptions, 'boundary' | 'core'>;
 
@@ -2623,7 +2640,7 @@ export function findEdgeGround(strokes: OutlineStroke[], page: Size, opts: EdgeG
   const shadow: Shadow = opts.shadow === 'cast' ? 'cast' : 'form';
   const cast = shadow === 'cast';
   const gap = CLOSE_GAP_CELLS[opts.closeGaps] ?? 0;
-  const underInk = opts.underInk !== false;
+  const ownInk = opts.underInk !== false;
 
   // The grid covers every point plus the widest band, on whole cells of the page.
   const cell = TONE_CELL;
@@ -3017,7 +3034,9 @@ export function findEdgeGround(strokes: OutlineStroke[], page: Size, opts: EdgeG
     return x >= 0 && x < page.width && y >= 0 && y < page.height;
   };
   const centreS = new Float64Array(total);
-  const plainCells = new Uint8Array(total);
+  // The cells of Soft without Core when the band reaches under the ink, and when it stays off it (the same, less the ink).
+  const plainUnder = new Uint8Array(total);
+  const plainOff = new Uint8Array(total);
   for (let r = 0; r < rows; r++) {
     for (let c = 0; c < cols; c++) {
       const i = r * cols + c;
@@ -3033,8 +3052,11 @@ export function findEdgeGround(strokes: OutlineStroke[], page: Size, opts: EdgeG
         s = ruleS(centreX(c), centreY(r));
       }
       centreS[i] = s;
-      if (plainShare(s) > 0 && (underInk || ink[i] === 0) && onPage(c, r)) {
-        plainCells[i] = 1;
+      if (plainShare(s) > 0 && onPage(c, r)) {
+        plainUnder[i] = 1;
+        if (ink[i] === 0) {
+          plainOff[i] = 1;
+        }
       }
     }
   }
@@ -3058,98 +3080,102 @@ export function findEdgeGround(strokes: OutlineStroke[], page: Size, opts: EdgeG
       : undefined,
   };
 
-  /** The band for one Boundary and Core: the share at every cell, and the cells under the ink next to the band. */
-  const bandFor = (boundary: Boundary, core: boolean): EdgeBand => {
-    const profile: ShadowProfile = {reach: 1, boundary, core};
-    const squeeze = core && boundary === 'soft' ? CORE_SOFT_END : 1;
-    const castProfile: ShadowProfile = {reach: 1, boundary, core: false};
-    const profiled = cast
-      ? boundary === 'hard'
-        ? (s: number) => profileShare(s, castProfile)
-        : plainShare
-      : isPlainProfile(profile)
-        ? plainShare
-        : (s: number) => profileShare(s * squeeze, profile);
-    const ruleShare = (x: number, y: number): number => profiled(ruleS(x, y));
-    const centreShare = new Float64Array(total);
-    for (let i = 0; i < total; i++) {
-      if (near[i] >= 0) {
-        centreShare[i] = profiled(centreS[i]);
+  /** The ground for one rule at the ink: the band for one Boundary and Core has the share at every cell, and the cells under the ink next to the band. */
+  const groundFor = (underInk: boolean): EdgeGround => {
+    const plainCells = underInk ? plainUnder : plainOff;
+    const bandFor = (boundary: Boundary, core: boolean): EdgeBand => {
+      const profile: ShadowProfile = {reach: 1, boundary, core};
+      const squeeze = core && boundary === 'soft' ? CORE_SOFT_END : 1;
+      const castProfile: ShadowProfile = {reach: 1, boundary, core: false};
+      const profiled = cast
+        ? boundary === 'hard'
+          ? (s: number) => profileShare(s, castProfile)
+          : plainShare
+        : isPlainProfile(profile)
+          ? plainShare
+          : (s: number) => profileShare(s * squeeze, profile);
+      const ruleShare = (x: number, y: number): number => profiled(ruleS(x, y));
+      const centreShare = new Float64Array(total);
+      for (let i = 0; i < total; i++) {
+        if (near[i] >= 0) {
+          centreShare[i] = profiled(centreS[i]);
+        }
       }
-    }
-    const cells = plainCells.slice();
-    // One cell under the ink: an ink cell next to the band takes the largest share of its neighbours in the band.
-    const under = new Float64Array(total);
-    const underCells: number[] = [];
-    if (underInk) {
-      for (let r = 0; r < rows; r++) {
-        for (let c = 0; c < cols; c++) {
-          const i = r * cols + c;
-          if (ink[i] === 0 || cells[i] === 1 || !onPage(c, r)) {
-            continue;
-          }
-          let most = 0;
-          let next = false;
-          for (let rr = max(0, r - 1); rr <= min(rows - 1, r + 1); rr++) {
-            for (let cc = max(0, c - 1); cc <= min(cols - 1, c + 1); cc++) {
-              const j = rr * cols + cc;
-              if (cells[j] === 1) {
-                most = max(most, centreShare[j]);
-                next = true;
+      const cells = plainCells.slice();
+      // One cell under the ink: an ink cell next to the band takes the largest share of its neighbours in the band.
+      const under = new Float64Array(total);
+      const underCells: number[] = [];
+      if (underInk) {
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            const i = r * cols + c;
+            if (ink[i] === 0 || cells[i] === 1 || !onPage(c, r)) {
+              continue;
+            }
+            let most = 0;
+            let next = false;
+            for (let rr = max(0, r - 1); rr <= min(rows - 1, r + 1); rr++) {
+              for (let cc = max(0, c - 1); cc <= min(cols - 1, c + 1); cc++) {
+                const j = rr * cols + cc;
+                if (cells[j] === 1) {
+                  most = max(most, centreShare[j]);
+                  next = true;
+                }
               }
             }
+            if (next) {
+              under[i] = most;
+              underCells.push(i);
+            }
           }
-          if (next) {
-            under[i] = most;
-            underCells.push(i);
+        }
+        for (const i of underCells) {
+          cells[i] = 1;
+        }
+      }
+
+      let count = 0;
+      let minC = cols;
+      let maxC = -1;
+      let minR = rows;
+      let maxR = -1;
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          if (cells[r * cols + c] === 1) {
+            count++;
+            minC = min(minC, c);
+            maxC = max(maxC, c);
+            minR = min(minR, r);
+            maxR = max(maxR, r);
           }
         }
       }
-      for (const i of underCells) {
-        cells[i] = 1;
-      }
-    }
+      // An empty band (a level line with the light along it) has bounds of no size at the first point of the lines.
+      const bounds =
+        count > 0
+          ? {left: origin.x + minC * cell, top: origin.y + minR * cell, right: origin.x + (maxC + 1) * cell, bottom: origin.y + (maxR + 1) * cell}
+          : {left: minX, top: minY, right: minX, bottom: minY};
 
-    let count = 0;
-    let minC = cols;
-    let maxC = -1;
-    let minR = rows;
-    let maxR = -1;
-    for (let r = 0; r < rows; r++) {
-      for (let c = 0; c < cols; c++) {
-        if (cells[r * cols + c] === 1) {
-          count++;
-          minC = min(minC, c);
-          maxC = max(maxC, c);
-          minR = min(minR, r);
-          maxR = max(maxR, r);
+      const share = (x: number, y: number): number => {
+        const i = cellAt(x, y);
+        if (i < 0 || cells[i] === 0) {
+          return 0;
         }
-      }
-    }
-    // An empty band (a level line with the light along it) has bounds of no size at the first point of the lines.
-    const bounds =
-      count > 0
-        ? {left: origin.x + minC * cell, top: origin.y + minR * cell, right: origin.x + (maxC + 1) * cell, bottom: origin.y + (maxR + 1) * cell}
-        : {left: minX, top: minY, right: minX, bottom: minY};
-
-    const share = (x: number, y: number): number => {
-      const i = cellAt(x, y);
-      if (i < 0 || cells[i] === 0) {
-        return 0;
-      }
-      if (under[i] > 0) {
-        return under[i];
-      }
-      if (cast) {
-        return profiled(castS(x, y));
-      }
-      return nearestAt(x, y) ? ruleShare(x, y) : 0;
+        if (under[i] > 0) {
+          return under[i];
+        }
+        if (cast) {
+          return profiled(castS(x, y));
+        }
+        return nearestAt(x, y) ? ruleShare(x, y) : 0;
+      };
+      const band: EdgeBand = {cols, rows, cell, origin, cells, bounds, areaPx: count * cell * cell, areas, light, shadow, boundary, core: core && !cast, widthPx: W, lines: used, toLine, share, distance};
+      edgeInsides.set(band, solidAndStrokes);
+      return band;
     };
-    const band: EdgeBand = {cols, rows, cell, origin, cells, bounds, areaPx: count * cell * cell, areas, light, shadow, boundary, core: core && !cast, widthPx: W, lines: used, toLine, share, distance};
-    edgeInsides.set(band, solidAndStrokes);
-    return band;
+    return {bandFor, forInk: groundFor};
   };
-  return {bandFor};
+  return groundFor(ownInk);
 }
 
 /**
