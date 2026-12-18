@@ -31,6 +31,10 @@ const note = {
   stickerPath: '',
   held: null as El[] | null,
   box: null as Box | null,
+  /** The page as it was when a lasso took elements, which a delete of that lasso makes an undo step of. */
+  lassoBefore: null as El[] | null,
+  /** True when getLassoElements leaves out the page numbers, as it may on the device. */
+  plain: false,
   /** What the page held before each step that undo can take back. */
   undo: [] as El[][],
   before: null as El[] | null,
@@ -98,6 +102,21 @@ jest.mock('sn-plugin-lib', () => ({
         note.box = {left: b.left + dx - 8, top: b.top + dy - 8, right: b.right + dx + 8, bottom: b.bottom + dy + 8};
         return true;
       }),
+    lassoElements: async (rect: Box) =>
+      answer('lassoElements', () => {
+        // Everything of the open layer that lies even partly in the rectangle.
+        const inside = note.page.filter(
+          e => e.layerNum === openLayerId() && e.geometry.points.some(p => p.x >= rect.left && p.x <= rect.right && p.y >= rect.top && p.y <= rect.bottom),
+        );
+        if (inside.length === 0) {
+          return false;
+        }
+        note.held = inside;
+        note.box = boundsOf(inside);
+        note.lassoBefore = note.page;
+        return true;
+      }),
+    getLassoElements: async () => answer('getLassoElements', () => (note.held ?? []).map(e => (note.plain ? (({numInPage: _n, ...rest}) => rest)(e) : {...e}))),
     getLassoRect: async () => answer('getLassoRect', () => note.box ?? undefined),
     resizeLassoRect: async (to: Box) =>
       answer('resizeLassoRect', () => {
@@ -117,14 +136,18 @@ jest.mock('sn-plugin-lib', () => ({
         if (note.before) {
           note.undo.push(note.before);
         }
-        Object.assign(note, {held: null, box: null, before: null});
+        Object.assign(note, {held: null, box: null, before: null, lassoBefore: null});
         return true;
       }),
     deleteLassoElements: async () =>
       answer('deleteLassoElements', () => {
         const gone = note.held!;
+        if (note.lassoBefore) {
+          // Taking a lasso's contents away is a step of undo.
+          note.undo.push(note.lassoBefore);
+        }
         note.page = note.page.filter(e => !gone.some(g => g.numInPage === e.numInPage));
-        Object.assign(note, {held: null, box: null, before: null});
+        Object.assign(note, {held: null, box: null, before: null, lassoBefore: null});
         return true;
       }),
   },
@@ -231,6 +254,8 @@ describe('a fill on the Supernote', () => {
       undo: [[]],
       held: null,
       box: null,
+      lassoBefore: null,
+      plain: false,
       before: null,
       calls: [],
       refuse: [],
@@ -426,14 +451,116 @@ describe('a fill on the Supernote', () => {
     expect(tagged()).toHaveLength(1);
   });
 
-  it('with Replace and old tone to remove, draws the old way until a lasso takes the old tone away', async () => {
-    const old: El = {numInPage: 7, layerNum: TONE, userData: 'tf1|abc123|shape', type: 700, geometry: {type: 'straightLine', points: [{x: 200, y: 200}, {x: 250, y: 250}]}};
-    note.page = [stroke(1, MAIN), old];
+  /** Old tone as the plugin draws it: a tagged straight line inside the area, on the tone layer. */
+  const oldMark = (numInPage: number, at: number, userData = 'tf1|abc123|shape'): El => ({
+    numInPage,
+    layerNum: TONE,
+    userData,
+    type: 700,
+    geometry: {type: 'straightLine', points: [{x: at, y: at}, {x: at + 50, y: at + 50}]},
+  });
+  /** A stroke of the user's, handwriting, on the tone layer and inside the area. */
+  const userStroke = (numInPage: number): El => ({numInPage, layerNum: TONE, userData: '', type: 0, geometry: {points: [{x: 150, y: 300}, {x: 180, y: 320}]}});
+
+  it('with Replace, takes the old tone away with a lasso, so undo takes two taps and brings it back', async () => {
+    note.page = [stroke(1, MAIN), oldMark(7, 200), oldMark(8, 220)];
+    const lines = some(5);
+    const report = await draw([group(lines)], {oldTone: 'replace'});
+    expect(report).toMatchObject({undo: 'works', removed: 2, removeFailed: null, drawn: 5, reloaded: true});
+    expect(closesAfterFill(report)).toBe(true);
+    expect(fileCalls()).toEqual([]);
+    expect(marksOf(tagged())).toEqual(lines.map(l => [l.a, l.b]));
+    const at = (name: string) => note.calls.indexOf(name);
+    // The sticker file first, then the lasso, then the delete, then the sticker.
+    expect(at('convertElement2Sticker')).toBeLessThan(at('lassoElements'));
+    expect(at('lassoElements')).toBeLessThan(at('deleteLassoElements'));
+    expect(at('deleteLassoElements')).toBeLessThan(at('insertSticker'));
+    expect(note.undo).toHaveLength(3);
+    undoOnce();
+    expect(note.page.map(e => e.numInPage)).toEqual([1]);
+    undoOnce();
+    expect(note.page.map(e => e.numInPage)).toEqual([1, 7, 8]);
+    expect(openLayerId()).toBe(MAIN);
+  });
+
+  it('takes old tone of 1.0.0, tagged tone-fill, and one that gives no page numbers, with the lasso too', async () => {
+    note.plain = true;
+    note.page = [oldMark(7, 200, 'tone-fill'), oldMark(8, 220)];
+    const report = await draw([group(some(3))], {oldTone: 'replace'});
+    expect(report).toMatchObject({undo: 'works', removed: 2});
+    expect(note.calls).toContain('deleteLassoElements');
+    expect(note.page.some(e => e.numInPage === 7 || e.numInPage === 8)).toBe(false);
+  });
+
+  it('with a stroke of the user\'s inside the area on the tone layer, keeps it and draws the old way', async () => {
+    note.page = [stroke(1, MAIN), oldMark(7, 200), userStroke(9)];
     const report = await draw([group(some(5))], {oldTone: 'replace'});
     expect(report).toMatchObject({undo: 'refused', removed: 1, drawn: 5});
-    expect(note.calls).not.toContain('convertElement2Sticker');
+    // The lasso held a stroke that is not old tone, so it deleted nothing and left no selection.
+    expect(note.calls).toContain('lassoElements');
+    expect(note.calls).not.toContain('deleteLassoElements');
+    expect(note.held).toBeNull();
+    expect(note.page.some(e => e.numInPage === 9)).toBe(true);
     expect(note.page.some(e => e.numInPage === 7)).toBe(false);
+    expect(note.page.some(e => e.numInPage === 1)).toBe(true);
     expect(tagged()).toHaveLength(5);
+    expect(closesAfterFill(report)).toBe(false);
+    expect(fillMessage(report, 'lines')).toContain(UNDO_REFUSED_SENTENCE);
+  });
+
+  it('with a mark of another fill that reaches into the rectangle, deletes nothing and draws the old way', async () => {
+    const neighbour = {...oldMark(6, 380, 'tf1|zzzzzz|shape'), geometry: {type: 'straightLine', points: [{x: 395, y: 395}, {x: 900, y: 900}]}};
+    note.page = [oldMark(7, 200), neighbour];
+    const report = await draw([group(some(4))], {oldTone: 'replace'});
+    expect(report).toMatchObject({undo: 'refused', removed: 1});
+    expect(note.calls).not.toContain('deleteLassoElements');
+    expect(note.page.some(e => e.numInPage === 6)).toBe(true);
+    expect(note.page.some(e => e.numInPage === 7)).toBe(false);
+  });
+
+  it('spares a line with another plugin\'s tag, which the lasso also holds, and draws the old way', async () => {
+    note.page = [oldMark(7, 200), oldMark(8, 230, 'fg1|k3x9a2|ball')];
+    const report = await draw([group(some(4))], {oldTone: 'replace'});
+    expect(report).toMatchObject({undo: 'refused', removed: 1});
+    expect(note.calls).not.toContain('deleteLassoElements');
+    expect(note.page.some(e => e.numInPage === 8)).toBe(true);
+  });
+
+  it('removes nothing with the lasso when the sticker file could not be written', async () => {
+    note.refuse = ['convertElement2Sticker'];
+    note.page = [oldMark(7, 200), oldMark(8, 220)];
+    const report = await draw([group(some(3))], {oldTone: 'replace'});
+    expect(note.calls).not.toContain('lassoElements');
+    expect(note.calls).not.toContain('deleteLassoElements');
+    // The old way takes the old tone away through the note's file, as it did before.
+    expect(report).toMatchObject({undo: 'refused', removed: 2, drawn: 3});
+    expect(note.calls.indexOf('deleteElements')).toBeLessThan(note.calls.indexOf('insertElements'));
+    expect(note.page.some(e => e.numInPage === 7 || e.numInPage === 8)).toBe(false);
+  });
+
+  it.each(['lassoElements', 'getLassoElements', 'deleteLassoElements'])('draws the old way, removing the old tone through the file, when %s is refused', async name => {
+    note.refuse = [name];
+    note.page = [oldMark(7, 200), oldMark(8, 220)];
+    const report = await draw([group(some(3))], {oldTone: 'replace'});
+    expect(report).toMatchObject({undo: 'refused', removed: 2, drawn: 3});
+    expect(note.held).toBeNull();
+    expect(note.page.some(e => e.numInPage === 7 || e.numInPage === 8)).toBe(false);
+    expect(tagged()).toHaveLength(3);
+  });
+
+  it('writes one device log line for the lasso: items held, items with the tag, expected, and the verdict', async () => {
+    const log = console.log as jest.Mock;
+    note.page = [oldMark(7, 200), oldMark(8, 220), userStroke(9)];
+    await draw([group(some(3))], {oldTone: 'replace'});
+    const lines = log.mock.calls.map(c => String(c[0]));
+    expect(lines.some(l => /lasso holds 3 items, 2 carry Tone Fill's tag, Replace expected 2, compared by numInPage: not exactly the old tone, so nothing is deleted/.test(l))).toBe(true);
+    expect(lines.some(l => l.includes("old tone goes by way of the note's file, because: old tone: the lasso held more or less than the old tone"))).toBe(true);
+    log.mockClear();
+    note.page = [oldMark(7, 200), oldMark(8, 220)];
+    await draw([group(some(3))], {oldTone: 'replace'});
+    const good = log.mock.calls.map(c => String(c[0]));
+    expect(good.some(l => /lasso holds 2 items, 2 carry Tone Fill's tag, Replace expected 2, compared by numInPage: exactly the old tone/.test(l))).toBe(true);
+    expect(good.some(l => /2 old marks taken away with a lasso/.test(l))).toBe(true);
   });
 
   it('with Replace and nothing to remove, goes in as a sticker', async () => {

@@ -2306,6 +2306,88 @@ export function toneElementsToRemove(listed: PageElement[], layerId: number, reg
   return found;
 }
 
+// ---- Taking old tone away with a lasso ----------------------------------------------------------------------------------
+
+/**
+ * The rectangle to lasso for "Old tone: Replace": the box round the cells of the area, widened by the cells that
+ * toneElementsToRemove allows a mark to stick out (REMOVE_SLACK_CELLS), and kept inside the page when its size is known.
+ * Every mark Replace removes lies inside it. Null when the area has no cell. Whole pixels, as the lasso takes them.
+ */
+export function lassoRectForArea(region: Region, page?: Size | null): Rect | null {
+  let minCol = Infinity;
+  let maxCol = -Infinity;
+  let minRow = Infinity;
+  let maxRow = -Infinity;
+  for (let r = 0; r < region.rows; r++) {
+    for (let c = 0; c < region.cols; c++) {
+      if (region.cells[r * region.cols + c]) {
+        minCol = Math.min(minCol, c);
+        maxCol = Math.max(maxCol, c);
+        minRow = Math.min(minRow, r);
+        maxRow = Math.max(maxRow, r);
+      }
+    }
+  }
+  if (!Number.isFinite(minCol)) {
+    return null;
+  }
+  const slack = REMOVE_SLACK_CELLS;
+  let left = region.origin.x + (minCol - slack) * region.cell;
+  let top = region.origin.y + (minRow - slack) * region.cell;
+  let right = region.origin.x + (maxCol + 1 + slack) * region.cell;
+  let bottom = region.origin.y + (maxRow + 1 + slack) * region.cell;
+  left = Math.max(0, left);
+  top = Math.max(0, top);
+  if (page && page.width > 0 && page.height > 0) {
+    right = Math.min(page.width, right);
+    bottom = Math.min(page.height, bottom);
+  }
+  return right > left && bottom > top ? {left: Math.floor(left), top: Math.floor(top), right: Math.ceil(right), bottom: Math.ceil(bottom)} : null;
+}
+
+/**
+ * What the lasso holds, against the old tone Replace removes (a "lasso verdict"). `ok` is true only when the lasso holds
+ * exactly those marks, so deleting what it holds takes away the old tone and nothing else.
+ * `by` says how they were compared: by page number (`numInPage`) when every held item has one, else by count, layer, kind and
+ * tag. A lasso takes everything that lies even partly in its rectangle, so a stroke of the user's, the outline on the tone's
+ * layer, or a neighbouring fill's mark gives `ok: false`. Nothing expected also gives `ok: false`.
+ */
+export type LassoVerdict = {ok: boolean; reason: string; by: 'numInPage' | 'shape'; held: number; tagged: number; expected: number};
+
+/**
+ * Judges what `getLassoElements` gave. `listed` is the page as `getElements` gave it, and the expected marks are the ones
+ * toneElementsToRemove names for the same layer, area and rule.
+ */
+export function lassoVerdict(held: unknown[], listed: PageElement[], layerId: number, region: Region, rule: ReplaceRule = 'tagged'): LassoVerdict {
+  const expectedNums = toneElementsToRemove(listed, layerId, region, rule);
+  const items = Array.isArray(held) ? held : [];
+  const tagged = items.filter(isToneElement).length;
+  const base = {held: items.length, tagged, expected: expectedNums.length};
+  const nums = items.map(el => (el as {numInPage?: unknown} | null)?.numInPage);
+  const byNumber = items.length > 0 && nums.every(n => typeof n === 'number');
+  const by = byNumber ? 'numInPage' : 'shape';
+  if (expectedNums.length === 0) {
+    return {...base, by, ok: false, reason: 'there is no old tone to remove'};
+  }
+  if (items.length !== expectedNums.length) {
+    return {...base, by, ok: false, reason: `it holds ${items.length} items and Replace expects ${expectedNums.length}`};
+  }
+  if (byNumber) {
+    const same = new Set(nums as number[]).size === nums.length && expectedNums.every(n => nums.includes(n));
+    return same ? {...base, by, ok: true, reason: 'the same marks'} : {...base, by, ok: false, reason: 'it holds a mark Replace does not remove'};
+  }
+  for (const el of items as PageElement[]) {
+    const g = el?.geometry;
+    if (!el || isOtherPluginElement(el) || (rule === 'tagged' && !isToneElement(el)) || el.layerNum !== layerId) {
+      return {...base, by, ok: false, reason: 'it holds an item that is not old tone on this layer'};
+    }
+    if (el.type !== 700 || !g || !TONE_GEOMETRIES.includes(g.type ?? '')) {
+      return {...base, by, ok: false, reason: 'it holds an item that is not a straight line or a polygon'};
+    }
+  }
+  return {...base, by, ok: true, reason: 'the same count, layer, kind and tag'};
+}
+
 // ---- Layers -----------------------------------------------------------------------------------------------------------
 
 export type Layer = {name: string; layerId: number; isVisible?: boolean; isCurrentLayer?: boolean};

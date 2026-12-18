@@ -172,7 +172,7 @@ items:
       depends: ["TASK-0045", "TASK-0059"]
     TASK-0062:
       file: docs/features/undo-a-fill/plan/tasks/TASK-0062-Replace-Takes-Old-Tone-Away-With-A-Lasso.md
-      status: backlog
+      status: doing
       parent: FEAT-0009
       depends: ["TASK-0061", "TASK-0045"]
     TASK-0063:

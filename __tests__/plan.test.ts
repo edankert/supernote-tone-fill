@@ -168,7 +168,7 @@ import {
   type WorkPiece,
   type WorkStore,
 } from '../src/plan';
-import {KEPT_WORK, forgetWork} from '../src/plan';
+import {KEPT_WORK, forgetWork, lassoRectForArea, lassoVerdict, type PageElement} from '../src/plan';
 import {BUTTON_EDGE_TONE, BUTTON_TONE_FILL, REMOVED_BUTTON_ID} from '../src/buttons';
 import {
   DEFAULT_EDGE_SETTINGS,
@@ -4437,5 +4437,97 @@ describe('A Covers row: the background under the whole shape or under the shaded
       expect(made.background).toEqual(solidIn(made.found.region));
       expect(made.lines).toEqual(toneFillLines(made.found.region, s));
     }
+  });
+});
+
+describe('the lasso for Replace', () => {
+  // A 10 by 10 grid of cells of 10 px from (100, 100), every cell in the area. A mark may reach 2 cells (20 px) past it.
+  const cells = new Uint8Array(100).fill(1);
+  const region: Region = {cols: 10, rows: 10, cell: 10, origin: {x: 100, y: 100}, cells, bounds: {left: 100, top: 100, right: 200, bottom: 200}, areaPx: 10000, areas: 1};
+  const TONE = 3;
+  const mark = (numInPage: number, points: {x: number; y: number}[], extra: Partial<PageElement> = {}): PageElement => ({
+    numInPage,
+    layerNum: TONE,
+    type: 700,
+    userData: 'tf1|k3x9a2|shape',
+    geometry: {type: 'straightLine', points},
+    ...extra,
+  });
+  const a = mark(1, [{x: 110, y: 110}, {x: 150, y: 150}]);
+  const b = mark(2, [{x: 120, y: 110}, {x: 160, y: 150}]);
+  const noNumber = (el: PageElement): PageElement => {
+    const rest = {...el};
+    delete rest.numInPage;
+    return rest;
+  };
+
+  it('gives the box round the area, with the slack a mark may reach, as whole pixels', () => {
+    expect(lassoRectForArea(region)).toEqual({left: 80, top: 80, right: 220, bottom: 220});
+  });
+
+  it('keeps the box inside the page', () => {
+    expect(lassoRectForArea(region, {width: 210, height: 1000})).toEqual({left: 80, top: 80, right: 210, bottom: 220});
+    const nearEdge: Region = {...region, origin: {x: 5, y: 5}};
+    expect(lassoRectForArea(nearEdge)).toEqual({left: 0, top: 0, right: 125, bottom: 125});
+  });
+
+  it('boxes only the cells that are in the area, and gives nothing for an empty area', () => {
+    const one = new Uint8Array(100);
+    one[5 * 10 + 5] = 1;
+    expect(lassoRectForArea({...region, cells: one})).toEqual({left: 130, top: 130, right: 180, bottom: 180});
+    expect(lassoRectForArea({...region, cells: new Uint8Array(100)})).toBeNull();
+  });
+
+  it('says ok when the lasso holds exactly the old tone', () => {
+    const v = lassoVerdict([a, b], [a, b], TONE, region);
+    expect(v).toMatchObject({ok: true, by: 'numInPage', held: 2, tagged: 2, expected: 2});
+  });
+
+  it('says not ok when one stroke of the user\'s is in the lasso too', () => {
+    const user = {numInPage: 9, layerNum: TONE, type: 0, userData: '', geometry: null} as PageElement;
+    const v = lassoVerdict([a, b, user], [a, b, user], TONE, region);
+    expect(v).toMatchObject({ok: false, held: 3, tagged: 2, expected: 2});
+    // The same when the held items carry no page number: the count and the kind still differ.
+    expect(lassoVerdict([a, b, user].map(noNumber), [a, b, user], TONE, region).ok).toBe(false);
+  });
+
+  it('says not ok when a mark of another fill that lies partly in the box is held', () => {
+    const neighbour = mark(5, [{x: 150, y: 150}, {x: 600, y: 600}], {userData: 'tf1|zzzzzz|shape'});
+    const listed = [a, b, neighbour];
+    expect(lassoVerdict([a, b, neighbour], listed, TONE, region)).toMatchObject({ok: false, held: 3, expected: 2});
+    // A swap of equal count: the page number gives it away.
+    expect(lassoVerdict([a, neighbour], listed, TONE, region)).toMatchObject({ok: false, by: 'numInPage', reason: 'it holds a mark Replace does not remove'});
+  });
+
+  it('says not ok for another plugin\'s line, which Replace spares, and spares nothing it should take', () => {
+    const other = mark(6, [{x: 115, y: 115}, {x: 140, y: 140}], {userData: 'fg1|k3x9a2|ball'});
+    const listed = [a, b, other];
+    expect(toneElementsToRemove(listed, TONE, region)).toEqual([1, 2]);
+    expect(lassoVerdict([a, b, other], listed, TONE, region).ok).toBe(false);
+    expect(lassoVerdict([a, other].map(noNumber), listed, TONE, region).ok).toBe(false);
+    expect(lassoVerdict([a, b], listed, TONE, region).ok).toBe(true);
+  });
+
+  it('takes old tone from 1.0.0, tagged tone-fill', () => {
+    const old = mark(7, [{x: 110, y: 120}, {x: 150, y: 160}], {userData: 'tone-fill'});
+    const v = lassoVerdict([old, a], [old, a], TONE, region);
+    expect(v).toMatchObject({ok: true, tagged: 2, expected: 2});
+    expect(lassoVerdict([old, a].map(noNumber), [old, a], TONE, region).ok).toBe(true);
+  });
+
+  it('with the rule all, takes untagged lines of a layer of its own, and still never the user\'s handwriting', () => {
+    const plain = mark(8, [{x: 110, y: 130}, {x: 150, y: 170}], {userData: ''});
+    const poly = mark(9, [{x: 110, y: 140}, {x: 130, y: 160}, {x: 150, y: 140}], {userData: undefined, geometry: {type: 'GEO_polygon', points: [{x: 110, y: 140}, {x: 130, y: 160}, {x: 150, y: 140}]}});
+    expect(lassoVerdict([plain, poly], [plain, poly], TONE, region, 'tagged')).toMatchObject({ok: false, expected: 0});
+    expect(lassoVerdict([plain, poly], [plain, poly], TONE, region, 'all')).toMatchObject({ok: true, expected: 2, tagged: 0});
+    expect(lassoVerdict([plain, poly].map(noNumber), [plain, poly], TONE, region, 'all').ok).toBe(true);
+    const hand = {numInPage: 10, layerNum: TONE, type: 0, userData: '', geometry: null} as PageElement;
+    expect(lassoVerdict([plain, poly, hand], [plain, poly, hand], TONE, region, 'all').ok).toBe(false);
+  });
+
+  it('says not ok when nothing is expected or an item sits on another layer', () => {
+    expect(lassoVerdict([], [], TONE, region)).toMatchObject({ok: false, expected: 0, held: 0});
+    const elsewhere = mark(1, a.geometry!.points as {x: number; y: number}[], {layerNum: 0});
+    expect(lassoVerdict([a, noNumber(elsewhere)], [a, b], TONE, region).ok).toBe(false);
   });
 });

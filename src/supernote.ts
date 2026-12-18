@@ -37,6 +37,8 @@ import {
   countToneTags,
   isNoteFile,
   isToneElement,
+  lassoRectForArea,
+  lassoVerdict,
   outlineLayersOf,
   replaceRule,
   drawnGroups,
@@ -56,6 +58,7 @@ import {
   type LayerChoice,
   type OldTone,
   type PageElement,
+  type ReplaceRule,
 } from './plan';
 import {newFillId, writeTag} from './tag';
 import {isBentLine, usableStrokes, type NativeEdgeAnswer, type NativeEdgeBandAnswer, type NativeGrid, type NativeInside, type OutlineStroke, type Region} from './tone';
@@ -541,10 +544,14 @@ function startFillClock(holdForMs: number) {
  * (fillGroups): a fill with a background sends the background's group first, so its marks go in before the pattern's
  * and the pattern's lie over them. A fill without a background is one group.
  * 1. Saves the note, reads the layers and resolves the layer choice.
- * 2. With "Old tone: Replace" on a layer that exists, removes the old tone on it inside the region: every straight line
+ * 2. With "Old tone: Replace" on a layer that exists, finds the old tone on it inside the region: every straight line
  *    when the layer holds none of the outline, and only the marks the plugin tagged when it does (replaceRule).
- *    The device log gets one line with the page's element count, how many carry the tag, and how many were removed.
- *    A failure here is reported and does not stop the fill.
+ *    The device log gets one line with the page's element count, how many carry the tag, and how many are to go.
+ *    On the sticker way the old tone is taken away with a lasso, after the sticker file is written and the tone's layer
+ *    is open, and before the new sticker goes in: lassoElements on the area's rectangle, getLassoElements, and
+ *    deleteLassoElements only when the lasso holds exactly the old tone (lassoVerdict). Then undo takes two taps: the new
+ *    tone, then the old. When the lasso holds anything else, or a step is refused, the selection is closed and the fill
+ *    takes the old way, which removes the old tone with deleteElements. A failure to remove is reported and does not stop the fill.
  * 3. Makes the layer when it is new.
  * 4. Draws the marks as one sticker, so one tap on the Supernote's undo takes the fill away: makes one element per mark,
  *    writes them to the plugin's sticker file (convertElement2Sticker), opens the tone's layer when it is not the open one
@@ -565,7 +572,7 @@ function startFillClock(holdForMs: number) {
  */
 export async function drawTone(
   groups: FillGroup[],
-  page: {filePath: string; page: number},
+  page: {filePath: string; page: number; size?: Size},
   opts: {layer: LayerChoice; oldTone: OldTone; region: Region; outlineLayers: number[] | null},
 ): Promise<FillReport> {
   if (!isNoteFile(page.filePath)) {
@@ -592,7 +599,7 @@ export async function drawTone(
 /** The work of `drawTone`, with the fill's clock running. */
 async function drawToneTimed(
   groups: FillGroup[],
-  page: {filePath: string; page: number},
+  page: {filePath: string; page: number; size?: Size},
   opts: {layer: LayerChoice; oldTone: OldTone; region: Region; outlineLayers: number[] | null},
   started: number,
   clock: ReturnType<typeof startFillClock>,
@@ -620,8 +627,8 @@ async function drawToneTimed(
 
   let removed = 0;
   let removeFailed: string | null = null;
-  /** Why this fill goes by way of the note's file without trying a sticker; null when the sticker way is tried. */
-  let fileWhy: string | null = null;
+  /** The old tone Replace has found and not yet taken away: the page as listed, the numbers to remove and the rule. */
+  let oldTone: {listed: PageElement[]; nums: number[]; rule: ReplaceRule} | null = null;
   if (opts.oldTone === 'replace' && target.exists) {
     clock.step('remove');
     say('remove', expected);
@@ -634,18 +641,12 @@ async function drawToneTimed(
         const rule = replaceRule(opts.outlineLayers, target.layerId);
         const nums = toneElementsToRemove(listed.result, target.layerId, opts.region, rule);
         if (nums.length > 0) {
-          // Taking old tone away through the note's file empties the undo list and needs the reload of the old way.
-          fileWhy = 'old tone has to be removed, and that goes by way of the note\'s file';
-          const del = (await timed('fill: deleteElements ' + nums.length, () => PluginFileAPI.deleteElements(page.filePath, page.page, nums))) as ApiResponse<boolean>;
-          if (del?.success && del.result !== false) {
-            removed = nums.length;
-          } else {
-            removeFailed = 'deleteElements failed: ' + describeError(del);
-          }
+          // The old tone goes with a lasso on the sticker way, after the sticker file is written; else through the note's file.
+          oldTone = {listed: listed.result, nums, rule};
         }
         // Shows on the device whether the tag survives in the note: 0 tagged after a tagged fill means it does not.
         const tags = countToneTags(listed.result);
-        logLine(`replace: rule ${rule}, page has ${listed.result.length} elements, ${tags.tagged} tagged tf1, ${tags.old} tagged tone-fill, ${removed} removed`);
+        logLine(`replace: rule ${rule}, page has ${listed.result.length} elements, ${tags.tagged} tagged tf1, ${tags.old} tagged tone-fill, ${nums.length} to remove`);
       }
     } catch (e) {
       removeFailed = (e as Error).message;
@@ -671,7 +672,7 @@ async function drawToneTimed(
   const home = pickableLayers(layers).find(l => l.isCurrentLayer)?.layerId ?? null;
   let switched = false;
   let way: UndoWay = 'refused';
-  let undoWhy: string | null = fileWhy;
+  let undoWhy: string | null = null;
   let leftOnLayer = false;
   let marks: ColouredElement[] = [];
   let pass: {count: number; drawn: number; made: number; inserted: number; failed: string | null} | null = null;
@@ -685,9 +686,88 @@ async function drawToneTimed(
     return why !== null;
   };
 
+  /** The old way to take old tone away: through the note's file. That empties the undo list. */
+  const removeThroughFile = async (why: string) => {
+    const plan = oldTone;
+    if (!plan) {
+      return;
+    }
+    oldTone = null;
+    logLine('fill: old tone goes by way of the note\'s file, because: ' + why);
+    try {
+      const del = (await timed('fill: deleteElements ' + plan.nums.length, () => PluginFileAPI.deleteElements(page.filePath, page.page, plan.nums))) as ApiResponse<boolean>;
+      if (del?.success && del.result !== false) {
+        removed = plan.nums.length;
+      } else {
+        removeFailed = 'deleteElements failed: ' + describeError(del);
+      }
+    } catch (e) {
+      removeFailed = 'deleteElements failed: ' + messageOf(e);
+    }
+  };
+
+  /**
+   * Takes the old tone away with a lasso, so undo can bring it back. The tone's layer is open. Gives null when it went,
+   * else why not; nothing is deleted then, and no selection is left open.
+   */
+  const takeOldToneAway = async (): Promise<string | null> => {
+    const plan = oldTone;
+    if (!plan) {
+      return null;
+    }
+    const rect = lassoRectForArea(opts.region, page.size);
+    if (!rect) {
+      return 'the area has no cell to lasso';
+    }
+    // The user's own selection, left from the lasso button, would be taken for this one.
+    await closeLasso();
+    const caught = await refusal('lassoElements ' + JSON.stringify(rect), () => PluginCommAPI.lassoElements(rect));
+    if (caught !== null) {
+      await closeLasso();
+      return 'lassoElements: ' + caught;
+    }
+    let held: unknown[] | null = null;
+    let heldFailed = '';
+    try {
+      const res = (await timed('fill: getLassoElements', () => PluginCommAPI.getLassoElements())) as ApiResponse<LassoElement[]>;
+      if (res?.success && Array.isArray(res.result)) {
+        held = res.result;
+      } else {
+        heldFailed = describeError(res);
+      }
+    } catch (e) {
+      heldFailed = messageOf(e);
+    }
+    if (held === null) {
+      await closeLasso();
+      return 'getLassoElements: ' + heldFailed;
+    }
+    const verdict = lassoVerdict(held, plan.listed, target.layerId, opts.region, plan.rule);
+    logLine(
+      `fill: lasso holds ${verdict.held} items, ${verdict.tagged} carry Tone Fill's tag, Replace expected ${verdict.expected}, compared by ${verdict.by}: ` +
+        (verdict.ok ? 'exactly the old tone, so it goes with the lasso' : 'not exactly the old tone, so nothing is deleted (' + verdict.reason + ')'),
+    );
+    await recycleAll(held as LassoElement[]);
+    if (!verdict.ok) {
+      await closeLasso();
+      return 'the lasso held more or less than the old tone: ' + verdict.reason;
+    }
+    const gone = await refusal('deleteLassoElements, the old tone', () => PluginCommAPI.deleteLassoElements());
+    if (gone !== null) {
+      await closeLasso();
+      return 'deleteLassoElements: ' + gone;
+    }
+    // The delete leaves no selection; closing is for a device that keeps one.
+    await closeLasso();
+    removed = plan.nums.length;
+    oldTone = null;
+    logLine(`fill: ${removed} old marks taken away with a lasso, so undo can bring them back`);
+    return null;
+  };
+
   try {
     // The sticker way: one file with every mark, put on the page in one step of the Supernote's undo.
-    if (fileWhy === null) {
+    {
       /** Makes the elements of the groups, bent lines drawn as `as` says, and writes them to the sticker file. */
       const writeFor = async (as: BentLineAs) => {
         const drawn = drawnGroups(groups, as);
@@ -722,7 +802,11 @@ async function drawToneTimed(
           }
         }
       }
-      if (attempt.path !== null && (home === target.layerId || switched)) {
+      // Old tone goes before the sticker, and only now: the file is written and the tone's layer is open.
+      const lassoWhy = attempt.path !== null && (home === target.layerId || switched) ? await takeOldToneAway() : null;
+      if (lassoWhy !== null) {
+        undoWhy = 'old tone: ' + lassoWhy;
+      } else if (attempt.path !== null && (home === target.layerId || switched)) {
         const t2 = Date.now();
         // A selection left from the lasso button would be taken for the sticker's box.
         const closed = await closeLasso();
@@ -756,6 +840,7 @@ async function drawToneTimed(
     } else {
       // By way of the note's file, as before the sticker way. The reason goes to the device log.
       logLine('fill: by way of the note\'s file, because: ' + (undoWhy ?? 'unknown'));
+      await removeThroughFile(undoWhy ?? 'unknown');
       ({pass, marks, bentAs} = await drawThroughFile(groups, page, target.layerId, fillId, clock));
       makeMs += pass.made;
       insertMs += pass.inserted;
