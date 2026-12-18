@@ -4,12 +4,20 @@
  */
 import {NativeModules, Vibration} from 'react-native';
 import {PluginCommAPI, PluginFileAPI, PluginManager, PluginNoteAPI} from 'sn-plugin-lib';
-import type {Size} from './geometry';
+import type {Rect, Size} from './geometry';
 import {elementKind, freehandStroke, shapeStroke, type ShapeGeometry} from './outline';
 import {
   AWAKE_RELEASED_LINE,
+  DRAW_SECONDS_PER_MARK,
   BENT_LINE_AS,
   NO_LAYERS_MESSAGE,
+  STICKER_SECONDS_PER_MARK,
+  boundsOfMarks,
+  boxFor,
+  lassoBox,
+  pickableLayers,
+  sameBox,
+  type UndoWay,
   SLEEP_TICK_MS,
   asksAgain,
   awakeAskedLine,
@@ -453,7 +461,7 @@ type ClockStep = FillStage | 'layer' | 'reload';
 function startFillClock(holdForMs: number) {
   let clock = startSleepClock(Date.now());
   let step: ClockStep = 'save';
-  let draw: {since: ClockMark; count: number} | null = null;
+  let draw: {since: ClockMark; count: number; secondsPerMark: number} | null = null;
   let stopped = false;
   /** When the pattern playing now ends; null when no request is in force. */
   let heldUntil: number | null = null;
@@ -487,7 +495,7 @@ function startFillClock(holdForMs: number) {
       ask(now);
     }
     if (draw) {
-      say('draw', draw.count, drawShareAfter(awakeSince(clock, draw.since, now), draw.count));
+      say('draw', draw.count, drawShareAfter(awakeSince(clock, draw.since, now), draw.count, draw.secondsPerMark));
     }
     return {atMs: now, asleepMs: clock.asleepMs};
   };
@@ -497,11 +505,11 @@ function startFillClock(holdForMs: number) {
      * Ticks at once, so a sleep is put down to the step it happened in, then moves on to the next step. The bar keeps
      * moving through the reload, which the screen shows as part of the drawing step.
      */
-    step(next: ClockStep, drawCount: number = 0): void {
+    step(next: ClockStep, drawCount: number = 0, secondsPerMark: number = DRAW_SECONDS_PER_MARK): void {
       const at = tick();
       step = next;
       if (next === 'draw') {
-        draw = {since: at, count: drawCount};
+        draw = {since: at, count: drawCount, secondsPerMark};
       } else if (next !== 'reload') {
         draw = null;
       }
@@ -538,12 +546,18 @@ function startFillClock(holdForMs: number) {
  *    The device log gets one line with the page's element count, how many carry the tag, and how many were removed.
  *    A failure here is reported and does not stop the fill.
  * 3. Makes the layer when it is new.
- * 4. Makes one element per mark, then inserts them and reloads the note, so the page shows the new file. A fill of over
- *    INSERT_PROBE_MIN marks inserts its first INSERT_PROBE marks in a call of their own and the rest in a second call
- *    (insertCalls); the device log gives each call's time and time per mark. A bent line is one polygon or a run of
- *    straight pieces, as BENT_LINE_AS says. When the device refuses the first call and the marks hold polygons, the
- *    same marks are made again as straight pieces and inserted; the device log says so. When the second call fails, the
- *    report says how many marks went in.
+ * 4. Draws the marks as one sticker, so one tap on the Supernote's undo takes the fill away: makes one element per mark,
+ *    writes them to the plugin's sticker file (convertElement2Sticker), opens the tone's layer when it is not the open one
+ *    (a sticker lands on the open layer), puts the sticker on the page (insertSticker), moves its selection box to the
+ *    marks' place, closes the selection (which adds the undo step) and opens the user's layer again. The note is never
+ *    reloaded on this way, because a reload empties the undo list. When the device refuses a step before the sticker is on
+ *    the page, or the fill has old tone to remove, the marks go in the old way: insertElements and reloadFile. A sticker
+ *    that is on the page and cannot be placed is taken away first; when that fails too, the report says 'lost'. Marks
+ *    with polygons are tried once more as straight pieces when the device refuses the sticker. The report's `undo` and
+ *    one device log line say which way ran and why.
+ *    The old way inserts in one or two calls (insertCalls; the device log gives each call's time and time per mark), and
+ *    when the device refuses the first call and the marks hold polygons, makes them again as straight pieces. When the
+ *    second call fails, the report says how many marks went in.
  * From start to end the fill's clock watches for the tablet's sleep (startFillClock); the report and the last log line
  * give the time asleep. Before its first device call the fill asks the tablet's vibration service to hold the tablet
  * awake for holdMs of the expected count, and it gives the hold back in every ending.
@@ -598,13 +612,16 @@ async function drawToneTimed(
   if (!layersRes?.success || !Array.isArray(layersRes.result)) {
     throw new Error('getLayers failed: ' + describeError(layersRes));
   }
-  const target = resolveLayerChoice(layersRes.result, opts.layer);
+  let layers = layersRes.result;
+  const target = resolveLayerChoice(layers, opts.layer);
   if (!target) {
     throw new Error('There is no layer to draw on: the name is empty, or the page no longer has that layer.');
   }
 
   let removed = 0;
   let removeFailed: string | null = null;
+  /** Why this fill goes by way of the note's file without trying a sticker; null when the sticker way is tried. */
+  let fileWhy: string | null = null;
   if (opts.oldTone === 'replace' && target.exists) {
     clock.step('remove');
     say('remove', expected);
@@ -617,6 +634,8 @@ async function drawToneTimed(
         const rule = replaceRule(opts.outlineLayers, target.layerId);
         const nums = toneElementsToRemove(listed.result, target.layerId, opts.region, rule);
         if (nums.length > 0) {
+          // Taking old tone away through the note's file empties the undo list and needs the reload of the old way.
+          fileWhy = 'old tone has to be removed, and that goes by way of the note\'s file';
           const del = (await timed('fill: deleteElements ' + nums.length, () => PluginFileAPI.deleteElements(page.filePath, page.page, nums))) as ApiResponse<boolean>;
           if (del?.success && del.result !== false) {
             removed = nums.length;
@@ -642,15 +661,301 @@ async function drawToneTimed(
       logLine('fill: insertLayer failed: ' + describeError(made));
       throw new Error(layerFailedMessage(target.name));
     }
+    layers = [{layerId: target.layerId, name: target.name, isCurrentLayer: false, isVisible: true}, ...layers];
   }
 
-  // Makes the elements and inserts them in one or two calls, logging the time per element for the kinds drawn.
+  let makeMs = 0;
+  let insertMs = 0;
+  let bentAs: BentLineAs = BENT_LINE_AS;
+  /** The layer the user is on, which a sticker's layer change has to give back. Null when the page does not say. */
+  const home = pickableLayers(layers).find(l => l.isCurrentLayer)?.layerId ?? null;
+  let switched = false;
+  let way: UndoWay = 'refused';
+  let undoWhy: string | null = fileWhy;
+  let leftOnLayer = false;
+  let marks: ColouredElement[] = [];
+  let pass: {count: number; drawn: number; made: number; inserted: number; failed: string | null} | null = null;
+
+  /** Opens the layer the user was on again. Gives true when they are left on the tone's layer. */
+  const leave = async (): Promise<boolean> => {
+    if (!switched) {
+      return false;
+    }
+    const why = home === null ? 'the page did not say which layer was open' : await openLayer(page, layers, home);
+    return why !== null;
+  };
+
+  try {
+    // The sticker way: one file with every mark, put on the page in one step of the Supernote's undo.
+    if (fileWhy === null) {
+      /** Makes the elements of the groups, bent lines drawn as `as` says, and writes them to the sticker file. */
+      const writeFor = async (as: BentLineAs) => {
+        const drawn = drawnGroups(groups, as);
+        clock.step('make');
+        say('make', drawn.length, 0);
+        const t0 = Date.now();
+        const elements = await timed('fill: makeElements ' + drawn.length, () => makeElements(drawn, page.page, target.layerId, fillId));
+        makeMs += Date.now() - t0;
+        clock.step('draw', drawn.length, STICKER_SECONDS_PER_MARK);
+        say('draw', drawn.length);
+        const t1 = Date.now();
+        const written = await writeSticker(elements, drawn.length);
+        insertMs += Date.now() - t1;
+        return {drawn, as, ...written};
+      };
+      const hasPolygons = (drawn: ColouredElement[]) => drawn.some(m => m.element.kind === 'polygon');
+
+      let attempt = await writeFor(BENT_LINE_AS);
+      if (attempt.path === null && attempt.refused && hasPolygons(attempt.drawn)) {
+        logLine('fill: the device refused the sticker (' + attempt.why + '); trying the bent lines as straight pieces');
+        attempt = await writeFor('pieces');
+      }
+      undoWhy = attempt.why;
+      if (attempt.path !== null) {
+        // A sticker lands on the open layer, so the tone's layer is opened first unless it already is.
+        if (home !== target.layerId) {
+          const why = await openLayer(page, layers, target.layerId);
+          if (why === null) {
+            switched = true;
+          } else {
+            undoWhy = 'modifyLayers: ' + why;
+          }
+        }
+      }
+      if (attempt.path !== null && (home === target.layerId || switched)) {
+        const t2 = Date.now();
+        // A selection left from the lasso button would be taken for the sticker's box.
+        const closed = await closeLasso();
+        logLine('fill: closed the selection that was open: ' + (closed === null ? 'yes' : 'no, ' + closed));
+        let placed = await placeSticker(attempt.path, boundsOfMarks(attempt.drawn), attempt.drawn.length);
+        if (placed.way === 'refused' && placed.notOnPage && attempt.as === 'polygon' && hasPolygons(attempt.drawn)) {
+          logLine('fill: the device refused the sticker (' + placed.why + '); trying the bent lines as straight pieces');
+          const again = await writeFor('pieces');
+          if (again.path !== null) {
+            attempt = again;
+            placed = await placeSticker(again.path, boundsOfMarks(again.drawn), again.drawn.length);
+          } else {
+            placed = {way: 'refused', why: again.why, notOnPage: true};
+          }
+        }
+        way = placed.way;
+        undoWhy = placed.why;
+        bentAs = attempt.as;
+        marks = attempt.drawn;
+        pass = {count: marks.length, drawn: marks.length, made: makeMs, inserted: 0, failed: null};
+        insertMs += Date.now() - t2;
+        logLine(`fill: placed ${marks.length} marks in ${Date.now() - t2} ms, undo ${way}${undoWhy ? ' (' + undoWhy + ')' : ''}`);
+      }
+    }
+
+    if (way === 'works' || way === 'lost') {
+      // The page holds marks that the file does not, so the note is saved before the layer changes in the file.
+      clock.step('layer');
+      const saved = !switched || (await refusal('saveCurrentNote', () => PluginNoteAPI.saveCurrentNote())) === null;
+      leftOnLayer = saved ? await leave() : true;
+    } else {
+      // By way of the note's file, as before the sticker way. The reason goes to the device log.
+      logLine('fill: by way of the note\'s file, because: ' + (undoWhy ?? 'unknown'));
+      ({pass, marks, bentAs} = await drawThroughFile(groups, page, target.layerId, fillId, clock));
+      makeMs += pass.made;
+      insertMs += pass.inserted;
+    }
+  } catch (e) {
+    if (switched) {
+      await leave();
+    }
+    throw e;
+  }
+  const error = pass?.failed ?? null;
+
+  // A fill drawn by way of the file: the file changed under the open note, so reload it to match the page. A failed
+  // reload is reported, not fatal. The sticker way never reloads, because a reload empties the undo list.
+  let reloaded = true;
+  if (way === 'refused') {
+    clock.step('reload');
+    reloaded = await reloadNote();
+    if (switched) {
+      // The user's layer, opened again, has to be loaded.
+      leftOnLayer = await leave();
+      reloaded = (await reloadNote()) && reloaded;
+    }
+  }
+
+  const asleepMs = clock.stop();
+  const report: FillReport = {
+    requested: marks.length,
+    drawn: pass?.drawn ?? 0,
+    removed,
+    removeFailed,
+    reloaded,
+    undo: way,
+    leftOnLayer,
+    layerName: target.name,
+    layerCreated: !target.exists,
+    makeMs,
+    insertMs,
+    totalMs: Date.now() - started,
+    error,
+    asleepMs,
+  };
+  logLine(
+    `fill: ${report.drawn} of ${report.requested} marks on "${report.layerName}"${report.layerCreated ? ' (new layer)' : ''}` +
+      `${groups.some(g => g.lines.some(isBentLine)) ? ', bent lines as ' + bentAs : ''}, ` +
+      `${removed} old marks removed${removeFailed ? ' (remove failed: ' + removeFailed + ')' : ''}, ` +
+      `make ${makeMs} ms, insert ${insertMs} ms, total ${report.totalMs} ms, asleep ${asleepMs} ms, ` +
+      `undo ${way}${undoWhy ? ' (' + undoWhy + ')' : ''}${leftOnLayer ? ', left on the tone layer' : ''}${reloaded ? '' : ', reload failed'}${error ? ', ' + error : ''}`,
+  );
+  return report;
+}
+
+// ---- The sticker way --------------------------------------------------------------------------------------------------
+
+/** The file the marks pass through, in the plugin's own folder. Each fill writes it again. */
+const STICKER_FILE = 'tone.sticker';
+/** setLassoBoxState's number for taking the selection away; it is also what adds the undo step. */
+const LASSO_GONE = 2;
+/** How often the plugin asks for the box of a newly placed sticker, and how long it waits in between (about 0.4 s was enough). */
+const LASSO_TRIES = 10;
+const LASSO_WAIT_MS = 200;
+/** How long the Supernote gets to add a step to its undo list. It took up to 0.55 s after the last call. */
+const SETTLE_MS = 1500;
+
+const wait = (ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms));
+
+/** One device step, timed. Null when the device did it; else the reason it did not, which also goes to the device log. */
+async function refusal(label: string, run: () => Promise<unknown>): Promise<string | null> {
+  try {
+    const res = (await timed('fill: ' + label, run)) as ApiResponse<unknown>;
+    if (res?.success && res.result !== false) {
+      return null;
+    }
+    const why = describeError(res);
+    logLine(`fill: ${label} refused: ${why}`);
+    return why;
+  } catch (e) {
+    logLine(`fill: ${label} failed: ${messageOf(e)}`);
+    return messageOf(e);
+  }
+}
+
+/** Makes one layer of the page the open one. The background is left out of the list, because the device refuses it (error 107). */
+function openLayer(page: {filePath: string; page: number}, layers: Layer[], layerId: number): Promise<string | null> {
+  const list = pickableLayers(layers).map(l => ({layerId: l.layerId, name: l.name, isCurrentLayer: l.layerId === layerId, isVisible: l.isVisible !== false}));
+  return refusal('modifyLayers, open ' + layerId, () => PluginFileAPI.modifyLayers(page.filePath, page.page, list));
+}
+
+/** Takes the selection away. The device answers with an error when there is none. Null when it did. */
+function closeLasso(): Promise<string | null> {
+  return refusal('setLassoBoxState', () => PluginCommAPI.setLassoBoxState(LASSO_GONE));
+}
+
+/**
+ * Writes the elements to the plugin's sticker file. `path` is null when the device does not write it; `refused` is true
+ * when the device refused the conversion itself, which a retry with straight pieces may mend, and false when the plugin
+ * could not even ask (no plugin folder).
+ */
+async function writeSticker(elements: Record<string, unknown>[], count: number): Promise<{path: string | null; why: string | null; refused: boolean}> {
+  try {
+    const machineType = (await PluginManager.getDeviceType()) as unknown;
+    const dir = (await PluginManager.getPluginDirPath()) as string | null | undefined;
+    if (typeof machineType !== 'number' || !dir) {
+      const why = 'device type ' + String(machineType) + ', plugin folder ' + (dir ? 'known' : 'unknown');
+      logLine('fill: no sticker: ' + why);
+      return {path: null, why, refused: false};
+    }
+    const stickerPath = (dir.endsWith('/') ? dir : dir + '/') + STICKER_FILE;
+    const why = await refusal(`convertElement2Sticker ${count} marks`, () => PluginCommAPI.convertElement2Sticker({machineType, elements, stickerPath}));
+    return why === null ? {path: stickerPath, why: null, refused: false} : {path: null, why: 'convertElement2Sticker: ' + why, refused: true};
+  } catch (e) {
+    logLine('fill: no sticker: ' + messageOf(e));
+    return {path: null, why: messageOf(e), refused: false};
+  }
+}
+
+/** The selection box of a newly placed sticker, which comes a moment after it. Null when it does not come. */
+async function placedBox(): Promise<Rect | null> {
+  for (let i = 0; i < LASSO_TRIES; i++) {
+    await wait(LASSO_WAIT_MS);
+    try {
+      const res = (await PluginCommAPI.getLassoRect()) as unknown as ApiResponse<Record<string, unknown>>;
+      const box = res?.success ? lassoBox(res.result) : null;
+      if (box) {
+        logLine('fill: sticker box after ' + (i + 1) + ' asks: ' + JSON.stringify(box));
+        return box;
+      }
+    } catch {
+      // asked again
+    }
+  }
+  return null;
+}
+
+/** What placing a sticker came to: how it ended, why, and whether the sticker never reached the page. */
+type Placed = {way: UndoWay; why: string | null; notOnPage: boolean};
+
+/**
+ * Puts the marks of the sticker file on the open layer, in their place. That is one step of the Supernote's undo.
+ * 'refused' with `notOnPage`: the device refused the sticker, nothing is on the page. 'refused' without it: the sticker
+ * could not be placed and was taken away again. 'lost': marks are on the page that could be neither placed nor taken away.
+ */
+async function placeSticker(stickerPath: string, bounds: Rect | null, count: number): Promise<Placed> {
+  const refused = await refusal(`insertSticker ${count} marks`, () => PluginCommAPI.insertSticker(stickerPath));
+  if (refused !== null) {
+    return {way: 'refused', why: 'insertSticker: ' + refused, notOnPage: true};
+  }
+  /** The sticker is on the page and cannot be placed: take it away, or say it is lost. */
+  const takeAway = async (why: string): Promise<Placed> => {
+    if ((await refusal('deleteLassoElements, the sticker', () => PluginCommAPI.deleteLassoElements())) === null) {
+      await closeLasso();
+      return {way: 'refused', why, notOnPage: false};
+    }
+    await closeLasso();
+    return {way: 'lost', why: why + ', and it could not be taken away', notOnPage: false};
+  };
+  const box = await placedBox();
+  if (!box || !bounds) {
+    return takeAway('the sticker had no selection box');
+  }
+  const rect = boxFor(bounds, box);
+  if (!sameBox(rect, box)) {
+    const moved = await refusal('resizeLassoRect ' + JSON.stringify(rect), () => PluginCommAPI.resizeLassoRect(rect));
+    if (moved !== null) {
+      return takeAway('resizeLassoRect: ' + moved);
+    }
+  }
+  const closed = await closeLasso();
+  if (closed !== null) {
+    // The marks are in their place; whether undo takes them away is for the tablet run to show.
+    logLine('fill: the selection could not be closed, so the undo step may be missing: ' + closed);
+  }
+  await wait(SETTLE_MS);
+  return {way: 'works', why: null, notOnPage: false};
+}
+
+/** Reloads the open note after its file changed, so the page matches it. A failed reload is reported, not fatal. */
+async function reloadNote(): Promise<boolean> {
+  return (await refusal('reloadFile', () => PluginCommAPI.reloadFile())) === null;
+}
+
+/**
+ * The old way to draw: makes the elements and inserts them in the note's file in one or two calls, logging the time per
+ * element for the kinds drawn. A fill of over INSERT_PROBE_MIN marks inserts its first INSERT_PROBE marks in a call of its
+ * own (insertCalls). When the device refuses the polygons before any mark went in, the same marks are made again as
+ * straight pieces. The caller reloads the note. A reload empties the Supernote's undo list.
+ */
+async function drawThroughFile(
+  groups: FillGroup[],
+  page: {filePath: string; page: number},
+  layerId: number,
+  fillId: string,
+  clock: ReturnType<typeof startFillClock>,
+): Promise<{pass: {count: number; drawn: number; made: number; inserted: number; failed: string | null}; marks: ColouredElement[]; bentAs: BentLineAs}> {
   const makeAndInsert = async (drawn: ColouredElement[]) => {
     const kinds = elementKinds(drawn.map(d => d.element));
     clock.step('make');
     say('make', drawn.length, 0);
     const t0 = Date.now();
-    const elements = await timed('fill: makeElements ' + drawn.length, () => makeElements(drawn, page.page, target.layerId, fillId));
+    const elements = await timed('fill: makeElements ' + drawn.length, () => makeElements(drawn, page.page, layerId, fillId));
     const made = Date.now() - t0;
     logLine(`fill: made ${kinds} in ${made} ms, ${perElement(made, drawn.length)} ms per element`);
     clock.step('draw', drawn.length);
@@ -691,51 +996,16 @@ async function drawToneTimed(
   let bentAs: BentLineAs = BENT_LINE_AS;
   let marks = drawnGroups(groups, bentAs);
   let pass = await makeAndInsert(marks);
-  let makeMs = pass.made;
-  let insertMs = pass.inserted;
   if (pass.failed !== null && pass.drawn === 0 && marks.some(m => m.element.kind === 'polygon')) {
     // The device refused the polygons before any mark went in: the same fill again, the bent lines as straight pieces.
     bentAs = 'pieces';
     logLine('fill: the device refused the polygons (' + pass.failed + '); drawing the bent lines as straight pieces');
     marks = drawnGroups(groups, bentAs);
+    const first = pass;
     pass = await makeAndInsert(marks);
-    makeMs += pass.made;
-    insertMs += pass.inserted;
+    pass = {...pass, made: pass.made + first.made, inserted: pass.inserted + first.inserted};
   }
-  const error = pass.failed;
-
-  // The file changed under the open note; reload so the page matches it. A failed reload is reported, not fatal.
-  clock.step('reload');
-  let reloaded = false;
-  try {
-    const rel = (await timed('fill: reloadFile', () => PluginCommAPI.reloadFile())) as ApiResponse<boolean>;
-    reloaded = !!rel?.success && rel.result !== false;
-  } catch {
-    // reported below
-  }
-
-  const asleepMs = clock.stop();
-  const report: FillReport = {
-    requested: marks.length,
-    drawn: pass.drawn,
-    removed,
-    removeFailed,
-    reloaded,
-    layerName: target.name,
-    layerCreated: !target.exists,
-    makeMs,
-    insertMs,
-    totalMs: Date.now() - started,
-    error,
-    asleepMs,
-  };
-  logLine(
-    `fill: ${report.drawn} of ${report.requested} marks on "${report.layerName}"${report.layerCreated ? ' (new layer)' : ''}` +
-      `${groups.some(g => g.lines.some(isBentLine)) ? ', bent lines as ' + bentAs : ''}, ` +
-      `${removed} old marks removed${removeFailed ? ' (remove failed: ' + removeFailed + ')' : ''}, ` +
-      `make ${makeMs} ms, insert ${insertMs} ms, total ${report.totalMs} ms, asleep ${asleepMs} ms${reloaded ? '' : ', reload failed'}${error ? ', ' + error : ''}`,
-  );
-  return report;
+  return {pass, marks, bentAs};
 }
 
 /** Milliseconds per element, to one decimal. */

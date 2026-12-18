@@ -1435,6 +1435,55 @@ export function elementKinds(elements: DrawnElement[]): string {
   return parts.join(' and ');
 }
 
+// ---- Placing a sticker -------------------------------------------------------------------------------------------------
+
+/** The smallest box round the elements' points, or null when there are none. */
+export function boundsOfMarks(marks: ColouredElement[]): Rect | null {
+  const points = marks.flatMap(m => (m.element.kind === 'polygon' ? m.element.points : [m.element.a, m.element.b]));
+  if (points.length === 0) {
+    return null;
+  }
+  const box = {left: Infinity, top: Infinity, right: -Infinity, bottom: -Infinity};
+  for (const pt of points) {
+    box.left = Math.min(box.left, pt.x);
+    box.top = Math.min(box.top, pt.y);
+    box.right = Math.max(box.right, pt.x);
+    box.bottom = Math.max(box.bottom, pt.y);
+  }
+  return box;
+}
+
+/**
+ * Where the selection box of a newly placed sticker must go so that the marks land in their place. The Supernote puts the
+ * sticker in the middle of the page, in a box a little wider than the marks. The box keeps its own width and height, which
+ * keeps the marks their size (resizing it shrinks them by about 2 %), and its middle goes to the middle of the marks.
+ */
+export function boxFor(bounds: Rect, box: Rect): Rect {
+  const width = Math.round(box.right - box.left);
+  const height = Math.round(box.bottom - box.top);
+  const left = Math.round((bounds.left + bounds.right - width) / 2);
+  const top = Math.round((bounds.top + bounds.bottom - height) / 2);
+  return {left, top, right: left + width, bottom: top + height};
+}
+
+/** True when two boxes are the same, give or take a pixel. A box already in its place is not moved. */
+export function sameBox(a: Rect, b: Rect): boolean {
+  return [a.left - b.left, a.top - b.top, a.right - b.right, a.bottom - b.bottom].every(d => Math.abs(d) <= 1);
+}
+
+/** The lasso box as a rectangle in page pixels, or null when the answer is not four numbers that make a box. */
+export function lassoBox(box: {left?: unknown; top?: unknown; right?: unknown; bottom?: unknown} | null | undefined): Rect | null {
+  if (!box) {
+    return null;
+  }
+  const {left, top, right, bottom} = box;
+  if (![left, top, right, bottom].every(v => typeof v === 'number' && Number.isFinite(v))) {
+    return null;
+  }
+  const [l, t, r, b] = [left, top, right, bottom] as number[];
+  return r < l || b < t ? null : {left: l, top: t, right: r, bottom: b};
+}
+
 // ---- The steps of a fill ----------------------------------------------------------------------------------------------
 
 export type FillStage = 'save' | 'remove' | 'make' | 'draw';
@@ -1479,8 +1528,8 @@ export const DRAW_SHARE_HOLD = 0.95;
  * was measured, and stops at DRAW_SHARE_HOLD until the last call ends. The time the tablet slept is left out
  * (awakeSince): nothing is drawn while it sleeps.
  */
-export function drawShareAfter(elapsedMs: number, count: number): number {
-  const expectedMs = Math.max(1, count) * DRAW_SECONDS_PER_MARK * 1000;
+export function drawShareAfter(elapsedMs: number, count: number, secondsPerMark: number = DRAW_SECONDS_PER_MARK): number {
+  const expectedMs = Math.max(1, count) * secondsPerMark * 1000;
   return Math.max(0, Math.min(DRAW_SHARE_HOLD, elapsedMs / expectedMs));
 }
 
@@ -1493,6 +1542,29 @@ export function progressBar(share: number): string {
   return '■'.repeat(filled) + '□'.repeat(PROGRESS_BLOCKS - filled);
 }
 
+/**
+ * The seconds one mark takes to be written to a sticker and placed. Not measured yet: it is the time per mark of the
+ * old way until the tablet run gives its own (TST-0008, steps 4 and 5).
+ */
+export const STICKER_SECONDS_PER_MARK = DRAW_SECONDS_PER_MARK;
+
+/**
+ * Whether the Supernote's undo takes this fill away in one tap. 'works': the marks went on the page as one sticker.
+ * 'refused': a step of that way was refused, or the fill had old tone to remove, and the marks went in by way of the
+ * note's file, which empties the undo list. 'lost': the sticker is on the page but could be neither placed nor taken
+ * away, so the marks may be in the wrong place.
+ */
+export type UndoWay = 'works' | 'refused' | 'lost';
+
+/** The sentence after a fill drawn the old way. */
+export const UNDO_REFUSED_SENTENCE = "Undo can't take this fill away.";
+
+/** The sentence when the sticker is on the page and could not be put in its place. */
+export const MISPLACED_SENTENCE = 'The tone may be in the wrong place. Close this screen, tap undo to take it away, and fill again.';
+
+/** The sentence when the layer the user was on could not be opened again. */
+export const LEFT_ON_LAYER_SENTENCE = 'The tone\'s layer is still the open one; open your own layer in the Layers panel.';
+
 /** What a fill did, as `drawTone` reports it. */
 export type FillReport = {
   /** How many marks were asked for, and how many went in. */
@@ -1502,8 +1574,15 @@ export type FillReport = {
   removed: number;
   /** Why the old tone could not be removed; null when it was removed, or nothing had to be. */
   removeFailed: string | null;
-  /** False when the note could not be reloaded after the fill, so the page may not show the tone yet. */
+  /**
+   * False when the note could not be reloaded after a fill drawn by way of the file (`undo` is not 'works'), so the page
+   * may not show the tone yet. A fill drawn as a sticker needs no reload and says true.
+   */
   reloaded: boolean;
+  /** Whether one tap on the Supernote's undo takes this fill away; see UndoWay. */
+  undo: UndoWay;
+  /** True when the layer the user was on could not be opened again, so the tone's layer is still the open one. */
+  leftOnLayer: boolean;
   layerName: string;
   /** True when this fill made the layer. */
   layerCreated: boolean;
@@ -1517,7 +1596,8 @@ export type FillReport = {
 };
 
 /**
- * True when the screen closes by itself: every mark went in and nothing happened that the user must read about. A fill
+ * True when the screen closes by itself: every mark went in as a sticker, so one tap on undo takes the fill away, and
+ * nothing happened that the user must read about. A fill drawn the old way stays open, so its sentence is read. A fill
  * the tablet slept through keeps the screen open, so its result line can say how long the tablet slept.
  */
 export function closesAfterFill(report: FillReport): boolean {
@@ -1526,7 +1606,8 @@ export function closesAfterFill(report: FillReport): boolean {
     report.requested > 0 &&
     report.drawn === report.requested &&
     report.removeFailed === null &&
-    report.reloaded &&
+    report.undo === 'works' &&
+    !report.leftOnLayer &&
     report.asleepMs === 0
   );
 }
@@ -1541,6 +1622,9 @@ export function fillMessage(report: FillReport, pattern: EdgePattern, mixed: boo
   if (report.drawn === 0) {
     return [`The tone was not drawn. ${report.error ?? ''}`.trim(), slept].filter(s => s !== '').join(' ');
   }
+  if (report.undo === 'lost') {
+    return [MISPLACED_SENTENCE, slept].filter(s => s !== '').join(' ');
+  }
   const parts =
     report.drawn < report.requested
       ? [`Drew ${report.drawn} of ${countOf(report.requested, pattern, mixed)} on the layer "${report.layerName}"; the rest were not drawn.`]
@@ -1551,8 +1635,14 @@ export function fillMessage(report: FillReport, pattern: EdgePattern, mixed: boo
   if (report.removeFailed !== null) {
     parts.push(`Could not remove the old tone, so the new tone was added to it. ${report.removeFailed}`.trim());
   }
-  if (!report.reloaded) {
-    parts.push('Could not reload the note; close and reopen it to see the tone.');
+  if (report.undo === 'refused') {
+    if (!report.reloaded) {
+      parts.push('Could not reload the note; close and reopen it to see the tone.');
+    }
+    parts.push(UNDO_REFUSED_SENTENCE);
+  }
+  if (report.leftOnLayer) {
+    parts.push(LEFT_ON_LAYER_SENTENCE);
   }
   if (slept !== '') {
     parts.push(slept);

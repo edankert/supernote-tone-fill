@@ -2,7 +2,7 @@
 type: "[[task]]"
 id: TASK-0061
 title: "A fill goes on the page as one sticker, so one tap on the Supernote's undo takes it away"
-status: backlog
+status: doing
 phase: 
 owner: unassigned
 created: 2026-12-18
@@ -37,16 +37,32 @@ The steps were measured on an A5 X2 with supernote-event-probe; the facts are in
 - **Bent lines.** A fill can hold polygons: the Along pattern's lines and Hand Loose strokes, drawn as one shape each (`BENT_LINE_AS`). Only straight lines have been put in a sticker so far. When the sticker is refused and the marks hold polygons, try once more with the bent lines as straight pieces, as the insert does today; then the old way.
 
 ## Definition of Done
-- [ ] `drawTone` in `src/supernote.ts` draws by the steps above, with the old way as the fallback. The `FillReport` says which way it went (for example `undo: 'works' | 'refused' | 'lost'`), and the device log has one line saying which way and why.
-- [ ] A good fill by sticker closes the screen as today (`closesAfterFill` no longer asks for `reloaded` on that way). A fill drawn the old way keeps the screen open with a plain sentence from `src/plan.ts`, for example "The tone is drawn, but undo can't take this fill away."
-- [ ] **The progress bar** keeps its steps. "Drawing" now covers writing the sticker and placing it, and fills by time as today, from a time per mark for the sticker way. Until [[TASK-0063-Run-Undo-Of-A-Fill-On-The-Tablet]] measures it, that time is `DRAW_SECONDS_PER_MARK`. The device log gives the time of `convertElement2Sticker`, `insertSticker` and the placing, each on its own line, with the number of marks.
-- [ ] The hold that keeps the tablet awake ([[TASK-0035-A-Fill-Keeps-The-Tablet-Awake]]) covers the sticker way too, and is given back in every ending.
-- [ ] **A stand-in Supernote for jest,** in `__tests__/draw.test.ts`, with layers and an open layer, a lasso, a sticker file and an undo list, as Composition Guides' stand-in has. Tests: one fill is one undo step and an earlier stroke stays undoable; the sticker way calls none of `insertElements`, `reloadFile`, `deleteElements`, `deletePageElements`, `insertPageElements` or `batchUpdatePageElements`; the marks land on the chosen layer and the user's layer is open again; each refused step falls back and the screen keeps its sentence; a refused sticker with polygons tries pieces first; a fill of 3000 marks (`MAX_MARKS`) goes in as one sticker.
-- [ ] Breaking the route once (for example calling `reloadFile` at the end) makes a test fail. Tried once, put back, written in Notes.
-- [ ] The README says that one tap on undo takes a fill away, and when it cannot.
-- [ ] `npm test`, `npx tsc --noEmit` and `npm run lint` pass.
+- [x] `drawTone` in `src/supernote.ts` draws by the steps above, with the old way as the fallback. The `FillReport` says which way it went (for example `undo: 'works' | 'refused' | 'lost'`), and the device log has one line saying which way and why.
+- [x] A good fill by sticker closes the screen as today (`closesAfterFill` no longer asks for `reloaded` on that way). A fill drawn the old way keeps the screen open with a plain sentence from `src/plan.ts`, for example "The tone is drawn, but undo can't take this fill away."
+- [x] **The progress bar** keeps its steps. "Drawing" now covers writing the sticker and placing it, and fills by time as today, from a time per mark for the sticker way. Until [[TASK-0063-Run-Undo-Of-A-Fill-On-The-Tablet]] measures it, that time is `DRAW_SECONDS_PER_MARK`. The device log gives the time of `convertElement2Sticker`, `insertSticker` and the placing, each on its own line, with the number of marks.
+- [x] The hold that keeps the tablet awake ([[TASK-0035-A-Fill-Keeps-The-Tablet-Awake]]) covers the sticker way too, and is given back in every ending.
+- [x] **A stand-in Supernote for jest,** in `__tests__/draw.test.ts`, with layers and an open layer, a lasso, a sticker file and an undo list, as Composition Guides' stand-in has. Tests: one fill is one undo step and an earlier stroke stays undoable; the sticker way calls none of `insertElements`, `reloadFile`, `deleteElements`, `deletePageElements`, `insertPageElements` or `batchUpdatePageElements`; the marks land on the chosen layer and the user's layer is open again; each refused step falls back and the screen keeps its sentence; a refused sticker with polygons tries pieces first; a fill of 3000 marks (`MAX_MARKS`) goes in as one sticker.
+- [x] Breaking the route once (for example calling `reloadFile` at the end) makes a test fail. Tried once, put back, written in Notes.
+- [x] The README says that one tap on undo takes a fill away, and when it cannot.
+- [x] `npm test`, `npx tsc --noEmit` and `npm run lint` pass.
 
 ## Notes
 - **One sticker for the whole fill.** The undo list holds 20 steps at most, and Edwin does not want each mark to be its own step: "having each stroke to be undone is definitely not what we want but having a separate button goes to far". If the tablet refuses a sticker of thousands of marks, the fill takes the old way. Splitting a large fill into a few stickers, each one undo step, is a question for Edwin only if the tablet run shows it is needed ([[FEAT-0009-Undo-A-Fill-With-One-Tap]], open question 1).
 - The user started Tone Fill from a lasso, so their selection may still be open when the fill starts. Whether `insertSticker` needs it closed first, and whether closing it is an undo step, is a tablet check ([[TST-0008-Undo-A-Fill-On-Device]]). If it must be closed, close it with `setLassoBoxState(2)` before the sticker goes in.
 - Files: `src/supernote.ts` (`drawTone`, `drawToneTimed`, `makeElements`, new sticker and layer helpers), `src/plan.ts` (`FillReport`, `closesAfterFill`, `fillMessage`, the progress steps), `App.tsx` (only if the message needs it), `__tests__/draw.test.ts` (new), `README.md`.
+
+## Outcome
+Every line of the Definition of Done is met on the Mac. What only the tablet can show stays open for [[TASK-0063-Run-Undo-Of-A-Fill-On-The-Tablet]] and [[TST-0008-Undo-A-Fill-On-Device]]: whether one tap on undo takes a sticker fill away, the time per mark, and the other unknowns of FEAT-0009's Findings. The note stays `doing` for the closer.
+
+- `drawTone` in `src/supernote.ts` now writes the marks to `tone.sticker` with `convertElement2Sticker`, opens the tone's layer with `modifyLayers` when it is not the open one, places the sticker with `insertSticker`, `getLassoRect`, `resizeLassoRect` and `setLassoBoxState(2)`, saves the note and opens the user's layer again. It never calls `reloadFile` on that way. The old way (`insertElements`, `reloadFile`) is `drawThroughFile`.
+- `FillReport` has `undo: 'works' | 'refused' | 'lost'` and `leftOnLayer`. `closesAfterFill` closes only after `undo: 'works'`. After the old way the screen says "Undo can't take this fill away."; after `lost` it says the tone may be in the wrong place.
+- The device log has `fill: placed N marks in X ms, undo works`, the times of `convertElement2Sticker N marks` and `insertSticker N marks`, and `fill: by way of the note's file, because: <reason>` when the old way ran. The last summary line ends with `undo works` or `undo refused (<reason>)`.
+- The progress bar's drawing step uses `STICKER_SECONDS_PER_MARK`, which equals `DRAW_SECONDS_PER_MARK` until the tablet run measures it.
+- Tests: `__tests__/draw.test.ts` (24 tests, stand-in Supernote) and new cases in `__tests__/plan.test.ts`.
+- Breaking the route once: a `reloadFile` call at the end of the sticker way made 5 of the 24 draw tests fail (one undo step, no file calls, 3000 marks, pieces, Replace with nothing to remove). Put back.
+
+Readings chosen:
+- **Replace.** A fill with Replace takes the old way only when it finds old tone to remove; with nothing to remove it goes in as a sticker. Until [[TASK-0062-Replace-Takes-Old-Tone-Away-With-A-Lasso]] lands, old tone is removed with `deleteElements` and the fill is reloaded, as before.
+- **The user's open selection** is closed with `setLassoBoxState(2)` before `insertSticker`, every time. The log line "closed the selection that was open" says whether it was one; the tablet run settles whether that is an undo step.
+- **Polygons.** Pieces are tried when the conversion is refused and when `insertSticker` is refused; not when `modifyLayers` is refused.
+- A sticker that has no selection box is taken away with `deleteLassoElements` first, as when it cannot be resized.

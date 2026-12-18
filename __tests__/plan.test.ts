@@ -24,6 +24,14 @@ import {
   NO_FADE_NOTE,
   DRAW_SECONDS_PER_MARK,
   DRAW_SHARE_HOLD,
+  LEFT_ON_LAYER_SENTENCE,
+  MISPLACED_SENTENCE,
+  STICKER_SECONDS_PER_MARK,
+  UNDO_REFUSED_SENTENCE,
+  boundsOfMarks,
+  boxFor,
+  lassoBox,
+  sameBox,
   FILL_FIXED_SECONDS,
   MAIN_ROWS,
   MAKE_SECONDS_PER_MARK,
@@ -853,6 +861,8 @@ describe('after a fill', () => {
     removed: 12,
     removeFailed: null,
     reloaded: true,
+    undo: 'works',
+    leftOnLayer: false,
     layerName: 'Tone',
     layerCreated: false,
     makeMs: 3000,
@@ -873,9 +883,45 @@ describe('after a fill', () => {
     expect(fillMessage(notRemoved, 'dots')).toBe(
       'Drew 45 dots on the layer "Tone". Could not remove the old tone, so the new tone was added to it. getElements failed: no response',
     );
-    const notReloaded = {...ok, reloaded: false};
+    const notReloaded: FillReport = {...ok, undo: 'refused', reloaded: false};
     expect(closesAfterFill(notReloaded)).toBe(false);
-    expect(fillMessage(notReloaded, 'lines')).toBe('Drew 45 lines on the layer "Tone". Could not reload the note; close and reopen it to see the tone.');
+    expect(fillMessage(notReloaded, 'lines')).toBe(
+      'Drew 45 lines on the layer "Tone". Could not reload the note; close and reopen it to see the tone. ' + UNDO_REFUSED_SENTENCE,
+    );
+  });
+  it('closes after a sticker fill whatever the reload says, and stays open with a sentence after the old way', () => {
+    expect(closesAfterFill({...ok, reloaded: false})).toBe(true);
+    const oldWay: FillReport = {...ok, undo: 'refused'};
+    expect(closesAfterFill(oldWay)).toBe(false);
+    expect(fillMessage(oldWay, 'lines')).toBe('Drew 45 lines on the layer "Tone". Undo can\'t take this fill away.');
+  });
+  it('says the tone may be in the wrong place when the sticker could be neither placed nor taken away', () => {
+    const lost: FillReport = {...ok, undo: 'lost'};
+    expect(closesAfterFill(lost)).toBe(false);
+    expect(fillMessage(lost, 'lines')).toBe(MISPLACED_SENTENCE);
+  });
+  it('stays open and says so when the user\'s own layer could not be opened again', () => {
+    const left: FillReport = {...ok, leftOnLayer: true};
+    expect(closesAfterFill(left)).toBe(false);
+    expect(fillMessage(left, 'lines')).toBe('Drew 45 lines on the layer "Tone". ' + LEFT_ON_LAYER_SENTENCE);
+  });
+  it('places a sticker by the middle of its marks, at the box\'s own size', () => {
+    const box = {left: 900, top: 1200, right: 1020, bottom: 1360};
+    expect(boxFor({left: 100, top: 200, right: 500, bottom: 400}, box)).toEqual({left: 240, top: 220, right: 360, bottom: 380});
+    expect(sameBox(box, {left: 901, top: 1199, right: 1020, bottom: 1360})).toBe(true);
+    expect(sameBox(box, {left: 903, top: 1200, right: 1020, bottom: 1360})).toBe(false);
+    expect(lassoBox({left: 1, top: 2, right: 3, bottom: 4})).toEqual({left: 1, top: 2, right: 3, bottom: 4});
+    expect(lassoBox({left: 1, top: 2, right: 0, bottom: 4})).toBeNull();
+    expect(lassoBox({left: 1, top: 2, right: '3', bottom: 4})).toBeNull();
+    expect(lassoBox(null)).toBeNull();
+    const line = (a: [number, number], b: [number, number]) => ({element: {kind: 'line' as const, a: {x: a[0], y: a[1]}, b: {x: b[0], y: b[1]}, widthPx: 3}, penColor: 0, part: 'shape' as const});
+    const poly = {element: {kind: 'polygon' as const, points: [{x: 10, y: 900}, {x: 700, y: 20}], widthPx: 3}, penColor: 0, part: 'shape' as const};
+    expect(boundsOfMarks([line([100, 200], [300, 150]), poly])).toEqual({left: 10, top: 20, right: 700, bottom: 900});
+    expect(boundsOfMarks([])).toBeNull();
+  });
+  it('lets the drawing step go by the sticker time per mark', () => {
+    expect(STICKER_SECONDS_PER_MARK).toBe(DRAW_SECONDS_PER_MARK);
+    expect(drawShareAfter(500, 100, 0.01)).toBe(0.5);
   });
   it('stays open after a fill the tablet slept through, and says how long it slept', () => {
     // The fill of 2026-12-14: 773 s in all, about 406 s of it asleep.
@@ -2015,7 +2061,7 @@ describe('Edge tone, the third lasso item (TASK-0021)', () => {
     expect(costLine(131, 'strokes')).toEqual({text: '131 strokes, about 21 seconds', canFill: true});
     expect(costLine(1, 'strokes').text).toMatch(/^1 stroke, /);
     expect(costLine(MAX_MARKS + 1, 'strokes').canFill).toBe(false);
-    const report: FillReport = {requested: 5, drawn: 5, removed: 0, removeFailed: null, reloaded: false, layerName: 'Tone', layerCreated: false, makeMs: 0, insertMs: 0, totalMs: 0, error: null, asleepMs: 0};
+    const report: FillReport = {requested: 5, drawn: 5, removed: 0, removeFailed: null, reloaded: false, undo: 'refused', leftOnLayer: false, layerName: 'Tone', layerCreated: false, makeMs: 0, insertMs: 0, totalMs: 0, error: null, asleepMs: 0};
     expect(fillMessage(report, 'strokes')).toMatch(/^Drew 5 strokes on the layer "Tone"\./);
   });
 
@@ -3579,6 +3625,8 @@ describe('A Background row: a solid colour under the marks of Shape tone (TASK-0
       removed: 0,
       removeFailed: null,
       reloaded: false,
+      undo: 'refused',
+      leftOnLayer: false,
       layerName: 'Tone',
       layerCreated: false,
       makeMs: 0,
@@ -3587,8 +3635,8 @@ describe('A Background row: a solid colour under the marks of Shape tone (TASK-0
       error: null,
       asleepMs: 0,
     };
-    expect(fillMessage(report, 'dots', true)).toBe('Drew 412 marks on the layer "Tone". Could not reload the note; close and reopen it to see the tone.');
-    expect(fillMessage(report, 'dots')).toBe('Drew 412 dots on the layer "Tone". Could not reload the note; close and reopen it to see the tone.');
+    expect(fillMessage(report, 'dots', true)).toBe('Drew 412 marks on the layer "Tone". Could not reload the note; close and reopen it to see the tone. ' + UNDO_REFUSED_SENTENCE);
+    expect(fillMessage(report, 'dots')).toBe('Drew 412 dots on the layer "Tone". Could not reload the note; close and reopen it to see the tone. ' + UNDO_REFUSED_SENTENCE);
   });
 
   it('works the sample and the marks out again on a tap on Background, and never gives Fill marks of another Background', () => {

@@ -1,0 +1,459 @@
+import {Vibration} from 'react-native';
+import {
+  DEFAULT_EDGE_SETTINGS,
+  DEFAULT_SETTINGS,
+  LEFT_ON_LAYER_SENTENCE,
+  MAX_MARKS,
+  MISPLACED_SENTENCE,
+  UNDO_REFUSED_SENTENCE,
+  closesAfterFill,
+  fillMarks,
+  fillMessage,
+  type FillGroup,
+  type LayerChoice,
+  type OldTone,
+} from '../src/plan';
+import {readTag} from '../src/tag';
+import type {BentLine, OutlineStroke, Region, ToneMark} from '../src/tone';
+
+/**
+ * Runs whole fills against a stand-in for the Supernote: a page with layers, an open layer, a selection, a sticker file
+ * and an undo list. Calls that work on the note's file empty the undo list, as they do on the device. The stand-in shows
+ * what the plugin asks the device to do and in which order, not what the device does with it.
+ */
+type El = {numInPage: number; layerNum: number; userData: string; type?: number; geometry: {type?: string; points: {x: number; y: number}[]}};
+type Box = {left: number; top: number; right: number; bottom: number};
+
+const note = {
+  layers: [] as {layerId: number; name: string; isCurrentLayer: boolean; isVisible: boolean}[],
+  page: [] as El[],
+  sticker: [] as El[],
+  stickerPath: '',
+  held: null as El[] | null,
+  box: null as Box | null,
+  /** What the page held before each step that undo can take back. */
+  undo: [] as El[][],
+  before: null as El[] | null,
+  calls: [] as string[],
+  /** Calls that are refused every time, and how many times a call is still to be refused. */
+  refuse: [] as string[],
+  refuseTimes: {} as Record<string, number>,
+  /** The elements each convertElement2Sticker call was given. */
+  converted: [] as El[][],
+  next: 100,
+};
+const openLayerId = () => note.layers.find(l => l.isCurrentLayer)!.layerId;
+const boundsOf = (els: El[]): Box => {
+  const pts = els.flatMap(e => e.geometry.points);
+  return {left: Math.min(...pts.map(p => p.x)), top: Math.min(...pts.map(p => p.y)), right: Math.max(...pts.map(p => p.x)), bottom: Math.max(...pts.map(p => p.y))};
+};
+const answer = (name: string, run: () => unknown = () => true) => {
+  note.calls.push(name);
+  if (note.refuse.includes(name) || (note.refuseTimes[name] ?? 0) > 0) {
+    if (note.refuseTimes[name]) {
+      note.refuseTimes[name]--;
+    }
+    return {success: false, error: {code: 1, message: 'refused'}};
+  }
+  const result = run();
+  return result === undefined ? {success: false, error: {code: 904, message: 'no lasso'}} : {success: true, result};
+};
+const shift = (el: El, dx: number, dy: number): El => ({...el, geometry: {...el.geometry, points: el.geometry.points.map(p => ({x: p.x + dx, y: p.y + dy}))}});
+
+jest.mock('sn-plugin-lib', () => ({
+  PluginManager: {
+    hasPermission: async () => 1,
+    requestPermission: async () => 1,
+    getDeviceType: async () => 5,
+    getPluginDirPath: async () => '/plugin',
+    closePluginView: async () => undefined,
+  },
+  PluginNoteAPI: {saveCurrentNote: async () => answer('saveCurrentNote')},
+  PluginCommAPI: {
+    createElement: async () => ({success: true, result: {}}),
+    reloadFile: async () =>
+      answer('reloadFile', () => {
+        note.undo = [];
+        return true;
+      }),
+    convertElement2Sticker: async (p: {elements: El[]; stickerPath: string}) =>
+      answer('convertElement2Sticker', () => {
+        note.sticker = p.elements;
+        note.converted.push(p.elements);
+        note.stickerPath = p.stickerPath;
+        return true;
+      }),
+    insertSticker: async (path: string) =>
+      answer('insertSticker', () => {
+        if (path !== note.stickerPath) {
+          return false;
+        }
+        note.before = note.page;
+        // In the middle of the page, on the open layer, whatever layer the elements name.
+        const b = boundsOf(note.sticker);
+        const dx = 960 - (b.left + b.right) / 2;
+        const dy = 1280 - (b.top + b.bottom) / 2;
+        note.held = note.sticker.map(e => ({...shift(e, dx, dy), layerNum: openLayerId(), numInPage: note.next++}));
+        note.page = [...note.page, ...note.held];
+        note.box = {left: b.left + dx - 8, top: b.top + dy - 8, right: b.right + dx + 8, bottom: b.bottom + dy + 8};
+        return true;
+      }),
+    getLassoRect: async () => answer('getLassoRect', () => note.box ?? undefined),
+    resizeLassoRect: async (to: Box) =>
+      answer('resizeLassoRect', () => {
+        const dx = to.left - note.box!.left;
+        const dy = to.top - note.box!.top;
+        const moved = note.held!.map(e => shift(e, dx, dy));
+        note.page = note.page.map(e => moved.find(m => m.numInPage === e.numInPage) ?? e);
+        note.held = moved;
+        note.box = to;
+        return true;
+      }),
+    setLassoBoxState: async () =>
+      answer('setLassoBoxState', () => {
+        if (!note.held) {
+          return undefined;
+        }
+        if (note.before) {
+          note.undo.push(note.before);
+        }
+        Object.assign(note, {held: null, box: null, before: null});
+        return true;
+      }),
+    deleteLassoElements: async () =>
+      answer('deleteLassoElements', () => {
+        const gone = note.held!;
+        note.page = note.page.filter(e => !gone.some(g => g.numInPage === e.numInPage));
+        Object.assign(note, {held: null, box: null, before: null});
+        return true;
+      }),
+  },
+  PluginFileAPI: {
+    getLayers: async () => answer('getLayers', () => [...note.layers, {layerId: -1, name: 'Background Layer', isCurrentLayer: false, isVisible: true}]),
+    modifyLayers: async (_f: string, _p: number, layers: typeof note.layers) =>
+      answer('modifyLayers', () => {
+        if (layers.some(l => l.layerId < 0)) {
+          return false;
+        }
+        note.layers = layers;
+        return true;
+      }),
+    insertLayer: async (_f: string, _p: number, layer: (typeof note.layers)[0]) =>
+      answer('insertLayer', () => {
+        note.layers = [layer, ...note.layers];
+        return true;
+      }),
+    getElements: async () => answer('getElements', () => note.page),
+    insertElements: async (_f: string, _p: number, els: El[]) =>
+      answer('insertElements', () => {
+        note.undo = [];
+        note.page = [...note.page, ...els.map(e => ({...e, numInPage: note.next++}))];
+        return true;
+      }),
+    deleteElements: async (_f: string, _p: number, nums: number[]) =>
+      answer('deleteElements', () => {
+        note.undo = [];
+        note.page = note.page.filter(e => !nums.includes(e.numInPage));
+        return true;
+      }),
+  },
+}));
+
+import {drawTone} from '../src/supernote';
+
+const FILE = {filePath: '/note/test.note', page: 0};
+const MAIN = 0;
+const TONE = 1;
+const line = (x1: number, y1: number, x2: number, y2: number): ToneMark => ({a: {x: x1, y: y1}, b: {x: x2, y: y2}, widthPx: 3});
+const group = (lines: (ToneMark | BentLine)[], penColor = 0, part: FillGroup['part'] = 'shape'): FillGroup => ({lines, penColor, part});
+const some = (n: number): ToneMark[] => Array.from({length: n}, (_, i) => line(100 + (i % 100) * 10, 100 + Math.floor(i / 100) * 10, 105 + (i % 100) * 10, 140 + Math.floor(i / 100) * 10));
+const bent: BentLine = {points: [{x: 200, y: 200}, {x: 300, y: 260}, {x: 380, y: 200}], closed: false, widthPx: 3};
+
+const SQUARE: OutlineStroke[] = [
+  {
+    points: [
+      {x: 100, y: 100},
+      {x: 400, y: 100},
+      {x: 400, y: 400},
+      {x: 100, y: 400},
+      {x: 100, y: 100},
+    ],
+    widthPx: 3,
+  },
+];
+/** The area of the square, which Replace looks for old tone in. */
+function squareRegion(): Region {
+  const made = fillMarks('fill', SQUARE, {width: 1404, height: 1872}, DEFAULT_SETTINGS, DEFAULT_EDGE_SETTINGS);
+  if (made.kind !== 'fill' || !made.found.ok) {
+    throw new Error('no area');
+  }
+  return made.found.region;
+}
+const REGION = squareRegion();
+
+const stroke = (numInPage: number, layerNum: number): El => ({numInPage, layerNum, userData: '', geometry: {points: [{x: 400, y: 600}, {x: 450, y: 650}]}});
+const draw = (groups: FillGroup[], opts: {layer?: LayerChoice; oldTone?: OldTone} = {}) =>
+  drawTone(groups, FILE, {
+    layer: opts.layer ?? {kind: 'existing', layerId: TONE},
+    oldTone: opts.oldTone ?? 'keep',
+    region: REGION,
+    outlineLayers: [MAIN],
+  });
+const tagged = () => note.page.filter(e => readTag(e.userData));
+const undoOnce = () => {
+  note.page = note.undo.pop()!;
+};
+/** The calls that work on the note's file, which the sticker way never makes. */
+const FILE_CALLS = ['insertElements', 'reloadFile', 'deleteElements', 'deletePageElements', 'insertPageElements', 'batchUpdatePageElements'];
+const fileCalls = () => note.calls.filter(c => FILE_CALLS.includes(c));
+const marksOf = (els: El[]) => els.map(e => e.geometry.points);
+
+describe('a fill on the Supernote', () => {
+  let cancel: jest.SpyInstance;
+  beforeEach(() => {
+    jest.spyOn(console, 'log').mockImplementation(() => undefined);
+    jest.spyOn(Vibration, 'vibrate').mockImplementation(() => undefined);
+    cancel = jest.spyOn(Vibration, 'cancel').mockImplementation(() => undefined);
+    cancel.mockClear();
+    // The waits for the sticker's box and for the undo step end at once.
+    jest.spyOn(global, 'setTimeout').mockImplementation(((fn: () => void) => {
+      Promise.resolve().then(fn);
+      return 0;
+    }) as never);
+    Object.assign(note, {
+      layers: [
+        {layerId: TONE, name: 'Tone', isCurrentLayer: false, isVisible: true},
+        {layerId: MAIN, name: 'Main Layer', isCurrentLayer: true, isVisible: true},
+      ],
+      page: [stroke(1, MAIN)],
+      sticker: [],
+      stickerPath: '',
+      undo: [[]],
+      held: null,
+      box: null,
+      before: null,
+      calls: [],
+      refuse: [],
+      refuseTimes: {},
+      converted: [],
+      next: 100,
+    });
+  });
+  afterEach(() => jest.restoreAllMocks());
+
+  it('is one undo step, and the stroke before it can still be undone', async () => {
+    const lines = some(40);
+    const report = await draw([group(lines)]);
+    expect(report).toMatchObject({requested: 40, drawn: 40, undo: 'works', leftOnLayer: false, reloaded: true, error: null});
+    expect(tagged()).toHaveLength(40);
+    expect(marksOf(tagged())).toEqual(lines.map(l => [l.a, l.b]));
+    expect(note.undo).toHaveLength(2);
+    undoOnce();
+    expect(note.page).toEqual([stroke(1, MAIN)]);
+    undoOnce();
+    expect(note.page).toEqual([]);
+    expect(closesAfterFill(report)).toBe(true);
+  });
+
+  it('calls none of the calls that work on the note\'s file, and never reloads', async () => {
+    await draw([group(some(40))]);
+    expect(fileCalls()).toEqual([]);
+    expect(note.calls.filter(c => c === 'convertElement2Sticker')).toHaveLength(1);
+    expect(note.calls.filter(c => c === 'insertSticker')).toHaveLength(1);
+    expect(note.stickerPath).toBe('/plugin/tone.sticker');
+  });
+
+  it('puts the marks on the chosen layer and opens the user\'s layer again', async () => {
+    const report = await draw([group(some(10))]);
+    expect(tagged().every(e => e.layerNum === TONE)).toBe(true);
+    expect(openLayerId()).toBe(MAIN);
+    expect(report.leftOnLayer).toBe(false);
+    expect(note.calls.filter(c => c === 'modifyLayers')).toHaveLength(2);
+  });
+
+  it('makes a new layer first, and changes no layer when the tone goes on the open one', async () => {
+    note.layers = [{layerId: MAIN, name: 'Main Layer', isCurrentLayer: true, isVisible: true}];
+    const made = await draw([group(some(10))], {layer: {kind: 'new', name: 'Tone'}});
+    expect(made).toMatchObject({undo: 'works', layerCreated: true});
+    expect(note.layers.map(l => l.layerId)).toEqual([1, MAIN]);
+    expect(openLayerId()).toBe(MAIN);
+    expect(tagged().every(e => e.layerNum === 1)).toBe(true);
+    note.calls = [];
+    const onMain = await draw([group(some(10))], {layer: {kind: 'existing', layerId: MAIN}});
+    expect(onMain.undo).toBe('works');
+    expect(note.calls).not.toContain('modifyLayers');
+  });
+
+  it('keeps the background first, then the marks, in their colours, with the tag of the fill', async () => {
+    const report = await draw([group(some(5), 0, 'background'), group(some(3), 157, 'shape')]);
+    expect(report.undo).toBe('works');
+    const given = note.converted[0];
+    expect(given).toHaveLength(8);
+    expect(given.map(e => readTag(e.userData)?.part)).toEqual([...Array(5).fill('background'), ...Array(3).fill('shape')]);
+    expect(new Set(given.map(e => readTag(e.userData)?.fillId)).size).toBe(1);
+  });
+
+  it('closes a selection of the user\'s that is still open before the sticker goes in, and leaves their stroke alone', async () => {
+    note.held = [stroke(1, MAIN)];
+    note.box = {left: 390, top: 590, right: 460, bottom: 660};
+    const lines = some(6);
+    await draw([group(lines)]);
+    expect(note.calls.indexOf('setLassoBoxState')).toBeLessThan(note.calls.indexOf('insertSticker'));
+    expect(note.page).toContainEqual(stroke(1, MAIN));
+    expect(marksOf(tagged())).toEqual(lines.map(l => [l.a, l.b]));
+  });
+
+  it('saves the note between placing the marks and giving the user\'s layer back', async () => {
+    await draw([group(some(6))]);
+    const {calls} = note;
+    expect(calls.lastIndexOf('saveCurrentNote')).toBeGreaterThan(calls.lastIndexOf('insertSticker'));
+    expect(calls.lastIndexOf('modifyLayers')).toBeGreaterThan(calls.lastIndexOf('saveCurrentNote'));
+  });
+
+  it('takes a fill of 3000 marks as one sticker', async () => {
+    const report = await draw([group(some(MAX_MARKS))]);
+    expect(report).toMatchObject({requested: MAX_MARKS, drawn: MAX_MARKS, undo: 'works'});
+    expect(note.converted).toHaveLength(1);
+    expect(note.converted[0]).toHaveLength(MAX_MARKS);
+    expect(tagged()).toHaveLength(MAX_MARKS);
+    expect(note.undo).toHaveLength(2);
+    expect(fileCalls()).toEqual([]);
+  });
+
+  it('holds the tablet awake and gives the hold back, by sticker and by file', async () => {
+    await draw([group(some(10))]);
+    expect(cancel).toHaveBeenCalledTimes(1);
+    note.refuse = ['insertSticker'];
+    await draw([group(some(10))]);
+    expect(cancel).toHaveBeenCalledTimes(2);
+  });
+
+  it.each(['convertElement2Sticker', 'modifyLayers', 'insertSticker', 'resizeLassoRect'])(
+    'draws the old way when %s is refused, once, and the screen keeps its sentence',
+    async name => {
+      note.refuse = [name];
+      const lines = some(12);
+      const report = await draw([group(lines)]);
+      expect(report).toMatchObject({requested: 12, drawn: 12, undo: 'refused', reloaded: true, leftOnLayer: false});
+      expect(tagged()).toHaveLength(12);
+      expect(marksOf(tagged())).toEqual(lines.map(l => [l.a, l.b]));
+      expect(tagged().every(e => e.layerNum === TONE)).toBe(true);
+      expect(note.calls).toContain('insertElements');
+      expect(note.calls).toContain('reloadFile');
+      expect(openLayerId()).toBe(MAIN);
+      expect(closesAfterFill(report)).toBe(false);
+      expect(fillMessage(report, 'lines')).toContain(UNDO_REFUSED_SENTENCE);
+    },
+  );
+
+  it('draws the old way when the plugin has no folder of its own', async () => {
+    const lib = jest.requireMock('sn-plugin-lib');
+    jest.spyOn(lib.PluginManager, 'getPluginDirPath').mockResolvedValue(null);
+    const report = await draw([group(some(5))]);
+    expect(report).toMatchObject({undo: 'refused', drawn: 5});
+    expect(note.calls).not.toContain('convertElement2Sticker');
+    expect(tagged()).toHaveLength(5);
+  });
+
+  it('takes a sticker away again when it cannot be placed, then draws the old way, with no mark twice', async () => {
+    note.refuse = ['resizeLassoRect'];
+    const report = await draw([group(some(7))]);
+    expect(note.calls).toContain('deleteLassoElements');
+    expect(report.undo).toBe('refused');
+    expect(tagged()).toHaveLength(7);
+  });
+
+  it('says the marks may be in the wrong place when the sticker can be neither placed nor taken away', async () => {
+    note.refuse = ['resizeLassoRect', 'deleteLassoElements'];
+    const report = await draw([group(some(7))]);
+    expect(report.undo).toBe('lost');
+    expect(note.calls).not.toContain('insertElements');
+    expect(openLayerId()).toBe(MAIN);
+    expect(closesAfterFill(report)).toBe(false);
+    expect(fillMessage(report, 'lines')).toBe(MISPLACED_SENTENCE);
+  });
+
+  it('says so when the user\'s layer cannot be opened again', async () => {
+    note.refuseTimes = {};
+    const lib = jest.requireMock('sn-plugin-lib');
+    const real = lib.PluginFileAPI.modifyLayers;
+    let n = 0;
+    jest.spyOn(lib.PluginFileAPI, 'modifyLayers').mockImplementation((...args: unknown[]) => {
+      n++;
+      if (n === 2) {
+        note.calls.push('modifyLayers');
+        return Promise.resolve({success: false, error: {code: 1, message: 'refused'}});
+      }
+      return real(...args);
+    });
+    const report = await draw([group(some(4))]);
+    expect(report).toMatchObject({undo: 'works', leftOnLayer: true});
+    expect(closesAfterFill(report)).toBe(false);
+    expect(fillMessage(report, 'lines')).toContain(LEFT_ON_LAYER_SENTENCE);
+  });
+
+  it('tries bent lines as straight pieces when the sticker is refused, before the old way', async () => {
+    note.refuseTimes = {convertElement2Sticker: 1};
+    const report = await draw([group([bent, ...some(3)])]);
+    expect(note.converted).toHaveLength(1);
+    // Two pieces for the bent line and the three straight lines.
+    expect(note.converted[0]).toHaveLength(5);
+    expect(note.converted[0].every(e => (e.geometry as {type: string}).type === 'straightLine')).toBe(true);
+    expect(report).toMatchObject({undo: 'works', requested: 5, drawn: 5});
+    expect(fileCalls()).toEqual([]);
+  });
+
+  it('tries pieces when insertSticker refuses a sticker with polygons', async () => {
+    note.refuseTimes = {insertSticker: 1};
+    const report = await draw([group([bent])]);
+    expect(note.calls.filter(c => c === 'convertElement2Sticker')).toHaveLength(2);
+    expect(report.undo).toBe('works');
+    expect(note.converted[0][0].geometry.type).toBe('GEO_polygon');
+    expect(note.converted[1].every(e => e.geometry.type === 'straightLine')).toBe(true);
+  });
+
+  it('keeps a polygon a polygon in the sticker when the device takes it', async () => {
+    const report = await draw([group([bent])]);
+    expect(report).toMatchObject({undo: 'works', requested: 1});
+    expect(note.converted[0][0].geometry.type).toBe('GEO_polygon');
+  });
+
+  it('goes the old way after pieces are refused too', async () => {
+    note.refuse = ['convertElement2Sticker'];
+    const report = await draw([group([bent])]);
+    expect(note.calls.filter(c => c === 'convertElement2Sticker')).toHaveLength(2);
+    expect(report.undo).toBe('refused');
+    expect(tagged()).toHaveLength(1);
+  });
+
+  it('with Replace and old tone to remove, draws the old way until a lasso takes the old tone away', async () => {
+    const old: El = {numInPage: 7, layerNum: TONE, userData: 'tf1|abc123|shape', type: 700, geometry: {type: 'straightLine', points: [{x: 200, y: 200}, {x: 250, y: 250}]}};
+    note.page = [stroke(1, MAIN), old];
+    const report = await draw([group(some(5))], {oldTone: 'replace'});
+    expect(report).toMatchObject({undo: 'refused', removed: 1, drawn: 5});
+    expect(note.calls).not.toContain('convertElement2Sticker');
+    expect(note.page.some(e => e.numInPage === 7)).toBe(false);
+    expect(tagged()).toHaveLength(5);
+  });
+
+  it('with Replace and nothing to remove, goes in as a sticker', async () => {
+    const report = await draw([group(some(5))], {oldTone: 'replace'});
+    expect(report).toMatchObject({undo: 'works', removed: 0});
+    expect(fileCalls()).toEqual([]);
+  });
+
+  it('writes one device log line saying which way ran and why', async () => {
+    const log = console.log as jest.Mock;
+    await draw([group(some(3))]);
+    const lines = log.mock.calls.map(c => String(c[0]));
+    expect(lines.some(l => /convertElement2Sticker 3 marks \d+ ms/.test(l))).toBe(true);
+    expect(lines.some(l => /insertSticker 3 marks \d+ ms/.test(l))).toBe(true);
+    expect(lines.some(l => /fill: placed 3 marks in \d+ ms, undo works/.test(l))).toBe(true);
+    log.mockClear();
+    note.refuse = ['insertSticker'];
+    await draw([group(some(3))]);
+    const refused = log.mock.calls.map(c => String(c[0]));
+    expect(refused.some(l => l.includes("fill: by way of the note's file, because: insertSticker: ") && l.includes('refused'))).toBe(true);
+    expect(refused.some(l => / undo refused \(insertSticker/.test(l))).toBe(true);
+  });
+});
