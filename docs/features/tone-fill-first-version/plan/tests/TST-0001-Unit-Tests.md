@@ -34,6 +34,7 @@ The tone maths, the screen's rules and the version script behave as their task n
 
 ## Steps
 1. Run `npm test`.
+2. Run `cd android && ./gradlew :app:testDebugUnitTest` for the Kotlin module's tests (JDK 21 and the Android SDK needed; `JAVA_HOME` and `ANDROID_HOME` set).
 
 ## Expect
 Every suite passes: `__tests__/tone.test.ts` (the inside of an outline and the marks), `__tests__/plan.test.ts` and `__tests__/outline.test.ts` (the screen's rules and shapes as outlines), and `__tests__/bumpVersion.test.ts` (the version raise before a build).
@@ -60,3 +61,4 @@ Nothing here runs on a Supernote. What the device does is [[TST-0002-Tone-Fill-O
 - 2026-12-14, on the Mac, after TASK-0036: `npx jest --runInBand` ran 528 tests, 0 failed (519 before). `npx tsc --noEmit` exit 0; `npx eslint src App.tsx index.js __tests__` exit 0, no output.
 - 2026-12-14, on the Mac, after TASK-0037: `npx jest --runInBand` ran 538 tests, 0 failed (528 before). `npx tsc --noEmit` exit 0; `npx eslint src App.tsx index.js __tests__` exit 0, no output.
 - 2026-12-15, on the Mac, after TASK-0038: `npx jest --runInBand` ran 540 tests, 0 failed (538 before; two new tests under "showsMoreBelow"). `npx tsc --noEmit` exit 0; `npx eslint src App.tsx index.js __tests__` exit 0, no output.
+- 2026-12-18, on the Mac, after TASK-0051: `cd android && ./gradlew :app:testDebugUnitTest` ran 2 tests (`ToneFillNativeTest`), 0 failed.

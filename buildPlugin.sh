@@ -570,6 +570,26 @@ PY
 }
 
 # =========================================================
+# Function: verify_npk_has_native_package
+# Purpose: Fail when app.npk does not hold the plugin's own native code
+# Params: $1 path to app.npk; $2 class descriptor that must be in one of its dex files
+# Returns: 0 when found, 1 otherwise
+# =========================================================
+verify_npk_has_native_package() {
+    local npk="$1"
+    local descriptor="$2"
+    local dex
+    for dex in $(unzip -Z1 "$npk" | grep -E '^classes[0-9]*\.dex$' || true); do
+        if unzip -p "$npk" "$dex" | LC_ALL=C grep -aqF "$descriptor"; then
+            write_color_output "app.npk holds $descriptor (in $dex)" "Green"
+            return 0
+        fi
+    done
+    write_color_output "app.npk does not hold $descriptor; refusing to package it" "Red"
+    return 1
+}
+
+# =========================================================
 # Function: copy_icon_and_update_path
 # Purpose: Copy icon file and set iconPath in generated config
 # Params: $1 project root; $2 build/generated dir; $3 build/generated PluginConfig.json
@@ -715,6 +735,8 @@ main() {
     if [[ "$should_build_native" -eq 0 ]]; then
         if build_android_apk "$project_root" "$gen_cfg"; then
             copy_apk_and_update_config "$project_root" "$gen_dir" "$gen_cfg" || true
+            verify_npk_has_native_package "$gen_dir/app.npk" "Lcom/tonefill/ToneFillGridPackage;" || exit 1
+            write_color_output "app.npk size: $(wc -c < "$gen_dir/app.npk" | tr -d ' ') bytes" "Blue"
 
             local autolink_pkgs
             autolink_pkgs="$(get_react_packages_from_autolinking_source "$project_root" "com.facebook.react.shell.MainReactPackage|com.ratta.supernote.note.plugincore.PluginPackage|com.ratta.supernote.pluginlib.PluginPackage" || true)"
@@ -724,6 +746,7 @@ main() {
             update_plugin_config_packages "$project_root" "$gen_dir" "$all_pkgs"
         else
             write_color_output "APK build failed" "Red"
+            exit 1
         fi
     else
         write_color_output "Build conditions not met; skipping native build and reactPackages update" "Yellow"

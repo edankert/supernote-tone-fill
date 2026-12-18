@@ -151,7 +151,7 @@ items:
   tasks:
     TASK-0057:
       file: docs/features/tone-fill-1-0-1/plan/tasks/TASK-0057-One-Pass-For-The-Marks-Band-And-The-Backgrounds-Band.md
-      status: backlog
+      status: doing
       parent: FEAT-0008
     TASK-0058:
       file: docs/features/tone-fill-1-0-1/plan/tasks/TASK-0058-Areas-And-Bands-Kept-For-Choices-Already-Tried.md
@@ -163,7 +163,7 @@ items:
       parent: FEAT-0008
     TASK-0060:
       file: docs/features/tone-fill-1-0-1/plan/tasks/TASK-0060-A-Back-Button-As-Big-As-Close.md
-      status: backlog
+      status: doing
       parent: FEAT-0008
     TASK-0061:
       file: docs/features/undo-a-fill/plan/tasks/TASK-0061-A-Fill-Goes-On-The-Page-As-One-Sticker.md

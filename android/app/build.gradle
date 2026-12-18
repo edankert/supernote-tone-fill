@@ -4,6 +4,44 @@ apply plugin: "com.facebook.react"
 
 // Custom task: Build APK and remove specified so libraries
 // Common method: Process APK and remove specified so files
+/**
+ * The Supernote host loads app.npk with a class loader whose parent is the host's own, and it takes React Native, androidx,
+ * sn-plugin-lib, Kotlin and RxJava classes from the host. The copies inside the APK are never used, so this keeps only
+ * the manifest, the resources and one dex holding the plugin's own classes (com.tonefill). It fails the build if
+ * ToneFillGridPackage is not in that dex. FULL_NPK=1 skips this and ships the whole APK.
+ */
+def slimNpk(File tempDir, String buildType) {
+    if (System.getenv('FULL_NPK') == '1') {
+        println "FULL_NPK=1: keeping the whole APK in app.npk"
+        return
+    }
+    def keep = ['AndroidManifest.xml', 'resources.arsc', 'res']
+    tempDir.listFiles().each { f ->
+        if (!keep.contains(f.name)) {
+            delete f
+        }
+    }
+    def dexInputs = fileTree(dir: "${buildDir}/intermediates/project_dex_archive/${buildType}", include: '**/com/tonefill/**/*.dex').files.collect { it.absolutePath }.sort()
+    if (dexInputs.isEmpty()) {
+        throw new GradleException("No dex files for com.tonefill under ${buildDir}/intermediates/project_dex_archive/${buildType}")
+    }
+    def d8 = new File(android.sdkDirectory, "build-tools/${android.buildToolsVersion}/d8")
+    if (!d8.exists()) {
+        throw new GradleException("d8 not found: ${d8.absolutePath}")
+    }
+    def cmd = [d8.absolutePath, '--release', '--min-api', rootProject.ext.minSdkVersion.toString(), '--output', tempDir.absolutePath] + dexInputs
+    def proc = new ProcessBuilder(cmd).redirectErrorStream(true).start()
+    def d8Output = proc.inputStream.text
+    if (proc.waitFor() != 0) {
+        throw new GradleException("d8 failed:\n${d8Output}")
+    }
+    def dexFile = new File(tempDir, 'classes.dex')
+    if (!dexFile.exists() || !new String(dexFile.bytes, 'ISO-8859-1').contains('Lcom/tonefill/ToneFillGridPackage;')) {
+        throw new GradleException("app.npk would not hold com.tonefill.ToneFillGridPackage; refusing to build it")
+    }
+    println "Slim app.npk: manifest, resources and ${dexFile.length()} bytes of the plugin's own classes"
+}
+
 def processCustomApk(String buildType) {
     println "Build type: ${buildType}"
     
@@ -82,6 +120,9 @@ def processCustomApk(String buildType) {
             println "lib directory does not exist"
         }
         
+        // Ship only what the host needs from this plugin. Set FULL_NPK=1 to keep the whole APK.
+        slimNpk(tempDir, buildType)
+
         // Repackage APK
         ant.zip(destfile: customApk, basedir: tempDir)
         
@@ -230,4 +271,6 @@ dependencies {
     } else {
         implementation jscFlavor
     }
+
+    testImplementation 'junit:junit:4.13.2'
 }
