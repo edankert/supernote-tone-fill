@@ -1,0 +1,38 @@
+---
+type: "[[risk]]"
+id: RISK-0004
+title: "Tone Fill's speed rests on native code that the Supernote's plugin host must keep loading"
+status: open
+owner: user:edwin
+created: 2026-12-18
+updated: 2026-12-18
+source: ["Edwin, 2026-12-18: \"we have done the probe in the persepective project write up the implementation feature instead\""]
+likelihood: low
+impact: medium
+mitigation: ["[[TASK-0051-A-Small-Native-Package-In-The-Build]]", "[[TASK-0052-The-Closed-Area-Search-In-Kotlin]]", "[[TASK-0053-The-Band-Beside-The-Lines-In-Kotlin]]", "[[TASK-0054-The-Screen-Uses-The-Native-Answer-Or-Falls-Back]]", "[[TASK-0055-Run-The-Native-Band-And-Area-On-The-Tablet]]"]
+related: ["[[FEAT-0010-Band-And-Area-Worked-Out-In-Native-Code]]", "[[RISK-0001-A-Fill-May-Take-Too-Long]]", "[[RISK-0002-Device-Calls-Not-Yet-Run]]"]
+---
+
+# Tone Fill's speed rests on native code that the Supernote's plugin host must keep loading
+
+## Description
+With [[FEAT-0010-Band-And-Area-Worked-Out-In-Native-Code]], Edge tone's band and Shape tone's closed area are worked out by a Kotlin module shipped inside the plugin as `app.npk`. That brings new ways for things to go wrong:
+- **A firmware update could stop the host loading `app.npk`,** or change how it loads it. The plugin then falls back to JavaScript: it still works, but the band of a page-long line takes about 29.5 s again, and each Close gaps tap 1.6 to 2.7 s. The host's loader is not documented beyond Supernote's statement that plugins may call Java; how it loads was read from `PluginHost.apk` by Perspective Guides (its TASK-0103).
+- **The rules live twice,** in `src/tone.ts` and in Kotlin. A change made on one side only gives different tone depending on whether the module loaded.
+- **Small differences in arithmetic** between Kotlin on the tablet and JavaScript could put a cell on the other side of a threshold, so the band could differ by a few cells.
+- **The module runs inside the host that every plugin shares.** A crash or running out of memory there can stop every plugin, not only Tone Fill. A band of a page-long line holds grids of about 600,000 cells, roughly 15 to 20 MB per kept band.
+- **The build needs more:** the JDK, the Android SDK and gradle on the Mac, and each build takes longer. If gradle fails, the build must stop, or a package without the module would ship.
+
+## Mitigation
+- The JavaScript stays as the fallback, and the device log says "TFTIME screen: native unavailable: <reason>" when it runs ([[TASK-0054-The-Screen-Uses-The-Native-Answer-Or-Falls-Back]]).
+- A fixture shared by jest and JUnit fails a test on whichever side changes alone ([[TASK-0052-The-Closed-Area-Search-In-Kotlin]], [[TASK-0053-The-Band-Beside-The-Lines-In-Kotlin]]). `npm test` runs the JavaScript side on GitHub too.
+- `StrictMath` and the JavaScript's order of operations keep the arithmetic the same; the tablet run compares the cells once and must show "differ 0" ([[TASK-0055-Run-The-Native-Band-And-Area-On-The-Tablet]]).
+- The module keeps only a few bands and runs on one thread; its peak memory on the long line is measured ([[TASK-0053-The-Band-Beside-The-Lines-In-Kotlin]]).
+- The build stops when gradle fails or `app.npk` lacks Tone Fill's package; `FULL_NPK=1` ships the whole APK if the host ever needs more than the plugin's own classes ([[TASK-0051-A-Small-Native-Package-In-The-Build]]).
+- After a firmware update, open Edge tone once and read the log. If it says "native unavailable", compare `PluginConfig.json` and `app.npk` with Supernote's plugin documentation and with Perspective Guides, which uses the same route.
+
+## Triggers
+- The log says "TFTIME screen: native unavailable" on a tablet that loaded the module before.
+- The band of the long line takes more than 5 s, or a Close gaps tap more than about half a second.
+- Tone drawn with the module differs from tone drawn by build 1.0.0 for the same lines and settings.
+- Another plugin, or Tone Fill, closes by itself while the module works.

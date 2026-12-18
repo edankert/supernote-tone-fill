@@ -1,0 +1,64 @@
+---
+type: "[[test]]"
+id: TST-0007
+title: "Edge tone's band and Shape tone's area worked out natively on a Supernote"
+status: draft
+owner: user:edwin
+created: 2026-12-18
+updated: 2026-12-18
+source: ["Edwin, 2026-12-18: \"we have done the probe in the persepective project write up the implementation feature instead\""]
+scope: feature
+level: acceptance
+entrypoint: "Edge tone and Shape tone lasso buttons"
+command: ""
+last_verified: ""
+covers: ["[[FEAT-0010-Band-And-Area-Worked-Out-In-Native-Code]]"]
+issues: ["[[ISS-0001-Edge-Tone-Slow-On-A-Long-Line]]", "[[ISS-0002-Shape-Tone-Choices-Answer-Late-On-The-Main-Screen]]"]
+tasks: ["[[TASK-0055-Run-The-Native-Band-And-Area-On-The-Tablet]]"]
+artifacts: []
+adequacy: ""
+mutation_score: ""
+reviewed_by: ""
+review_date: ""
+review_verdict: ""
+review_round: ""
+related: ["[[TST-0002-Tone-Fill-On-Device]]", "[[TST-0004-Edge-Tone-On-Device]]"]
+area: "Speed"
+after: ["[[TST-0002-Tone-Fill-On-Device]]", "[[TST-0004-Edge-Tone-On-Device]]"]
+---
+
+# Edge tone's band and Shape tone's area worked out natively on a Supernote
+
+## Purpose
+Shows on the tablet that Tone Fill's Kotlin module loads, finds Edge tone's band beside a page-long line in under 5 seconds and Shape tone's closed area in under half a second, and gives the same cells as the JavaScript. It checks [[FEAT-0010-Band-And-Area-Worked-Out-In-Native-Code]].
+
+## Setup
+A build from `npm run build:plugin` with the native module is installed (`npm run install:device`, then Settings → Apps → Plugins). For the first run, use the build of [[TASK-0055-Run-The-Native-Band-And-Area-On-The-Tablet]], which also compares with the JavaScript once. The Supernote is connected by USB, so the log can be read with `adb logcat`; read it within a minute or two of each step, since the tablet keeps only the last minute or two. On one page:
+- one open curved line from the top of the page to the bottom, about 1134 × 1949 px (as in ISS-0001's repro);
+- elsewhere, or on a second page, a closed freehand outline about a third of the page wide (as in ISS-0002's repro).
+
+## Steps
+1. Restart the plugin, for example by restarting the Supernote, so the first band after the start runs the comparison.
+2. Lasso the long line and tap "Edge tone". Wait until the line above Fill gives the count and the time.
+3. Tap Width while the screen still says "Working out the tone…". Then tap ✕ and open Edge tone on the same lasso again.
+4. On the Tone page set Shade White, and set the Background to Dark grey. Go back to the main screen and wait for the count.
+5. Lasso the closed outline and tap "Shape tone". Tap Close gaps Small, then Off, then Large; tap Inner shapes Skip, then Fill. Watch when each choice turns black.
+6. Tap Fill once on each screen and look at the tone.
+7. Read the lines from the log: `adb logcat -d | rg 'TFTIME|nativeCodePackage|getPackages|ClassNotFound|Failed to load'`.
+
+## Expect
+- The host log has `load nativeCodePackage` and `getPackages packageName:com.tonefill.` followed by Tone Fill's package, and no ClassNotFound or "Failed to load" lines.
+- Each "TFTIME screen: band native N ms" for the long line has N under 5000, and no line says "native unavailable".
+- In step 3, Width turns black within a second while the band is still being worked out, and ✕ closes the screen at once.
+- Each "TFTIME screen: area native N ms" for the outline has N under 500, and each tapped choice turns black within a second.
+- In the comparison build: "band compare cells … differ 0" and "area compare cells … differ 0".
+- The tone drawn in step 6 looks as it did with build 1.0.0 for the same line and settings.
+
+## Not this check
+- How long a fill takes: that is the Supernote writing the marks, [[RISK-0001-A-Fill-May-Take-Too-Long]].
+- Whether Edge tone's band is in the right place and fades correctly: that is [[TST-0004-Edge-Tone-On-Device]].
+- Whether Shape tone's choices draw what they say: that is [[TST-0002-Tone-Fill-On-Device]].
+- The fallback when the module is missing: the jest tests of [[TASK-0054-The-Screen-Uses-The-Native-Answer-Or-Falls-Back]] cover it, since a build without the module cannot be made by accident (the build stops).
+
+## Evidence (fill after running)
+- Not run yet.

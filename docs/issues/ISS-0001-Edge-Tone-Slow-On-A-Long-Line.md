@@ -13,7 +13,7 @@ question: ""
 severity: medium
 component: "src/tone.ts edgeBandOf; App.tsx Edge tone screen"
 parent: ""
-related: ["[[FEAT-0003-Edge-Tone]]", "[[FEAT-0007-First-Public-Release]]", "[[TST-0002-Tone-Fill-On-Device]]"]
+related: ["[[FEAT-0003-Edge-Tone]]", "[[FEAT-0007-First-Public-Release]]", "[[TST-0002-Tone-Fill-On-Device]]", "[[FEAT-0010-Band-And-Area-Worked-Out-In-Native-Code]]"]
 tests: []
 ---
 
@@ -55,6 +55,8 @@ The band took 29.5 s when the screen opened, and 58.7 s again after a change of 
 - Fixes this adds: fix (1) covers the area as well as the band; and (4) keep the areas and bands already worked out in this opening, by their settings, so going back to a choice is instant.
 
 ## Next Actions
+
+Handoff, 2026-12-18 (16:57): Edwin asked how much faster native code would be. Measured on the Mac with the band of a page-long line (1594 points): Node with its JIT 0.18 s, Node without its JIT 1.43 s, Hermes (the tablet's engine, no JIT) 1.03 s, Hermes with bytecode compiled ahead of time also 1.03 s; the tablet took 29.5 s. So the tablet's processor costs about 29 times and Hermes about 6 times. Native code would cut the band to about 4 to 5 s, perhaps 2 s using all four cores, and would barely change a fill, where the Supernote's own writing of the marks takes about 96 % of the time. Perspective Guides already ships a Kotlin module this way, as `app.npk`, and it loads on the tablet (its CHG-20261218-Native-Template-Decode: 25.3 s in JavaScript, 0.57 s native, package 0.68 MB). The gain on the tablet may be larger than the Mac suggests, since an interpreter suffers more on the tablet's simple cores; only a probe on the tablet can say. Recommended to Edwin: this issue's fixes (1), (2) and (4) under FEAT-0008 first, native code only if still too slow. Asked Edwin, 17:01, unanswered: whether to file a probe task under FEAT-0008 that moves only the band's nearest-line sweeps to Kotlin, with the JavaScript as fallback, and times the long line on the tablet. Nothing in the code changed; the scripts are in the session scratchpad, not kept. This paragraph is not committed, because another session's uncommitted FEAT-0009 work is in the tree.
 
 Handoff, 2026-12-17 (15:40): FEAT-0005 is `done` after review round 2 (approved); its round-one finding, a tap counted twice in the device log, was fixed by TASK-0050, which is in the code but not yet in a build. Its criterion 7 (a tap answers at once) is cut to 1.0.1 with this issue and ISS-0002. Next: this issue's fixes under FEAT-0008 (1.0.1).
 

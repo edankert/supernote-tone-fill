@@ -13,7 +13,7 @@ question: ""
 severity: medium
 component: "App.tsx Shape tone main screen; src/tone.ts closed-area search"
 parent: ""
-related: ["[[ISS-0001-Edge-Tone-Slow-On-A-Long-Line]]", "[[FEAT-0001-Tone-Fill-First-Version]]", "[[FEAT-0005-Fixes-After-Trying-Build-0-1-11]]", "[[FEAT-0008-Tone-Fill-1-0-1]]", "[[TST-0002-Tone-Fill-On-Device]]"]
+related: ["[[ISS-0001-Edge-Tone-Slow-On-A-Long-Line]]", "[[FEAT-0001-Tone-Fill-First-Version]]", "[[FEAT-0005-Fixes-After-Trying-Build-0-1-11]]", "[[FEAT-0008-Tone-Fill-1-0-1]]", "[[TST-0002-Tone-Fill-On-Device]]", "[[FEAT-0010-Band-And-Area-Worked-Out-In-Native-Code]]"]
 tests: ["[[TST-0002-Tone-Fill-On-Device]]"]
 ---
 

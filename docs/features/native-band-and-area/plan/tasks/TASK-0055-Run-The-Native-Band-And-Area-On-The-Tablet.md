@@ -1,0 +1,34 @@
+---
+type: "[[task]]"
+id: TASK-0055
+title: "Run the native band and area on the tablet, compared once with the JavaScript"
+status: backlog
+phase:
+owner: unassigned
+created: 2026-12-18
+updated: 2026-12-18
+source: ["Edwin, 2026-12-18: \"we have done the probe in the persepective project write up the implementation feature instead\""]
+parent: "[[FEAT-0010-Band-And-Area-Worked-Out-In-Native-Code]]"
+effort: "S"
+due: ""
+depends: ["[[TASK-0054-The-Screen-Uses-The-Native-Answer-Or-Falls-Back]]"]
+blocks: []
+related: ["[[RISK-0004-Native-Code-The-Plugin-Host-Must-Keep-Loading]]", "[[ISS-0001-Edge-Tone-Slow-On-A-Long-Line]]", "[[ISS-0002-Shape-Tone-Choices-Answer-Late-On-The-Main-Screen]]"]
+tests: ["[[TST-0007-Band-And-Area-Worked-Out-Natively-On-Device]]"]
+---
+
+# Run the native band and area on the tablet, compared once with the JavaScript
+
+The figures of this feature are estimates until Edwin runs a build on the tablet. This task makes a build that also compares the native answer with the JavaScript one once, hands it to Edwin, reads the device log, and then takes the comparison out again. It follows Perspective Guides' TASK-0098 and TASK-0099.
+
+## Definition of Done
+- [ ] A build for this run does, once after each plugin start, the JavaScript band and area beside the native ones, and logs "TFTIME screen: band compare cells native N, js N, differ D" and the same for the area. It also logs the JavaScript's time. That first band costs about 30 s more on the long line; the screen says "Working out the tone…" meanwhile.
+- [ ] The build is installed with `npm run install:device`, and Edwin is told its version.
+- [ ] Edwin runs [[TST-0007-Band-And-Area-Worked-Out-Natively-On-Device]]. The host log and the TFTIME lines are read over USB (`adb logcat -d | rg 'TFTIME|nativeCodePackage|getPackages|ClassNotFound|Failed to load'`) soon after, since the tablet's log keeps only a minute or two. The result goes into TST-0007's Evidence and the working ledger.
+- [ ] **Pass:** the host loads `app.npk` and finds Tone Fill's package; "differ 0" for the band and the area; the band native under 5000 ms on the long line; the area native under 500 ms on the 872-point outline; taps answer within a second during the work. **Miss on time only:** [[TASK-0056-Use-The-Tablets-Four-Cores-Optional]] is put to Edwin with the measured figures. **Differ above 0:** the cells that differ are logged by position, and the cause is fixed in Kotlin before anything ships.
+- [ ] The comparison is removed, and `npm test`, `npx tsc --noEmit`, `npm run lint` and `npm run build:plugin` pass.
+- [ ] [[RISK-0004-Native-Code-The-Plugin-Host-Must-Keep-Loading]] gets what the tablet showed: load lines, times, memory if logged.
+
+## Notes
+- Read the module's own time (K in "in Kotlin K ms") beside the whole time (N). A large gap means the bridge or the unpacking costs too much, which [[TASK-0052-The-Closed-Area-Search-In-Kotlin]] then revisits.
+- Record the "marks" step's time too. If it is now the slowest step of the screen, that is a follow-up, not part of this feature.

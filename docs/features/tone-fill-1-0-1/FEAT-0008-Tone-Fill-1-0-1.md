@@ -19,7 +19,7 @@ reviewed_by: ""
 review_date: ""
 review_verdict: ""
 review_round: ""
-related: ["[[FEAT-0001-Tone-Fill-First-Version]]", "[[FEAT-0003-Edge-Tone]]", "[[FEAT-0007-First-Public-Release]]", "[[ISS-0001-Edge-Tone-Slow-On-A-Long-Line]]", "[[ISS-0002-Shape-Tone-Choices-Answer-Late-On-The-Main-Screen]]", "[[REL-0001-v1.0.0]]"]
+related: ["[[FEAT-0001-Tone-Fill-First-Version]]", "[[FEAT-0003-Edge-Tone]]", "[[FEAT-0007-First-Public-Release]]", "[[ISS-0001-Edge-Tone-Slow-On-A-Long-Line]]", "[[ISS-0002-Shape-Tone-Choices-Answer-Late-On-The-Main-Screen]]", "[[REL-0001-v1.0.0]]", "[[FEAT-0010-Band-And-Area-Worked-Out-In-Native-Code]]"]
 ---
 
 # Tone Fill 1.0.1: a faster Edge tone on long lines and a tag that names each fill
@@ -54,6 +54,7 @@ Not started.
 ## Findings
 - ISS-0001 says the two fixes need their own task, and its handoff of 2026-12-17 puts that task under [[FEAT-0003-Edge-Tone]]. This note names the fixes in Scope but no task has been written for them yet.
 - Risk scan, 2026-12-17: no trigger applies. TASK-0045 may copy `src/tag.ts` from Edwin's own Figure Guides plugin, so it adds no new dependency. The fixes change no path, setting or contract. Fix 1 makes no step longer. [[RISK-0001-A-Fill-May-Take-Too-Long]] already covers how long a fill takes.
+- 2026-12-18: [[FEAT-0010-Band-And-Area-Worked-Out-In-Native-Code]] plans moving the band and the closed area into a Kotlin module. Fixes (2) and (4) stay here and complement it. Fix (1), the slices, would then help only when the module is missing; whether this feature still builds it is FEAT-0010's open question 1, for Edwin. This feature's scope is unchanged until he answers.
 - Impact analysis, 2026-12-17: the project has no `REQ-*` notes, so nothing can conflict with one. TASK-0045 touches Replace, and it already lists the rules it must keep from [[TASK-0008-Replace-Removes-Only-Tone-The-Plugin-Drew]], [[TASK-0011-Replace-Uses-The-Old-Rule-On-A-Separate-Tone-Layer]] and [[TASK-0032-Tone-Fill-Renamed-Shape-Tone]].
 
 ## Open questions

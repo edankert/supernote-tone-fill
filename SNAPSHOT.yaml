@@ -49,14 +49,14 @@ counters:
   CHG:
     last_date: 0
   DES: 0
-  FEAT: 8
+  FEAT: 10
   ISS: 4
   PHASE: 0
   REQ: 0
-  RISK: 3
+  RISK: 4
   REL: 1
-  TASK: 50
-  TST: 6
+  TASK: 56
+  TST: 7
   WF: 0
 
 # Current focus (set when something is actively being worked).
@@ -130,7 +130,49 @@ items:
       status: backlog
       owner: "user:edwin"
       tasks: ["TASK-0045"]
+    FEAT-0009:
+      file: "docs/features/undo-a-fill/FEAT-0009-Undo-A-Fill-With-One-Tap.md"
+      title: "Undo a fill with one tap (later)"
+      status: backlog
+      owner: "user:edwin"
+    FEAT-0010:
+      file: "docs/features/native-band-and-area/FEAT-0010-Band-And-Area-Worked-Out-In-Native-Code.md"
+      title: "Edge tone's band and Shape tone's closed area worked out in native code, about 6 to 20 times faster on the tablet"
+      status: backlog
+      owner: "user:edwin"
+      tasks: ["TASK-0051", "TASK-0052", "TASK-0053", "TASK-0054", "TASK-0055", "TASK-0056"]
+      tests: ["TST-0001", "TST-0007"]
+      risks: ["RISK-0004", "RISK-0001"]
   tasks:
+    TASK-0051:
+      file: docs/features/native-band-and-area/plan/tasks/TASK-0051-A-Small-Native-Package-In-The-Build.md
+      status: backlog
+      parent: FEAT-0010
+    TASK-0052:
+      file: docs/features/native-band-and-area/plan/tasks/TASK-0052-The-Closed-Area-Search-In-Kotlin.md
+      status: backlog
+      parent: FEAT-0010
+      depends: ["TASK-0051"]
+    TASK-0053:
+      file: docs/features/native-band-and-area/plan/tasks/TASK-0053-The-Band-Beside-The-Lines-In-Kotlin.md
+      status: backlog
+      parent: FEAT-0010
+      depends: ["TASK-0052"]
+    TASK-0054:
+      file: docs/features/native-band-and-area/plan/tasks/TASK-0054-The-Screen-Uses-The-Native-Answer-Or-Falls-Back.md
+      status: backlog
+      parent: FEAT-0010
+      depends: ["TASK-0052", "TASK-0053"]
+    TASK-0055:
+      file: docs/features/native-band-and-area/plan/tasks/TASK-0055-Run-The-Native-Band-And-Area-On-The-Tablet.md
+      status: backlog
+      parent: FEAT-0010
+      depends: ["TASK-0054"]
+    TASK-0056:
+      file: docs/features/native-band-and-area/plan/tasks/TASK-0056-Use-The-Tablets-Four-Cores-Optional.md
+      status: backlog
+      parent: FEAT-0010
+      depends: ["TASK-0055"]
     TASK-0046:
       file: docs/features/tone-fill-first-version/plan/tasks/TASK-0046-Device-Checks-Cut-To-What-Only-The-Tablet-Shows.md
       status: done
@@ -363,6 +405,10 @@ items:
       file: "docs/risks/RISK-0003-Private-Material-In-A-Public-Repo.md"
       title: "Private material in a public repository, in the tree or in an old commit"
       status: closed
+    RISK-0004:
+      file: "docs/risks/RISK-0004-Native-Code-The-Plugin-Host-Must-Keep-Loading.md"
+      title: "Tone Fill's speed rests on native code that the Supernote's plugin host must keep loading"
+      status: open
   tests:
     TST-0001:
       file: "docs/features/tone-fill-first-version/plan/tests/TST-0001-Unit-Tests.md"
@@ -388,6 +434,10 @@ items:
       file: "docs/tests/acceptance/TST-0006-Install-Published-Release-On-Device.md"
       title: "Published release installs and fills an outline on a Supernote"
       status: active
+    TST-0007:
+      file: "docs/tests/acceptance/TST-0007-Band-And-Area-Worked-Out-Natively-On-Device.md"
+      title: "Edge tone's band and Shape tone's area worked out natively on a Supernote"
+      status: draft
   releases:
     REL-0001:
       file: "docs/releases/REL-0001-v1.0.0.md"
@@ -401,17 +451,17 @@ items:
 
 metrics:
   counts:
-    features_total: 8
+    features_total: 10
     features_done: 6
     phases_total: 1
     phases_done: 0
-    tasks_total: 50
+    tasks_total: 56
     tasks_done: 49
     tests_total: 1
     tests_passing: 0
     tests_failing: 0
     issues_open: 4
     issues_triage: 0
-    risks_open: 2
+    risks_open: 3
     releases_total: 1
     decisions_total: 0
