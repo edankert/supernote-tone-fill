@@ -6,7 +6,30 @@ import {BUTTON_EDGE_TONE, BUTTON_TONE_FILL} from './buttons';
 import type {Point, Rect, Size} from './geometry';
 import {PEN_UNITS_PER_PX} from './outline';
 import {OLD_TONE_TAG, isOldToneTag, isOtherPluginTag, readTag, type TonePart} from './tag';
-import {NO_FADE, REACH_SHARE, SOLID_LINE_PX, SOLID_PITCH_PX, TONE_CELL, edgeBandFrom, edgeLines, fadeShare, findEdgeBand, findEdgeGround, findInside, findInsideBoth, inRegion, isBentLine, piecesOf, toneLines} from './tone';
+import {
+  NO_FADE,
+  REACH_SHARE,
+  SOLID_LINE_PX,
+  SOLID_PITCH_PX,
+  TONE_CELL,
+  areaGridOf,
+  edgeBandFrom,
+  edgeGridOf,
+  edgeGroundFromNative,
+  edgeLines,
+  fadeShare,
+  findEdgeBand,
+  findEdgeGround,
+  findInside,
+  findInsideBoth,
+  inRegion,
+  insideFromNative,
+  isBentLine,
+  isNativeBandGone,
+  piecesOf,
+  toneLines,
+  usableStrokes,
+} from './tone';
 import type {
   Angle,
   BentLine,
@@ -22,10 +45,14 @@ import type {
   Fade,
   FadeShape,
   FadeToward,
+  GridShape,
   Hand,
   InnerShapes,
   InsideResult,
   Light,
+  NativeEdgeBandAnswer,
+  NativeGrid,
+  NativeInsideSide,
   OutlineStroke,
   Pattern,
   Reach,
@@ -2651,9 +2678,14 @@ const keptWork = new WeakMap<WorkStore, Map<WorkPiece, KeptEntry[]>>();
 /** The part of a key that names the screen and the opening: what a new opening of the screen changes. */
 const openingOfKey = (key: string): string => key.slice(0, key.indexOf(' > '));
 
-/** Makes this answer the latest of its piece, and keeps it with the others of the piece, dropping the oldest past KEPT_WORK. */
-function remember(store: WorkStore, piece: WorkPiece, entry: KeptEntry): void {
-  store.set(piece, entry);
+/**
+ * Makes this answer the latest of its piece, and keeps it with the others of the piece, dropping the oldest past KEPT_WORK.
+ * `latest` false keeps it without making it the latest: an answer that arrives after a newer one was started (TASK-0054).
+ */
+function remember(store: WorkStore, piece: WorkPiece, entry: KeptEntry, latest: boolean = true): void {
+  if (latest) {
+    store.set(piece, entry);
+  }
   let byPiece = keptWork.get(store);
   if (!byPiece) {
     byPiece = new Map();
@@ -2670,6 +2702,7 @@ function remember(store: WorkStore, piece: WorkPiece, entry: KeptEntry): void {
 export function forgetWork(store: WorkStore): void {
   store.clear();
   keptWork.delete(store);
+  flights.delete(store);
 }
 
 /**
@@ -2716,6 +2749,443 @@ export function bringUpToDate(store: WorkStore, piece: WorkPiece, keys: Record<W
   return before + 1;
 }
 
+// ---- The area and the band from the Kotlin module (TASK-0054) ----------------------------------------------------------
+
+/**
+ * When true, the first area and the first band's share worked out natively after the plugin starts are also worked out in
+ * JavaScript, and the device log says how many cells differ ("screen: band compare cells native N, js N, differ D"). It
+ * costs about 30 s on the page-long line. It is true only in the one build that compares both ways on the tablet
+ * (TASK-0055) and false in every other.
+ */
+export const COMPARE_NATIVE_WITH_JS = false;
+
+/** Gives the module, or rejects with the reason it cannot be used (src/supernote.ts readNativeGrid). */
+export type NativeSource = () => Promise<NativeGrid>;
+
+/** The pieces of each screen that the module can work out. The others are always worked out in JavaScript. */
+export const NATIVE_PIECES: Record<ScreenKind, WorkPiece[]> = {fill: ['area'], edge: ['band', 'bandShare']};
+
+/** True when bringUpToDateLater, not bringUpToDate, works out this piece. */
+export function isNativePiece(kind: ScreenKind, piece: WorkPiece): boolean {
+  return NATIVE_PIECES[kind].includes(piece);
+}
+
+/** What the module holds for one band: its id, and what is needed to ask for it again or to work it out in JavaScript. */
+type NativeKeep = {
+  id: number;
+  strokes: OutlineStroke[];
+  page: Size;
+  opts: Pick<EdgeOptions, 'light' | 'shadow' | 'width' | 'closeGaps'>;
+  shape: GridShape;
+  /** The bands asked for, while the band's share is built from them (a synchronous step). */
+  lookup: Map<string, NativeEdgeBandAnswer> | null;
+  /** The band worked out in JavaScript, when a fallback needed it. */
+  plain: WorkValues['band'] | null;
+};
+
+/** The band's grounds that came from the module, by ground: the marks' and, when there is one, the background's. */
+const nativeKeeps = new WeakMap<EdgeGround, NativeKeep>();
+
+const sameShape = (a: GridShape, b: GridShape): boolean => a.cols === b.cols && a.rows === b.rows && a.originX === b.originX && a.originY === b.originY;
+const shapeText = (g: GridShape): string => g.cols + ' x ' + g.rows + ' at ' + g.originX + ',' + g.originY;
+const bandKey = (underInk: boolean, boundary: Boundary, core: boolean): string => underInk + ' ' + boundary + ' ' + core;
+
+/** Writes the two lines of a piece the module worked out: the whole time and the module's own, then where the rest went. */
+function logNative(log: (text: string) => void, piece: WorkPiece, wholeMs: number, kotlinMs: number, bridgeMs: number, unpackMs: number): void {
+  const k = Math.round(kotlinMs);
+  log('screen: ' + WORK_WORDS[piece] + ' native ' + Math.round(wholeMs) + ' ms (in Kotlin ' + k + ' ms)');
+  log('screen: ' + WORK_WORDS[piece] + ' native split: Kotlin ' + k + ' ms, bridge ' + Math.round(Math.max(0, bridgeMs)) + ' ms, unpack ' + Math.round(unpackMs) + ' ms');
+}
+
+const kotlinMsOf = (answer: {ms?: unknown}): number => (typeof answer.ms === 'number' && Number.isFinite(answer.ms) ? answer.ms : 0);
+
+/** Throws unless the module's answer for one value of underInk is one the JavaScript would give: the same kind, on the same grid. */
+function checkSide(side: NativeInsideSide | undefined, expected: GridShape | null): void {
+  if (!side || typeof side !== 'object') {
+    throw new Error("the module's answer has no area");
+  }
+  if (expected === null) {
+    if (side.status !== 'nothing') {
+      throw new Error('the module found an area where the JavaScript finds no usable line');
+    }
+    return;
+  }
+  if (side.status === 'nothing') {
+    throw new Error('the module found no usable line where the JavaScript finds some');
+  }
+  if (side.status === 'ok' && !sameShape(side, expected)) {
+    throw new Error("the module's grid " + shapeText({cols: side.cols, rows: side.rows, originX: side.originX, originY: side.originY}) + " is not the JavaScript's " + shapeText(expected));
+  }
+}
+
+async function nativeArea(grid: NativeGrid, inputs: WorkInputs, log: (text: string) => void, clock: () => number): Promise<WorkValues['area']> {
+  const {settings: s, selection} = inputs;
+  if (!selection) {
+    throw new Error('no outline was read');
+  }
+  const t0 = clock();
+  const answer = await grid.findInside(selection.strokes, selection.page, {closeGaps: s.closeGaps, inner: s.inner});
+  const t1 = clock();
+  if (!answer || typeof answer !== 'object') {
+    throw new Error('the module gave no answer');
+  }
+  const expected = areaGridOf(usableStrokes(selection.strokes));
+  const sideFor = (underInk: boolean): InsideResult => {
+    const side = underInk ? answer.under : answer.off;
+    checkSide(side, expected);
+    return insideFromNative(side);
+  };
+  // The marks' area and the background's own area come from the one search, as in the JavaScript (TASK-0057).
+  const result = sideFor(underInkFor(s.shade));
+  const own = backgroundUnderInk(s);
+  const value: WorkValues['area'] = own === null ? {result} : {result, background: sideFor(own)};
+  const t2 = clock();
+  const kotlin = kotlinMsOf(answer);
+  logNative(log, 'area', t2 - t0, kotlin, t1 - t0 - kotlin, t2 - t1);
+  return value;
+}
+
+async function nativeBand(grid: NativeGrid, inputs: WorkInputs, log: (text: string) => void, clock: () => number): Promise<WorkValues['band']> {
+  const {settings: s, edge: e, selection} = inputs;
+  if (!selection) {
+    throw new Error('no outline was read');
+  }
+  const opts = {light: s.light, shadow: e.shadow, width: e.width, closeGaps: s.closeGaps};
+  const t0 = clock();
+  const found = await grid.findEdge(selection.strokes, selection.page, opts);
+  const t1 = clock();
+  if (!found || (found.status !== 'ok' && found.status !== 'nothing')) {
+    throw new Error('the module gave no answer');
+  }
+  const expected = edgeGridOf(usableStrokes(selection.strokes), opts);
+  let ground: EdgeGround | null = null;
+  if (found.status === 'nothing') {
+    if (expected !== null) {
+      throw new Error('the module found no usable line where the JavaScript finds some');
+    }
+  } else {
+    if (expected === null || !sameShape(found, expected)) {
+      throw new Error("the module's grid " + shapeText(found) + " is not the JavaScript's " + (expected ? shapeText(expected) : 'none'));
+    }
+    const keep: NativeKeep = {id: found.id, strokes: selection.strokes, page: selection.page, opts, shape: expected, lookup: null, plain: null};
+    ground = edgeGroundFromNative(selection.strokes, selection.page, {...opts, underInk: underInkFor(s.shade)}, found, (underInk, boundary, core) => {
+      const band = keep.lookup?.get(bandKey(underInk, boundary, core));
+      if (!band) {
+        throw new Error('a band was used before it was asked of the module');
+      }
+      return band;
+    });
+    if (ground) {
+      nativeKeeps.set(ground, keep);
+    }
+  }
+  const own = backgroundUnderInk(edgeBackgroundSettings(s, e.strokes));
+  const background = own === null || !ground ? null : ground.forInk(own);
+  if (ground && background) {
+    nativeKeeps.set(background, nativeKeeps.get(ground)!);
+  }
+  const t2 = clock();
+  const kotlin = kotlinMsOf(found);
+  logNative(log, 'band', t2 - t0, kotlin, t1 - t0 - kotlin, t2 - t1);
+  return own === null ? {ground} : {ground, background};
+}
+
+/** The band for one rule at the ink, Boundary and Core, from the module; when it has dropped the grids, they are asked for again first. */
+async function fetchBand(grid: NativeGrid, keep: NativeKeep, underInk: boolean, boundary: Boundary, core: boolean, log: (text: string) => void): Promise<NativeEdgeBandAnswer> {
+  try {
+    return await grid.bandCells(keep.id, underInk, boundary, core);
+  } catch (err) {
+    if (!isNativeBandGone(err)) {
+      throw err;
+    }
+  }
+  // The module keeps only the last few bands. The answer is the same as before, so the unpacked grids stay in use; only the id changes.
+  log('screen: band native gone from the module, asked again');
+  const again = await grid.findEdge(keep.strokes, keep.page, keep.opts);
+  if (again.status !== 'ok' || !sameShape(again, keep.shape)) {
+    throw new Error('the module could not find the band again');
+  }
+  keep.id = again.id;
+  return grid.bandCells(keep.id, underInk, boundary, core);
+}
+
+async function nativeBandShare(grid: NativeGrid, inputs: WorkInputs, from: WorkValues['band'], log: (text: string) => void, clock: () => number): Promise<WorkValues['bandShare'] | undefined> {
+  if ('error' in from || !from.ground) {
+    return undefined;
+  }
+  const keep = nativeKeeps.get(from.ground);
+  if (!keep) {
+    // The band was worked out in JavaScript (and said why); so is its share.
+    return undefined;
+  }
+  const {settings: s, edge: e} = inputs;
+  const inks = [underInkFor(s.shade)];
+  const own = backgroundUnderInk(edgeBackgroundSettings(s, e.strokes));
+  if (own !== null && !inks.includes(own)) {
+    inks.push(own);
+  }
+  const t0 = clock();
+  const asked = new Map<string, NativeEdgeBandAnswer>();
+  let kotlin = 0;
+  for (const underInk of inks) {
+    const answer = await fetchBand(grid, keep, underInk, s.boundary, s.core, log);
+    asked.set(bandKey(underInk, s.boundary, s.core), answer);
+    kotlin += kotlinMsOf(answer);
+  }
+  const t1 = clock();
+  let value: WorkValues['bandShare'];
+  keep.lookup = asked;
+  try {
+    value = workOut('bandShare', inputs, from);
+  } finally {
+    keep.lookup = null;
+  }
+  if ('error' in value) {
+    throw new Error(value.error);
+  }
+  const t2 = clock();
+  logNative(log, 'bandShare', t2 - t0, kotlin, t1 - t0 - kotlin, t2 - t1);
+  return value;
+}
+
+/** The module's answer for a native piece, or undefined when the piece has to be worked out in JavaScript without a word (its band was). */
+async function nativeWork(piece: WorkPiece, inputs: WorkInputs, from: unknown, source: NativeSource, log: (text: string) => void, clock: () => number): Promise<WorkValues[WorkPiece] | undefined> {
+  if (piece === 'bandShare') {
+    const band = from as WorkValues['band'];
+    if ('error' in band || !band.ground || !nativeKeeps.has(band.ground)) {
+      return undefined;
+    }
+  }
+  const grid = await source();
+  switch (piece) {
+    case 'area':
+      return nativeArea(grid, inputs, log, clock);
+    case 'band':
+      return nativeBand(grid, inputs, log, clock);
+    case 'bandShare':
+      return nativeBandShare(grid, inputs, from as WorkValues['band'], log, clock);
+    default:
+      return undefined;
+  }
+}
+
+/** The band in JavaScript, for a fallback or the comparison: the band itself when it was found there, else worked out once and kept with the module's. */
+function plainBand(from: WorkValues['band'], inputs: WorkInputs, log: (text: string) => void, clock: () => number): WorkValues['band'] {
+  const keep = 'error' in from || !from.ground ? undefined : nativeKeeps.get(from.ground);
+  if (!keep) {
+    return from;
+  }
+  if (!keep.plain) {
+    const t = clock();
+    keep.plain = workOut('band', inputs);
+    log('screen: band ' + Math.round(clock() - t) + ' ms');
+  }
+  return keep.plain;
+}
+
+type Flights = {started: number; newest: Map<WorkPiece, number>; pending: Map<string, Promise<number>>};
+/** The pieces being worked out by bringUpToDateLater, per store. A store emptied by forgetWork gets a new one, and answers of the old one are dropped. */
+const flights = new WeakMap<WorkStore, Flights>();
+
+function flightsOf(store: WorkStore): Flights {
+  let f = flights.get(store);
+  if (!f) {
+    f = {started: 0, newest: new Map(), pending: new Map()};
+    flights.set(store, f);
+  }
+  return f;
+}
+
+/** The value of a piece worked out for these keys, whether it is still the latest or only kept. */
+function workValueFor(store: WorkStore, piece: WorkPiece, key: string): {value: unknown} | undefined {
+  const latest = store.get(piece);
+  if (latest && latest.key === key) {
+    return {value: latest.value};
+  }
+  const kept = keptWork.get(store)?.get(piece)?.find(entry => entry.key === key);
+  return kept ? {value: kept.value} : undefined;
+}
+
+const comparedWithJs = {area: false, band: false};
+
+/** Lets the comparison of COMPARE_NATIVE_WITH_JS run again (jest tests). */
+export function resetNativeComparison(): void {
+  comparedWithJs.area = false;
+  comparedWithJs.band = false;
+}
+
+/** How many cells are set in each, and how many positions differ, with the first few as "col,row". */
+function compareCells(a: Uint8Array, b: Uint8Array, cols: number): {native: number; js: number; differ: number; first: string[]} {
+  let native = 0;
+  let js = 0;
+  let differ = 0;
+  const first: string[] = [];
+  for (let i = 0; i < Math.max(a.length, b.length); i++) {
+    const x = i < a.length ? a[i] : 0;
+    const y = i < b.length ? b[i] : 0;
+    native += x;
+    js += y;
+    if (x !== y) {
+      differ++;
+      if (first.length < 10) {
+        first.push((i % cols) + ',' + Math.floor(i / cols));
+      }
+    }
+  }
+  return {native, js, differ, first};
+}
+
+function regionsToCompare(native: Region, js: Region): [Uint8Array, Uint8Array, number][] {
+  const pairs: [Uint8Array, Uint8Array, number][] = [[native.cells, js.cells, native.cols]];
+  const parts = js.parts ?? [];
+  (native.parts ?? []).forEach((part, k) => {
+    if (parts[k]) {
+      pairs.push([part.cells, parts[k].cells, part.cols]);
+    }
+  });
+  return pairs;
+}
+
+/** Writes how the native answer and the JavaScript's compare, once: "screen: <piece> compare cells native N, js N, differ D". */
+function compareWithJs(piece: WorkPiece, inputs: WorkInputs, native: WorkValues[WorkPiece], from: unknown, log: (text: string) => void, clock: () => number): void {
+  const kind = piece === 'area' ? 'area' : piece === 'bandShare' ? 'band' : null;
+  if (kind === null || comparedWithJs[kind]) {
+    return;
+  }
+  comparedWithJs[kind] = true;
+  try {
+    const t = clock();
+    const js = kind === 'area' ? workOut('area', inputs) : workOut('bandShare', inputs, plainBand(from as WorkValues['band'], inputs, log, clock));
+    log('screen: ' + kind + ' compare js ' + Math.round(clock() - t) + ' ms');
+    const pairs: [Uint8Array, Uint8Array, number][] = [];
+    const bands: [EdgeBand, EdgeBand][] = [];
+    const take = (n: InsideResult | EdgeResult | undefined, j: InsideResult | EdgeResult | undefined) => {
+      if (n && j && n.ok && j.ok) {
+        if ('region' in n && 'region' in j) {
+          pairs.push(...regionsToCompare(n.region, j.region));
+        } else if ('band' in n && 'band' in j) {
+          pairs.push([n.band.cells, j.band.cells, n.band.cols]);
+          bands.push([n.band, j.band]);
+        }
+      } else if (n && j && n.ok !== j.ok) {
+        pairs.push([new Uint8Array(1), new Uint8Array(0), 1]);
+        log('screen: ' + kind + ' compare: one found nothing and the other did');
+      }
+    };
+    const n = native as {result?: InsideResult | EdgeResult; background?: InsideResult | EdgeResult};
+    const j = js as {result?: InsideResult | EdgeResult; background?: InsideResult | EdgeResult};
+    take(n.result, j.result);
+    take(n.background, j.background);
+    let nativeCount = 0;
+    let jsCount = 0;
+    let differ = 0;
+    const first: string[] = [];
+    for (const [a, b, cols] of pairs) {
+      const c = compareCells(a, b, cols);
+      nativeCount += c.native;
+      jsCount += c.js;
+      differ += c.differ;
+      first.push(...c.first.slice(0, Math.max(0, 10 - first.length)));
+    }
+    log('screen: ' + kind + ' compare cells native ' + nativeCount + ', js ' + jsCount + ', differ ' + differ);
+    if (differ > 0) {
+      log('screen: ' + kind + ' compare first differing cells (col,row): ' + first.join(' '));
+    }
+    for (const [a, b] of bands) {
+      // The share at the centre of up to 2000 cells of the band, one in every few: the largest difference.
+      const every = Math.max(1, Math.floor(a.cells.length / 2000));
+      let worst = 0;
+      for (let i = 0; i < a.cells.length; i += every) {
+        if (a.cells[i] === 1) {
+          const x = a.origin.x + ((i % a.cols) + 0.5) * a.cell;
+          const y = a.origin.y + (Math.floor(i / a.cols) + 0.5) * a.cell;
+          worst = Math.max(worst, Math.abs(a.share(x, y) - b.share(x, y)));
+        }
+      }
+      log('screen: band compare largest difference in the share ' + worst);
+    }
+  } catch (err) {
+    log('screen: ' + kind + ' compare failed: ' + errorText(err));
+  }
+}
+
+/**
+ * bringUpToDate for the pieces the module can work out (NATIVE_PIECES): the same keys, kept answers and log lines, but the
+ * piece may finish later, so this returns a promise of the same count. The screen answers taps meanwhile. A missing,
+ * old, failing or disagreeing module writes "screen: native unavailable: <reason>" and the piece is worked out in
+ * JavaScript, as bringUpToDate does. Asked again for a piece already being worked out for the same keys, it waits for that
+ * one. An answer that arrives after the settings changed is kept under its own key and is not made the latest of its piece
+ * when a newer one was started; it is dropped when the screen was opened again meanwhile.
+ */
+export async function bringUpToDateLater(
+  store: WorkStore,
+  piece: WorkPiece,
+  keys: Record<WorkPiece, string>,
+  inputs: WorkInputs,
+  log: (text: string) => void,
+  clock: () => number,
+  source: NativeSource,
+  compare: boolean = COMPARE_NATIVE_WITH_JS,
+): Promise<number> {
+  if (store.get(piece)?.key === keys[piece]) {
+    return 0;
+  }
+  const keptEntry = keptWork.get(store)?.get(piece)?.find(entry => entry.key === keys[piece]);
+  if (keptEntry) {
+    remember(store, piece, keptEntry);
+    log('screen: ' + WORK_WORDS[piece] + ' kept');
+    return 1;
+  }
+  const mine = flightsOf(store);
+  const waiting = mine.pending.get(keys[piece]);
+  if (waiting) {
+    return waiting;
+  }
+  const run = (async (): Promise<number> => {
+    const number = ++mine.started;
+    mine.newest.set(piece, number);
+    const from = WORK_MADE_FROM[inputs.kind][piece];
+    const before = from ? await bringUpToDateLater(store, from, keys, inputs, log, clock, source, compare) : 0;
+    const fromValue = from ? workValueFor(store, from, keys[from]) : undefined;
+    if (from && !fromValue) {
+      return before;
+    }
+    let value: WorkValues[WorkPiece] | undefined;
+    if (isNativePiece(inputs.kind, piece) && inputs.selection) {
+      try {
+        value = await nativeWork(piece, inputs, fromValue?.value, source, log, clock);
+      } catch (err) {
+        value = undefined;
+        log('screen: native unavailable: ' + errorText(err));
+      }
+    }
+    const nativeUsed = value !== undefined;
+    if (value === undefined) {
+      const jsFrom = piece === 'bandShare' ? plainBand(fromValue?.value as WorkValues['band'], inputs, log, clock) : fromValue?.value;
+      const t1 = clock();
+      value = workOut(piece, inputs, jsFrom);
+      log('screen: ' + WORK_WORDS[piece] + ' ' + Math.round(clock() - t1) + ' ms');
+    }
+    if (flights.get(store) !== mine) {
+      // The screen was opened again while this was worked out: nothing of it can be used.
+      return before;
+    }
+    remember(store, piece, {key: keys[piece], value}, mine.newest.get(piece) === number);
+    if (nativeUsed && compare) {
+      compareWithJs(piece, inputs, value, fromValue?.value, log, clock);
+    }
+    return before + 1;
+  })();
+  mine.pending.set(keys[piece], run);
+  try {
+    return await run;
+  } finally {
+    if (mine.pending.get(keys[piece]) === run) {
+      mine.pending.delete(keys[piece]);
+    }
+  }
+}
+
 /** The pieces of `pieces` that are worked out for these keys, by piece. A piece worked out for older settings is left out. */
 export function currentWork(store: WorkStore, keys: Record<WorkPiece, string>, pieces: WorkPiece[] = Object.keys(WORK_WORDS) as WorkPiece[]): Partial<WorkValues> {
   const current: Partial<Record<WorkPiece, unknown>> = {};
@@ -2730,11 +3200,12 @@ export function currentWork(store: WorkStore, keys: Record<WorkPiece, string>, p
 
 /**
  * Runs the steps one at a time, each in its own turn of `later` (a timer on the screen), and then `done`. Taps made
- * while a step runs are handled between the steps. The function returned stops the steps not yet run, and `done`
+ * while a step runs are handled between the steps. A step may return a promise: the next step then starts when it has
+ * settled, and the screen answers taps meanwhile (TASK-0054). The function returned stops the steps not yet run, and `done`
  * is then not called. With no steps, `done` is called at once.
  * `later(run, k)` runs `run` later, before step k, and returns a function that cancels it.
  */
-export function runInTurns(steps: (() => void)[], later: (run: () => void, k: number) => () => void, done: () => void): () => void {
+export function runInTurns(steps: (() => unknown)[], later: (run: () => void, k: number) => () => void, done: () => void): () => void {
   let stopped = false;
   let cancel: (() => void) | null = null;
   const turn = (k: number) => {
@@ -2743,14 +3214,22 @@ export function runInTurns(steps: (() => void)[], later: (run: () => void, k: nu
       if (stopped) {
         return;
       }
-      steps[k]();
-      if (stopped) {
-        return;
-      }
-      if (k + 1 < steps.length) {
-        turn(k + 1);
+      const result = steps[k]();
+      const next = () => {
+        if (stopped) {
+          return;
+        }
+        if (k + 1 < steps.length) {
+          turn(k + 1);
+        } else {
+          done();
+        }
+      };
+      // A step that finishes later (the module's answer) is waited for; taps are handled meanwhile, as they are between steps.
+      if (result && typeof (result as PromiseLike<unknown>).then === 'function') {
+        (result as PromiseLike<unknown>).then(next, next);
       } else {
-        done();
+        next();
       }
     }, k);
   };

@@ -125,6 +125,8 @@ import {
   type AwakeNews,
   WORK_SHOWN,
   bringUpToDate,
+  bringUpToDateLater,
+  isNativePiece,
   forgetWork,
   currentWork,
   edgeSampleScene,
@@ -144,7 +146,7 @@ import {
   type WorkInputs,
   type WorkStore,
 } from './src/plan';
-import {closeScreen, drawTone, logLine, readCurrentPage, readLassoOutline, readLayers, setAwakeListener, setProgressListener, type LassoOutline, type PageInfo} from './src/supernote';
+import {closeScreen, drawTone, logLine, readCurrentPage, readLassoOutline, readLayers, readNativeGrid, setAwakeListener, setProgressListener, type LassoOutline, type PageInfo} from './src/supernote';
 import {type EdgePattern, type ToneMark} from './src/tone';
 
 /**
@@ -606,9 +608,18 @@ function App(): React.JSX.Element {
     // again, and this effect's cleanup stops the pieces not yet worked out; the next run starts from the new settings.
     return runInTurns(
       todo.map(piece => () => {
+        if (isNativePiece(kind, piece)) {
+          // The module answers later; the screen answers taps meanwhile, and the next piece waits (TASK-0054).
+          return bringUpToDateLater(work.current, piece, keysNow, inputs, logLine, Date.now, readNativeGrid).then(count => {
+            if (count > 0 && WORK_SHOWN.includes(piece)) {
+              setWorkShown(n => n + 1);
+            }
+          });
+        }
         if (bringUpToDate(work.current, piece, keysNow, inputs, logLine, Date.now) > 0 && WORK_SHOWN.includes(piece)) {
           setWorkShown(n => n + 1);
         }
+        return undefined;
       }),
       (run, k) => {
         const timer = setTimeout(run, k === 0 ? WORK_DELAY_MS : 0);

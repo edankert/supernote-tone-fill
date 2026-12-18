@@ -410,6 +410,55 @@ function regionFromNative(n: NativeRegion): Region {
   return region;
 }
 
+/** The size and origin of a grid, in cells and page pixels. */
+export type GridShape = {cols: number; rows: number; originX: number; originY: number};
+
+/**
+ * The grid findInside draws the lines on, for strokes already through usableStrokes: the lines plus a margin, on whole cells
+ * of the page. The screen compares the module's answer with it before trusting it (TASK-0054). Null when no line is usable.
+ */
+export function areaGridOf(used: OutlineStroke[]): GridShape | null {
+  return gridOf(used, (widest: number) => MARGIN_CELLS + Math.ceil(widest / 2 / TONE_CELL));
+}
+
+/** The grid findEdgeGround searches on, for strokes already through usableStrokes: the lines plus the widest band. Null when no piece has a length. */
+export function edgeGridOf(used: OutlineStroke[], opts: EdgeGroundOptions): GridShape | null {
+  if (edgePieces(used).sx.length === 0) {
+    return null;
+  }
+  const {W} = edgeSetup(opts);
+  return gridOf(used, (widest: number) => Math.ceil((W + widest / 2) / TONE_CELL) + 2);
+}
+
+function gridOf(used: OutlineStroke[], marginOf: (widest: number) => number): GridShape | null {
+  if (used.length === 0) {
+    return null;
+  }
+  let minX = Infinity;
+  let minY = Infinity;
+  let maxX = -Infinity;
+  let maxY = -Infinity;
+  let widest = 0;
+  for (const s of used) {
+    widest = Math.max(widest, s.widthPx);
+    for (const p of s.points) {
+      minX = Math.min(minX, p.x);
+      minY = Math.min(minY, p.y);
+      maxX = Math.max(maxX, p.x);
+      maxY = Math.max(maxY, p.y);
+    }
+  }
+  const margin = marginOf(widest);
+  const firstCol = Math.floor(minX / TONE_CELL) - margin;
+  const firstRow = Math.floor(minY / TONE_CELL) - margin;
+  return {
+    cols: Math.floor(maxX / TONE_CELL) + margin - firstCol + 1,
+    rows: Math.floor(maxY / TONE_CELL) + margin - firstRow + 1,
+    originX: firstCol * TONE_CELL,
+    originY: firstRow * TONE_CELL,
+  };
+}
+
 /** The InsideResult that findInside gives, from the Kotlin module's answer for one value of underInk (TASK-0052). */
 export function insideFromNative(side: NativeInsideSide): InsideResult {
   if (side.status !== 'ok') {
@@ -419,7 +468,7 @@ export function insideFromNative(side: NativeInsideSide): InsideResult {
 }
 
 /** The strokes with two or more points that are numbers, those points only, and a width of 0 when it is not a positive number. */
-function usableStrokes(strokes: OutlineStroke[]): OutlineStroke[] {
+export function usableStrokes(strokes: OutlineStroke[]): OutlineStroke[] {
   const used: OutlineStroke[] = [];
   for (const s of strokes) {
     const points = s.points.filter(p => Number.isFinite(p.x) && Number.isFinite(p.y));
@@ -3458,6 +3507,19 @@ export type NativeEdgeBand = {
   underAt: string;
   /** Base64 of little-endian Float64: the share each of those cells takes. */
   underShare: string;
+};
+
+/** What the module's findEdge resolves: no usable line, or the grids round the lines. */
+export type NativeEdgeAnswer = {status: 'nothing'; ms: number} | ({status: 'ok'} & NativeEdgeGround);
+
+/** What the module's bandCells resolves: the band, and the milliseconds Kotlin took. */
+export type NativeEdgeBandAnswer = NativeEdgeBand & {ms: number};
+
+/** The Kotlin module as the screen's work sees it (src/supernote.ts readNativeGrid gives it; jest tests give a fake). Every call may reject. */
+export type NativeGrid = {
+  findInside(strokes: OutlineStroke[], page: Size, opts: {closeGaps: CloseGaps; inner: InnerShapes}): Promise<NativeInside>;
+  findEdge(strokes: OutlineStroke[], page: Size, opts: Pick<EdgeOptions, 'light' | 'shadow' | 'width' | 'closeGaps'>): Promise<NativeEdgeAnswer>;
+  bandCells(id: number, underInk: boolean, boundary: Boundary, core: boolean): Promise<NativeEdgeBandAnswer>;
 };
 
 /** The code the module rejects bandCells with when it no longer holds the grids of that id (it keeps only the last few). */

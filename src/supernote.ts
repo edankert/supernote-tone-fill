@@ -2,7 +2,7 @@
  * Every call to the Supernote lives here: permissions, the page, the lassoed outline, the layers, and drawing the tone.
  * None of these calls can run on the Mac, so each checks the success flag the device gives and says what failed.
  */
-import {Vibration} from 'react-native';
+import {NativeModules, Vibration} from 'react-native';
 import {PluginCommAPI, PluginFileAPI, PluginManager, PluginNoteAPI} from 'sn-plugin-lib';
 import type {Size} from './geometry';
 import {elementKind, freehandStroke, shapeStroke, type ShapeGeometry} from './outline';
@@ -50,7 +50,7 @@ import {
   type PageElement,
 } from './plan';
 import {newFillId, writeTag} from './tag';
-import {isBentLine, type OutlineStroke, type Region} from './tone';
+import {isBentLine, usableStrokes, type NativeEdgeAnswer, type NativeEdgeBandAnswer, type NativeGrid, type NativeInside, type OutlineStroke, type Region} from './tone';
 
 /** 10 is the technical pen (fineliner). */
 export const PEN_TYPE_TECHNICAL = 10;
@@ -74,6 +74,58 @@ const WHY: Record<string, string> = {
 /** Writes one line to the device log (logcat, tag ReactNativeJS). */
 export function logLine(text: string): void {
   console.log(LOG_PREFIX + ' ' + text);
+}
+
+/** The version of the Kotlin module (android .../ToneFillNative.kt, VERSION) this plugin's code reads the answers of. */
+export const NATIVE_VERSION = 3;
+
+/** The module whose version was read, so the version is asked once. */
+let nativeChecked: unknown = null;
+
+/** The strokes as the module takes them: x and y of every point, how many points each stroke has, each stroke's width. */
+function flatStrokes(strokes: OutlineStroke[]): {points: number[]; counts: number[]; widths: number[]} {
+  const points: number[] = [];
+  const counts: number[] = [];
+  const widths: number[] = [];
+  for (const s of usableStrokes(strokes)) {
+    for (const p of s.points) {
+      points.push(p.x, p.y);
+    }
+    counts.push(s.points.length);
+    widths.push(s.widthPx);
+  }
+  return {points, counts, widths};
+}
+
+/**
+ * The Kotlin module of this plugin (ToneFillGrid), after its version has been checked. Rejects, with the reason in the
+ * message, when the plugin host did not load the module or loaded one of another version; the screen then works in
+ * JavaScript and writes the reason to the device log (plan.ts bringUpToDateLater). Each call of the returned object runs
+ * on a thread of the module's own and rejects when the module throws.
+ */
+export async function readNativeGrid(): Promise<NativeGrid> {
+  const mod = NativeModules.ToneFillGrid;
+  if (!mod) {
+    throw new Error('the plugin host did not load the module ToneFillGrid');
+  }
+  if (nativeChecked !== mod) {
+    const version = await mod.version();
+    if (version !== NATIVE_VERSION) {
+      throw new Error(`the module is version ${version}, this plugin reads version ${NATIVE_VERSION}`);
+    }
+    nativeChecked = mod;
+  }
+  return {
+    findInside: (strokes, page, opts): Promise<NativeInside> => {
+      const s = flatStrokes(strokes);
+      return mod.findInside(s.points, s.counts, s.widths, page.width, page.height, opts.closeGaps, opts.inner);
+    },
+    findEdge: (strokes, page, opts): Promise<NativeEdgeAnswer> => {
+      const s = flatStrokes(strokes);
+      return mod.findEdge(s.points, s.counts, s.widths, page.width, page.height, opts.light, opts.shadow, opts.width, opts.closeGaps);
+    },
+    bandCells: (id, underInk, boundary, core): Promise<NativeEdgeBandAnswer> => mod.bandCells(id, underInk, boundary, core),
+  };
 }
 
 /** Runs one step and writes how long it took to the device log. */
