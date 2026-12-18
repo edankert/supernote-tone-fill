@@ -48,7 +48,16 @@ function wobble(cx: number, cy: number, r: number, n: number, width: number): Ou
   return {points, widthPx: width};
 }
 
+/** Sine and cosine can differ in the last digits between Node versions, so every input is rounded to 3 decimals: the file, the JavaScript and the Kotlin then start from the same exact numbers. */
+function round3(v: number): number {
+  return Math.round(v * 1000) / 1000;
+}
+
 export function fixtureCases(): Case[] {
+  return rawCases().map(c => ({...c, strokes: c.strokes.map(s => ({widthPx: round3(s.widthPx), points: s.points.map(p => ({x: round3(p.x), y: round3(p.y)}))}))}));
+}
+
+function rawCases(): Case[] {
   const cases: Case[] = [];
   const circle: OutlineStroke = {points: arc(500.3, 600.7, 150, 120), widthPx: 4};
   const gapCircle: OutlineStroke = {points: arc(500.3, 600.7, 150, 120, 0.02, 0.98), widthPx: 4};

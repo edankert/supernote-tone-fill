@@ -57,4 +57,6 @@ Results:
 - `cd android && sh ./gradlew :app:testDebugUnitTest` (with `JAVA_HOME` set to Android Studio's runtime): 10 tests, 0 failed (ToneFillAreaTest 8, ToneFillNativeTest 2).
 - `npm test`: 7 suites, 614 tests, 0 failed (33 of them in `area-fixture.test.ts`). `npx tsc --noEmit`: no output. `npx eslint src App.tsx index.js __tests__`: no output.
 
+Fix after CI failed on Node 20: sine and cosine differ in their last digits between Node versions, so the fixture's generated coordinates did not match the file written on the Mac. `fixtureCases` now rounds every coordinate and width to 3 decimals before they are used for the expected answers and written to the file, so the inputs are exact numbers on every platform. `area-fixture.txt` was regenerated; JavaScript and Kotlin still check the same answers.
+
 Left open: [[TST-0001-Unit-Tests]] does not list the new tests yet (the closer adds them), and `npm run lint` was not run because it also scans `tools/`, where it already fails; the same lint over the code folders is clean.
