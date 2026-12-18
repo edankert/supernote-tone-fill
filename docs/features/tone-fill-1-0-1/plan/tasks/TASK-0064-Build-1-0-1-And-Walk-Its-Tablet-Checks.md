@@ -2,7 +2,7 @@
 type: "[[task]]"
 id: TASK-0064
 title: "Build 1.0.1 and walk its tablet checks with Edwin in one sitting"
-status: backlog
+status: doing
 phase: 
 owner: unassigned
 created: 2026-12-18
@@ -29,5 +29,6 @@ All of 1.0.1 reaches the tablet in one build, so Edwin can check it in one sitti
 - [ ] After the sitting, [[TASK-0055-Run-The-Native-Band-And-Area-On-The-Tablet]] takes the comparison out, and the build without it is the 1.0.1 candidate. Edwin is told its version.
 
 ## Notes
+- 2026-12-18 22:41: build 1.0.1 (versionCode 20) made with `npm run build:plugin`, with `COMPARE_NATIVE_WITH_JS` on for the one-time comparison. `app.npk` is 710,852 bytes and holds `com.tonefill.ToneFillGridPackage`; the `.snplg` is 937,879 bytes and its `PluginConfig.json` names `"nativeCodePackage": "/app.npk"` and the package under `reactPackages`. The build took 17 s. Each build raises the version, so the build without the comparison will be 1.0.2.
 - The tablet keeps only the last minute or two of its log, so read it right after each step.
 - [[TASK-0056-Use-The-Tablets-Four-Cores-Optional]] is put to Edwin only if TST-0007 misses its time targets.

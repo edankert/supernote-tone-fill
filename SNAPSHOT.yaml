@@ -182,7 +182,7 @@ items:
       depends: ["TASK-0061", "TASK-0062"]
     TASK-0064:
       file: docs/features/tone-fill-1-0-1/plan/tasks/TASK-0064-Build-1-0-1-And-Walk-Its-Tablet-Checks.md
-      status: backlog
+      status: doing
       parent: FEAT-0008
       depends: ["TASK-0045", "TASK-0057", "TASK-0058", "TASK-0059", "TASK-0060", "TASK-0054", "TASK-0062"]
     TASK-0051:

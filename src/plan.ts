@@ -2929,7 +2929,7 @@ export function bringUpToDate(store: WorkStore, piece: WorkPiece, keys: Record<W
  * costs about 30 s on the page-long line. It is true only in the one build that compares both ways on the tablet
  * (TASK-0055) and false in every other.
  */
-export const COMPARE_NATIVE_WITH_JS = false;
+export const COMPARE_NATIVE_WITH_JS = true;
 
 /** Gives the module, or rejects with the reason it cannot be used (src/supernote.ts readNativeGrid). */
 export type NativeSource = () => Promise<NativeGrid>;
