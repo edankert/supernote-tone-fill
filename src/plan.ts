@@ -5,6 +5,7 @@
 import {BUTTON_EDGE_TONE, BUTTON_TONE_FILL} from './buttons';
 import type {Point, Rect, Size} from './geometry';
 import {PEN_UNITS_PER_PX} from './outline';
+import {OLD_TONE_TAG, isOldToneTag, isOtherPluginTag, readTag, type TonePart} from './tag';
 import {NO_FADE, REACH_SHARE, SOLID_LINE_PX, SOLID_PITCH_PX, TONE_CELL, edgeBandFrom, edgeLines, fadeShare, findEdgeBand, findEdgeGround, findInside, inRegion, isBentLine, piecesOf, toneLines} from './tone';
 import type {
   Angle,
@@ -1357,26 +1358,31 @@ export function drawnElements(lines: ToneLine[], as: BentLineAs = BENT_LINE_AS):
  * The marks of a fill in one pen colour. A fill with a background sends two groups: the background's, then the
  * pattern's (fillGroups).
  */
-export type FillGroup = {lines: ToneLine[]; penColor: number};
+export type FillGroup = {lines: ToneLine[]; penColor: number; part: TonePart};
 
 /**
  * What Fill sends, as groups in the order they are drawn: the background's marks in the background's colour first, when
  * a background is drawn, then the pattern's marks in the Shade's colour. Marks sent later lie over marks sent earlier.
  * Without a background: one group, the pattern's marks in the Shade's colour, as before TASK-0034.
  */
-export function fillGroups(marks: ToneLine[], background: ToneLine[], settings: Pick<ToneSettings, 'shade' | 'background'> & {pattern: EdgePattern}): FillGroup[] {
+export function fillGroups(
+  marks: ToneLine[],
+  background: ToneLine[],
+  settings: Pick<ToneSettings, 'shade' | 'background'> & {pattern: EdgePattern},
+  kind: ScreenKind = 'fill',
+): FillGroup[] {
   const colour = backgroundOf(settings);
-  const groups: FillGroup[] = colour !== null && background.length > 0 ? [{lines: background, penColor: colour}] : [];
-  groups.push({lines: marks, penColor: settings.shade});
+  const groups: FillGroup[] = colour !== null && background.length > 0 ? [{lines: background, penColor: colour, part: 'background'}] : [];
+  groups.push({lines: marks, penColor: settings.shade, part: kind === 'edge' ? 'edge' : 'shape'});
   return groups;
 }
 
 /** One element a fill draws, with the pen colour it is drawn in. */
-export type ColouredElement = {element: DrawnElement; penColor: number};
+export type ColouredElement = {element: DrawnElement; penColor: number; part: TonePart};
 
 /** The elements of the groups, group after group, each with its group's colour, bent lines drawn the way `as` says. */
 export function drawnGroups(groups: FillGroup[], as: BentLineAs = BENT_LINE_AS): ColouredElement[] {
-  return groups.flatMap(group => drawnElements(group.lines, as).map(element => ({element, penColor: group.penColor})));
+  return groups.flatMap(group => drawnElements(group.lines, as).map(element => ({element, penColor: group.penColor, part: group.part})));
 }
 
 /** The elements in words for the device log, by kind: "5 polygons (412 points)", "350 straight lines", or both. */
@@ -2054,11 +2060,38 @@ export const REMOVE_SLACK_CELLS = 2;
  * The tag the plugin writes into the `userData` field of every mark it draws.
  * Tone and a line drawn with Smart Straight Line are both straight-line elements, so only this tag tells them apart.
  */
-export const TONE_TAG = 'tone-fill';
+export const TONE_TAG = OLD_TONE_TAG;
 
-/** True when the element is a mark the plugin drew: its `userData` is TONE_TAG. Anything else, or nothing, is the user's. */
+/**
+ * True when the element is a mark the plugin drew: its `userData` is the new tag `tf1|<fill id>|<part>` (src/tag.ts) or
+ * the old text TONE_TAG that 1.0.0 and earlier wrote. Anything else, or nothing, is the user's.
+ */
 export function isToneElement(el: unknown): boolean {
-  return typeof el === 'object' && el !== null && (el as {userData?: unknown}).userData === TONE_TAG;
+  if (typeof el !== 'object' || el === null) {
+    return false;
+  }
+  const userData = (el as {userData?: unknown}).userData;
+  return isOldToneTag(userData) || readTag(userData) !== null;
+}
+
+/** True when the element carries the shared tag form of another plugin's mark, such as `fg1|...`. Replace leaves it alone. */
+function isOtherPluginElement(el: unknown): boolean {
+  return typeof el === 'object' && el !== null && isOtherPluginTag((el as {userData?: unknown}).userData);
+}
+
+/** How many of the elements carry the new tag and how many the old text. */
+export function countToneTags(elements: unknown[]): {tagged: number; old: number} {
+  let tagged = 0;
+  let old = 0;
+  for (const el of elements) {
+    const userData = typeof el === 'object' && el !== null ? (el as {userData?: unknown}).userData : undefined;
+    if (isOldToneTag(userData)) {
+      old++;
+    } else if (readTag(userData) !== null) {
+      tagged++;
+    }
+  }
+  return {tagged, old};
 }
 
 /** The part of a page element this file reads. Extra fields are allowed; any of these may be missing. */
@@ -2130,7 +2163,7 @@ const TONE_GEOMETRIES = ['straightLine', 'GEO_polygon'];
  * The page numbers (`numInPage`) of the old tone to remove before a fill with "Old tone: Replace".
  * An element is removed when it is on the layer, is a straight line or a polygon, and every one of its points lies in
  * the region or within REMOVE_SLACK_CELLS cells of it. With the rule 'tagged' it must also carry the plugin's tag (TONE_TAG), so the
- * user's own lines stay, an outline drawn with Smart Straight Line included. The rule 'all' is for a tone layer that
+ * user's own lines stay, an outline drawn with Smart Straight Line included (the new tag `tf1|...` and the old text both count). A line with another plugin's tag (`fg1|...`) stays under both rules. The rule 'all' is for a tone layer that
  * holds none of the outline (see replaceRule). Handwriting is never removed.
  * An element with no layer, no page number, no geometry or no points is left alone, so a surprise from the device never
  * deletes something it should not.
@@ -2138,7 +2171,7 @@ const TONE_GEOMETRIES = ['straightLine', 'GEO_polygon'];
 export function toneElementsToRemove(listed: PageElement[], layerId: number, region: Region, rule: ReplaceRule = 'tagged'): number[] {
   const found: number[] = [];
   for (const el of listed) {
-    if (!el || (rule === 'tagged' && !isToneElement(el)) || el.layerNum !== layerId || typeof el.numInPage !== 'number') {
+    if (!el || isOtherPluginElement(el) || (rule === 'tagged' && !isToneElement(el)) || el.layerNum !== layerId || typeof el.numInPage !== 'number') {
       continue;
     }
     if (el.type !== undefined && el.type !== 700) {
@@ -2686,7 +2719,7 @@ export function fillStateOf(kind: ScreenKind, current: Partial<WorkValues>, sett
     const band = found.result.band;
     const judged = edgeBackgroundSettings(settings, edge.strokes);
     const background = marks.background ?? [];
-    const groups = fillGroups(marks.marks, background, judged);
+    const groups = fillGroups(marks.marks, background, judged, 'edge');
     const cost = edgeCostLine(band, count, judged.pattern, {shadow: edge.shadow, light: settings.light}, groups.length > 1 ? drawnElements(background).length : 0);
     // Replace looks for old tone in the wider of the two bands: the one that reaches under the ink.
     const own = 'background' in found ? found.background : undefined;

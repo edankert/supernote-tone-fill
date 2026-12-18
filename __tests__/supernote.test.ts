@@ -1,4 +1,5 @@
-import {DEFAULT_EDGE_SETTINGS, DEFAULT_SETTINGS, TONE_TAG, fillGroups, fillMarks, type OldTone, type ToneSettings} from '../src/plan';
+import {DEFAULT_EDGE_SETTINGS, DEFAULT_SETTINGS, fillGroups, fillMarks, type OldTone, type ToneSettings} from '../src/plan';
+import {readTag} from '../src/tag';
 import type {OutlineStroke} from '../src/tone';
 
 /**
@@ -67,7 +68,7 @@ async function fillSquare(settings: ToneSettings, oldTone: OldTone) {
   return report;
 }
 
-const tagged = () => page.elements.filter(e => e.userData === TONE_TAG);
+const tagged = () => page.elements.filter(e => typeof e.userData === 'string' && e.userData.startsWith('tf1|'));
 
 beforeEach(() => {
   jest.spyOn(console, 'log').mockImplementation(() => undefined);
@@ -113,5 +114,47 @@ describe('Old tone Keep and Replace on the page (TASK-0046)', () => {
     expect(tagged().length).toBe(second.drawn);
     expect(tagged().some(e => firstMarks.includes(e.numInPage))).toBe(false);
     expect(page.elements.some(e => e.numInPage === 1)).toBe(true);
+  });
+});
+
+describe('The tag of every mark (TASK-0045)', () => {
+  const withBackground: ToneSettings = {...DEFAULT_SETTINGS, pattern: 'lines', density: 30, background: 0, shade: 201};
+
+  it('gives every mark of one fill the same id, and the part of its group', async () => {
+    const report = await fillSquare(withBackground, 'keep');
+    const added = page.elements.filter(e => e.numInPage !== 1);
+    expect(added.length).toBe(report.drawn);
+    const tags = added.map(e => readTag(e.userData));
+    expect(tags.every(t => t !== null)).toBe(true);
+    expect(new Set(tags.map(t => t?.fillId)).size).toBe(1);
+    expect(new Set(tags.map(t => t?.part))).toEqual(new Set(['background', 'shape']));
+    // The background is drawn first.
+    expect(tags[0]?.part).toBe('background');
+  });
+
+  it('gives each tap its own id', async () => {
+    await fillSquare(withBackground, 'keep');
+    const firstId = readTag(page.elements[page.elements.length - 1].userData)?.fillId;
+    jest.spyOn(Date, 'now').mockReturnValue(Date.now() + 12345);
+    await fillSquare(withBackground, 'keep');
+    const secondId = readTag(page.elements[page.elements.length - 1].userData)?.fillId;
+    expect(firstId).toBeDefined();
+    expect(secondId).not.toBe(firstId);
+  });
+
+  it('Replace removes tf1 marks and 1.0.0 marks, leaves another plugin\'s line, and the log counts both tags', async () => {
+    const inside = {type: 700, layerNum: 3, geometry: {type: 'straightLine', points: [{x: 200, y: 200}, {x: 210, y: 200}]}};
+    page.elements.push({...inside, numInPage: 90, userData: 'tone-fill'}, {...inside, numInPage: 91, userData: 'fg1|k3x9a2|ball'});
+    page.next = 100;
+    await fillSquare(withBackground, 'replace');
+    expect(page.deleted.flat()).toContain(90);
+    expect(page.deleted.flat()).not.toContain(91);
+    expect(page.elements.some(e => e.numInPage === 91)).toBe(true);
+    const lines = (console.log as jest.Mock).mock.calls.map(c => String(c[0]));
+    expect(lines.some(l => l.includes('replace: rule') && l.includes('1 tagged tone-fill'))).toBe(true);
+    // A second Replace over a tf1 fill removes it.
+    const second = await fillSquare(withBackground, 'replace');
+    expect(second.removed).toBeGreaterThan(0);
+    expect((console.log as jest.Mock).mock.calls.map(c => String(c[0])).some(l => l.includes('replace: rule') && /[1-9]\d* tagged tf1/.test(l))).toBe(true);
   });
 });

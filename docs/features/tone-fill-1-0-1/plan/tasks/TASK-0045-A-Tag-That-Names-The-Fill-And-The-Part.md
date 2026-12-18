@@ -2,7 +2,7 @@
 type: "[[task]]"
 id: TASK-0045
 title: "Every mark carries a tag that names its fill and its part"
-status: backlog
+status: doing
 phase:
 owner: unassigned
 created: 2026-12-16
@@ -46,19 +46,29 @@ Figure Guides writes the same form with the mark `fg1`. Its `src/tag.ts` is the 
 When the tone layer holds none of the outline, Replace uses the rule 'all' and removes every straight line in the area, tagged or not ([[TASK-0011-Replace-Uses-The-Old-Rule-On-A-Separate-Tone-Layer]]). Guides from another plugin get on that layer when the user merges layers, and Replace would remove them too. A line whose `userData` has the shared form with another mark, such as `fg1|…` or `pg1|…`, is therefore left alone under both rules.
 
 ## Definition of Done
-- [ ] A pure file writes and reads the tag, with unit tests: a round trip, the old text, an empty or foreign text, another plugin's tag.
-- [ ] Every mark of a fill carries `tf1`, one id for the whole fill, and its part. The second try with straight pieces, after the Supernote refuses polygons, uses the same id.
-- [ ] `isToneElement` is true for the new tag and for `tone-fill`, and false for everything else.
-- [ ] `toneElementsToRemove` leaves a line with another plugin's tag alone, also with the rule 'all'; unit tests for both rules.
-- [ ] The `replace:` line in the device log says how many marks have the new tag and how many the old one.
+- [x] A pure file writes and reads the tag, with unit tests: a round trip, the old text, an empty or foreign text, another plugin's tag.
+- [x] Every mark of a fill carries `tf1`, one id for the whole fill, and its part. The second try with straight pieces, after the Supernote refuses polygons, uses the same id.
+- [x] `isToneElement` is true for the new tag and for `tone-fill`, and false for everything else.
+- [x] `toneElementsToRemove` leaves a line with another plugin's tag alone, also with the rule 'all'; unit tests for both rules.
+- [x] The `replace:` line in the device log says how many marks have the new tag and how many the old one.
 - [ ] `npm test`, `npx tsc --noEmit` and `npm run lint` pass.
 - [ ] On the Supernote: a fill with a background, then Replace over it and over a fill drawn by 1.0.0. Both are removed, and the log shows both tags.
 
 ## Steps
-- [ ] Give each `FillGroup` its part, from the screen (`kind` in `App.tsx`) and from whether the group is the background, and carry it to `makeElements` in `src/supernote.ts`, where `userData` is set.
-- [ ] Make the fill's id once in `drawTone`.
-- [ ] Extend `isToneElement` and `toneElementsToRemove` in `src/plan.ts`. Tests that expect `TONE_TAG` to be `tone-fill` stay valid for the old tag.
+- [x] Give each `FillGroup` its part, from the screen (`kind` in `App.tsx`) and from whether the group is the background, and carry it to `makeElements` in `src/supernote.ts`, where `userData` is set.
+- [x] Make the fill's id once in `drawTone`.
+- [x] Extend `isToneElement` and `toneElementsToRemove` in `src/plan.ts`. Tests that expect `TONE_TAG` to be `tone-fill` stay valid for the old tag.
 
 ## Notes
 - Moved from [[FEAT-0001-Tone-Fill-First-Version]] to [[FEAT-0008-Tone-Fill-1-0-1]] on 2026-12-17, so that FEAT-0001 can close. The task is planned for release 1.0.1, and FEAT-0008 holds the work of that release. Nothing in the task itself changed.
 - Removing or replacing one single fill is possible afterwards, but it is not part of this task.
+
+## Outcome
+Every mark of a fill now carries `tf1|<fill id>|<part>`, and Replace still removes 1.0.0 tone and leaves another plugin's lines alone. Written 2026-12-18; not yet run on the tablet.
+
+- `src/tag.ts` is new: `newFillId`, `writeTag`, `readTag`, `isOldToneTag`, `isOtherPluginTag`, with `__tests__/tag.test.ts`.
+- `FillGroup` and `ColouredElement` in `src/plan.ts` carry a `part` (`shape`, `edge` or `background`). `fillGroups` takes the screen kind as an optional fourth argument, `'fill'` by default; the Edge tone call passes `'edge'`.
+- `drawTone` makes one fill id and passes it to `makeElements`, so the second try with straight pieces uses the same id.
+- `isToneElement` accepts `tf1|…` and `tone-fill`. `toneElementsToRemove` skips a line whose `userData` has the shared form with another mark (`fg1|…`, `pg1|…`) under both rules. `TONE_TAG` is still `'tone-fill'`.
+- The `replace:` log line now reads "N tagged tf1, M tagged tone-fill".
+- Left for the tablet: the last Definition of Done line. The second try with pieces is not covered by a unit test, because the fake page accepts every polygon; it shares the id by construction (one `fillId` per `drawTone` call).

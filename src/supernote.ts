@@ -26,7 +26,7 @@ import {
   tickSleepClock,
   type ClockMark,
   RECOGNITION_NOTE_ERROR_CODE,
-  TONE_TAG,
+  countToneTags,
   isNoteFile,
   isToneElement,
   outlineLayersOf,
@@ -48,6 +48,7 @@ import {
   type OldTone,
   type PageElement,
 } from './plan';
+import {newFillId, writeTag} from './tag';
 import {isBentLine, type OutlineStroke, type Region} from './tone';
 
 /** 10 is the technical pen (fineliner). */
@@ -167,7 +168,7 @@ export async function readLayers(page: PageInfo): Promise<Layer[]> {
  */
 export type LassoOutline = {strokes: OutlineStroke[]; shapesOnly: boolean; layers: number[] | null};
 
-/** One lassoed element as the device gives it. `userData` is TONE_TAG on a mark the plugin drew. */
+/** One lassoed element as the device gives it. `userData` is a tone tag (src/tag.ts) on a mark the plugin drew. */
 type LassoElement = {type?: any; geometry?: any; userData?: unknown; [field: string]: any};
 
 /** Reads one lassoed element as an outline line, or null when it gives no usable points. */
@@ -206,7 +207,7 @@ async function recycleAll(elements: LassoElement[]): Promise<void> {
 /**
  * Reads the lassoed handwriting and shapes as outline lines.
  * It asks for the lassoed elements first. A freehand stroke gives its points; a shape gives its edge.
- * Marks the plugin drew (tagged TONE_TAG) are skipped, so old tone caught by the lasso is never read as outline.
+ * Marks the plugin drew (tagged `tf1|...`, or the old `tone-fill`) are skipped, so old tone caught by the lasso is never read as outline.
  * When every lassoed element is such a mark, there is no outline and the result is empty.
  * When the call fails, or gives no usable line, it reads the lassoed shapes alone and says so with `shapesOnly`.
  * Shapes read that way carry no tag, so old tone on the outline's layer counts as outline in that case.
@@ -361,7 +362,7 @@ function markGeometry(mark: DrawnElement, penColor: number) {
  * Builds one element per mark, a straight line or a polygon, each a shape element (700) with the tag, in the mark's own
  * pen colour. `createElement` answers {success, result: Element}; the element is the result.
  */
-async function makeElements(marks: ColouredElement[], pageNum: number, layerId: number): Promise<Record<string, unknown>[]> {
+async function makeElements(marks: ColouredElement[], pageNum: number, layerId: number, fillId: string): Promise<Record<string, unknown>[]> {
   const elements: Record<string, unknown>[] = [];
   let shown = -1;
   for (const [i, mark] of marks.entries()) {
@@ -373,7 +374,7 @@ async function makeElements(marks: ColouredElement[], pageNum: number, layerId: 
     el.pageNum = pageNum;
     el.layerNum = layerId;
     el.geometry = markGeometry(mark.element, mark.penColor);
-    el.userData = TONE_TAG;
+    el.userData = writeTag({fillId, part: mark.part});
     elements.push(el);
     // The screen hears about every twentieth of the work, so it does not redraw for every mark.
     const share = (i + 1) / marks.length;
@@ -505,11 +506,13 @@ export async function drawTone(
   }
   // The count the steps show: the elements of every group, drawn the way this build draws bent lines.
   const expected = drawnGroups(groups, BENT_LINE_AS).length;
+  // One id for every mark of this fill, also for the second try with straight pieces.
+  const fillId = newFillId(Date.now(), Math.random());
   const started = Date.now();
   const clock = startFillClock(holdMs(expected));
   try {
     await ensurePermission(FILE_WRITE);
-    return await drawToneTimed(groups, page, opts, started, clock, expected);
+    return await drawToneTimed(groups, page, opts, started, clock, expected, fillId);
   } catch (e) {
     const asleepMs = clock.stop();
     logLine(`fill: stopped by an error after ${Date.now() - started} ms, asleep ${asleepMs} ms: ${(e as Error).message}`);
@@ -527,6 +530,7 @@ async function drawToneTimed(
   started: number,
   clock: ReturnType<typeof startFillClock>,
   expected: number,
+  fillId: string,
 ): Promise<FillReport> {
   if (groups.length > 1) {
     logLine('fill: groups ' + groups.map(g => `${drawnGroups([g]).length} in pen colour ${g.penColor}`).join(', then '));
@@ -568,8 +572,8 @@ async function drawToneTimed(
           }
         }
         // Shows on the device whether the tag survives in the note: 0 tagged after a tagged fill means it does not.
-        const tagged = listed.result.filter(isToneElement).length;
-        logLine(`replace: rule ${rule}, page has ${listed.result.length} elements, ${tagged} tagged ${TONE_TAG}, ${removed} removed`);
+        const tags = countToneTags(listed.result);
+        logLine(`replace: rule ${rule}, page has ${listed.result.length} elements, ${tags.tagged} tagged tf1, ${tags.old} tagged tone-fill, ${removed} removed`);
       }
     } catch (e) {
       removeFailed = (e as Error).message;
@@ -592,7 +596,7 @@ async function drawToneTimed(
     clock.step('make');
     say('make', drawn.length, 0);
     const t0 = Date.now();
-    const elements = await timed('fill: makeElements ' + drawn.length, () => makeElements(drawn, page.page, target.layerId));
+    const elements = await timed('fill: makeElements ' + drawn.length, () => makeElements(drawn, page.page, target.layerId, fillId));
     const made = Date.now() - t0;
     logLine(`fill: made ${kinds} in ${made} ms, ${perElement(made, drawn.length)} ms per element`);
     clock.step('draw', drawn.length);

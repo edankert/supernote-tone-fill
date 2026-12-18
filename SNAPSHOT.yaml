@@ -187,7 +187,7 @@ items:
       depends: ["TASK-0045", "TASK-0057", "TASK-0058", "TASK-0059", "TASK-0060", "TASK-0054", "TASK-0062"]
     TASK-0051:
       file: docs/features/native-band-and-area/plan/tasks/TASK-0051-A-Small-Native-Package-In-The-Build.md
-      status: backlog
+      status: doing
       parent: FEAT-0010
     TASK-0052:
       file: docs/features/native-band-and-area/plan/tasks/TASK-0052-The-Closed-Area-Search-In-Kotlin.md
@@ -220,7 +220,7 @@ items:
       parent: FEAT-0001
     TASK-0045:
       file: docs/features/tone-fill-1-0-1/plan/tasks/TASK-0045-A-Tag-That-Names-The-Fill-And-The-Part.md
-      status: backlog
+      status: doing
       parent: FEAT-0008
     TASK-0044:
       file: docs/features/first-public-release/plan/tasks/TASK-0044-Upload-Tone-Fill-To-InkHub.md

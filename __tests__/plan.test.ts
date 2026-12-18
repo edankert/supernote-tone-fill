@@ -71,6 +71,7 @@ import {
   freshLayerName,
   isNoteFile,
   isToneElement,
+  countToneTags,
   layerChoiceFor,
   layerDescription,
   layersTopFirst,
@@ -666,6 +667,28 @@ describe('toneElementsToRemove', () => {
     expect(toneElementsToRemove(els, 3, region, 'all')).toEqual([1, 2, 3]);
     expect(toneElementsToRemove(els, 3, region, 'tagged')).toEqual([2]);
     expect(toneElementsToRemove(els, 3, region)).toEqual([2]);
+  });
+  it("leaves a line with another plugin's tag alone under both rules, and removes tf1 and tone-fill marks under both", () => {
+    const els = [
+      line(1, [{x: 105, y: 108}, {x: 115, y: 108}], 3, 'straightLine', 'fg1|k3x9a2|ball'),
+      line(2, [{x: 105, y: 110}, {x: 115, y: 110}], 3, 'straightLine', 'pg1|k3x9a2|grid|h;x=1'),
+      line(3, [{x: 105, y: 112}, {x: 115, y: 112}], 3, 'straightLine', 'tf1|k3x9a2|edge'),
+      line(4, [{x: 105, y: 114}, {x: 115, y: 114}], 3, 'straightLine', 'tone-fill'),
+      line(5, [{x: 105, y: 116}, {x: 115, y: 116}], 3, 'straightLine', 'my own note'),
+      line(6, [{x: 105, y: 118}, {x: 115, y: 118}], 3, 'straightLine', null),
+    ];
+    expect(toneElementsToRemove(els, 3, region, 'tagged')).toEqual([3, 4]);
+    expect(toneElementsToRemove(els, 3, region, 'all')).toEqual([3, 4, 5, 6]);
+  });
+  it('isToneElement is true for the new tag and the old text only, and countToneTags counts each', () => {
+    expect(isToneElement({userData: 'tf1|k3x9a2|background'})).toBe(true);
+    expect(isToneElement({userData: 'tone-fill'})).toBe(true);
+    for (const userData of ['fg1|k3x9a2|ball', 'tf1|short|edge', 'tf1|k3x9a2|', 'tf1|k3x9a2', 'Tone-Fill', '', undefined, 7]) {
+      expect(isToneElement({userData})).toBe(false);
+    }
+    expect(isToneElement(null)).toBe(false);
+    expect(isToneElement({})).toBe(false);
+    expect(countToneTags([{userData: 'tf1|k3x9a2|edge'}, {userData: 'tf1|k3x9a2|background'}, {userData: 'tone-fill'}, {userData: 'fg1|k3x9a2|ball'}, {}, null])).toEqual({tagged: 2, old: 1});
   });
   it("with the rule 'all' still keeps other layers, other shapes, handwriting and lines outside the region", () => {
     const els = [
@@ -3331,7 +3354,7 @@ describe('A Background row: a solid colour under the marks of Shape tone (TASK-0
     expect(backgroundOf({pattern: 'lines', background: null})).toBeNull();
     const made = fillMarks('fill', SQUARE, PAGE_SIZE, settings({pattern: 'solid', background: 0, shade: 201}), DEFAULT_EDGE_SETTINGS);
     expect(made.background).toEqual([]);
-    expect(fillGroups(made.lines, made.background, settings({pattern: 'solid', background: 0, shade: 201}))).toEqual([{lines: made.lines, penColor: 201}]);
+    expect(fillGroups(made.lines, made.background, settings({pattern: 'solid', background: 0, shade: 201}))).toEqual([{lines: made.lines, penColor: 201, part: 'shape'}]);
   });
 
   it('sends the background\'s marks first and the pattern\'s after, each in its colour, across both insert calls', () => {
@@ -3353,8 +3376,8 @@ describe('A Background row: a solid colour under the marks of Shape tone (TASK-0
     expect(made.lines).toEqual(toneFillLines(made.found.region, s));
     const groups = fillGroups(made.lines, made.background, s);
     expect(groups).toEqual([
-      {lines: made.background, penColor: 0},
-      {lines: made.lines, penColor: WHITE_SHADE},
+      {lines: made.background, penColor: 0, part: 'background'},
+      {lines: made.lines, penColor: WHITE_SHADE, part: 'shape'},
     ]);
     const elements = drawnGroups(groups);
     expect(elements.length).toBe(made.background.length + drawnElements(made.lines).length);
@@ -3384,8 +3407,8 @@ describe('A Background row: a solid colour under the marks of Shape tone (TASK-0
       expect(made.found).toEqual(insideOf(SQUARE, PAGE_SIZE, {...s, underInk: underInkFor(157)}));
       expect(made.lines).toEqual(toneFillLines(made.found.region, s));
       const groups = fillGroups(made.lines, made.background, s);
-      expect(groups).toEqual([{lines: made.lines, penColor: 157}]);
-      expect(drawnGroups(groups)).toEqual(drawnElements(made.lines).map(element => ({element, penColor: 157})));
+      expect(groups).toEqual([{lines: made.lines, penColor: 157, part: 'shape'}]);
+      expect(drawnGroups(groups)).toEqual(drawnElements(made.lines).map(element => ({element, penColor: 157, part: 'shape'})));
     }
     expect(backgroundOn('fill', settings({background: 0}))).toBe(0);
   });
@@ -3704,8 +3727,8 @@ describe('A Background row in Edge tone: a solid colour under the band (TASK-003
     }
     expect(now.marks).toEqual(made.lines);
     expect(now.groups).toEqual([
-      {lines: made.background, penColor: 157},
-      {lines: made.lines, penColor: WHITE_SHADE},
+      {lines: made.background, penColor: 157, part: 'background'},
+      {lines: made.lines, penColor: WHITE_SHADE, part: 'edge'},
     ]);
     const elements = drawnGroups(now.groups);
     expect(elements.map(el => el.element)).toEqual([...drawnElements(made.background), ...drawnElements(made.lines)]);
@@ -3748,7 +3771,7 @@ describe('A Background row in Edge tone: a solid colour under the band (TASK-003
       if (now.state !== 'ready') {
         throw new Error('not ready: ' + now.state);
       }
-      expect([pattern, strokes, shadow, now.groups]).toEqual([pattern, strokes, shadow, [{lines: made.lines, penColor: 157}]]);
+      expect([pattern, strokes, shadow, now.groups]).toEqual([pattern, strokes, shadow, [{lines: made.lines, penColor: 157, part: 'edge'}]]);
       expect(now.region.areaPx).toBe(band.areaPx);
       expect(now.cost).toEqual(costLine(now.count, strokes ? 'strokes' : pattern));
     }
@@ -3782,7 +3805,7 @@ describe('A Background row in Edge tone: a solid colour under the band (TASK-003
       if (now.state !== 'ready') {
         throw new Error('not ready: ' + now.state);
       }
-      expect(now.groups).toEqual(fillGroups(m.lines, m.background, edgeBackgroundSettings(s, false)));
+      expect(now.groups).toEqual(fillGroups(m.lines, m.background, edgeBackgroundSettings(s, false), 'edge'));
       expect(now.region.areaPx).toBe(underInk.areaPx);
     }
     expect(TONE_TAG).toBe('tone-fill');
@@ -4142,8 +4165,8 @@ describe('A Covers row: the background under the whole shape or under the shaded
       throw new Error('not ready: ' + now.state);
     }
     expect(now.groups).toEqual([
-      {lines: made.background, penColor: 201},
-      {lines: made.lines, penColor: 0},
+      {lines: made.background, penColor: 201, part: 'background'},
+      {lines: made.lines, penColor: 0, part: 'shape'},
     ]);
     expect(now.count).toBe(made.background.length + drawnElements(made.lines).length);
     expect(now.cost.text).toBe(`${now.count} marks, ${made.background.length} of them the background, ${aboutTime(fillSeconds(now.count))}`);
