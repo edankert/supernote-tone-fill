@@ -1,16 +1,16 @@
 ---
 type: "[[feature]]"
 id: FEAT-0009
-title: "Undo a fill with one tap (later)"
-status: backlog
+title: "Undo a fill with one tap"
+status: doing
 phase:
 owner: user:edwin
 created: 2026-12-17
-updated: 2026-12-17
-source: ["Edwin, 2026-12-17: \"Create a corresponding feature in the perspective guides project and tone-fill project. Let's implement this first on the composition guides project.\"", "Edwin, 2026-12-17: \"having each stroke to be undone is definitely not what we want but having a separate button goes to far\""]
+updated: 2026-12-18
+source: ["Edwin, 2026-12-17: \"Create a corresponding feature in the perspective guides project and tone-fill project. Let's implement this first on the composition guides project.\"", "Edwin, 2026-12-17: \"having each stroke to be undone is definitely not what we want but having a separate button goes to far\"", "Edwin, 2026-12-18: \"Implement FEAT-0008, 0009 0010 and all the issues. (do not implement FEAT-0006 mark as larer, not really needed at the moment we will only do if this becomes an issue)\""]
 goal: "After a fill, one tap on the Supernote's own undo takes the whole tone away, and the user's earlier strokes can still be undone."
 requirements: []
-tasks: []
+tasks: ["[[TASK-0061-A-Fill-Goes-On-The-Page-As-One-Sticker]]", "[[TASK-0062-Replace-Takes-Old-Tone-Away-With-A-Lasso]]", "[[TASK-0063-Run-Undo-Of-A-Fill-On-The-Tablet]]"]
 release: ""
 acceptance_exception: ""
 acceptance: ""
@@ -19,26 +19,80 @@ reviewed_by: ""
 review_date: ""
 review_verdict: ""
 review_round: ""
-related: ["[[FEAT-0008-Tone-Fill-1-0-1]]", "[[TASK-0045-A-Tag-That-Names-The-Fill-And-The-Part]]", "[[RISK-0001-A-Fill-May-Take-Too-Long]]"]
+related: ["[[FEAT-0008-Tone-Fill-1-0-1]]", "[[TASK-0045-A-Tag-That-Names-The-Fill-And-The-Part]]", "[[RISK-0001-A-Fill-May-Take-Too-Long]]", "[[RISK-0005-A-Fill-Drawn-As-A-Sticker-Can-Take-Away-The-Wrong-Strokes]]", "[[TST-0008-Undo-A-Fill-On-Device]]", "[[TASK-0059-No-New-Layer-On-A-Full-Page]]"]
 ---
 
-# Undo a fill with one tap (later)
+# Undo a fill with one tap
 
-After a fill, one tap on the Supernote's own undo should take the whole tone away. Today a fill greys out the undo button, also for the user's own strokes. This feature waits until supernote-composition-guides has shown on the Supernote that it works in a real note.
+## Goal
+After a fill, one tap on the Supernote's own undo takes the whole tone away, and the user's earlier strokes can still be undone. Today a fill greys out the undo button, also for the user's own strokes.
+
+On 2026-12-18 Edwin asked for this to be built now, in 1.0.1, together with [[FEAT-0008-Tone-Fill-1-0-1]] and [[FEAT-0010-Band-And-Area-Worked-Out-In-Native-Code]]. His words are the last entry in `source`. Until then the feature waited for supernote-composition-guides to prove the way on a tablet; what that repo has and has not shown is under Findings.
+
+## Scope
+In scope:
+- **A fill goes on the page as one sticker** ([[TASK-0061-A-Fill-Goes-On-The-Page-As-One-Sticker]]). One tap on undo takes it away, and one redo brings it back. When a step of that way is refused, the fill is drawn the old way, and the screen stays open and says that undo cannot take this fill away.
+- **Replace takes the old tone away with a lasso** ([[TASK-0062-Replace-Takes-Old-Tone-Away-With-A-Lasso]]), before the new tone comes in. The first undo takes the new tone away and the second brings the old tone back. The lasso's content is checked first, and anything that is not exactly the old tone sends the fill the old way.
+- **A tablet run** ([[TASK-0063-Run-Undo-Of-A-Fill-On-The-Tablet]], check [[TST-0008-Undo-A-Fill-On-Device]]) in the 1.0.1 sitting.
+
+Out of scope:
+- A separate undo button in the plugin. Edwin: "having a separate button goes to far".
+- One undo step per mark. Edwin: "having each stroke to be undone is definitely not what we want".
+- Removing one single fill by its tag.
+
+## How Tone Fill's fill fits the sticker way
+- **Layers.** A sticker lands on the open layer, whatever layer its marks name. Tone Fill usually draws on its own "Tone" layer while the user is on Main Layer. So the fill opens the tone's layer with `modifyLayers`, places the sticker, and opens the user's layer again. When the tone goes on Main Layer and Main Layer is open, no layer changes. A new layer is made first with `insertLayer`, by the rule of [[TASK-0059-No-New-Layer-On-A-Full-Page]].
+- **Replace in the same undo step?** No. Taking the old tone away with the lasso is one undo step and the sticker is another. So Replace takes two taps to undo fully: the first takes the new tone away, the second brings the old tone back. This is the only order shown to keep undo. Edwin's "one tap" holds for every fill without old tone to remove.
+- **Very large fills.** A fill has up to 3000 marks (`MAX_MARKS`). The plan is one sticker per fill. If the tablet refuses a sticker that large, the fill takes the old way, and the size and the choice go to Edwin (Open questions, 1).
+- **The progress bar.** It keeps its steps. "Drawing" fills by time, as now, from a time per mark for the sticker way that the tablet run measures.
+- **The tag of [[TASK-0045-A-Tag-That-Names-The-Fill-And-The-Part]].** The probe showed that lines in a sticker keep their `userData`, also after undo and redo. The tablet run checks it for Tone Fill's tag, and Replace's lasso check depends on it.
+- **Bent lines and the background.** A fill can hold polygons (the Along pattern, Hand Loose) and a background group in its own colour, drawn first. The probe put only straight lines of one colour in a sticker. The sticker keeps the background first; if the sticker is refused with polygons, the fill tries straight pieces, then the old way.
+
+## Acceptance
+- On the Supernote, one undo removes a whole fill and one redo brings it back. A stroke of the user's drawn before the fill can still be undone.
+- After a fill with Replace, the first undo removes the new tone and the second brings the old tone back.
+- The tone lands in the same place, at the same width and in the same colours as with 1.0.0, and the background stays under the marks.
+- Replace never removes a stroke that is not old tone, also when the lasso round the old tone catches one.
+- When a fill cannot be undone, the screen stays open and says so.
+- The stand-in tests of [[TASK-0061-A-Fill-Goes-On-The-Page-As-One-Sticker]] and [[TASK-0062-Replace-Takes-Old-Tone-Away-With-A-Lasso]], `npm test`, `npx tsc --noEmit` and `npm run lint` pass.
+
+## Verification
+Not started. The device check is [[TST-0008-Undo-A-Fill-On-Device]].
 
 ## Findings
-- The way to do it was measured on an A5 X2 with supernote-event-probe (its TST-0007, TST-0008 and TST-0009). The lines go to a sticker file in the plugin's own folder with `convertElement2Sticker`, then `insertSticker` puts them on the page, `resizeLassoRect` moves them to their place and `setLassoBoxState(2)` closes the selection. That is one undo step, and the lines stay separate lines with their tags. The facts are in supernote-plugins-common REF-0004, "Undo".
-- A sticker lands on the open layer, not on the layer the lines name. Composition Guides opens the chosen layer first with `modifyLayers` and goes back afterwards. What that does to the undo list has not been measured yet.
-- Old lines come back with undo only when they go with a lasso (`lassoElements`, then `deleteLassoElements`) and before the new ones come in. `deletePageElements`, `insertPageElements`, `batchUpdatePageElements` and `insertElements` with `reloadFile` empty the undo list or switch undo off.
-- A lasso takes everything in its rectangle. Composition Guides reads what it holds first, and deletes nothing unless it is exactly the plugin's own old lines. Otherwise it draws the old way and says that undo does not work for that drawing.
-- The first build of this is in supernote-composition-guides FEAT-0003 (`src/supernote.ts`, with `__tests__/draw.test.ts`). It has not run on a Supernote yet.
-- **What fills today.** `src/supernote.ts` removes the old tone with `deleteElements`, inserts the marks with `insertElements` in one or two calls, and ends with `reloadFile`.
-- **The size of a fill.** The largest sticker tried held 48 lines. A fill can have hundreds of marks, and above 200 they go in as two calls. How long a sticker of that size takes, and whether the Supernote accepts it, is not known.
-- **The undo list holds 20 steps at most.** A fill must therefore go in as one sticker, or as a few. Each sticker is one tap.
-- **Bent lines.** A fill can also hold polygons (a bent line drawn as one shape). The probe put only straight lines in a sticker.
-- **Old tone lies where the drawing is.** Tone fills a shape that is not a rectangle, so the lasso around it can catch the user's strokes or another fill on the same layer. Such a fill would take the old way. On a layer of its own this happens less.
+**What the tablet has shown** (supernote-event-probe on an A5 X2, recorded in supernote-plugins-common `docs/reference/REF-0004-Notes-Lasso-And-SDK-Behaviour.md`, "Undo" and "The lasso"):
+- 48 straight lines put on the page as one sticker were one undo step. One redo brought them back, and the user's earlier step stayed undoable (probe TST-0007). The calls: `createElement` per line, `convertElement2Sticker`, `insertSticker`, wait about 0.4 s for `getLassoRect`, `resizeLassoRect`, `setLassoBoxState(2)`.
+- The lines stay separate elements of type 700 and keep their `userData`, also after undo and redo (TST-0007).
+- `insertSticker` puts the sticker in the middle of the page. Moving its box without resizing it puts the lines back within one pixel, at full pen width; resizing shrinks them by 2 % (TST-0008).
+- A sticker lands on the open layer (TST-0008).
+- Old lines taken away with `lassoElements` and `deleteLassoElements`, then the new ones as a sticker, made two undo steps, and earlier steps stayed undoable (TST-0008).
+- The sticker file can live in the plugin's own folder under one fixed name (TST-0009).
+- `lassoElements` takes only items of the open layer, and also items only partly in its rectangle (TST-0012, on a Nomad).
+- What switches undo off or empties it: `insertElements` with `reloadFile` (Tone Fill's way today), `insertPageElements`, `batchUpdatePageElements` and `deletePageElements` (TST-0006 to TST-0008). The undo list holds 20 steps at most.
+
+**What supernote-composition-guides has and has not shown** (read on 2026-12-18; its working tree is uncommitted):
+- It built the whole way: `drawGuideLines` in its `src/supernote.ts`, with `lassoAway` for Replace and `drawThroughFile` as the fallback, tested against a stand-in Supernote in `__tests__/draw.test.ts` (its TASK-0008 and TASK-0011, CHG-20261217-Undo-A-Drawing).
+- Its build 0.0.4 with that way was installed on Edwin's tablet on 2026-12-18 at 00:18. Its device check, TST-0004, has not been walked: its Evidence is empty, and its TASK-0009 is open. So none of its four questions is answered on a tablet: whether `modifyLayers` leaves the undo list alone, whether undo works when the user is on another layer, whether `getLassoElements` hands over `userData`, and whether a box may reach past the page.
+- Its later checks (TST-0005, TST-0006) also expect "one undo takes them all away", and are not walked either.
+
+**Not shown anywhere, and particular to Tone Fill:** a sticker of hundreds or thousands of marks; polygons in a sticker; marks of several colours in one sticker, in order; a sticker placed while the user's own lasso selection is still open (Tone Fill starts from a lasso). These are the checks under "What only the tablet can show" in [[TST-0008-Undo-A-Fill-On-Device]]. None blocks the work: each has a fallback to the old way.
+
+**What fills today.** `drawTone` in `src/supernote.ts` removes the old tone with `deleteElements`, inserts the marks with `insertElements` in one or two calls, and ends with `reloadFile`.
+
+**Risk scan, 2026-12-18.** Triggers that apply:
+- *An artifact path:* the plugin writes a new file on the tablet, `tone.sticker` in its own folder, on every fill. No new permission is needed, and `MyStyle` stays clean.
+- *A dependency on device behaviour:* the fill rests on nine SDK calls it has not used before (`convertElement2Sticker`, `insertSticker`, `getLassoRect`, `resizeLassoRect`, `setLassoBoxState`, `lassoElements`, `getLassoElements`, `deleteLassoElements`, `modifyLayers`), with `getPluginDirPath`. No new package; `sn-plugin-lib` stays at its version.
+- *A runtime increase:* the lasso takes 0.3 to 0.6 s, waiting for the sticker's box about 0.4 s, and the time per mark of a large sticker is not known.
+- *A data-loss exposure:* a lasso can catch the user's strokes. Recorded as [[RISK-0005-A-Fill-Drawn-As-A-Sticker-Can-Take-Away-The-Wrong-Strokes]], with the check that deletes only exactly the old tone.
+- Not applying: no new setting or environment variable.
+
+**Impact, 2026-12-18.** No `REQ-*` or `ADR-*` notes exist. The fill's way into the note changes; the band and area work of [[FEAT-0010-Band-And-Area-Worked-Out-In-Native-Code]] does not meet it. [[TASK-0045-A-Tag-That-Names-The-Fill-And-The-Part]] and [[TASK-0059-No-New-Layer-On-A-Full-Page]] change the same `drawTone` and land first. Replace's rules of [[TASK-0008-Replace-Removes-Only-Tone-The-Plugin-Drew]] and [[TASK-0011-Replace-Uses-The-Old-Rule-On-A-Separate-Tone-Layer]] stay: the lasso check uses them. Phases: none in use.
 
 ## Open questions
-1. Does a sticker with several hundred marks work, and how long does it take? Recommendation: measure this first, because the rest depends on it.
-2. Which release? Recommendation: after 1.0.1 ([[FEAT-0008-Tone-Fill-1-0-1]]), which adds the tag that names each fill. The check on what the lasso holds needs that tag.
-3. If a large fill needs more than one sticker, is undoing it in two or three taps acceptable? This is for Edwin to decide.
+1. If the tablet refuses one sticker for a large fill, should such a fill take the old way (no undo, the screen says so), or go in as a few stickers that take a few taps to undo? Default until the tablet run: the old way. Asked only if [[TASK-0063-Run-Undo-Of-A-Fill-On-The-Tablet]] shows a refusal.
+
+## Links
+- Plan: `plan/PLAN.md`. The order of all 1.0.1 tasks is in FEAT-0008's `plan/PLAN.md`.
+- Tasks: [[TASK-0061-A-Fill-Goes-On-The-Page-As-One-Sticker]], [[TASK-0062-Replace-Takes-Old-Tone-Away-With-A-Lasso]], [[TASK-0063-Run-Undo-Of-A-Fill-On-The-Tablet]]
+- Test: [[TST-0008-Undo-A-Fill-On-Device]]
+- Risk: [[RISK-0005-A-Fill-Drawn-As-A-Sticker-Can-Take-Away-The-Wrong-Strokes]]

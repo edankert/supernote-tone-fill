@@ -1,13 +1,13 @@
 ---
 type: "[[feature]]"
 id: FEAT-0006
-title: "Saved tones: a tones page in the note that keeps named tones as swatches"
-status: backlog
-phase: 
+title: "Saved tones: a tones page in the note that keeps named tones as swatches (later)"
+status: deferred
+phase: "[[PHASE-999-Parking-Lot]]"
 owner: user:edwin
 created: 2026-12-15
-updated: 2026-12-15
-source: ["Edwin, 2026-12-15: \"We should probably have a way to save different tones for reuse ... review this and suggest how to implement this if this makes sense?\"", "Edwin, 2026-12-15: \"As you say, tones are probably note (book) specific, so, can we use a (first or last) page to store them with sample? Also, we could create a tones note in the myStyles folder where we could store all the saved tones with samples?\"", "Edwin, 2026-12-15: \"We already know that we can write into the myStyles folder and some of the other questions are also already answered from the character-guides plugin.\"", "Edwin, 2026-12-15, cockpit card 4d2c331ef218, on which places to build, choosing \"Tones page in the note only\": \"Only defined the feature for now, do not implement yet, let's first try and deliver the current solution without the tone swatches page. (document that we might bring in the shared swatch note at a later stage)\"", "Edwin, 2026-12-15, the same card, on where the page goes, choosing \"First page\": \"It is easier to add pages to the end if there is no page there already (it is just a swipe), ideally you want to select where the page goes in the note and allow it to be moved.\"", "Edwin, 2026-12-15, the same card, on what a saved tone holds, choosing \"Tone and Shading, no Light\": \"Do we need to move the light direction out of the shade and tone pages?\""]
+updated: 2026-12-18
+source: ["Edwin, 2026-12-15: \"We should probably have a way to save different tones for reuse ... review this and suggest how to implement this if this makes sense?\"", "Edwin, 2026-12-15: \"As you say, tones are probably note (book) specific, so, can we use a (first or last) page to store them with sample? Also, we could create a tones note in the myStyles folder where we could store all the saved tones with samples?\"", "Edwin, 2026-12-15: \"We already know that we can write into the myStyles folder and some of the other questions are also already answered from the character-guides plugin.\"", "Edwin, 2026-12-15, cockpit card 4d2c331ef218, on which places to build, choosing \"Tones page in the note only\": \"Only defined the feature for now, do not implement yet, let's first try and deliver the current solution without the tone swatches page. (document that we might bring in the shared swatch note at a later stage)\"", "Edwin, 2026-12-15, the same card, on where the page goes, choosing \"First page\": \"It is easier to add pages to the end if there is no page there already (it is just a swipe), ideally you want to select where the page goes in the note and allow it to be moved.\"", "Edwin, 2026-12-15, the same card, on what a saved tone holds, choosing \"Tone and Shading, no Light\": \"Do we need to move the light direction out of the shade and tone pages?\"", "Edwin, 2026-12-18: \"Implement FEAT-0008, 0009 0010 and all the issues. (do not implement FEAT-0006 mark as larer, not really needed at the moment we will only do if this becomes an issue)\""]
 goal: "A person can save the tone they have set up under a name and use it again later in the same note. Each saved tone is a swatch of real tone on a tones page of the note, so the note carries its own tones and shows them."
 requirements: []
 tasks: []
@@ -22,7 +22,9 @@ review_round: ""
 related: ["[[FEAT-0001-Tone-Fill-First-Version]]", "[[TASK-0029-Settings-Kept-Between-Runs-Of-The-Plugin]]", "[[TASK-0004-Run-The-First-Build-On-A-Supernote]]"]
 ---
 
-# Saved tones: a tones page in the note that keeps named tones as swatches
+# Saved tones: a tones page in the note that keeps named tones as swatches (later)
+
+This feature is built only if its absence becomes a problem. Edwin, 2026-12-18: "do not implement FEAT-0006 mark as larer, not really needed at the moment we will only do if this becomes an issue". It is parked in [[PHASE-999-Parking-Lot]] with status `deferred`, and is not part of 1.0.1.
 
 ## Goal
 A person can save the tone they have set up under a name and use it again later in the same note. Each saved tone is a swatch of real tone on a tones page of the note, so the note carries its own tones and shows them.

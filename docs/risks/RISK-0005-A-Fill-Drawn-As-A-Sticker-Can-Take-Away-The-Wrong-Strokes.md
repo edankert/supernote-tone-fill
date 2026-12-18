@@ -1,0 +1,35 @@
+---
+type: "[[risk]]"
+id: RISK-0005
+title: "A fill drawn as a sticker can take the wrong strokes away with the lasso, or fail on a large fill"
+status: open
+owner: user:edwin
+created: 2026-12-18
+updated: 2026-12-18
+source: ["Edwin, 2026-12-18: \"Implement FEAT-0008, 0009 0010 and all the issues. (do not implement FEAT-0006 mark as larer, not really needed at the moment we will only do if this becomes an issue)\""]
+likelihood: medium
+impact: high
+mitigation: ["[[TASK-0062-Replace-Takes-Old-Tone-Away-With-A-Lasso]]", "[[TASK-0063-Run-Undo-Of-A-Fill-On-The-Tablet]]"]
+related: ["[[FEAT-0009-Undo-A-Fill-With-One-Tap]]", "[[TASK-0061-A-Fill-Goes-On-The-Page-As-One-Sticker]]", "[[RISK-0001-A-Fill-May-Take-Too-Long]]", "[[RISK-0002-Device-Calls-Not-Yet-Run]]", "[[TST-0008-Undo-A-Fill-On-Device]]"]
+---
+# A fill drawn as a sticker can take the wrong strokes away with the lasso, or fail on a large fill
+
+## Description
+With [[FEAT-0009-Undo-A-Fill-With-One-Tap]], Replace takes old tone away with a lasso, and the new tone goes on as one sticker. Both rest on calls that have run on a tablet only in a probe. Three things can go wrong:
+- **The wrong strokes go.** A lasso takes everything that lies even partly in its rectangle, on the open layer. Tone fills shapes that are not rectangles, so the lasso round old tone can catch the user's outline, another fill or another plugin's lines. If the plugin deleted what the lasso holds without checking, those would go too.
+- **Old tone gone, new tone missing.** The old tone goes before the sticker comes in, because only that order keeps undo. If the sticker then fails, the page has neither until the old way draws the fill.
+- **A large fill.** A fill can have up to 3000 marks. The largest sticker tried held 48 lines. Whether the tablet takes thousands, and how long it takes, is not known.
+
+The plugin also writes one new file on the tablet: `tone.sticker` in its own folder, written again by each fill.
+
+## Mitigation
+- The lasso's content is read before anything is deleted. It is deleted only when it is exactly the old tone Replace removes today; otherwise the fill takes the old way and the screen says so ([[TASK-0062-Replace-Takes-Old-Tone-Away-With-A-Lasso]]).
+- The sticker file is written before the old tone goes, so most failures happen before anything is removed. If the sticker fails after that, the fill is drawn the old way, and the screen says that undo cannot take this fill away.
+- The deleted old tone is an undo step of its own, so a second tap brings it back.
+- A sticker that is refused, for size or for polygons, falls back to the old way ([[TASK-0061-A-Fill-Goes-On-The-Page-As-One-Sticker]]).
+- [[TST-0008-Undo-A-Fill-On-Device]] puts a stroke of the user's and a neighbouring fill next to old tone, and tries a fill of over 2000 marks ([[TASK-0063-Run-Undo-Of-A-Fill-On-The-Tablet]]).
+
+## Triggers
+- A stroke of the user's, an outline or another plugin's line is gone after Replace.
+- Old tone is gone and new tone is not there.
+- The log shows the sticker refused or taking much longer per mark than `insertElements` for large fills.

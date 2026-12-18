@@ -12,9 +12,9 @@ reported_by: "user:edwin"
 question: ""
 severity: low
 component: "App.tsx (TitleBar, styles.barIcon)"
-parent: ""
-related: ["[[TASK-0006-Tone-Page-And-Named-Values]]", "[[FEAT-0001-Tone-Fill-First-Version]]", "[[FEAT-0008-Tone-Fill-1-0-1]]", "[[TST-0002-Tone-Fill-On-Device]]"]
-tests: []
+parent: "[[FEAT-0008-Tone-Fill-1-0-1]]"
+related: ["[[TASK-0006-Tone-Page-And-Named-Values]]", "[[FEAT-0001-Tone-Fill-First-Version]]", "[[FEAT-0008-Tone-Fill-1-0-1]]", "[[TST-0002-Tone-Fill-On-Device]]", "[[TASK-0060-A-Back-Button-As-Big-As-Close]]"]
+tests: ["[[TST-0002-Tone-Fill-On-Device]]"]
 ---
 
 # The back button ‹ in the title bar is much smaller than ✕ and the Supernote's own back icon
@@ -67,7 +67,7 @@ For whoever plans it; not decided.
 After the fix, take a tablet screenshot of a sub-page (the Tone page will do) and measure the ‹ against the ✕ on the main screen. Both should be about 41 px across at 1920 x 2560 px, and the ‹ should match the Supernote's own back icon.
 
 ## Next Actions
-- [ ] Take the tablet screenshot of the Supernote's own back icon next to a Tone Fill sub-page, to fix the target size.
-- [ ] Plan the fix under a feature for Tone Fill's next release; [[FEAT-0008-Tone-Fill-1-0-1]] is the open release feature.
-- [ ] Add a step for the ‹ size to [[TST-0002-Tone-Fill-On-Device]].
-- [ ] Risk scan: no trigger applies (no new dependency, setting, path, long step or exposure).
+- [ ] Take the tablet screenshot of the Supernote's own back icon next to a Tone Fill sub-page, to fix the target size. Planned as part of [[TST-0002-Tone-Fill-On-Device]] step 55, walked in [[TASK-0064-Build-1-0-1-And-Walk-Its-Tablet-Checks]].
+- [x] Plan the fix under a feature for Tone Fill's next release: [[TASK-0060-A-Back-Button-As-Big-As-Close]] under [[FEAT-0008-Tone-Fill-1-0-1]] (2026-12-18).
+- [x] Add a step for the ‹ size to [[TST-0002-Tone-Fill-On-Device]]: step 55 (2026-12-18).
+- [x] Risk scan: no trigger applies (no new dependency, setting, path, long step or exposure).

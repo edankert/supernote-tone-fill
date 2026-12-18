@@ -6,15 +6,15 @@ status: open
 phase:
 owner: unassigned
 created: 2026-12-17
-updated: 2026-12-17
+updated: 2026-12-18
 source: ["Edwin, 2026-12-17, about the same fault in Perspective Guides (its ISS-0009): \"this needs to be highlighted as an issue and we should not allow to create more than allowed\"", "Edwin, 2026-12-17: \"make sure the layer issue is raised for all the supernote plugins using this layer capability\""]
 reported_by: "user:edwin"
 question: ""
 severity: medium
 component: "App.tsx (Layer row and Layer page); src/plan.ts (resolveLayerChoice); src/supernote.ts (drawTone, describeError)"
-parent: ""
-related: ["[[FEAT-0001-Tone-Fill-First-Version]]", "[[FEAT-0008-Tone-Fill-1-0-1]]"]
-tests: []
+parent: "[[FEAT-0008-Tone-Fill-1-0-1]]"
+related: ["[[FEAT-0001-Tone-Fill-First-Version]]", "[[FEAT-0008-Tone-Fill-1-0-1]]", "[[TASK-0059-No-New-Layer-On-A-Full-Page]]"]
+tests: ["[[TST-0002-Tone-Fill-On-Device]]"]
 ---
 
 # Tone Fill offers a new layer when the page already has the most layers it can hold, and Fill then fails with the SDK's error
@@ -62,6 +62,6 @@ All line numbers are from commit a071f0d.
 - Sibling search: no sibling found in this repo (searched docs/issues for: layer, insertLayer, 107, New layer).
 
 ## Next Actions
-- [ ] Plan the fix under a feature; [[FEAT-0008-Tone-Fill-1-0-1]] is the open release feature. Hide or grey out "+ New layer" when the page uses layer ids 1, 2 and 3, with a plain sentence why. Start the Layer row on an existing layer on such a page. Keep a plain sentence for a failed `insertLayer`.
-- [ ] While planning, check one more case on the device. The new id is "highest plus one", so a page using ids 1 and 3 but not 2 would also ask for id 4 and fail, although it has room. It is not known whether the Supernote ever leaves such a gap.
-- [ ] Add a step to [[TST-0002-Tone-Fill-On-Device]] for a full page, and a unit test for the new-layer choice on a page with ids 1 to 3 in use.
+- [x] Plan the fix under a feature: [[TASK-0059-No-New-Layer-On-A-Full-Page]] under [[FEAT-0008-Tone-Fill-1-0-1]] (2026-12-18). Hide or grey out "+ New layer" when the page uses layer ids 1, 2 and 3, with a plain sentence why. Start the Layer row on an existing layer on such a page. Keep a plain sentence for a failed `insertLayer`.
+- [x] No device check needed for the gap case: TASK-0059 gives a new layer the lowest free id of 1 to 3, so a page using ids 1 and 3 gets id 2 whether or not the Supernote ever leaves such a gap. The original item read: While planning, check one more case on the device. The new id is "highest plus one", so a page using ids 1 and 3 but not 2 would also ask for id 4 and fail, although it has room. It is not known whether the Supernote ever leaves such a gap.
+- [x] Add a step to [[TST-0002-Tone-Fill-On-Device]] for a full page (step 54, 2026-12-18). The unit tests are in the Definition of Done of [[TASK-0059-No-New-Layer-On-A-Full-Page]].

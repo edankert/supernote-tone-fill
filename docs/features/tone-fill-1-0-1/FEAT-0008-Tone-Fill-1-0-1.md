@@ -1,16 +1,17 @@
 ---
 type: "[[feature]]"
 id: FEAT-0008
-title: "Tone Fill 1.0.1: a faster Edge tone on long lines and a tag that names each fill"
-status: backlog
+title: "Tone Fill 1.0.1: a faster Edge tone and Shape tone, undo for a fill, a tag on each fill, no new layer on a full page, and a full-size back button"
+status: doing
 phase:
 owner: user:edwin
 created: 2026-12-17
-updated: 2026-12-17
-source: ["Edwin, 2026-12-17: \"Can we close the other features as well?\""]
-goal: "In Tone Fill 1.0.1, the Edge tone screen keeps answering taps while it works out the tone beside a long line, and it finishes sooner. Every mark a new fill draws says which fill it belongs to and whether it is tone or background."
+updated: 2026-12-18
+source: ["Edwin, 2026-12-17: \"Can we close the other features as well?\"", "Edwin, 2026-12-18: \"Implement FEAT-0008, 0009 0010 and all the issues. (do not implement FEAT-0006 mark as larer, not really needed at the moment we will only do if this becomes an issue)\""]
+goal: "Tone Fill 1.0.1 reaches the tablet as one build: Edge tone and Shape tone keep answering taps while they work out the tone and finish sooner, one tap on undo takes a fill away, every mark says which fill it belongs to, a full page is never offered a new layer, and the back button is as big as ✕."
 requirements: []
-tasks: ["[[TASK-0045-A-Tag-That-Names-The-Fill-And-The-Part]]"]
+tasks: ["[[TASK-0045-A-Tag-That-Names-The-Fill-And-The-Part]]", "[[TASK-0057-One-Pass-For-The-Marks-Band-And-The-Backgrounds-Band]]", "[[TASK-0058-Areas-And-Bands-Kept-For-Choices-Already-Tried]]", "[[TASK-0059-No-New-Layer-On-A-Full-Page]]", "[[TASK-0060-A-Back-Button-As-Big-As-Close]]", "[[TASK-0064-Build-1-0-1-And-Walk-Its-Tablet-Checks]]"]
+fixes: ["[[ISS-0001-Edge-Tone-Slow-On-A-Long-Line]]", "[[ISS-0002-Shape-Tone-Choices-Answer-Late-On-The-Main-Screen]]", "[[ISS-0003-New-Layer-Offered-When-The-Page-Has-No-Room]]", "[[ISS-0004-Back-Button-Smaller-Than-Close-And-System-Back]]"]
 release: ""
 acceptance_exception: ""
 acceptance: ""
@@ -19,49 +20,59 @@ reviewed_by: ""
 review_date: ""
 review_verdict: ""
 review_round: ""
-related: ["[[FEAT-0001-Tone-Fill-First-Version]]", "[[FEAT-0003-Edge-Tone]]", "[[FEAT-0007-First-Public-Release]]", "[[ISS-0001-Edge-Tone-Slow-On-A-Long-Line]]", "[[ISS-0002-Shape-Tone-Choices-Answer-Late-On-The-Main-Screen]]", "[[REL-0001-v1.0.0]]", "[[FEAT-0010-Band-And-Area-Worked-Out-In-Native-Code]]"]
+related: ["[[FEAT-0001-Tone-Fill-First-Version]]", "[[FEAT-0003-Edge-Tone]]", "[[FEAT-0007-First-Public-Release]]", "[[REL-0001-v1.0.0]]", "[[FEAT-0009-Undo-A-Fill-With-One-Tap]]", "[[FEAT-0010-Band-And-Area-Worked-Out-In-Native-Code]]", "[[FEAT-0006-Saved-Tones-On-A-Page-Of-The-Note]]"]
 ---
 
-# Tone Fill 1.0.1: a faster Edge tone on long lines and a tag that names each fill
+# Tone Fill 1.0.1: a faster Edge tone and Shape tone, undo for a fill, a tag on each fill, no new layer on a full page, and a full-size back button
 
 ## Goal
-In Tone Fill 1.0.1, the Edge tone screen keeps answering taps while it works out the tone beside a long line, and it finishes sooner. Every mark a new fill draws says which fill it belongs to and whether it is tone or background.
+Tone Fill 1.0.1 reaches the tablet as one build. Edge tone and Shape tone keep answering taps while they work out the tone, and finish sooner. One tap on the Supernote's undo takes a fill away. Every mark says which fill it belongs to. A page that already has five layers is never offered a new one. The back button on the sub-pages is as big as ✕.
 
-This feature is the home of the 1.0.1 work. It was made on 2026-12-17 so that [[FEAT-0001-Tone-Fill-First-Version]] can close: FEAT-0001 held [[TASK-0045-A-Tag-That-Names-The-Fill-And-The-Part]], which is planned for 1.0.1, and could not reach done while it held it. Edwin's request that led to this is in `source`.
+This feature is the home of the 1.0.1 work. It was made on 2026-12-17 so that [[FEAT-0001-Tone-Fill-First-Version]] could close. On 2026-12-18 Edwin asked for all of it to be built: "Implement FEAT-0008, 0009 0010 and all the issues." His words are the last entry in `source`. Two other features ship in the same build: [[FEAT-0010-Band-And-Area-Worked-Out-In-Native-Code]] (the band and the area in native code) and [[FEAT-0009-Undo-A-Fill-With-One-Tap]] (undo a fill). The order in which all their tasks are built is in `plan/PLAN.md`, "Implementation order".
 
 ## Scope
-In scope:
+In scope, in this feature's own tasks:
 - **A tag on every mark:** [[TASK-0045-A-Tag-That-Names-The-Fill-And-The-Part]]. A new mark carries `tf1`, an id for its fill, and its part (`shape`, `edge` or `background`). Tone drawn by 1.0.0 and earlier keeps the old text `tone-fill`, and Replace still removes it.
-- **Edge tone on a long line:** the two fixes listed under Next Actions in [[ISS-0001-Edge-Tone-Slow-On-A-Long-Line]]. Fix 1: the band beside the line is worked out in slices, and each slice gives the screen a turn, so taps answer at once and a change of setting stops the old work. Fix 2: the band for the marks and the band for the background are found in one pass, which roughly halves the 58.7 s case. The same fixes make Shape tone's Close gaps and Inner shapes answer at once ([[ISS-0002-Shape-Tone-Choices-Answer-Late-On-The-Main-Screen]]). No task exists for this work yet.
-- The release itself: a build, a release note and the published package, as 1.0.0 was published in [[FEAT-0007-First-Public-Release]].
+- **One pass for the marks' band and the background's band:** [[TASK-0057-One-Pass-For-The-Marks-Band-And-The-Backgrounds-Band]], fix (2) of [[ISS-0001-Edge-Tone-Slow-On-A-Long-Line]]. It halves the 58.7 s case on the JavaScript path and lands before the Kotlin copy of the band.
+- **Areas and bands kept for choices already tried:** [[TASK-0058-Areas-And-Bands-Kept-For-Choices-Already-Tried]], fix (4) of [[ISS-0001-Edge-Tone-Slow-On-A-Long-Line]] and half of the fix for [[ISS-0002-Shape-Tone-Choices-Answer-Late-On-The-Main-Screen]]. Going back to a choice already tried in this opening answers at once.
+- **No new layer on a full page:** [[TASK-0059-No-New-Layer-On-A-Full-Page]], the fix for [[ISS-0003-New-Layer-Offered-When-The-Page-Has-No-Room]].
+- **A back button as big as ✕:** [[TASK-0060-A-Back-Button-As-Big-As-Close]], the fix for [[ISS-0004-Back-Button-Smaller-Than-Close-And-System-Back]].
+- **The tablet sitting:** [[TASK-0064-Build-1-0-1-And-Walk-Its-Tablet-Checks]], one build with all of the above and the two other features, walked by Edwin.
+
+In scope, as a later step and not a task of this round:
+- **The release itself:** the version, a release note, the GitHub release and the InkHub upload, by the same steps as 1.0.0 ([[FEAT-0007-First-Public-Release]]). The main session builds and installs 1.0.1 for Edwin's checks; publishing waits for Edwin.
 
 Out of scope:
-- Fix 3 of ISS-0001 (work only on cells near the line), because it changes the band far from the line.
-- Keeping the band between changes of setting. ISS-0001 lists it as a question still to answer, not as a fix.
+- **Fix (1) of ISS-0001, the band worked out in slices.** Dropped: with the native module the work runs off the JavaScript thread, so taps answer meanwhile (Findings, 2026-12-18).
+- Fix (3) of ISS-0001 (work only on cells near the line), because it changes the band far from the line.
 - Removing or replacing one single fill by its tag.
-- Saved tones ([[FEAT-0006-Saved-Tones-On-A-Page-Of-The-Note]]).
+- Saved tones ([[FEAT-0006-Saved-Tones-On-A-Page-Of-The-Note]]), parked by Edwin on 2026-12-18.
 
 ## Acceptance
-- On the Supernote, Edge tone on a line that runs over most of the page answers a tap on ✕ or on a setting within a second while the line above Fill still says "Working out the tone…".
-- With Shade White and Background Dark grey on such a line, the band is worked out once, not twice: the `band` time in the device log is about half of the 58.7 s that 1.0.0 took.
-- Every mark of a fill made with 1.0.1 carries `tf1|<fill id>|<part>` in its `userData`, with one id for the whole fill.
-- Replace removes tone drawn by 1.0.0 and tone drawn by 1.0.1, and leaves alone a line that carries another plugin's tag.
+- **Taps answer while the tone is worked out.** On the Supernote, Edge tone on a line that runs over most of the page answers a tap on ✕ or on a setting within a second while the line above Fill still says "Working out the tone…". This rests on the native module of [[FEAT-0010-Band-And-Area-Worked-Out-In-Native-Code]], which works on its own thread ([[TST-0007-Band-And-Area-Worked-Out-Natively-On-Device]], step 3).
+- **On the fallback path** (the module missing or failing, which the log names "native unavailable"), the screen works the band out in JavaScript as in 1.0.0. A tap then waits until the band is done, as in 1.0.0, up to about 30 s on a page-long line. No build ships without the module, because the build stops when the module is missing ([[TASK-0051-A-Small-Native-Package-In-The-Build]]).
+- **One pass.** With Shade White and Background Dark grey on such a line, the band is worked out once, not twice: a jest test shows both bands equal to two separate calls, and on the tablet the band takes about as long as without a background ([[TST-0007-Band-And-Area-Worked-Out-Natively-On-Device]], step 4).
+- **Choices already tried.** On Shape tone, Close gaps Small, then Off, then Small again: the third tap's choice turns black at once, and the log shows a kept area, not a new one ([[TST-0002-Tone-Fill-On-Device]], step 57).
+- **The tag.** Every mark of a fill made with 1.0.1 carries `tf1|<fill id>|<part>` in its `userData`, with one id for the whole fill. Replace removes tone drawn by 1.0.0 and by 1.0.1, and leaves alone a line that carries another plugin's tag ([[TST-0002-Tone-Fill-On-Device]], step 56).
+- **A full page.** On a page with five layers, the Layer row starts on a layer the page has, "+ New layer" is greyed out with a sentence saying why, and Fill draws ([[TST-0002-Tone-Fill-On-Device]], step 54).
+- **The back button.** On the Tone page, ‹ is about as big as ✕ on the main screen: about 41 px across on a 1920 × 2560 screenshot ([[TST-0002-Tone-Fill-On-Device]], step 55).
 - `npm test`, `npx tsc --noEmit` and `npm run lint` pass.
 
 ## Verification
-Not started.
+Not started. The device checks are [[TST-0002-Tone-Fill-On-Device]] steps 54 to 57, [[TST-0007-Band-And-Area-Worked-Out-Natively-On-Device]] and [[TST-0008-Undo-A-Fill-On-Device]], walked in [[TASK-0064-Build-1-0-1-And-Walk-Its-Tablet-Checks]].
 
 ## Findings
-- ISS-0001 says the two fixes need their own task, and its handoff of 2026-12-17 puts that task under [[FEAT-0003-Edge-Tone]]. This note names the fixes in Scope but no task has been written for them yet.
-- Risk scan, 2026-12-17: no trigger applies. TASK-0045 may copy `src/tag.ts` from Edwin's own Figure Guides plugin, so it adds no new dependency. The fixes change no path, setting or contract. Fix 1 makes no step longer. [[RISK-0001-A-Fill-May-Take-Too-Long]] already covers how long a fill takes.
-- 2026-12-18: [[FEAT-0010-Band-And-Area-Worked-Out-In-Native-Code]] plans moving the band and the closed area into a Kotlin module. Fixes (2) and (4) stay here and complement it. Fix (1), the slices, would then help only when the module is missing; whether this feature still builds it is FEAT-0010's open question 1, for Edwin. This feature's scope is unchanged until he answers.
-- Impact analysis, 2026-12-17: the project has no `REQ-*` notes, so nothing can conflict with one. TASK-0045 touches Replace, and it already lists the rules it must keep from [[TASK-0008-Replace-Removes-Only-Tone-The-Plugin-Drew]], [[TASK-0011-Replace-Uses-The-Old-Rule-On-A-Separate-Tone-Layer]] and [[TASK-0032-Tone-Fill-Renamed-Shape-Tone]].
+- **2026-12-18, the release scope (assumption, recorded here because Edwin did not answer the question itself).** [[FEAT-0010-Band-And-Area-Worked-Out-In-Native-Code]] asked whether 1.0.1 waits for native code and drops fix (1), or ships fixes (1), (2) and (4) in JavaScript first. Edwin did not answer it directly. His request "Implement FEAT-0008, 0009 0010 and all the issues" is read as taking the recommendation: FEAT-0010 goes into 1.0.1 with fixes (2) and (4), and fix (1), the slices, is not built. The reason: the module runs on its own thread, so the screen answers taps while it works, which is what the slices were for. They would help only on the fallback path, when the module is missing, and the build cannot ship without it. If Edwin wants the slices after all, they become a task of their own here.
+- **2026-12-18, where the fixes go.** The tasks for ISS-0001's fixes (2) and (4), and for ISS-0003 and ISS-0004, are under this feature, not under [[FEAT-0003-Edge-Tone]], which is done. This answers the old open question 1.
+- Risk scan, 2026-12-17, for TASK-0045 and the fixes: no trigger applies. TASK-0045 may copy `src/tag.ts` from Edwin's own Figure Guides plugin, so it adds no new dependency. The fixes change no path, setting or contract.
+- Risk scan, 2026-12-18, for the new tasks: [[TASK-0057-One-Pass-For-The-Marks-Band-And-The-Backgrounds-Band]], [[TASK-0058-Areas-And-Bands-Kept-For-Choices-Already-Tried]], [[TASK-0059-No-New-Layer-On-A-Full-Page]] and [[TASK-0060-A-Back-Button-As-Big-As-Close]] trigger nothing: no new dependency, setting, path or exposure. [[TASK-0058-Areas-And-Bands-Kept-For-Choices-Already-Tried]] keeps more in memory while the screen is open; it caps how many bands it keeps. The two other features have their own scans: [[FEAT-0010-Band-And-Area-Worked-Out-In-Native-Code]] (every trigger, [[RISK-0004-Native-Code-The-Plugin-Host-Must-Keep-Loading]]) and [[FEAT-0009-Undo-A-Fill-With-One-Tap]] ([[RISK-0005-A-Fill-Drawn-As-A-Sticker-Can-Take-Away-The-Wrong-Strokes]]).
+- Impact analysis, 2026-12-17 and 2026-12-18: the project has no `REQ-*` or `ADR-*` notes, so nothing can conflict with one. TASK-0045 touches Replace, and it lists the rules it must keep from [[TASK-0008-Replace-Removes-Only-Tone-The-Plugin-Drew]], [[TASK-0011-Replace-Uses-The-Old-Rule-On-A-Separate-Tone-Layer]] and [[TASK-0032-Tone-Fill-Renamed-Shape-Tone]]. The three features share `App.tsx`, `src/tone.ts`, `src/plan.ts` and `src/supernote.ts`; that is why one implementer works at a time, in the order of `plan/PLAN.md`.
 
 ## Open questions
-1. Does the task for the ISS-0001 fixes go under this feature or under [[FEAT-0003-Edge-Tone]]? ISS-0001's handoff says FEAT-0003. Under this feature, all of 1.0.1 would sit in one place and FEAT-0003 could close separately.
-2. Which tablet checks must pass before 1.0.1 is published, and does the release need its own acceptance check, as 1.0.0 had [[TST-0006-Install-Published-Release-On-Device]]?
+1. Which tablet checks must pass before 1.0.1 is published, and does the release need its own check, as 1.0.0 had [[TST-0006-Install-Published-Release-On-Device]]? Default until Edwin says otherwise: the checks walked in [[TASK-0064-Build-1-0-1-And-Walk-Its-Tablet-Checks]] must pass, and TST-0006 is walked again on the published package. This blocks nothing before publishing.
 
 ## Links
-- Tasks: [[TASK-0045-A-Tag-That-Names-The-Fill-And-The-Part]]
-- Issue: [[ISS-0001-Edge-Tone-Slow-On-A-Long-Line]]
 - Plan: `plan/PLAN.md`
+- Tasks: [[TASK-0045-A-Tag-That-Names-The-Fill-And-The-Part]], [[TASK-0057-One-Pass-For-The-Marks-Band-And-The-Backgrounds-Band]], [[TASK-0058-Areas-And-Bands-Kept-For-Choices-Already-Tried]], [[TASK-0059-No-New-Layer-On-A-Full-Page]], [[TASK-0060-A-Back-Button-As-Big-As-Close]], [[TASK-0064-Build-1-0-1-And-Walk-Its-Tablet-Checks]]
+- Issues: [[ISS-0001-Edge-Tone-Slow-On-A-Long-Line]], [[ISS-0002-Shape-Tone-Choices-Answer-Late-On-The-Main-Screen]], [[ISS-0003-New-Layer-Offered-When-The-Page-Has-No-Room]], [[ISS-0004-Back-Button-Smaller-Than-Close-And-System-Back]]
+- Shipped in the same build: [[FEAT-0009-Undo-A-Fill-With-One-Tap]], [[FEAT-0010-Band-And-Area-Worked-Out-In-Native-Code]]

@@ -32,5 +32,5 @@ With this task the Edge tone and Shape tone screens ask the Kotlin module for th
 
 ## Notes
 - Every device call lives in `src/supernote.ts`, and `NativeModules` counts as one. `src/plan.ts` and `src/tone.ts` stay pure, so the async piece receives the wrapper as a function, and tests give it the fake.
-- If FEAT-0008's fix (4), the kept bands and areas, has landed, a kept native band holds the module's id; going back to it asks only for "band's share", or works the band out again if the module dropped the id.
-- If FEAT-0008's fix (1), the slices, has landed, it keeps working on the fallback path; nothing here removes it.
+- [[TASK-0058-Areas-And-Bands-Kept-For-Choices-Already-Tried]] (FEAT-0008's fix (4)) lands before this task. A kept native band holds the module's id; going back to it asks only for "band's share", or works the band out again if the module dropped the id.
+- FEAT-0008's fix (1), the slices, is not built (decided 2026-12-18). On the fallback path a tap therefore waits for the JavaScript band, as in 1.0.0.

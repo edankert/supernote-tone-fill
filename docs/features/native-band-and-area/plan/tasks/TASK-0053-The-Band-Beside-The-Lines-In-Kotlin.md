@@ -11,7 +11,7 @@ source: ["Edwin, 2026-12-18: \"we have done the probe in the persepective projec
 parent: "[[FEAT-0010-Band-And-Area-Worked-Out-In-Native-Code]]"
 effort: "L"
 due: ""
-depends: ["[[TASK-0052-The-Closed-Area-Search-In-Kotlin]]"]
+depends: ["[[TASK-0052-The-Closed-Area-Search-In-Kotlin]]", "[[TASK-0057-One-Pass-For-The-Marks-Band-And-The-Backgrounds-Band]]"]
 blocks: ["[[TASK-0054-The-Screen-Uses-The-Native-Answer-Or-Falls-Back]]"]
 related: ["[[RISK-0004-Native-Code-The-Plugin-Host-Must-Keep-Loading]]", "[[ISS-0001-Edge-Tone-Slow-On-A-Long-Line]]", "[[FEAT-0008-Tone-Fill-1-0-1]]"]
 tests: ["[[TST-0001-Unit-Tests]]"]
@@ -37,7 +37,7 @@ The slow part works over every cell of the grid round the lines, 602,276 cells f
 - [ ] `cd android && ./gradlew :app:testDebugUnitTest`, `npm test`, `npx tsc --noEmit` and `npm run lint` pass.
 
 ## Notes
-- **Do ISS-0001's fix (2) first if it is planned.** FEAT-0008 plans one pass for the marks' band and the background's band, which differ only at the ink. If that lands first, this task copies the one-pass version; if not, fix (2) must later change both copies.
+- **Copy the one-pass version.** [[TASK-0057-One-Pass-For-The-Marks-Band-And-The-Backgrounds-Band]] (ISS-0001's fix (2)) lands before this task: one run of the sweeps gives both the marks' band and the background's band, which differ only at the ink. The Kotlin copies that one pass, and the shared fixture holds a case with both bands (Shade White, Background Dark grey).
 - **The same numbers.** Use `StrictMath.pow` and `StrictMath.hypot`: they use fdlibm, as the JavaScript engines do, so the last bit should agree with the JavaScript. `sqrt` is exact in both. Keep the order of operations of the JavaScript, since floating-point sums depend on it. Ties between two pieces at the same distance are settled by the order of the sweep, so the Kotlin sweeps in the same order.
 - **Memory.** A kept band is about a dozen arrays of 600,000 cells, roughly 15 to 20 MB. The host keeps a memory budget for each plugin (it logs `PluginMemoryTrim`), so keep few bands, use `Float` or `Int` arrays where the JavaScript's result does not depend on 64 bits, and write the module's peak memory for the long line in Notes.
 - The sample on the Tone and Shadow pages (`sampleBand`) is small and stays in JavaScript.

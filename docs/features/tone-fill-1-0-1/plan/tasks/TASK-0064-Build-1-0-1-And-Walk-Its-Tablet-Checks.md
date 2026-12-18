@@ -1,0 +1,33 @@
+---
+type: "[[task]]"
+id: TASK-0064
+title: "Build 1.0.1 and walk its tablet checks with Edwin in one sitting"
+status: backlog
+phase: 
+owner: unassigned
+created: 2026-12-18
+updated: 2026-12-18
+source: ["Edwin, 2026-12-18: \"Implement FEAT-0008, 0009 0010 and all the issues. (do not implement FEAT-0006 mark as larer, not really needed at the moment we will only do if this becomes an issue)\""]
+parent: "[[FEAT-0008-Tone-Fill-1-0-1]]"
+effort: "S"
+due: ""
+depends: ["[[TASK-0045-A-Tag-That-Names-The-Fill-And-The-Part]]", "[[TASK-0057-One-Pass-For-The-Marks-Band-And-The-Backgrounds-Band]]", "[[TASK-0058-Areas-And-Bands-Kept-For-Choices-Already-Tried]]", "[[TASK-0059-No-New-Layer-On-A-Full-Page]]", "[[TASK-0060-A-Back-Button-As-Big-As-Close]]", "[[TASK-0054-The-Screen-Uses-The-Native-Answer-Or-Falls-Back]]", "[[TASK-0062-Replace-Takes-Old-Tone-Away-With-A-Lasso]]"]
+blocks: []
+related: ["[[TASK-0055-Run-The-Native-Band-And-Area-On-The-Tablet]]", "[[TASK-0063-Run-Undo-Of-A-Fill-On-The-Tablet]]"]
+tests: ["[[TST-0002-Tone-Fill-On-Device]]", "[[TST-0007-Band-And-Area-Worked-Out-Natively-On-Device]]", "[[TST-0008-Undo-A-Fill-On-Device]]"]
+---
+# Build 1.0.1 and walk its tablet checks with Edwin in one sitting
+
+All of 1.0.1 reaches the tablet in one build, so Edwin can check it in one sitting. This task makes that build, installs it, and gathers the results of the three device checks. Publishing 1.0.1 is not part of it: that waits for Edwin ([[FEAT-0008-Tone-Fill-1-0-1]], Scope).
+
+## Definition of Done
+- [ ] Every task before this one in the order of FEAT-0008's `plan/PLAN.md` is done, except [[TASK-0055-Run-The-Native-Band-And-Area-On-The-Tablet]] and [[TASK-0063-Run-Undo-Of-A-Fill-On-The-Tablet]], which run in this sitting.
+- [ ] `npm run build:plugin` makes the build, with the one-time comparison of [[TASK-0055-Run-The-Native-Band-And-Area-On-The-Tablet]] in it. `npm run install:device` puts it on the tablet, and Edwin is told the version.
+- [ ] Edwin walks, in this order: [[TST-0002-Tone-Fill-On-Device]] steps 54 to 57 (the full page, the back button, the tag, the kept area), [[TST-0007-Band-And-Area-Worked-Out-Natively-On-Device]] (the native band and area, and the one pass), and [[TST-0008-Undo-A-Fill-On-Device]] (undo). The log is read after each check, as each check says.
+- [ ] Each result goes into the check's Evidence and the working ledger (`docs/releases/ledgers/`).
+- [ ] A step that fails gets its fix under the task that built it, and only that step is walked again on a new build.
+- [ ] After the sitting, [[TASK-0055-Run-The-Native-Band-And-Area-On-The-Tablet]] takes the comparison out, and the build without it is the 1.0.1 candidate. Edwin is told its version.
+
+## Notes
+- The tablet keeps only the last minute or two of its log, so read it right after each step.
+- [[TASK-0056-Use-The-Tablets-Four-Cores-Optional]] is put to Edwin only if TST-0007 misses its time targets.

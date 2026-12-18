@@ -2,12 +2,12 @@
 type: "[[feature]]"
 id: FEAT-0010
 title: "Edge tone's band and Shape tone's closed area worked out in native code, about 6 to 20 times faster on the tablet"
-status: backlog
+status: doing
 phase:
 owner: user:edwin
 created: 2026-12-18
 updated: 2026-12-18
-source: ["Edwin, 2026-12-18: \"we have done the probe in the persepective project write up the implementation feature instead\"", "Edwin, 2026-12-18 (16:57, in this session): asked how much faster native code would be; the answer is in ISS-0001, Next Actions, handoff 2026-12-18 (16:57)"]
+source: ["Edwin, 2026-12-18: \"Implement FEAT-0008, 0009 0010 and all the issues. (do not implement FEAT-0006 mark as larer, not really needed at the moment we will only do if this becomes an issue)\"", "Edwin, 2026-12-18: \"we have done the probe in the persepective project write up the implementation feature instead\"", "Edwin, 2026-12-18 (16:57, in this session): asked how much faster native code would be; the answer is in ISS-0001, Next Actions, handoff 2026-12-18 (16:57)"]
 goal: "On the Supernote, Edge tone finds the tone beside a page-long line in about 1.5 to 5 seconds instead of 29.5, and Shape tone's Close gaps and Inner shapes answer a tap in well under a second, because a small Kotlin module in the plugin does the grid work that JavaScript does slowly on the tablet."
 requirements: []
 tasks: ["[[TASK-0051-A-Small-Native-Package-In-The-Build]]", "[[TASK-0052-The-Closed-Area-Search-In-Kotlin]]", "[[TASK-0053-The-Band-Beside-The-Lines-In-Kotlin]]", "[[TASK-0054-The-Screen-Uses-The-Native-Answer-Or-Falls-Back]]", "[[TASK-0055-Run-The-Native-Band-And-Area-On-The-Tablet]]", "[[TASK-0056-Use-The-Tablets-Four-Cores-Optional]]"]
@@ -32,7 +32,7 @@ On the Supernote, Edge tone should find the tone beside a page-long line in abou
 
 "The probe" is the native module that Perspective Guides built and ran on a Supernote on 2026-12-18 (its CHG-20261218-Native-Template-Decode). "Instead" answers the question asked in [[ISS-0001-Edge-Tone-Slow-On-A-Long-Line]] at 17:01: whether to file a probe task under [[FEAT-0008-Tone-Fill-1-0-1]]. Since the route is proven on the tablet, this feature plans the real work, not a probe.
 
-Edwin has not said when to start it, so its status is `backlog`.
+On 2026-12-18 Edwin asked for it to be built: "Implement FEAT-0008, 0009 0010 and all the issues." It ships in 1.0.1, in one build with [[FEAT-0008-Tone-Fill-1-0-1]] and [[FEAT-0009-Undo-A-Fill-With-One-Tap]]. The order of all their tasks is in FEAT-0008's `plan/PLAN.md`, "Implementation order".
 
 ## Context: where the time goes
 These figures were measured on 2026-12-18, unless another date is given. The "band" is the strip of 2 px cells beside a lassoed line that gets Edge tone. The "closed area" is the inside of an outline that Shape tone fills.
@@ -73,10 +73,10 @@ Out of scope:
 - **Any change to the rules.** The band, the area and the marks must come out the same as in build 1.0.0.
 
 ## How this feature relates to FEAT-0008 and ISS-0001's fixes
-[[FEAT-0008-Tone-Fill-1-0-1]] plans three fixes from [[ISS-0001-Edge-Tone-Slow-On-A-Long-Line]]. This feature changes none of them; Edwin decides fix (1) (Open questions, 1).
-- **Fix (2), one pass for the marks' band and the background's band:** stays in FEAT-0008 and complements this feature. It halves the 58.7 s case on either path. It should land before [[TASK-0053-The-Band-Beside-The-Lines-In-Kotlin]], so the Kotlin copies the one-pass version and the rule is not changed twice.
-- **Fix (4), keep the bands and areas already worked out in this opening:** stays in FEAT-0008 and complements this feature. Going back to a choice already tried stays instant on either path. With the module, the kept band must still be able to ask Kotlin for a new Boundary and Core (Assumptions below).
-- **Fix (1), work out the band in slices that let taps through:** this feature makes it unnecessary on the native path. The module runs on its own thread, so the screen answers taps while it works, which is what fix (1) was for. Slices would then help only on the fallback path, when the module is missing. Whether FEAT-0008 still builds them is Open question 1.
+[[FEAT-0008-Tone-Fill-1-0-1]] holds two fixes from [[ISS-0001-Edge-Tone-Slow-On-A-Long-Line]], and fix (1) is dropped (Open questions, 1, answered).
+- **Fix (2), one pass for the marks' band and the background's band:** [[TASK-0057-One-Pass-For-The-Marks-Band-And-The-Backgrounds-Band]] in FEAT-0008. It halves the 58.7 s case on either path. It lands before [[TASK-0053-The-Band-Beside-The-Lines-In-Kotlin]], so the Kotlin copies the one-pass version and the rule is not changed twice.
+- **Fix (4), keep the bands and areas already worked out in this opening:** [[TASK-0058-Areas-And-Bands-Kept-For-Choices-Already-Tried]] in FEAT-0008, before [[TASK-0054-The-Screen-Uses-The-Native-Answer-Or-Falls-Back]]. Going back to a choice already tried stays instant on either path. With the module, the kept band must still be able to ask Kotlin for a new Boundary and Core (Assumptions below).
+- **Fix (1), work out the band in slices that let taps through:** this feature makes it unnecessary on the native path. The module runs on its own thread, so the screen answers taps while it works, which is what fix (1) was for. Slices would then help only on the fallback path, when the module is missing. They are not built (Open questions, 1).
 
 ## Assumptions
 These are the readings the request most directly supports. The implementer builds them unless Edwin says otherwise.
@@ -127,10 +127,10 @@ Checked: [[FEAT-0008-Tone-Fill-1-0-1]] and [[TASK-0045-A-Tag-That-Names-The-Fill
   - *Security or licence exposure:* the Kotlin code runs inside the plugin host, which every plugin shares, so a crash or running out of memory there can stop every plugin, not only Tone Fill. No new permission is needed. Tone Fill's grids hold about 600,000 cells each, so the module's memory is checked on the tablet.
 
 ## Open questions
-1. **Fix (1) and the release.** Should 1.0.1 wait for this feature, so FEAT-0008 can drop fix (1), the slices? Or should 1.0.1 ship fixes (1), (2) and (4) in JavaScript first, with native code in a later release? Recommendation: build fixes (2) and (4) in FEAT-0008, skip fix (1), and ship this feature in 1.0.1. The native path answers taps while it works, and slices would only help when the module is missing.
+1. **Answered 2026-12-18: fix (1) and the release.** The question was whether 1.0.1 waits for this feature and drops fix (1), the slices, or ships fixes (1), (2) and (4) in JavaScript first. Edwin did not answer it directly; his "Implement FEAT-0008, 0009 0010 and all the issues" is read as taking the recommendation. This feature ships in 1.0.1, with fixes (2) and (4) in FEAT-0008 and without fix (1). The assumption is recorded in [[FEAT-0008-Tone-Fill-1-0-1]], Findings.
 
 ## Links
-- Plan: `plan/PLAN.md`
+- Plan: `plan/PLAN.md`. The order across all of 1.0.1 is in FEAT-0008's `plan/PLAN.md`.
 - Tasks: [[TASK-0051-A-Small-Native-Package-In-The-Build]], [[TASK-0052-The-Closed-Area-Search-In-Kotlin]], [[TASK-0053-The-Band-Beside-The-Lines-In-Kotlin]], [[TASK-0054-The-Screen-Uses-The-Native-Answer-Or-Falls-Back]], [[TASK-0055-Run-The-Native-Band-And-Area-On-The-Tablet]], [[TASK-0056-Use-The-Tablets-Four-Cores-Optional]]
 - Tests: [[TST-0007-Band-And-Area-Worked-Out-Natively-On-Device]], [[TST-0001-Unit-Tests]]
 - Risk: [[RISK-0004-Native-Code-The-Plugin-Host-Must-Keep-Loading]]

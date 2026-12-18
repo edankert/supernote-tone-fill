@@ -23,7 +23,7 @@ The figures of this feature are estimates until Edwin runs a build on the tablet
 
 ## Definition of Done
 - [ ] A build for this run does, once after each plugin start, the JavaScript band and area beside the native ones, and logs "TFTIME screen: band compare cells native N, js N, differ D" and the same for the area. It also logs the JavaScript's time. That first band costs about 30 s more on the long line; the screen says "Working out the tone…" meanwhile.
-- [ ] The build is installed with `npm run install:device`, and Edwin is told its version.
+- [ ] The build is installed with `npm run install:device`, and Edwin is told its version. It is the build of [[TASK-0064-Build-1-0-1-And-Walk-Its-Tablet-Checks]], so this run shares one sitting with the other 1.0.1 checks.
 - [ ] Edwin runs [[TST-0007-Band-And-Area-Worked-Out-Natively-On-Device]]. The host log and the TFTIME lines are read over USB (`adb logcat -d | rg 'TFTIME|nativeCodePackage|getPackages|ClassNotFound|Failed to load'`) soon after, since the tablet's log keeps only a minute or two. The result goes into TST-0007's Evidence and the working ledger.
 - [ ] **Pass:** the host loads `app.npk` and finds Tone Fill's package; "differ 0" for the band and the area; the band native under 5000 ms on the long line; the area native under 500 ms on the 872-point outline; taps answer within a second during the work. **Miss on time only:** [[TASK-0056-Use-The-Tablets-Four-Cores-Optional]] is put to Edwin with the measured figures. **Differ above 0:** the cells that differ are logged by position, and the cause is fixed in Kotlin before anything ships.
 - [ ] The comparison is removed, and `npm test`, `npx tsc --noEmit`, `npm run lint` and `npm run build:plugin` pass.

@@ -28,7 +28,7 @@ This task is built only if [[TASK-0055-Run-The-Native-Band-And-Area-On-The-Table
 - **It may not be needed.** The estimate for one core is 1.5 to 5 s.
 
 ## Definition of Done
-- [ ] The parts that can run side by side without changing the answer are used first: the marks' band and the background's band when both are needed (unless ISS-0001's fix (2) made them one pass), and per-line work such as the free ends and the grown grids.
+- [ ] The parts that can run side by side without changing the answer are used first: per-line work such as the free ends and the grown grids. The marks' band and the background's band already come from one pass ([[TASK-0057-One-Pass-For-The-Marks-Band-And-The-Backgrounds-Band]]).
 - [ ] If that is not enough, the sweeps are split into strips with an overlap, and the shared fixture shows the same cells as the JavaScript, or the differences are put to Edwin with their count before anything ships.
 - [ ] The number of threads is at most four and the module's peak memory is written in Notes.
 - [ ] The tablet run of [[TST-0007-Band-And-Area-Worked-Out-Natively-On-Device]] is repeated, with "differ 0".

@@ -6,15 +6,15 @@ status: open
 phase:
 owner: unassigned
 created: 2026-12-17
-updated: 2026-12-17
+updated: 2026-12-18
 source: ["Edwin, 2026-12-17, during TST-0002 step 35: \"Close gaps and Inner shapes, choices turned black lateish\""]
 reported_by: "user:Edwin"
 question: ""
 severity: medium
 component: "App.tsx Shape tone main screen; src/tone.ts closed-area search"
-parent: ""
+parent: "[[FEAT-0008-Tone-Fill-1-0-1]]"
 related: ["[[ISS-0001-Edge-Tone-Slow-On-A-Long-Line]]", "[[FEAT-0001-Tone-Fill-First-Version]]", "[[FEAT-0005-Fixes-After-Trying-Build-0-1-11]]", "[[FEAT-0008-Tone-Fill-1-0-1]]", "[[TST-0002-Tone-Fill-On-Device]]", "[[FEAT-0010-Band-And-Area-Worked-Out-In-Native-Code]]"]
-tests: ["[[TST-0002-Tone-Fill-On-Device]]"]
+tests: ["[[TST-0002-Tone-Fill-On-Device]]", "[[TST-0007-Band-And-Area-Worked-Out-Natively-On-Device]]"]
 ---
 
 # Shape tone's Close gaps and Inner shapes take 2 to 3 seconds to turn black
@@ -41,4 +41,4 @@ Each tap finds the closed area again (`screen: area`), 1.6 to 2.7 s for an outli
 - The same fault on Edge tone, slower, is [[ISS-0001-Edge-Tone-Slow-On-A-Long-Line]]. Its fixes (1) and (4) cover this issue too: work the area out in slices that give the screen a turn, and keep earlier areas by their settings.
 
 ## Next Actions
-- [ ] Fix with ISS-0001's fixes (1) and (4) under [[FEAT-0008-Tone-Fill-1-0-1]] (1.0.1), then repeat TST-0002 step 35 on the tablet.
+- [ ] In 1.0.1 (planned 2026-12-18): the area is found in native code on its own thread ([[TASK-0052-The-Closed-Area-Search-In-Kotlin]], [[TASK-0054-The-Screen-Uses-The-Native-Answer-Or-Falls-Back]]), so a tap turns black at once while it works, and a choice already tried is kept ([[TASK-0058-Areas-And-Bands-Kept-For-Choices-Already-Tried]]). ISS-0001's fix (1), the slices, is not built. Then on the tablet: [[TST-0002-Tone-Fill-On-Device]] steps 35 and 57, and [[TST-0007-Band-And-Area-Worked-Out-Natively-On-Device]] step 6.
