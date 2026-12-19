@@ -30,5 +30,6 @@ All of 1.0.1 reaches the tablet in one build, so Edwin can check it in one sitti
 
 ## Notes
 - 2026-12-18 22:41: build 1.0.1 (versionCode 20) made with `npm run build:plugin`, with `COMPARE_NATIVE_WITH_JS` on for the one-time comparison. `app.npk` is 710,852 bytes and holds `com.tonefill.ToneFillGridPackage`; the `.snplg` is 937,879 bytes and its `PluginConfig.json` names `"nativeCodePackage": "/app.npk"` and the package under `reactPackages`. The build took 17 s. Each build raises the version, so the build without the comparison will be 1.0.2.
+- 2026-12-19 11:57: build 1.0.2 (versionCode 21), still with the comparison on, after TST-0002 step 54 showed the Supernote refusing the sticker on 1.0.1 (fixed under [[TASK-0061-A-Fill-Goes-On-The-Page-As-One-Sticker]]). The `.snplg` is 937,887 bytes, md5 36b67a69fd432f01cec313a1e0975026, the same in `MyStyle`. The build without the comparison will be 1.0.3.
 - The tablet keeps only the last minute or two of its log, so read it right after each step.
 - [[TASK-0056-Use-The-Tablets-Four-Cores-Optional]] is put to Edwin only if TST-0007 misses its time targets.
