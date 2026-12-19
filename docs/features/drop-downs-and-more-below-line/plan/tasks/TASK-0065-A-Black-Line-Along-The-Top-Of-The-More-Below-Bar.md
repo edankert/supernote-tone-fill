@@ -40,3 +40,6 @@ Tone Fill has all of this since [[TASK-0038-Background-Covers-On-The-Shading-Pag
 - The bar's line is new; the row lines are not. A row's own line is `styles.setting` `borderBottomWidth: 2` with `marginHorizontal: 28`, so it stops 28 px from each side. Leave it.
 - Nothing names another plugin in code or comments. "As in Composition Guides" belongs in this note only.
 - **Done, 2026-12-19.** `styles.moreBelow` has `borderTopWidth: 2` and `borderTopColor: '#000000'`; the height, `left: 0` and `right: 0` are unchanged. The two comments say "bar". `npm test` 726 passed (with TASK-0066's changes), `npx tsc --noEmit` clean, `npm run lint` clean. The tablet check TST-0009 decides `done`.
+
+## Handoff
+- 2026-12-19 14:40: the line is built and pushed (b8fb15f, CI green), so the code boxes are ticked. The task stays `doing` until the tablet shows the line in TST-0009 (steps 10–13), on the next build. Next: after Edwin's 1.0.2 checks, build 1.0.3 with FEAT-0011 and the native comparison off, then walk TST-0009. Edwin has not yet said whether steps 10–13 may shrink the tablet's screen with `adb shell wm size 1404x1872` (and `wm size reset` after); until then they are recorded as not run. Set aside: nothing.
