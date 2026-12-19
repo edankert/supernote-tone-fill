@@ -193,11 +193,6 @@ import {
   foundLine,
   pickEdgePattern,
   rowApplies,
-  CHOICES_PER_ROW,
-  EDGE_PATTERN_PER_ROW,
-  MAX_CHOICES_IN_ONE_ROW,
-  choiceRows,
-  choicesPerRow,
   rowDescription,
 } from '../src/plan';
 import {
@@ -437,7 +432,7 @@ describe('the Shading page', () => {
       ['flat', 'Flat'],
       ['form', 'Form'],
     ]);
-    expect(choiceRows(SHADING_CHOICES.map(c => c.label))).toEqual([['None', 'Flat', 'Form']]);
+    expect(SHADING_CHOICES.map(c => c.label)).toEqual(['None', 'Flat', 'Form']);
     expect(FADE_TOWARD_CHOICES.map(c => [c.value, c.label])).toEqual([
       ['edges', 'Edges'],
       ['middle', 'Middle'],
@@ -1329,7 +1324,7 @@ describe('the Hand and "Toward the light" rows', () => {
 });
 
 describe('the Layered pattern on the screen', () => {
-  it('is the sixth choice of the Pattern row, which then lays its choices out in two rows of three', () => {
+  it('is the sixth choice of the Pattern row, whose drop-down lists six patterns', () => {
     expect(PATTERN_CHOICES.length).toBe(6);
     expect(PATTERN_CHOICES[5]).toEqual({value: 'layered', label: 'Layered'});
     expect(ROW_DESCRIPTIONS.pattern).toMatch(/Layered/);
@@ -2150,25 +2145,13 @@ describe('Edge tone, the third lasso item (TASK-0021)', () => {
     }
   });
 
-  it('lays its seven patterns out four to a row, so its Tone page has two rows of pattern buttons as Shape tone has', () => {
-    expect([MAX_CHOICES_IN_ONE_ROW, CHOICES_PER_ROW, EDGE_PATTERN_PER_ROW]).toEqual([4, 3, 4]);
-    expect(choicesPerRow('edge', 'pattern')).toBe(4);
-    expect(choiceRows(EDGE_PATTERN_CHOICES.map(c => c.label), choicesPerRow('edge', 'pattern'))).toEqual([
-      ['Lines', 'Crossed', 'Dots', 'Solid'],
-      ['Along', 'Layered', 'Strokes'],
-    ]);
-    // Shape tone's Pattern row stays three to a row, and every other row of both screens too.
-    expect(choicesPerRow('fill', 'pattern')).toBe(3);
-    expect(choiceRows(PATTERN_CHOICES.map(c => c.label), choicesPerRow('fill', 'pattern'))).toEqual([
-      ['Lines', 'Crossed', 'Dots'],
-      ['Solid', 'Along', 'Layered'],
-    ]);
-    for (const row of ['style', 'angle', 'size', 'hand', 'closeGaps', 'oldTone', 'shadow'] as const) {
-      expect(choicesPerRow('edge', row)).toBe(3);
+  it('lists its seven patterns in its drop-down, with Strokes last, and Shape tone lists the first six', () => {
+    expect(EDGE_PATTERN_CHOICES.map(c => c.label)).toEqual(['Lines', 'Crossed', 'Dots', 'Solid', 'Along', 'Layered', 'Strokes']);
+    expect(PATTERN_CHOICES.map(c => c.label)).toEqual(['Lines', 'Crossed', 'Dots', 'Solid', 'Along', 'Layered']);
+    // Every row of buttons has at most four choices, so they sit side by side in one row.
+    for (const choices of [STYLE_CHOICES, SIZE_CHOICES, HAND_CHOICES, TOWARD_LIGHT_CHOICES, SHADING_CHOICES, BOUNDARY_CHOICES, CORE_CHOICES, CLOSE_GAPS_CHOICES, OLD_TONE_CHOICES, SHADOW_CHOICES, EDGE_WIDTH_CHOICES]) {
+      expect(choices.length).toBeLessThanOrEqual(4);
     }
-    // Up to four choices always sit in one row.
-    expect(choiceRows(STYLE_CHOICES.map(c => c.label), choicesPerRow('edge', 'pattern'))).toEqual([STYLE_CHOICES.map(c => c.label)]);
-    expect(choiceRows(SHADING_CHOICES.map(c => c.value))).toHaveLength(1);
   });
 });
 
@@ -2201,8 +2184,6 @@ describe('The light and the shadow rows on the screen (TASK-0024)', () => {
       ['most', 'Most'],
       ['all', 'All'],
     ]);
-    // Four Reach buttons sit in one row.
-    expect(choiceRows(REACH_CHOICES)).toHaveLength(1);
     expect(CORE_CHOICES.map(c => [c.value, c.label])).toEqual([
       [false, 'Off'],
       [true, 'On'],
@@ -2211,8 +2192,6 @@ describe('The light and the shadow rows on the screen (TASK-0024)', () => {
       ['form', 'Form'],
       ['cast', 'Cast'],
     ]);
-    // The three choices of Shading sit in one row.
-    expect(choiceRows(SHADING_CHOICES.map(c => c.label))).toEqual([['None', 'Flat', 'Form']]);
   });
 
   it('says every place of the light in words', () => {

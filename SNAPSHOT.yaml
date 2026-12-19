@@ -1,5 +1,5 @@
 version: 1
-updated: "2026-12-18T21:00Z"
+updated: "2026-12-19T14:00Z"
 
 template:
   replace_me: false
@@ -49,21 +49,21 @@ counters:
   CHG:
     last_date: 0
   DES: 0
-  FEAT: 10
+  FEAT: 11
   ISS: 4
   PHASE: 0
   REQ: 0
   RISK: 5
   REL: 1
-  TASK: 64
-  TST: 8
+  TASK: 66
+  TST: 9
   WF: 0
 
 # Current focus (set when something is actively being worked).
 focus:
   phase: ""        # Active development phase (PHASE-### note link/ID preferred)
-  feature: "FEAT-0008"
-  task: ""
+  feature: "FEAT-0011"
+  task: "TASK-0065"
   issue: "ISS-0001"
   release: ""
 
@@ -148,7 +148,22 @@ items:
       tasks: ["TASK-0051", "TASK-0052", "TASK-0053", "TASK-0054", "TASK-0055", "TASK-0056"]
       tests: ["TST-0001", "TST-0007"]
       risks: ["RISK-0004", "RISK-0001"]
+    FEAT-0011:
+      file: "docs/features/drop-downs-and-more-below-line/FEAT-0011-Drop-Downs-And-A-Line-Over-More-Below.md"
+      title: "Drop-downs for Preset, Pattern, Angle and Reach, and a line over More below"
+      status: doing
+      owner: "user:edwin"
+      tasks: ["TASK-0065", "TASK-0066"]
+      tests: ["TST-0001", "TST-0009"]
   tasks:
+    TASK-0065:
+      file: docs/features/drop-downs-and-more-below-line/plan/tasks/TASK-0065-A-Black-Line-Along-The-Top-Of-The-More-Below-Bar.md
+      status: doing
+      parent: FEAT-0011
+    TASK-0066:
+      file: docs/features/drop-downs-and-more-below-line/plan/tasks/TASK-0066-Drop-Downs-For-Preset-Pattern-Angle-And-Reach.md
+      status: doing
+      parent: FEAT-0011
     TASK-0057:
       file: docs/features/tone-fill-1-0-1/plan/tasks/TASK-0057-One-Pass-For-The-Marks-Band-And-The-Backgrounds-Band.md
       status: doing
@@ -487,6 +502,10 @@ items:
       file: "docs/tests/acceptance/TST-0008-Undo-A-Fill-On-Device.md"
       title: "Undo a fill on a Supernote"
       status: draft
+    TST-0009:
+      file: "docs/tests/acceptance/TST-0009-Drop-Downs-And-The-More-Below-Bar-On-Device.md"
+      title: "Drop-downs and the More below bar on a Supernote"
+      status: draft
   releases:
     REL-0001:
       file: "docs/releases/REL-0001-v1.0.0.md"
@@ -500,11 +519,11 @@ items:
 
 metrics:
   counts:
-    features_total: 10
+    features_total: 11
     features_done: 6
     phases_total: 1
     phases_done: 0
-    tasks_total: 64
+    tasks_total: 66
     tasks_done: 50
     tests_total: 1
     tests_passing: 0

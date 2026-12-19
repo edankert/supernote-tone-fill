@@ -2138,36 +2138,6 @@ export function edgeCostLine(
 /** The width of the outlines of Edge tone's sample scene, the ball and the bent line, in page pixels. */
 export const EDGE_SAMPLE_LINE_PX = 4;
 
-// ---- How a row's choice buttons are laid out --------------------------------------------------------------------------
-
-/** Up to this many choice buttons sit side by side in the control column (420 layout units wide). */
-export const MAX_CHOICES_IN_ONE_ROW = 4;
-/** A group of more choices is laid out in rows of this many, each row as wide as the column. */
-export const CHOICES_PER_ROW = 3;
-/**
- * Edge tone's seven patterns go four to a row (Lines, Crossed, Dots, Solid / Along, Layered, Strokes). Two rows of
- * buttons, as in Shape tone, keep its Tone page about as high as Shape tone's; three rows of three would leave only about
- * 19 of 1,365 layout units spare (TASK-0021).
- */
-export const EDGE_PATTERN_PER_ROW = 4;
-
-/** How many choice buttons a row of this screen puts side by side once its choices need more than one row. */
-export function choicesPerRow(kind: ScreenKind, row: RowKey | EdgeOnlyRow): number {
-  return kind === 'edge' && row === 'pattern' ? EDGE_PATTERN_PER_ROW : CHOICES_PER_ROW;
-}
-
-/** The choices split into the rows the screen shows: one row for up to MAX_CHOICES_IN_ONE_ROW, else rows of `perRow`. */
-export function choiceRows<T>(choices: T[], perRow: number = CHOICES_PER_ROW): T[][] {
-  if (choices.length <= MAX_CHOICES_IN_ONE_ROW) {
-    return [choices];
-  }
-  const rows: T[][] = [];
-  for (let k = 0; k < choices.length; k += perRow) {
-    rows.push(choices.slice(k, k + perRow));
-  }
-  return rows;
-}
-
 // ---- What "Old tone: Replace" removes ---------------------------------------------------------------------------------
 
 /** How far outside the region, in cells, an old mark may reach and still be removed. */

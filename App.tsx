@@ -9,6 +9,7 @@
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {PixelRatio, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type NativeScrollEvent, type NativeSyntheticEvent} from 'react-native';
 import {PluginManager} from 'sn-plugin-lib';
+import {DropDown, DropDownHost} from './src/DropDown';
 import {
   ANGLE_CHOICES,
   BACKGROUND_CHOICES,
@@ -56,8 +57,6 @@ import {
   backgroundDescription,
   backgroundOn,
   changeRows,
-  choiceRows,
-  choicesPerRow,
   closesAfterFill,
   coversApplies,
   coversDescription,
@@ -151,8 +150,7 @@ import {type EdgePattern, type ToneMark} from './src/tone';
 
 /**
  * The width of the control column at the right of every row, so every description wraps at the same place.
- * It is wide enough for four buttons of eight letters side by side; how a longer group is split is `choiceRows` in
- * src/plan.ts.
+ * It is wide enough for four buttons of eight letters side by side.
  */
 const CONTROL_WIDTH = 420;
 
@@ -376,7 +374,8 @@ function SettingRow({
 /**
  * A scrolling list that fills the space above the footer. While part of a row lies below the window's bottom edge,
  * "▼ More below" shows over that edge, so a row below the Fill button is not missed. Under its last row the list has
- * empty room as high as the band, so at the end no row lies under the band (showsMoreBelow, TASK-0038).
+ * empty room as high as the bar, so at the end no row lies under the bar (showsMoreBelow, TASK-0038). The bar has a
+ * black line along its top (TASK-0065).
  */
 function ListWindow({children}: {children: React.ReactNode}): React.JSX.Element {
   const sizes = useRef({content: 0, window: 0, y: 0});
@@ -710,31 +709,37 @@ function App(): React.JSX.Element {
   );
 
   /**
-   * A group of choice buttons, one per choice, the chosen one in black. Up to four sit side by side; more do not fit in
-   * the buttons column, so they are laid out in rows of `perRow` (choiceRows), each row as wide as the column. A
-   * `value` of null shows no choice as chosen, as the Preset row does after Hand or "Toward the light" was changed by hand.
+   * A group of choice buttons, one per choice, the chosen one in black, side by side. Rows with more than four choices
+   * are drop-downs instead (dropDownRow). A `value` of null shows no choice as chosen.
    */
-  const choiceGroup = <T extends string | number | boolean>(choices: Choice<T>[], value: T | null, onPick: (v: T) => void, perRow?: number) => {
-    const buttons = (some: Choice<T>[]) => some.map(c => choiceButton(String(c.value), c.label, c.value === value, () => onPick(c.value)));
-    const rows = choiceRows(choices, perRow);
-    if (rows.length === 1) {
-      return <View style={styles.choiceGroup}>{buttons(choices)}</View>;
-    }
-    return (
-      <View style={styles.choiceRows}>
-        {rows.map(row => (
-          <View key={String(row[0].value)} style={styles.choiceGroup}>
-            {buttons(row)}
-          </View>
-        ))}
-      </View>
-    );
-  };
+  const choiceGroup = <T extends string | number | boolean>(choices: Choice<T>[], value: T | null, onPick: (v: T) => void) => (
+    <View style={styles.choiceGroup}>{choices.map(c => choiceButton(String(c.value), c.label, c.value === value, () => onPick(c.value)))}</View>
+  );
 
   /** A row with a group of choice buttons. On the Tone page a row that does nothing for the pattern is greyed out. */
   const choiceRow = <T extends string | number>(key: RowKey, choices: Choice<T>[], value: T | null, onPick: (v: T) => void) => (
     <SettingRow key={key} name={ROW_NAMES[key]} description={rowDescription(kind, key)} dim={!rowApplies(kind, shownPattern, key, fadeShape, boundary)}>
-      {choiceGroup(choices, value, onPick, choicesPerRow(kind, key))}
+      {choiceGroup(choices, value, onPick)}
+    </SettingRow>
+  );
+
+  /**
+   * A row whose control is a drop-down: a box with the chosen value, and a tap opens the list over the page. Its name,
+   * text and greying are those of a row of buttons, and a greyed-out row takes no tap. A `value` of null, as the Preset
+   * row has after Hand or "Toward the light" was changed by hand, shows an empty box and no tick in the list.
+   */
+  const dropDownRow = <T extends string | number>(key: RowKey, choices: Choice<T>[], value: T | null, onPick: (v: T) => void) => (
+    <SettingRow key={key} name={ROW_NAMES[key]} description={rowDescription(kind, key)} dim={!rowApplies(kind, shownPattern, key, fadeShape, boundary)}>
+      <DropDown<T | null>
+        name={ROW_NAMES[key]}
+        value={value}
+        choices={choices}
+        onChange={v => {
+          if (v !== null) {
+            onPick(v);
+          }
+        }}
+      />
     </SettingRow>
   );
 
@@ -948,75 +953,79 @@ function App(): React.JSX.Element {
 
   if (subPage === 'tone') {
     return (
-      <View style={styles.container}>
-        <TitleBar title="Tone" onBack={() => setSubPage('main')} />
-        {sampleRow}
-        <ListWindow>
-          {kind === 'edge'
-            ? choiceRow('style', STYLE_CHOICES, settings.preset, v =>
-                oneTap(tapScope.current, Date.now(), () => {
-                  pickPreset(v);
-                  changeEdge({strokes: applyEdgeStyle({pattern, hand, towardLight}, edge.strokes, v).strokes});
-                }),
-              )
-            : choiceRow('style', STYLE_CHOICES, settings.preset, pickPreset)}
-          {kind === 'edge'
-            ? choiceRow('pattern', EDGE_PATTERN_CHOICES, shownPattern, v =>
-                oneTap(tapScope.current, Date.now(), () => {
-                  const picked = pickEdgePattern(v);
-                  change(picked.settings);
-                  changeEdge({strokes: picked.strokes});
-                }),
-              )
-            : choiceRow('pattern', PATTERN_CHOICES, settings.pattern, v => change({pattern: v}))}
-          {choiceRow('angle', ANGLE_CHOICES, settings.angle, v => change({angle: v}))}
-          {densityRow}
-          {choiceRow('size', SIZE_CHOICES, settings.size, v => change({size: v}))}
-          {choiceRow('hand', HAND_CHOICES, settings.hand, v => change({hand: v}))}
-          {choiceRow('towardLight', TOWARD_LIGHT_CHOICES, settings.towardLight, v => change({towardLight: v}))}
-          {shadeRow}
-          {tonePageRows(kind).includes('background') && backgroundRow}
-        </ListWindow>
-        {subPageFooter}
-      </View>
+      <DropDownHost>
+        <View style={styles.container}>
+          <TitleBar title="Tone" onBack={() => setSubPage('main')} />
+          {sampleRow}
+          <ListWindow>
+            {kind === 'edge'
+              ? dropDownRow('style', STYLE_CHOICES, settings.preset, v =>
+                  oneTap(tapScope.current, Date.now(), () => {
+                    pickPreset(v);
+                    changeEdge({strokes: applyEdgeStyle({pattern, hand, towardLight}, edge.strokes, v).strokes});
+                  }),
+                )
+              : dropDownRow('style', STYLE_CHOICES, settings.preset, pickPreset)}
+            {kind === 'edge'
+              ? dropDownRow('pattern', EDGE_PATTERN_CHOICES, shownPattern, v =>
+                  oneTap(tapScope.current, Date.now(), () => {
+                    const picked = pickEdgePattern(v);
+                    change(picked.settings);
+                    changeEdge({strokes: picked.strokes});
+                  }),
+                )
+              : dropDownRow('pattern', PATTERN_CHOICES, settings.pattern, v => change({pattern: v}))}
+            {dropDownRow('angle', ANGLE_CHOICES, settings.angle, v => change({angle: v}))}
+            {densityRow}
+            {choiceRow('size', SIZE_CHOICES, settings.size, v => change({size: v}))}
+            {choiceRow('hand', HAND_CHOICES, settings.hand, v => change({hand: v}))}
+            {choiceRow('towardLight', TOWARD_LIGHT_CHOICES, settings.towardLight, v => change({towardLight: v}))}
+            {shadeRow}
+            {tonePageRows(kind).includes('background') && backgroundRow}
+          </ListWindow>
+          {subPageFooter}
+        </View>
+      </DropDownHost>
     );
   }
 
   if (subPage === 'fade') {
     return (
-      <View style={styles.container}>
-        <TitleBar title={ROW_NAMES.fade} onBack={() => setSubPage('main')} />
-        {sampleRow}
-        <ListWindow>
-          {fadePageRow(
-            'shading',
-            choiceGroup(SHADING_CHOICES, shading, v => change({shading: v})),
-          )}
-          {fadePageRow('light', lightPad('fade'))}
-          {fadePageRow(
-            'fadeToward',
-            choiceGroup(FADE_TOWARD_CHOICES, fadeToward, v => change({fadeToward: v})),
-          )}
-          {fadePageRow(
-            'fadeTo',
-            stepper('fade to', fadeTo, FADE_TO_MIN, FADE_TO_MAX, direction => change({fadeTo: stepFadeTo(fadeTo, direction)})),
-          )}
-          {fadePageRow(
-            'boundary',
-            choiceGroup(BOUNDARY_CHOICES, boundary, v => change({boundary: v})),
-          )}
-          {fadePageRow(
-            'reach',
-            choiceGroup(REACH_CHOICES, reach, v => change({reach: v})),
-          )}
-          {fadePageRow(
-            'core',
-            choiceGroup(CORE_CHOICES, core, v => change({core: v})),
-          )}
-          {shadingPageRows(kind).includes('covers') && coversRow}
-        </ListWindow>
-        {subPageFooter}
-      </View>
+      <DropDownHost>
+        <View style={styles.container}>
+          <TitleBar title={ROW_NAMES.fade} onBack={() => setSubPage('main')} />
+          {sampleRow}
+          <ListWindow>
+            {fadePageRow(
+              'shading',
+              choiceGroup(SHADING_CHOICES, shading, v => change({shading: v})),
+            )}
+            {fadePageRow('light', lightPad('fade'))}
+            {fadePageRow(
+              'fadeToward',
+              choiceGroup(FADE_TOWARD_CHOICES, fadeToward, v => change({fadeToward: v})),
+            )}
+            {fadePageRow(
+              'fadeTo',
+              stepper('fade to', fadeTo, FADE_TO_MIN, FADE_TO_MAX, direction => change({fadeTo: stepFadeTo(fadeTo, direction)})),
+            )}
+            {fadePageRow(
+              'boundary',
+              choiceGroup(BOUNDARY_CHOICES, boundary, v => change({boundary: v})),
+            )}
+            {fadePageRow(
+              'reach',
+              <DropDown name={FADE_ROW_NAMES.reach} value={reach} choices={REACH_CHOICES} onChange={v => change({reach: v})} />,
+            )}
+            {fadePageRow(
+              'core',
+              choiceGroup(CORE_CHOICES, core, v => change({core: v})),
+            )}
+            {shadingPageRows(kind).includes('covers') && coversRow}
+          </ListWindow>
+          {subPageFooter}
+        </View>
+      </DropDownHost>
     );
   }
 
@@ -1152,7 +1161,8 @@ const styles = StyleSheet.create({
     transform: [{rotate: '45deg'}],
   },
   scroll: {flex: 1},
-  // The band "▼ More below" and the empty room under a list's last row have the same height (TASK-0038).
+  // The bar "▼ More below" and the empty room under a list's last row have the same height (TASK-0038). The bar's black
+  // line is inside its height, so the text is centred in what lies under the line (TASK-0065).
   moreBelow: {
     position: 'absolute',
     left: 0,
@@ -1162,6 +1172,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: 28,
     backgroundColor: '#ffffff',
+    borderTopWidth: 2,
+    borderTopColor: '#000000',
   },
   listEnd: {paddingBottom: MORE_BELOW_HEIGHT},
   moreBelowText: {fontSize: 20, color: '#000000'},
@@ -1195,7 +1207,6 @@ const styles = StyleSheet.create({
     alignItems: 'flex-end',
   },
   choiceGroup: {flexDirection: 'row', alignSelf: 'stretch', gap: 8},
-  choiceRows: {alignSelf: 'stretch', gap: 8},
   spread: {
     flexDirection: 'row',
     alignSelf: 'stretch',
