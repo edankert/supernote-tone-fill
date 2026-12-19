@@ -82,6 +82,10 @@ jest.mock('sn-plugin-lib', () => ({
       }),
     convertElement2Sticker: async (p: {elements: El[]; stickerPath: string}) =>
       answer('convertElement2Sticker', () => {
+        // As the device does: a sticker whose marks name a layer other than the main one is refused with result false.
+        if (p.elements.some(e => e.layerNum !== 0)) {
+          return false;
+        }
         note.sticker = p.elements;
         note.converted.push(p.elements);
         note.stickerPath = p.stickerPath;
@@ -294,6 +298,24 @@ describe('a fill on the Supernote', () => {
     expect(openLayerId()).toBe(MAIN);
     expect(report.leftOnLayer).toBe(false);
     expect(note.calls.filter(c => c === 'modifyLayers')).toHaveLength(2);
+  });
+
+  it('names the main layer on every mark it hands to convertElement2Sticker, though the tone goes on another layer', async () => {
+    const report = await draw([group(some(10))]);
+    expect(report.undo).toBe('works');
+    expect(note.converted).toHaveLength(1);
+    expect(note.converted[0].length).toBeGreaterThan(0);
+    expect(note.converted[0].every(e => e.layerNum === 0)).toBe(true);
+    expect(tagged().every(e => e.layerNum === TONE)).toBe(true);
+  });
+
+  it('names the tone\'s layer on the marks it inserts the old way when the sticker is refused', async () => {
+    note.refuse = ['insertSticker'];
+    const report = await draw([group(some(10))]);
+    expect(report.undo).toBe('refused');
+    const inserted = note.page.filter(e => e.numInPage >= 100);
+    expect(inserted.length).toBeGreaterThan(0);
+    expect(inserted.every(e => e.layerNum === TONE)).toBe(true);
   });
 
   it('makes a new layer first, and changes no layer when the tone goes on the open one', async () => {

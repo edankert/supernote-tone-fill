@@ -555,7 +555,7 @@ function startFillClock(holdForMs: number) {
  * 3. Makes the layer when it is new.
  * 4. Draws the marks as one sticker, so one tap on the Supernote's undo takes the fill away: makes one element per mark,
  *    writes them to the plugin's sticker file (convertElement2Sticker), opens the tone's layer when it is not the open one
- *    (a sticker lands on the open layer), puts the sticker on the page (insertSticker), moves its selection box to the
+ *    (a sticker lands on the open layer; its marks name the main layer, because the device refuses others), puts the sticker on the page (insertSticker), moves its selection box to the
  *    marks' place, closes the selection (which adds the undo step) and opens the user's layer again. The note is never
  *    reloaded on this way, because a reload empties the undo list. When the device refuses a step before the sticker is on
  *    the page, or the fill has old tone to remove, the marks go in the old way: insertElements and reloadFile. A sticker
@@ -774,7 +774,7 @@ async function drawToneTimed(
         clock.step('make');
         say('make', drawn.length, 0);
         const t0 = Date.now();
-        const elements = await timed('fill: makeElements ' + drawn.length, () => makeElements(drawn, page.page, target.layerId, fillId));
+        const elements = await timed('fill: makeElements ' + drawn.length, () => makeElements(drawn, page.page, STICKER_LAYER, fillId));
         makeMs += Date.now() - t0;
         clock.step('draw', drawn.length, STICKER_SECONDS_PER_MARK);
         say('draw', drawn.length);
@@ -897,6 +897,8 @@ async function drawToneTimed(
 
 /** The file the marks pass through, in the plugin's own folder. Each fill writes it again. */
 const STICKER_FILE = 'tone.sticker';
+/** The layer the sticker's marks name: the device refuses a sticker whose marks name another layer than the main one (layerNum 0). */
+const STICKER_LAYER = 0;
 /** setLassoBoxState's number for taking the selection away; it is also what adds the undo step. */
 const LASSO_GONE = 2;
 /** How often the plugin asks for the box of a newly placed sticker, and how long it waits in between (about 0.4 s was enough). */
