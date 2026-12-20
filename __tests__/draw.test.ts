@@ -21,7 +21,7 @@ import type {BentLine, OutlineStroke, Region, ToneMark} from '../src/tone';
  * and an undo list. Calls that work on the note's file empty the undo list, as they do on the device. The stand-in shows
  * what the plugin asks the device to do and in which order, not what the device does with it.
  */
-type El = {numInPage: number; layerNum: number; userData: string; type?: number; geometry: {type?: string; points: {x: number; y: number}[]}};
+type El = {numInPage: number; layerNum: number; userData: string; type?: number; geometry: {type?: string; points: {x: number; y: number}[]; penColor?: number; penType?: number; penWidth?: number}};
 type Box = {left: number; top: number; right: number; bottom: number};
 
 const note = {
@@ -42,6 +42,8 @@ const note = {
   /** Calls that are refused every time, and how many times a call is still to be refused. */
   refuse: [] as string[],
   refuseTimes: {} as Record<string, number>,
+  /** From this call of convertElement2Sticker on (1 is the first), the device refuses it. */
+  convertFrom: null as number | null,
   /** The elements each convertElement2Sticker call was given. */
   converted: [] as El[][],
   next: 100,
@@ -82,6 +84,9 @@ jest.mock('sn-plugin-lib', () => ({
       }),
     convertElement2Sticker: async (p: {elements: El[]; stickerPath: string}) =>
       answer('convertElement2Sticker', () => {
+        if (note.convertFrom !== null && note.calls.filter(c => c === 'convertElement2Sticker').length >= note.convertFrom) {
+          return false;
+        }
         // As the device does: a sticker whose marks name a layer other than the main one is refused with result false.
         if (p.elements.some(e => e.layerNum !== 0)) {
           return false;
@@ -265,6 +270,7 @@ describe('a fill on the Supernote', () => {
       refuse: [],
       refuseTimes: {},
       converted: [],
+      convertFrom: null,
       next: 100,
     });
   });
@@ -530,14 +536,100 @@ describe('a fill on the Supernote', () => {
     expect(fillMessage(report, 'lines')).toContain(UNDO_REFUSED_SENTENCE);
   });
 
-  it('with a mark of another fill that reaches into the rectangle, deletes nothing and draws the old way', async () => {
-    const neighbour = {...oldMark(6, 380, 'tf1|zzzzzz|shape'), geometry: {type: 'straightLine', points: [{x: 395, y: 395}, {x: 900, y: 900}]}};
-    note.page = [oldMark(7, 200), neighbour];
+  /** A mark of a neighbouring fill that reaches into the area's rectangle, with the pen, colour and width a copy needs. */
+  const neighbourMark = (numInPage: number, userData = 'tf1|zzzzzz|shape'): El => ({
+    numInPage,
+    layerNum: TONE,
+    userData,
+    type: 700,
+    geometry: {type: 'straightLine', points: [{x: 395, y: 395}, {x: 900, y: 900}], penColor: 157, penType: 10, penWidth: 300},
+  });
+
+  it('with a neighbouring fill\'s mark in the rectangle, takes it with the old tone, puts a copy in the sticker, and two undos bring the page back', async () => {
+    const before = [stroke(1, MAIN), oldMark(7, 200), oldMark(8, 220), neighbourMark(6)];
+    note.page = before;
+    const lines = some(5);
+    const report = await draw([group(lines)], {oldTone: 'replace'});
+    expect(report).toMatchObject({undo: 'works', removed: 2, removeFailed: null, drawn: 5, reloaded: true});
+    expect(closesAfterFill(report)).toBe(true);
+    expect(fileCalls()).toEqual([]);
+    // The sticker held the five new marks and the copy, every one on the main layer, the copy with the neighbour's own tag and look.
+    expect(note.converted.at(-1)).toHaveLength(6);
+    expect(note.converted.at(-1)!.every(e => e.layerNum === 0)).toBe(true);
+    const copyGiven = note.converted.at(-1)![5];
+    expect(copyGiven).toMatchObject({userData: 'tf1|zzzzzz|shape', geometry: {type: 'straightLine', penColor: 157, penType: 10, penWidth: 300}});
+    expect(copyGiven.geometry.points).toEqual([{x: 395, y: 395}, {x: 900, y: 900}]);
+    // The neighbour's mark is on the page again, in its place, with its tag, on the tone layer; the originals are gone.
+    const copies = note.page.filter(e => e.userData === 'tf1|zzzzzz|shape');
+    expect(copies).toHaveLength(1);
+    expect(copies[0].numInPage).not.toBe(6);
+    expect(copies[0].layerNum).toBe(TONE);
+    expect(copies[0].geometry.points).toEqual([{x: 395, y: 395}, {x: 900, y: 900}]);
+    expect(note.page.some(e => e.numInPage === 7 || e.numInPage === 8)).toBe(false);
+    expect(tagged()).toHaveLength(5 + 1);
+    const at = (name: string) => note.calls.indexOf(name);
+    expect(at('lassoElements')).toBeLessThan(at('deleteLassoElements'));
+    // The sticker file is written again with the copy before the delete.
+    expect(note.calls.filter(c => c === 'convertElement2Sticker')).toHaveLength(2);
+    expect(note.calls.lastIndexOf('convertElement2Sticker')).toBeLessThan(at('deleteLassoElements'));
+    expect(note.undo).toHaveLength(3);
+    undoOnce();
+    expect(note.page.map(e => e.numInPage)).toEqual([1]);
+    undoOnce();
+    expect(note.page).toEqual(before);
+    expect(note.held).toBeNull();
+  });
+
+  it('says in the device log how many nearby marks went back in the sticker', async () => {
+    const log = console.log as jest.Mock;
+    note.page = [oldMark(7, 200), oldMark(8, 220), neighbourMark(6)];
+    await draw([group(some(3))], {oldTone: 'replace'});
+    const lines = log.mock.calls.map(c => String(c[0]));
+    expect(lines.some(l => /lasso holds 3 items, 3 carry Tone Fill's tag, Replace expected 2, compared by numInPage: the old tone and 1 mark of nearby tone, which go back in the sticker/.test(l))).toBe(true);
+    expect(lines.some(l => /2 old marks taken away with a lasso, so undo can bring them back; 1 mark of nearby tone went with them/.test(l))).toBe(true);
+  });
+
+  it('with a neighbouring mark that cannot be copied, deletes nothing and draws the old way', async () => {
+    const bare = {...neighbourMark(6), geometry: {type: 'straightLine', points: [{x: 395, y: 395}, {x: 900, y: 900}]}};
+    note.page = [oldMark(7, 200), bare];
     const report = await draw([group(some(4))], {oldTone: 'replace'});
     expect(report).toMatchObject({undo: 'refused', removed: 1});
     expect(note.calls).not.toContain('deleteLassoElements');
     expect(note.page.some(e => e.numInPage === 6)).toBe(true);
     expect(note.page.some(e => e.numInPage === 7)).toBe(false);
+  });
+
+  it('with a neighbour\'s mark and a stroke of the user\'s in the rectangle, deletes nothing and draws the old way', async () => {
+    note.page = [oldMark(7, 200), neighbourMark(6), userStroke(9)];
+    const report = await draw([group(some(4))], {oldTone: 'replace'});
+    expect(report).toMatchObject({undo: 'refused', removed: 1});
+    expect(note.calls).not.toContain('deleteLassoElements');
+    expect(note.page.some(e => e.numInPage === 6 || e.numInPage === 9)).toBe(true);
+  });
+
+  it('deletes nothing when the sticker cannot be written again with the nearby marks', async () => {
+    note.convertFrom = 2;
+    note.page = [oldMark(7, 200), neighbourMark(6)];
+    const report = await draw([group(some(4))], {oldTone: 'replace'});
+    expect(report).toMatchObject({undo: 'refused', removed: 1, drawn: 4});
+    expect(note.calls).not.toContain('deleteLassoElements');
+    expect(note.held).toBeNull();
+    // The neighbour's own mark stayed where it was, and no copy was made.
+    expect(note.page.filter(e => e.userData === 'tf1|zzzzzz|shape').map(e => e.numInPage)).toEqual([6]);
+  });
+
+  it('puts the nearby marks back through the file when the sticker is refused after the lasso took them', async () => {
+    note.refuse = ['insertSticker'];
+    note.page = [oldMark(7, 200), neighbourMark(6)];
+    const report = await draw([group(some(4))], {oldTone: 'replace'});
+    expect(report).toMatchObject({undo: 'refused', removed: 1, removeFailed: null, drawn: 4});
+    expect(note.calls).toContain('deleteLassoElements');
+    const copies = note.page.filter(e => e.userData === 'tf1|zzzzzz|shape');
+    expect(copies).toHaveLength(1);
+    expect(copies[0].layerNum).toBe(TONE);
+    expect(copies[0].geometry.points).toEqual([{x: 395, y: 395}, {x: 900, y: 900}]);
+    expect(note.page.some(e => e.numInPage === 7)).toBe(false);
+    expect(tagged()).toHaveLength(4 + 1);
   });
 
   it('spares a line with another plugin\'s tag, which the lasso also holds, and draws the old way', async () => {

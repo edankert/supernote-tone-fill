@@ -2316,13 +2316,56 @@ export function lassoRectForArea(region: Region, page?: Size | null): Rect | nul
 }
 
 /**
- * What the lasso holds, against the old tone Replace removes (a "lasso verdict"). `ok` is true only when the lasso holds
- * exactly those marks, so deleting what it holds takes away the old tone and nothing else.
- * `by` says how they were compared: by page number (`numInPage`) when every held item has one, else by count, layer, kind and
- * tag. A lasso takes everything that lies even partly in its rectangle, so a stroke of the user's, the outline on the tone's
- * layer, or a neighbouring fill's mark gives `ok: false`. Nothing expected also gives `ok: false`.
+ * A mark of Tone Fill's own, read from a held element so that it can be drawn again: its shape, pen, colour, width and tag.
+ * It is plain data, so it outlives the device's copy of the element (which is recycled after the lasso is read).
  */
-export type LassoVerdict = {ok: boolean; reason: string; by: 'numInPage' | 'shape'; held: number; tagged: number; expected: number};
+export type MarkCopy = {type: string; points: Point[]; penColor: number; penType: number; penWidth: number; userData: string};
+
+/** The copy of a held mark, or null when the element does not hand over everything a copy needs. */
+export function markCopyOf(el: unknown): MarkCopy | null {
+  const e = el as {userData?: unknown; geometry?: {type?: unknown; points?: unknown; penColor?: unknown; penType?: unknown; penWidth?: unknown} | null} | null;
+  const g = e?.geometry;
+  if (!e || !g || typeof g.type !== 'string' || !TONE_GEOMETRIES.includes(g.type) || typeof e.userData !== 'string') {
+    return null;
+  }
+  if (typeof g.penColor !== 'number' || typeof g.penType !== 'number' || typeof g.penWidth !== 'number') {
+    return null;
+  }
+  if (!Array.isArray(g.points) || g.points.length < 2 || !g.points.every(p => typeof p?.x === 'number' && typeof p?.y === 'number')) {
+    return null;
+  }
+  return {
+    type: g.type,
+    points: (g.points as Point[]).map(p => ({x: p.x, y: p.y})),
+    penColor: g.penColor,
+    penType: g.penType,
+    penWidth: g.penWidth,
+    userData: e.userData,
+  };
+}
+
+/**
+ * What the lasso holds, against the old tone Replace removes (a "lasso verdict"). `kind` tells three cases apart:
+ * - 'exact': it holds exactly the old tone, so deleting what it holds takes away the old tone and nothing else.
+ * - 'with-neighbours': it holds all of the old tone, and besides that only marks of Tone Fill's own tone on the same layer,
+ *   which belong to a neighbouring fill that reaches into the rectangle. `extras` names them (their places in `held`). They
+ *   are deleted with the old tone and drawn again in the new sticker, so undo brings them back.
+ * - 'other': anything else, such as a stroke of the user's, another plugin's line, a mark on another layer, an item that
+ *   is not a straight line or a polygon, or an old mark missing from the lasso. Nothing is deleted then.
+ * `ok` is true for the first two. `by` says how the old tone was compared: by page number (`numInPage`) when every held
+ * item has one, else by count, layer, kind and tag. Neighbours are told apart from the old tone by page number only, so
+ * held items without one give 'exact' or 'other'. Nothing expected gives 'other'.
+ */
+export type LassoVerdict = {
+  ok: boolean;
+  kind: 'exact' | 'with-neighbours' | 'other';
+  reason: string;
+  by: 'numInPage' | 'shape';
+  held: number;
+  tagged: number;
+  expected: number;
+  extras: number[];
+};
 
 /**
  * Judges what `getLassoElements` gave. `listed` is the page as `getElements` gave it, and the expected marks are the ones
@@ -2332,30 +2375,49 @@ export function lassoVerdict(held: unknown[], listed: PageElement[], layerId: nu
   const expectedNums = toneElementsToRemove(listed, layerId, region, rule);
   const items = Array.isArray(held) ? held : [];
   const tagged = items.filter(isToneElement).length;
-  const base = {held: items.length, tagged, expected: expectedNums.length};
+  const base = {held: items.length, tagged, expected: expectedNums.length, extras: [] as number[]};
   const nums = items.map(el => (el as {numInPage?: unknown} | null)?.numInPage);
   const byNumber = items.length > 0 && nums.every(n => typeof n === 'number');
   const by = byNumber ? 'numInPage' : 'shape';
+  const other = (reason: string): LassoVerdict => ({...base, by, ok: false, kind: 'other', reason});
   if (expectedNums.length === 0) {
-    return {...base, by, ok: false, reason: 'there is no old tone to remove'};
-  }
-  if (items.length !== expectedNums.length) {
-    return {...base, by, ok: false, reason: `it holds ${items.length} items and Replace expects ${expectedNums.length}`};
+    return other('there is no old tone to remove');
   }
   if (byNumber) {
-    const same = new Set(nums as number[]).size === nums.length && expectedNums.every(n => nums.includes(n));
-    return same ? {...base, by, ok: true, reason: 'the same marks'} : {...base, by, ok: false, reason: 'it holds a mark Replace does not remove'};
+    if (new Set(nums as number[]).size !== nums.length) {
+      return other('it holds the same mark twice');
+    }
+    if (!expectedNums.every(n => nums.includes(n))) {
+      return other(items.length < expectedNums.length ? `it holds ${items.length} items and Replace expects ${expectedNums.length}` : 'an old mark is missing from the lasso');
+    }
+    const extras = items.map((_, i) => i).filter(i => !expectedNums.includes(nums[i] as number));
+    if (extras.length === 0) {
+      return {...base, by, ok: true, kind: 'exact', reason: 'the same marks'};
+    }
+    for (const i of extras) {
+      const el = items[i] as PageElement | null;
+      if (!el || isOtherPluginElement(el) || !isToneElement(el) || el.layerNum !== layerId) {
+        return other('it holds an item that is not Tone Fill\'s own tone on this layer');
+      }
+      if (el.type !== 700 || markCopyOf(el) === null) {
+        return other('it holds a mark that cannot be drawn again');
+      }
+    }
+    return {...base, by, extras, ok: true, kind: 'with-neighbours', reason: 'the old tone and marks of nearby tone'};
+  }
+  if (items.length !== expectedNums.length) {
+    return other(`it holds ${items.length} items and Replace expects ${expectedNums.length}`);
   }
   for (const el of items as PageElement[]) {
     const g = el?.geometry;
     if (!el || isOtherPluginElement(el) || (rule === 'tagged' && !isToneElement(el)) || el.layerNum !== layerId) {
-      return {...base, by, ok: false, reason: 'it holds an item that is not old tone on this layer'};
+      return other('it holds an item that is not old tone on this layer');
     }
     if (el.type !== 700 || !g || !TONE_GEOMETRIES.includes(g.type ?? '')) {
-      return {...base, by, ok: false, reason: 'it holds an item that is not a straight line or a polygon'};
+      return other('it holds an item that is not a straight line or a polygon');
     }
   }
-  return {...base, by, ok: true, reason: 'the same count, layer, kind and tag'};
+  return {...base, by, ok: true, kind: 'exact', reason: 'the same count, layer, kind and tag'};
 }
 
 // ---- Layers -----------------------------------------------------------------------------------------------------------

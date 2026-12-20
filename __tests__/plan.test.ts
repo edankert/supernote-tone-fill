@@ -168,7 +168,7 @@ import {
   type WorkPiece,
   type WorkStore,
 } from '../src/plan';
-import {KEPT_WORK, forgetWork, lassoRectForArea, lassoVerdict, type PageElement} from '../src/plan';
+import {KEPT_WORK, forgetWork, lassoRectForArea, lassoVerdict, markCopyOf, type PageElement} from '../src/plan';
 import {BUTTON_EDGE_TONE, BUTTON_TONE_FILL, REMOVED_BUTTON_ID} from '../src/buttons';
 import {
   DEFAULT_EDGE_SETTINGS,
@@ -4465,17 +4465,41 @@ describe('the lasso for Replace', () => {
   it('says not ok when one stroke of the user\'s is in the lasso too', () => {
     const user = {numInPage: 9, layerNum: TONE, type: 0, userData: '', geometry: null} as PageElement;
     const v = lassoVerdict([a, b, user], [a, b, user], TONE, region);
-    expect(v).toMatchObject({ok: false, held: 3, tagged: 2, expected: 2});
+    expect(v).toMatchObject({ok: false, kind: 'other', held: 3, tagged: 2, expected: 2});
     // The same when the held items carry no page number: the count and the kind still differ.
     expect(lassoVerdict([a, b, user].map(noNumber), [a, b, user], TONE, region).ok).toBe(false);
   });
 
-  it('says not ok when a mark of another fill that lies partly in the box is held', () => {
-    const neighbour = mark(5, [{x: 150, y: 150}, {x: 600, y: 600}], {userData: 'tf1|zzzzzz|shape'});
+  // A mark of a neighbouring fill that reaches into the box: Tone Fill's tag, a pen, a colour and a width, so it can be drawn again.
+  const penned = (el: PageElement): PageElement => ({...el, geometry: {...el.geometry, penColor: 0, penType: 10, penWidth: 300} as PageElement['geometry']});
+  const neighbour = penned(mark(5, [{x: 150, y: 150}, {x: 600, y: 600}], {userData: 'tf1|zzzzzz|shape'}));
+
+  it('says with-neighbours when the lasso holds the old tone and marks of nearby Tone Fill tone, and names them', () => {
     const listed = [a, b, neighbour];
-    expect(lassoVerdict([a, b, neighbour], listed, TONE, region)).toMatchObject({ok: false, held: 3, expected: 2});
-    // A swap of equal count: the page number gives it away.
-    expect(lassoVerdict([a, neighbour], listed, TONE, region)).toMatchObject({ok: false, by: 'numInPage', reason: 'it holds a mark Replace does not remove'});
+    const v = lassoVerdict([a, neighbour, b], listed, TONE, region);
+    expect(v).toMatchObject({ok: true, kind: 'with-neighbours', by: 'numInPage', held: 3, tagged: 3, expected: 2, extras: [1]});
+    expect(lassoVerdict([a, b], listed, TONE, region)).toMatchObject({ok: true, kind: 'exact', extras: []});
+    // The copy a neighbour gives: points, pen, colour, width and tag.
+    expect(markCopyOf(neighbour)).toEqual({type: 'straightLine', points: [{x: 150, y: 150}, {x: 600, y: 600}], penColor: 0, penType: 10, penWidth: 300, userData: 'tf1|zzzzzz|shape'});
+  });
+
+  it('says other when a nearby mark cannot be copied, is on another layer, or is not a line', () => {
+    const listed = [a, b];
+    // No pen, colour or width on the held element: nothing to copy from.
+    expect(lassoVerdict([a, b, mark(5, [{x: 150, y: 150}, {x: 600, y: 600}])], listed, TONE, region)).toMatchObject({ok: false, kind: 'other', held: 3, expected: 2});
+    expect(lassoVerdict([a, b, penned(mark(5, [{x: 150, y: 150}, {x: 600, y: 600}], {layerNum: 0}))], listed, TONE, region).kind).toBe('other');
+    expect(lassoVerdict([a, b, penned(mark(5, [{x: 150, y: 150}, {x: 600, y: 600}], {type: 0}))], listed, TONE, region).kind).toBe('other');
+    expect(markCopyOf({...neighbour, userData: undefined})).toBeNull();
+  });
+
+  it('says other when an old mark is missing from the lasso, even with a neighbour in its place', () => {
+    const listed = [a, b, neighbour];
+    expect(lassoVerdict([a, neighbour], listed, TONE, region)).toMatchObject({ok: false, kind: 'other', by: 'numInPage', reason: 'an old mark is missing from the lasso'});
+  });
+
+  it('says other, not with-neighbours, when the held items give no page numbers and the count is off', () => {
+    const listed = [a, b, neighbour];
+    expect(lassoVerdict([a, b, neighbour].map(noNumber), listed, TONE, region)).toMatchObject({ok: false, kind: 'other', by: 'shape', held: 3, expected: 2, extras: []});
   });
 
   it('says not ok for another plugin\'s line, which Replace spares, and spares nothing it should take', () => {

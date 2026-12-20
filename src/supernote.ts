@@ -39,6 +39,7 @@ import {
   isToneElement,
   lassoRectForArea,
   lassoVerdict,
+  markCopyOf,
   outlineLayersOf,
   replaceRule,
   drawnGroups,
@@ -56,6 +57,7 @@ import {
   type FillStage,
   type Layer,
   type LayerChoice,
+  type MarkCopy,
   type OldTone,
   type PageElement,
   type ReplaceRule,
@@ -450,6 +452,38 @@ async function makeElements(marks: ColouredElement[], pageNum: number, layerId: 
   return elements;
 }
 
+/**
+ * Builds one element for each copied mark of a neighbouring fill: the same shape, pen, colour, width and tag, on the given
+ * layer (the sticker's marks name the main layer, STICKER_LAYER; marks inserted through the file name the tone's layer).
+ */
+async function makeCopies(copies: MarkCopy[], pageNum: number, layerId: number): Promise<Record<string, unknown>[]> {
+  const elements: Record<string, unknown>[] = [];
+  for (const [i, copy] of copies.entries()) {
+    const created = (await PluginCommAPI.createElement(700)) as ApiResponse<Record<string, unknown>>;
+    if (!created?.success || !created.result) {
+      throw new Error(`createElement failed after ${i} of ${copies.length} copied marks: ` + describeError(created));
+    }
+    const el = created.result;
+    el.pageNum = pageNum;
+    el.layerNum = layerId;
+    el.geometry = {
+      showLassoAfterInsert: false,
+      penColor: copy.penColor,
+      penType: copy.penType,
+      penWidth: copy.penWidth,
+      type: copy.type,
+      points: copy.points.map(p => ({x: p.x, y: p.y})),
+      ellipseCenterPoint: null,
+      ellipseMajorAxisRadius: 0,
+      ellipseMinorAxisRadius: 0,
+      ellipseAngle: 0,
+    };
+    el.userData = copy.userData;
+    elements.push(el);
+  }
+  return elements;
+}
+
 /** The steps a sleep line in the device log names: the steps of the progress bar, making the layer, and the reload at the end. */
 type ClockStep = FillStage | 'layer' | 'reload';
 
@@ -675,6 +709,12 @@ async function drawToneTimed(
   let undoWhy: string | null = null;
   let leftOnLayer = false;
   let marks: ColouredElement[] = [];
+  /** Marks of neighbouring fills the lasso caught: they go back in the sticker, and the lasso's delete takes the originals. */
+  let neighbours: MarkCopy[] = [];
+  /** True once the lasso's delete took the old tone and the neighbours' marks away. */
+  let neighboursGone = false;
+  /** The elements of the fill's own marks, as the sticker file was last written. */
+  let ownElements: Record<string, unknown>[] = [];
   let pass: {count: number; drawn: number; made: number; inserted: number; failed: string | null} | null = null;
 
   /** Opens the layer the user was on again. Gives true when they are left on the tone's layer. */
@@ -684,6 +724,27 @@ async function drawToneTimed(
     }
     const why = home === null ? 'the page did not say which layer was open' : await openLayer(page, layers, home);
     return why !== null;
+  };
+
+  /** Writes the sticker file: the fill's own elements and a copy of each neighbouring mark the lasso took. */
+  const writeStickerWith = async (own: Record<string, unknown>[]) => {
+    const extra = neighbours.length > 0 ? await makeCopies(neighbours, page.page, STICKER_LAYER) : [];
+    return writeSticker([...own, ...extra], own.length + extra.length);
+  };
+
+  /** After the lasso took the neighbours' marks and the sticker was refused: inserts their copies through the note's file. Null when they are back. */
+  const putNeighboursBack = async (): Promise<string | null> => {
+    try {
+      const elements = await makeCopies(neighbours, page.page, target.layerId);
+      const res = (await timed('fill: insertElements ' + elements.length + ' nearby marks', () => PluginFileAPI.insertElements(page.filePath, page.page, elements))) as ApiResponse<boolean>;
+      if (res?.success && res.result !== false) {
+        logLine(`fill: ${elements.length} ${elements.length === 1 ? 'mark' : 'marks'} of nearby tone put back through the note's file`);
+        return null;
+      }
+      return 'the nearby tone could not be put back: ' + describeError(res);
+    } catch (e) {
+      return 'the nearby tone could not be put back: ' + messageOf(e);
+    }
   };
 
   /** The old way to take old tone away: through the note's file. That empties the undo list. */
@@ -743,25 +804,50 @@ async function drawToneTimed(
       return 'getLassoElements: ' + heldFailed;
     }
     const verdict = lassoVerdict(held, plan.listed, target.layerId, opts.region, plan.rule);
+    // The copies are read now: the held elements are recycled next, and the device's copy of their points goes with that.
+    const copies = verdict.kind === 'with-neighbours' ? verdict.extras.map(i => markCopyOf(held![i])) : [];
     logLine(
       `fill: lasso holds ${verdict.held} items, ${verdict.tagged} carry Tone Fill's tag, Replace expected ${verdict.expected}, compared by ${verdict.by}: ` +
-        (verdict.ok ? 'exactly the old tone, so it goes with the lasso' : 'not exactly the old tone, so nothing is deleted (' + verdict.reason + ')'),
+        (verdict.kind === 'exact'
+          ? 'exactly the old tone, so it goes with the lasso'
+          : verdict.kind === 'with-neighbours'
+            ? `the old tone and ${copies.length} ${copies.length === 1 ? 'mark' : 'marks'} of nearby tone, which go back in the sticker`
+            : 'not exactly the old tone, so nothing is deleted (' + verdict.reason + ')'),
     );
     await recycleAll(held as LassoElement[]);
     if (!verdict.ok) {
       await closeLasso();
       return 'the lasso held more or less than the old tone: ' + verdict.reason;
     }
+    if (copies.length > 0) {
+      if (copies.some(c => c === null)) {
+        await closeLasso();
+        return 'a nearby mark cannot be copied';
+      }
+      // The sticker file is written again with the copies before anything is deleted, so a refusal costs nothing.
+      neighbours = copies as MarkCopy[];
+      const again = await writeStickerWith(ownElements);
+      if (again.path === null) {
+        neighbours = [];
+        await closeLasso();
+        return 'the sticker with the nearby marks could not be written: ' + again.why;
+      }
+    }
     const gone = await refusal('deleteLassoElements, the old tone', () => PluginCommAPI.deleteLassoElements());
     if (gone !== null) {
+      neighbours = [];
       await closeLasso();
       return 'deleteLassoElements: ' + gone;
     }
     // The delete leaves no selection; closing is for a device that keeps one.
     await closeLasso();
     removed = plan.nums.length;
+    neighboursGone = neighbours.length > 0;
     oldTone = null;
-    logLine(`fill: ${removed} old marks taken away with a lasso, so undo can bring them back`);
+    logLine(
+      `fill: ${removed} old marks taken away with a lasso, so undo can bring them back` +
+        (neighbours.length > 0 ? `; ${neighbours.length} ${neighbours.length === 1 ? 'mark' : 'marks'} of nearby tone went with them and go back in the sticker` : ''),
+    );
     return null;
   };
 
@@ -774,12 +860,12 @@ async function drawToneTimed(
         clock.step('make');
         say('make', drawn.length, 0);
         const t0 = Date.now();
-        const elements = await timed('fill: makeElements ' + drawn.length, () => makeElements(drawn, page.page, STICKER_LAYER, fillId));
+        ownElements = await timed('fill: makeElements ' + drawn.length, () => makeElements(drawn, page.page, STICKER_LAYER, fillId));
         makeMs += Date.now() - t0;
         clock.step('draw', drawn.length, STICKER_SECONDS_PER_MARK);
         say('draw', drawn.length);
         const t1 = Date.now();
-        const written = await writeSticker(elements, drawn.length);
+        const written = await writeStickerWith(ownElements);
         insertMs += Date.now() - t1;
         return {drawn, as, ...written};
       };
@@ -811,13 +897,14 @@ async function drawToneTimed(
         // A selection left from the lasso button would be taken for the sticker's box.
         const closed = await closeLasso();
         logLine('fill: closed the selection that was open: ' + (closed === null ? 'yes' : 'no, ' + closed));
-        let placed = await placeSticker(attempt.path, boundsOfMarks(attempt.drawn), attempt.drawn.length);
+        const boundsNow = (drawn: ColouredElement[]) => boundsWithCopies(boundsOfMarks(drawn), neighbours);
+        let placed = await placeSticker(attempt.path, boundsNow(attempt.drawn), attempt.drawn.length + neighbours.length);
         if (placed.way === 'refused' && placed.notOnPage && attempt.as === 'polygon' && hasPolygons(attempt.drawn)) {
           logLine('fill: the device refused the sticker (' + placed.why + '); trying the bent lines as straight pieces');
           const again = await writeFor('pieces');
           if (again.path !== null) {
             attempt = again;
-            placed = await placeSticker(again.path, boundsOfMarks(again.drawn), again.drawn.length);
+            placed = await placeSticker(again.path, boundsNow(again.drawn), again.drawn.length + neighbours.length);
           } else {
             placed = {way: 'refused', why: again.why, notOnPage: true};
           }
@@ -840,6 +927,13 @@ async function drawToneTimed(
     } else {
       // By way of the note's file, as before the sticker way. The reason goes to the device log.
       logLine('fill: by way of the note\'s file, because: ' + (undoWhy ?? 'unknown'));
+      if (neighboursGone) {
+        // The lasso took the neighbours' marks and the sticker that was to bring them back is not on the page: put them back.
+        const back = await putNeighboursBack();
+        if (back !== null) {
+          removeFailed = back;
+        }
+      }
       await removeThroughFile(undoWhy ?? 'unknown');
       ({pass, marks, bentAs} = await drawThroughFile(groups, page, target.layerId, fillId, clock));
       makeMs += pass.made;
@@ -894,6 +988,17 @@ async function drawToneTimed(
 }
 
 // ---- The sticker way --------------------------------------------------------------------------------------------------
+
+/** The box round the fill's marks and the copied marks of neighbouring fills, or null when there are none. */
+function boundsWithCopies(bounds: Rect | null, copies: MarkCopy[]): Rect | null {
+  let box = bounds;
+  for (const pt of copies.flatMap(c => c.points)) {
+    box = box
+      ? {left: Math.min(box.left, pt.x), top: Math.min(box.top, pt.y), right: Math.max(box.right, pt.x), bottom: Math.max(box.bottom, pt.y)}
+      : {left: pt.x, top: pt.y, right: pt.x, bottom: pt.y};
+  }
+  return box;
+}
 
 /** The file the marks pass through, in the plugin's own folder. Each fill writes it again. */
 const STICKER_FILE = 'tone.sticker';

@@ -55,15 +55,15 @@ counters:
   REQ: 0
   RISK: 5
   REL: 1
-  TASK: 66
+  TASK: 67
   TST: 9
   WF: 0
 
 # Current focus (set when something is actively being worked).
 focus:
   phase: ""        # Active development phase (PHASE-### note link/ID preferred)
-  feature: "FEAT-0011"
-  task: "TASK-0065"
+  feature: "FEAT-0009"
+  task: "TASK-0067"
   issue: "ISS-0001"
   release: ""
 
@@ -137,7 +137,7 @@ items:
       title: "Undo a fill with one tap"
       status: doing
       owner: "user:edwin"
-      tasks: ["TASK-0061", "TASK-0062", "TASK-0063"]
+      tasks: ["TASK-0061", "TASK-0062", "TASK-0063", "TASK-0067"]
       tests: ["TST-0001", "TST-0008"]
       risks: ["RISK-0005", "RISK-0001"]
     FEAT-0010:
@@ -190,6 +190,11 @@ items:
       status: doing
       parent: FEAT-0009
       depends: ["TASK-0061", "TASK-0045"]
+    TASK-0067:
+      file: docs/features/undo-a-fill/plan/tasks/TASK-0067-Neighbouring-Tone-Caught-By-The-Lasso-Goes-Back-In-The-Sticker.md
+      status: doing
+      parent: FEAT-0009
+      depends: ["TASK-0062"]
     TASK-0063:
       file: docs/features/undo-a-fill/plan/tasks/TASK-0063-Run-Undo-Of-A-Fill-On-The-Tablet.md
       status: backlog
@@ -523,7 +528,7 @@ metrics:
     features_done: 6
     phases_total: 1
     phases_done: 0
-    tasks_total: 66
+    tasks_total: 67
     tasks_done: 50
     tests_total: 1
     tests_passing: 0
