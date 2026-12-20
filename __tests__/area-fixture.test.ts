@@ -140,8 +140,8 @@ function fixtureText(): string {
   return lines.join('\n') + '\n';
 }
 
-/** What the Kotlin module sends for a region: the cells packed as bits, in the order unpackBits reads. */
-function nativeRegionOf(region: Region): NativeRegion {
+/** What the Kotlin module sends for one region, without its parts: the cells packed as bits, in the order unpackBits reads. */
+function nativeOne(region: Region): NativeRegion {
   const packed = Buffer.alloc(Math.ceil(region.cells.length / 8));
   let count = 0;
   for (let i = 0; i < region.cells.length; i++) {
@@ -150,20 +150,32 @@ function nativeRegionOf(region: Region): NativeRegion {
       count++;
     }
   }
+  const {origin, bounds} = region;
   return {
     cols: region.cols,
     rows: region.rows,
-    originX: region.origin.x,
-    originY: region.origin.y,
-    left: region.bounds.left,
-    top: region.bounds.top,
-    right: region.bounds.right,
-    bottom: region.bounds.bottom,
+    originX: origin.x,
+    originY: origin.y,
+    left: bounds.left,
+    top: bounds.top,
+    right: bounds.right,
+    bottom: bounds.bottom,
     count,
     areas: region.areas,
     cells: packed.toString('base64'),
-    ...(region.parts ? {parts: region.parts.map(nativeRegionOf)} : {}),
   };
+}
+
+/** What the Kotlin module sends for a region and, for Inner shapes Each, its parts. */
+function nativeRegionOf(region: Region): NativeRegion {
+  const native = nativeOne(region);
+  if (region.parts) {
+    native.parts = [];
+    for (const part of region.parts) {
+      native.parts.push(nativeOne(part));
+    }
+  }
+  return native;
 }
 
 export function nativeSideOf(result: InsideResult): NativeInsideSide {
