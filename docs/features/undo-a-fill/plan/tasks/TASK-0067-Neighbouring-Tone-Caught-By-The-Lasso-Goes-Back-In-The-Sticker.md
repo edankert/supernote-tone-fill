@@ -56,3 +56,6 @@ Every Definition of Done line is met on the Mac. What only the tablet can show s
 Readings chosen:
 - **Sticker refused after the lasso took the neighbours' marks.** The note does not say. The neighbours' copies are inserted through the note's file on the tone layer before the fill is drawn the old way, so the lasso does not lose them; this empties the undo list like any old-way fill.
 - **Extras need page numbers.** Without `numInPage` on every held item the old tone cannot be told from a neighbour, so such a lasso stays 'exact' or 'other'.
+
+## Handoff
+- 2026-12-20 11:35: built into 1.0.4 (versionCode 23), in MyStyle on the tablet; pushed, CI green (66ef486). Stays `doing` until the tablet shows it. Next: Edwin tries a Replace next to another fill and a fill with no old tone, then undo; read `adb logcat -d -v time | rg TFTIME` right after each. Look for "go back in the sticker" (worked), "cannot be drawn again" (the lasso gives no pen, colour or width) or a refused sticker. Set aside: keeping the strict "exactly the old tone" rule the other plugins use, because tone areas lie side by side far more often than guides. Open with Edwin: the real-sample proposal for the screen (a 1:1 crop of the area, or the crop beside the made-up scene); nothing filed until he picks.
