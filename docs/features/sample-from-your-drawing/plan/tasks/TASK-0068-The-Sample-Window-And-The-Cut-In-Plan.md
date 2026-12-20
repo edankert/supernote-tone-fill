@@ -64,3 +64,6 @@ Readings chosen:
 - `isDoubleTap` takes two `SampleTouch` values (time, place, how far the finger moved), and a touch that moved 8 or more layout units is a drag.
 - The footer text while the work runs on a sub-page was "The size of this fill is worked out when you go back to the main screen." (`WORKED_OUT_LATER_TEXT`). Those pages now do that work themselves, so the main session replaced it with the main screen's "Working out the tone…" and removed the constant (2026-12-20).
 - The colours of the real sample come from the settings now on the screen, while its marks are the latest worked out, so for a moment after a change of Shade the old marks show in the new shade.
+
+## Handoff
+- 2026-12-20 12:05: FEAT-0012 is built into 1.0.5 (versionCode 24) and in MyStyle on the tablet. TASK-0068 to 0070 stay `doing` until Edwin walks TST-0010. Edwin, 2026-12-20: "Replace the made up example but I am not sure if a crop is going to work but let's try." Next: read `adb logcat -d -v time | rg TFTIME` right after each TST-0010 step, especially the "sample: at x, y, moved n times" lines and the sub-pages' screen times. Set aside: a small overview of the whole area to tap a place (not built; offered if dragging feels poor).
