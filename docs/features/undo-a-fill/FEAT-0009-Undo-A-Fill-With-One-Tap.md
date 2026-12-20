@@ -88,6 +88,21 @@ Not started. The device check is [[TST-0008-Undo-A-Fill-On-Device]].
 
 **Impact, 2026-12-18.** No `REQ-*` or `ADR-*` notes exist. The fill's way into the note changes; the band and area work of [[FEAT-0010-Band-And-Area-Worked-Out-In-Native-Code]] does not meet it. [[TASK-0045-A-Tag-That-Names-The-Fill-And-The-Part]] and [[TASK-0059-No-New-Layer-On-A-Full-Page]] change the same `drawTone` and land first. Replace's rules of [[TASK-0008-Replace-Removes-Only-Tone-The-Plugin-Drew]] and [[TASK-0011-Replace-Uses-The-Old-Rule-On-A-Separate-Tone-Layer]] stay: the lasso check uses them. Phases: none in use.
 
+## Speed: the sticker way is no faster, it is there for undo
+Measured on Edwin's A5 X2 on 2026-12-20:
+- **The sticker way:** `convertElement2Sticker` made a sticker of 740 marks in 47,467 ms, about 64 ms a mark (1.0.5, 12:26). Placing it is quick after that.
+- **The old way:** `insertElements` put in 707 marks at about 66 ms a mark, 91.7 s with the removal of the old tone (1.0.3, 09:47).
+
+So a large fill takes about as long either way. The sticker way gives one undo step and nothing more. Edwin, 2026-12-20: "Document that the sticker way is not faster we know that this is about the same speed, it is only there to be able to undo but if this is going to always stay finnicky then maybe we need to remove this."
+
+**The rule from that:** the sticker way stays only while it works reliably. Its fragile points so far:
+- marks that name a layer other than the main one (fixed in TASK-0061);
+- tone of a neighbouring fill caught by the lasso ([[TASK-0067-Neighbouring-Tone-Caught-By-The-Lasso-Goes-Back-In-The-Sticker]]);
+- a sticker sent while the note was still loading after a change of layer ([[TASK-0071-Wait-For-The-Note-To-Load-Before-The-Sticker]]).
+
+The tablet run of 1.0.6 ([[TASK-0063-Run-Undo-Of-A-Fill-On-The-Tablet]], [[TST-0008-Undo-A-Fill-On-Device]]) decides. If fills there still lose their undo or fail, the sticker way is taken out and every fill goes the old way, with the screen saying undo cannot take it away. That is Edwin's decision to make when he sees the result.
+
+
 ## Open questions
 1. If the tablet refuses one sticker for a large fill, should such a fill take the old way (no undo, the screen says so), or go in as a few stickers that take a few taps to undo? Default until the tablet run: the old way. Asked only if [[TASK-0063-Run-Undo-Of-A-Fill-On-The-Tablet]] shows a refusal.
 

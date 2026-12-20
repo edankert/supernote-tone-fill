@@ -29,4 +29,5 @@ The sticker way has run on a tablet only in a probe, with at most 48 straight li
 - [ ] [[RISK-0005-A-Fill-Drawn-As-A-Sticker-Can-Take-Away-The-Wrong-Strokes]] gets what the tablet showed. The lines for supernote-plugins-common REF-0004, "Undo", are drafted for Edwin, since that is another repository.
 
 ## Notes
+- 2026-12-20: this run also decides whether the sticker way stays. It is no faster than the old way (about 64 ms a mark against 66), so it is worth keeping only if undo works reliably; see "Speed: the sticker way is no faster" in [[FEAT-0009-Undo-A-Fill-With-One-Tap]]. Record each fill's outcome (undo kept, lost, or failed) in TST-0008's Evidence so Edwin can decide.
 - Undo empties itself when the page changes, so each step stays on one page.
