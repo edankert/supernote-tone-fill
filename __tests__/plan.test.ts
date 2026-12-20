@@ -1440,24 +1440,25 @@ describe('the drawn sample', () => {
     expect(SAMPLE_DESCRIPTION.length).toBeLessThanOrEqual(ROW_DESCRIPTION_MAX);
   });
 
-  it('is a box of the width asked for and 140 page pixels high, in whole cells; sampleRegion fills such a box', () => {
-    expect(SAMPLE_HEIGHT_PX).toBe(140);
-    // 780 px is the width of the buttons of the other rows on the Supernote: 416 layout units at 300 dpi.
-    expect(sampleBox(780)).toEqual({width: 780, height: 140});
-    expect(sampleBox(416.4)).toEqual({width: 416, height: 140});
+  it('is a box of the width asked for and 180 page pixels high, in whole cells; sampleRegion fills such a box', () => {
+    expect(SAMPLE_HEIGHT_PX).toBe(180);
+    // 780 px is a width the unit tests use; the list between its margins on the A5 X2 is 964 layout units, 1807 px.
+    expect(sampleBox(780)).toEqual({width: 780, height: 180});
+    expect(sampleBox(1807.5)).toEqual({width: 1808, height: 180});
+    expect(sampleBox(416.4)).toEqual({width: 416, height: 180});
     expect(sampleBox(10, 6)).toEqual({width: 10, height: 6});
     const region = sampleRegion(780);
     expect(region.cell).toBe(TONE_CELL);
     expect(region.cols * region.cell).toBe(780);
-    expect(region.rows * region.cell).toBe(140);
+    expect(region.rows * region.cell).toBe(180);
     expect(region.origin).toEqual({x: 0, y: 0});
-    expect(region.bounds).toEqual({left: 0, top: 0, right: 780, bottom: 140});
-    expect(region.areaPx).toBe(780 * 140);
+    expect(region.bounds).toEqual({left: 0, top: 0, right: 780, bottom: 180});
+    expect(region.areaPx).toBe(780 * 180);
     expect(region.areas).toBe(1);
     expect(region.cells.length).toBe(region.cols * region.rows);
     expect(region.cells.every(c => c === 1)).toBe(true);
     expect(inRegion(region, {x: 1, y: 1})).toBe(true);
-    expect(inRegion(region, {x: 779, y: 139})).toBe(true);
+    expect(inRegion(region, {x: 779, y: 179})).toBe(true);
     expect(inRegion(region, {x: 781, y: 70})).toBe(false);
     expect(sampleRegion(10, 6)).toMatchObject({cols: 5, rows: 3, areaPx: 60});
     // A width that is not a whole number of cells is rounded to one.
@@ -1478,15 +1479,15 @@ describe('the drawn sample', () => {
           expect(end.x).toBeGreaterThanOrEqual(0);
           expect(end.x).toBeLessThanOrEqual(780);
           expect(end.y).toBeGreaterThanOrEqual(0);
-          expect(end.y).toBeLessThanOrEqual(140);
+          expect(end.y).toBeLessThanOrEqual(SAMPLE_HEIGHT_PX);
         }
       }
     }
   });
 
   it('stays light enough to draw: at most 2500 marks with the settings that give the most', () => {
-    // Counted for Shape tone's scene 780 px wide (TASK-0027): 71 marks with the settings the screen starts on, 466 with
-    // fine dots, and 1502 at the most, from fine crossed lines at 100 % with a mirrored or round fade.
+    // Counted for Shape tone's scene 780 px wide (TASK-0027): 71 marks with the settings the screen starts on at 140 px
+    // high, 69 at 180 px high, and at most 1502 (at 140 px), from fine crossed lines at 100 % with a mirrored or round fade.
     // Build 0.1.11's plain rectangle gave 97, 1035 and 2294.
     const region = toneSampleScene(sampleBox(780)).region;
     let most = 0;
@@ -1499,7 +1500,7 @@ describe('the drawn sample', () => {
       dots = Math.max(dots, toneMarks(region, {pattern: 'dots', angle, density: 30, size: 'fine', fade: fadeNone}).length);
     }
     const start = toneMarks(region, {pattern: 'lines', angle: 45, density: 30, size: 'medium', fade: fadeNone}).length;
-    expect(start).toBe(71);
+    expect(start).toBe(69);
     expect(dots).toBeLessThanOrEqual(500);
     expect(most).toBeGreaterThan(1000);
     expect(most).toBeLessThanOrEqual(2500);
@@ -1594,8 +1595,8 @@ describe('how a bent line is drawn', () => {
   it('draws the Along sample as rectangles one inside the other, all inside the sample', () => {
     const region = sampleRegion(780);
     const lines = toneLines(region, {pattern: 'along', angle: 45, density: 30, size: 'medium', fade: fadeNone}) as BentLine[];
-    // 140 px high, a gap of 6.67 px: lines at 6.7, 13.3, ... 66.7 px from the wall, 10 in all.
-    expect(lines).toHaveLength(10);
+    // 180 px high, a gap of 6.67 px: lines at 6.7, 13.3, ... 86.7 px from the wall, 13 in all.
+    expect(lines).toHaveLength(13);
     for (const line of lines) {
       expect(line.closed).toBe(true);
       expect(line.points.length).toBeGreaterThanOrEqual(4);
@@ -1605,7 +1606,7 @@ describe('how a bent line is drawn', () => {
         expect(end.x).toBeGreaterThan(0);
         expect(end.x).toBeLessThan(780);
         expect(end.y).toBeGreaterThan(0);
-        expect(end.y).toBeLessThan(140);
+        expect(end.y).toBeLessThan(SAMPLE_HEIGHT_PX);
       }
     }
   });
@@ -2596,12 +2597,12 @@ describe('Samples that show what will be drawn (TASK-0027)', () => {
       upLeft: {x: inset, y: inset},
       up: {x: 390, y: inset},
       upRight: {x: 780 - inset, y: inset},
-      left: {x: inset, y: 70},
-      front: {x: 390, y: 70},
-      right: {x: 780 - inset, y: 70},
-      downLeft: {x: inset, y: 140 - inset},
-      down: {x: 390, y: 140 - inset},
-      downRight: {x: 780 - inset, y: 140 - inset},
+      left: {x: inset, y: SAMPLE_HEIGHT_PX / 2},
+      front: {x: 390, y: SAMPLE_HEIGHT_PX / 2},
+      right: {x: 780 - inset, y: SAMPLE_HEIGHT_PX / 2},
+      downLeft: {x: inset, y: SAMPLE_HEIGHT_PX - inset},
+      down: {x: 390, y: SAMPLE_HEIGHT_PX - inset},
+      downRight: {x: 780 - inset, y: SAMPLE_HEIGHT_PX - inset},
     };
     for (const light of LIGHT_PAD.flat().map(cell => cell.value)) {
       expect([light, sunPlace(BOX, light)]).toEqual([light, at[light]]);
@@ -4565,7 +4566,7 @@ describe('the lasso for Replace', () => {
 });
 
 describe('the sample from the user\'s own drawing (FEAT-0012)', () => {
-  const BOX_S = sampleBox(300, 140);
+  const BOX_S = sampleBox(300, SAMPLE_HEIGHT_PX);
   const roundArea = (cx: number, cy: number, r: number): Region => {
     const points = Array.from({length: 73}, (_, k) => ({x: cx + r * Math.cos((k / 72) * 2 * Math.PI), y: cy + r * Math.sin((k / 72) * 2 * Math.PI)}));
     const found = findInside([{points, widthPx: 3}], {width: 1404, height: 1872}, {closeGaps: 'off', inner: 'fill'});

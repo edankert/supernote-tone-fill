@@ -42,6 +42,8 @@ const note = {
   /** Calls that are refused every time, and how many times a call is still to be refused. */
   refuse: [] as string[],
   refuseTimes: {} as Record<string, number>,
+  /** How many of the next insertSticker calls the device accepts but drops, as when the note is loading again: no mark, no selection box. */
+  dropStickers: 0,
   /** From this call of convertElement2Sticker on (1 is the first), the device refuses it. */
   convertFrom: null as number | null,
   /** The elements each convertElement2Sticker call was given. */
@@ -100,6 +102,10 @@ jest.mock('sn-plugin-lib', () => ({
       answer('insertSticker', () => {
         if (path !== note.stickerPath) {
           return false;
+        }
+        if (note.dropStickers > 0) {
+          note.dropStickers--;
+          return true;
         }
         note.before = note.page;
         // In the middle of the page, on the open layer, whatever layer the elements name.
@@ -191,7 +197,7 @@ jest.mock('sn-plugin-lib', () => ({
   },
 }));
 
-import {drawTone} from '../src/supernote';
+import {LAYER_LOAD_MS, drawTone} from '../src/supernote';
 
 const FILE = {filePath: '/note/test.note', page: 0};
 const MAIN = 0;
@@ -248,7 +254,11 @@ describe('a fill on the Supernote', () => {
     cancel = jest.spyOn(Vibration, 'cancel').mockImplementation(() => undefined);
     cancel.mockClear();
     // The waits for the sticker's box and for the undo step end at once.
-    jest.spyOn(global, 'setTimeout').mockImplementation(((fn: () => void) => {
+    jest.spyOn(global, 'setTimeout').mockImplementation(((fn: () => void, ms?: number) => {
+      // The wait for the note to load after a change of layer is the only one of this length.
+      if (ms === LAYER_LOAD_MS) {
+        note.calls.push('wait for the note to load');
+      }
       Promise.resolve().then(fn);
       return 0;
     }) as never);
@@ -269,6 +279,7 @@ describe('a fill on the Supernote', () => {
       calls: [],
       refuse: [],
       refuseTimes: {},
+      dropStickers: 0,
       converted: [],
       convertFrom: null,
       next: 100,
@@ -304,6 +315,35 @@ describe('a fill on the Supernote', () => {
     expect(openLayerId()).toBe(MAIN);
     expect(report.leftOnLayer).toBe(false);
     expect(note.calls.filter(c => c === 'modifyLayers')).toHaveLength(2);
+  });
+
+  it('does not wait when the tone goes on the layer that is already open', async () => {
+    await draw([group(some(6))], {layer: {kind: 'existing', layerId: MAIN}});
+    expect(note.calls).not.toContain('wait for the note to load');
+  });
+
+  it('sends the sticker once more when no selection box comes for the first, and keeps undo', async () => {
+    note.dropStickers = 1;
+    const lines = some(6);
+    const report = await draw([group(lines)]);
+    expect(report).toMatchObject({undo: 'works', drawn: 6, leftOnLayer: false});
+    expect(note.calls.filter(c => c === 'insertSticker')).toHaveLength(2);
+    expect(note.calls).not.toContain('deleteLassoElements');
+    expect(marksOf(tagged())).toEqual(lines.map(l => [l.a, l.b]));
+    expect(note.undo).toHaveLength(2);
+  });
+
+  it('sends the sticker only once when its selection box comes', async () => {
+    await draw([group(some(6))]);
+    expect(note.calls.filter(c => c === 'insertSticker')).toHaveLength(1);
+  });
+
+  it('ends as before when neither of two stickers gets a selection box', async () => {
+    note.dropStickers = 2;
+    const report = await draw([group(some(6))]);
+    expect(note.calls.filter(c => c === 'insertSticker')).toHaveLength(2);
+    expect(report.undo).toBe('lost');
+    expect(note.calls).toContain('deleteLassoElements');
   });
 
   it('names the main layer on every mark it hands to convertElement2Sticker, though the tone goes on another layer', async () => {
@@ -509,6 +549,20 @@ describe('a fill on the Supernote', () => {
     undoOnce();
     expect(note.page.map(e => e.numInPage)).toEqual([1, 7, 8]);
     expect(openLayerId()).toBe(MAIN);
+  });
+
+  it('waits for the note to load after opening the tone\'s layer, before the lasso and the sticker, and not when it gives the layer back', async () => {
+    note.page = [stroke(1, MAIN), oldMark(7, 200), oldMark(8, 220)];
+    const lines = jest.spyOn(console, 'log');
+    await draw([group(some(6))], {oldTone: 'replace'});
+    const {calls} = note;
+    const opened = calls.indexOf('modifyLayers');
+    expect(calls.filter(c => c === 'wait for the note to load')).toHaveLength(1);
+    expect(calls.indexOf('wait for the note to load')).toBeGreaterThan(opened);
+    expect(calls.indexOf('wait for the note to load')).toBeLessThan(calls.indexOf('lassoElements'));
+    expect(calls.indexOf('wait for the note to load')).toBeLessThan(calls.indexOf('insertSticker'));
+    expect(calls.lastIndexOf('wait for the note to load')).toBeLessThan(calls.lastIndexOf('modifyLayers'));
+    expect(lines.mock.calls.some(c => String(c[0]).includes('layer: opened 1, waiting 1000 ms for the note to load'))).toBe(true);
   });
 
   it('takes old tone of 1.0.0, tagged tone-fill, and one that gives no page numbers, with the lasso too', async () => {

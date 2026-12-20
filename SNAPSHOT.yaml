@@ -55,7 +55,7 @@ counters:
   REQ: 0
   RISK: 5
   REL: 1
-  TASK: 70
+  TASK: 71
   TST: 10
   WF: 0
 
@@ -138,7 +138,7 @@ items:
       title: "Undo a fill with one tap"
       status: doing
       owner: "user:edwin"
-      tasks: ["TASK-0061", "TASK-0062", "TASK-0063", "TASK-0067"]
+      tasks: ["TASK-0061", "TASK-0062", "TASK-0063", "TASK-0067", "TASK-0071"]
       tests: ["TST-0001", "TST-0008"]
       risks: ["RISK-0005", "RISK-0001"]
     FEAT-0010:
@@ -213,6 +213,11 @@ items:
       status: doing
       parent: FEAT-0009
       depends: ["TASK-0061", "TASK-0045"]
+    TASK-0071:
+      file: docs/features/undo-a-fill/plan/tasks/TASK-0071-Wait-For-The-Note-To-Load-Before-The-Sticker.md
+      status: doing
+      parent: FEAT-0009
+      depends: ["TASK-0061"]
     TASK-0067:
       file: docs/features/undo-a-fill/plan/tasks/TASK-0067-Neighbouring-Tone-Caught-By-The-Lasso-Goes-Back-In-The-Sticker.md
       status: doing
@@ -550,7 +555,7 @@ metrics:
     features_done: 6
     phases_total: 1
     phases_done: 0
-    tasks_total: 70
+    tasks_total: 71
     tasks_done: 50
     tests_total: 1
     tests_passing: 0

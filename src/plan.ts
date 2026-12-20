@@ -710,8 +710,14 @@ export function sampleGround(shade: number, background: number | null = null): s
   return shade === WHITE_SHADE && background === null ? '#9d9d9d' : '#ffffff';
 }
 
-/** The height of the sample, in page pixels. Its width is the width of the buttons of the other rows, which the screen knows. */
-export const SAMPLE_HEIGHT_PX = 140;
+/**
+ * The height of the sample, in page pixels (180, about 96 layout units on the Supernote). Its width is the width of the
+ * list between its margins, which the screen knows. It was 140 and the control column's width, a thin strip. 350 would
+ * have been better to judge by, but the tallest page of TST-0005 (Edge tone's Tone page, about 1,235 dp) then has no
+ * room left on the A5 X2 (1,365 dp high): with the sample under its text and the 40 dp of room under the last row, 180
+ * is as high as the page can get without scrolling.
+ */
+export const SAMPLE_HEIGHT_PX = 180;
 
 /** The sample box of this many page pixels, rounded to whole cells: its top left corner is the page point (0, 0). */
 export function sampleBox(width: number, height: number = SAMPLE_HEIGHT_PX): Size {

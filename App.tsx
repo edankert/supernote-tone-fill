@@ -7,7 +7,7 @@
  */
 
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
-import {PanResponder, PixelRatio, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type NativeScrollEvent, type NativeSyntheticEvent} from 'react-native';
+import {Dimensions, PanResponder, PixelRatio, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type NativeScrollEvent, type NativeSyntheticEvent} from 'react-native';
 import {PluginManager} from 'sn-plugin-lib';
 import {DropDown, DropDownHost} from './src/DropDown';
 import {
@@ -246,10 +246,12 @@ function NamedValues({values}: {values: NamedValue[]}): React.JSX.Element {
 
 /** One layout unit for each page pixel, so the sample has the size the tone will have on the page. */
 const PAGE_PX = 1 / PixelRatio.get();
-/** The width of the sample's frame, in layout units. The sample lies inside it and is as wide as the buttons of the other rows. */
+/** The width of the sample's frame, in layout units. The sample lies inside it and is as wide as the list between its margins. */
 const SAMPLE_FRAME = 2;
-/** The sample box, in page pixels: as wide as the buttons of the other rows, SAMPLE_HEIGHT_PX high. */
-const SAMPLE_BOX = sampleBox((CONTROL_WIDTH - 2 * SAMPLE_FRAME) * PixelRatio.get());
+/** The margin each row keeps at the left and at the right of the screen, in layout units (`styles.setting`). */
+const ROW_MARGIN = 28;
+/** The sample box, in page pixels: as wide as the list between its margins, SAMPLE_HEIGHT_PX high. */
+const SAMPLE_BOX = sampleBox((Dimensions.get('window').width - 2 * ROW_MARGIN - 2 * SAMPLE_FRAME) * PixelRatio.get());
 /** Shape tone's sample scene, a ball and a flat rectangle: the same for every setting, so it is made once. */
 const TONE_SAMPLE = toneSampleScene(SAMPLE_BOX);
 /** Edge tone's sample scene, a ball and a bent line: the same for every setting, so it is made once. */
@@ -352,6 +354,7 @@ function SettingRow({
   description,
   bold,
   dim,
+  below,
   onPress,
   children,
 }: {
@@ -359,24 +362,26 @@ function SettingRow({
   description?: string;
   bold?: boolean;
   dim?: boolean;
+  /** The control goes under the name and the text, as wide as the row, in place of at the right. */
+  below?: boolean;
   onPress?: () => void;
   children?: React.ReactNode;
 }): React.JSX.Element {
   const inner = (
     <>
-      <View style={styles.settingText}>
+      <View style={[styles.settingText, below && styles.settingTextStacked]}>
         <Text style={[styles.settingName, bold && styles.settingNameBold]}>{name}</Text>
         {description ? <Text style={styles.settingDescription}>{description}</Text> : null}
       </View>
-      {children ? <View style={styles.settingControl}>{children}</View> : null}
+      {children ? <View style={below ? styles.settingBelow : styles.settingControl}>{children}</View> : null}
     </>
   );
   return onPress ? (
-    <Pressable style={styles.setting} onPress={onPress}>
+    <Pressable style={[styles.setting, below && styles.settingStacked]} onPress={onPress}>
       {inner}
     </Pressable>
   ) : (
-    <View style={[styles.setting, dim && styles.disabled]} pointerEvents={dim ? 'none' : 'auto'}>
+    <View style={[styles.setting, below && styles.settingStacked, dim && styles.disabled]} pointerEvents={dim ? 'none' : 'auto'}>
       {inner}
     </View>
   );
@@ -975,10 +980,10 @@ function App(): React.JSX.Element {
 
   /**
    * The Sample row, under the title bar of the main screen and of the Tone, Shading and Shadow pages. It looks like the
-   * other rows: the name and one line of text at the left, and the sample where the other rows have their buttons.
+   * other rows: the name and one line of text at the left, and the sample under them, as wide as the list.
    */
   const sampleRow = (
-    <SettingRow name={SAMPLE_NAME} description={sampleDescription(kind, realShown !== null)}>
+    <SettingRow name={SAMPLE_NAME} description={sampleDescription(kind, realShown !== null)} below>
       <View {...samplePan.panHandlers}>
         <ToneSample marks={sampleShown.marks} shade={sampleShown.shade} ground={sampleShown.ground} outlines={sampleShown.outlines} sun={sampleShown.sun} background={sampleShown.background} />
       </View>
@@ -1271,13 +1276,17 @@ const styles = StyleSheet.create({
   },
   found: {fontSize: 20, color: '#000000'},
   setting: {
-    marginHorizontal: 28,
+    marginHorizontal: ROW_MARGIN,
     paddingVertical: 16,
     borderBottomWidth: 2,
     borderBottomColor: '#000000',
     flexDirection: 'row',
     alignItems: 'flex-start',
   },
+  // The Sample row: the sample lies under the name and the text.
+  settingStacked: {flexDirection: 'column', alignItems: 'stretch'},
+  settingTextStacked: {flex: 0, marginRight: 0},
+  settingBelow: {marginTop: 12, alignItems: 'flex-start'},
   settingText: {
     flex: 1,
     marginRight: 24,

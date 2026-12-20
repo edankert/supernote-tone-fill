@@ -880,7 +880,7 @@ async function drawToneTimed(
       if (attempt.path !== null) {
         // A sticker lands on the open layer, so the tone's layer is opened first unless it already is.
         if (home !== target.layerId) {
-          const why = await openLayer(page, layers, target.layerId);
+          const why = await openLayerForPage(page, layers, target.layerId);
           if (why === null) {
             switched = true;
           } else {
@@ -1012,6 +1012,15 @@ const LASSO_WAIT_MS = 200;
 /** How long the Supernote gets to add a step to its undo list. It took up to 0.55 s after the last call. */
 const SETTLE_MS = 1500;
 
+/**
+ * How long the plugin waits after it opened the tone's layer, before the lasso or the sticker. After a change of layer
+ * the note app loads the note again, and a sticker sent during that load is thrown away: on 2026-12-20 the tablet's
+ * log showed loadNoteData starting 5 ms after the sticker was accepted, and no selection box ever came.
+ */
+export const LAYER_LOAD_MS = 1000;
+/** How many times a fill sends its sticker when no selection box comes for it. */
+const STICKER_TRIES = 2;
+
 const wait = (ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms));
 
 /** One device step, timed. Null when the device did it; else the reason it did not, which also goes to the device log. */
@@ -1034,6 +1043,21 @@ async function refusal(label: string, run: () => Promise<unknown>): Promise<stri
 function openLayer(page: {filePath: string; page: number}, layers: Layer[], layerId: number): Promise<string | null> {
   const list = pickableLayers(layers).map(l => ({layerId: l.layerId, name: l.name, isCurrentLayer: l.layerId === layerId, isVisible: l.isVisible !== false}));
   return refusal('modifyLayers, open ' + layerId, () => PluginFileAPI.modifyLayers(page.filePath, page.page, list));
+}
+
+/**
+ * Opens a layer before the fill works on the page, and then waits LAYER_LOAD_MS so the note has loaded again before the
+ * next lasso or sticker. Going back to the user's layer at the end needs no wait, so it uses openLayer. Null when the
+ * layer is open; the reason when the device refused it, with no wait.
+ */
+async function openLayerForPage(page: {filePath: string; page: number}, layers: Layer[], layerId: number): Promise<string | null> {
+  const why = await openLayer(page, layers, layerId);
+  if (why !== null) {
+    return why;
+  }
+  logLine('layer: opened ' + layerId + ', waiting ' + LAYER_LOAD_MS + ' ms for the note to load');
+  await wait(LAYER_LOAD_MS);
+  return null;
 }
 
 /** Takes the selection away. The device answers with an error when there is none. Null when it did. */
@@ -1091,9 +1115,19 @@ type Placed = {way: UndoWay; why: string | null; notOnPage: boolean};
  * could not be placed and was taken away again. 'lost': marks are on the page that could be neither placed nor taken away.
  */
 async function placeSticker(stickerPath: string, bounds: Rect | null, count: number): Promise<Placed> {
-  const refused = await refusal(`insertSticker ${count} marks`, () => PluginCommAPI.insertSticker(stickerPath));
-  if (refused !== null) {
-    return {way: 'refused', why: 'insertSticker: ' + refused, notOnPage: true};
+  let box: Rect | null = null;
+  for (let attempt = 1; attempt <= STICKER_TRIES && !box; attempt++) {
+    if (attempt > 1) {
+      logLine(`fill: no selection box after ${LASSO_TRIES} asks, so the sticker is sent again`);
+    }
+    const refused = await refusal(`insertSticker ${count} marks${attempt > 1 ? ', again' : ''}`, () => PluginCommAPI.insertSticker(stickerPath));
+    if (refused !== null) {
+      // A refusal of the second sticker follows a first one the device accepted, so the page is not known.
+      return attempt === 1
+        ? {way: 'refused', why: 'insertSticker: ' + refused, notOnPage: true}
+        : {way: 'lost', why: 'insertSticker, again: ' + refused, notOnPage: false};
+    }
+    box = await placedBox();
   }
   /** The sticker is on the page and cannot be placed: take it away, or say it is lost. */
   const takeAway = async (why: string): Promise<Placed> => {
@@ -1104,7 +1138,6 @@ async function placeSticker(stickerPath: string, bounds: Rect | null, count: num
     await closeLasso();
     return {way: 'lost', why: why + ', and it could not be taken away', notOnPage: false};
   };
-  const box = await placedBox();
   if (!box || !bounds) {
     return takeAway('the sticker had no selection box');
   }
