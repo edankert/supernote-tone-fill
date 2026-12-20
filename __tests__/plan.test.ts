@@ -140,7 +140,6 @@ import {
 } from '../src/plan';
 import {
   CODE_LOADED_AT,
-  WORKED_OUT_LATER_TEXT,
   WORKING_OUT_TEXT,
   WORK_DELAY_MS,
   WORK_MADE_FROM,
@@ -167,6 +166,21 @@ import {
   type WorkInputs,
   type WorkPiece,
   type WorkStore,
+} from '../src/plan';
+import {
+  SAMPLE_DRAG_REDRAW_MS,
+  SAMPLE_REAL_DESCRIPTION,
+  cutToWindow,
+  foundRegionOf,
+  isDoubleTap,
+  moveSample,
+  realSample,
+  redrawDuringDrag,
+  sampleCorner,
+  sampleDescription,
+  sampleDragLine,
+  sampleLimits,
+  sampleStart,
 } from '../src/plan';
 import {KEPT_WORK, forgetWork, lassoRectForArea, lassoVerdict, markCopyOf, type PageElement} from '../src/plan';
 import {BUTTON_EDGE_TONE, BUTTON_TONE_FILL, REMOVED_BUTTON_ID} from '../src/buttons';
@@ -2774,15 +2788,17 @@ describe('A tap answers at once (TASK-0028)', () => {
     fillStateOf(kind, currentWork(store, workKeys(kind, settings, edge, opening)), settings, edge);
   const ALL_PIECES = Object.keys(WORK_WORDS) as WorkPiece[];
 
-  it('works out only the sample on the Tone, Shading and Shadow pages, the area or band and its marks too on the main screen, and nothing on the Layer page', () => {
+  it('works out the sample and, once the selection is read, the area or band and its marks on the main screen and the Tone, Shading and Shadow pages, and nothing on the Layer page', () => {
     expect(workOnPage('fill', 'main', true)).toEqual(['sample', 'area', 'marks', 'count']);
     expect(workOnPage('edge', 'main', true)).toEqual(['sampleBand', 'sampleShare', 'sample', 'band', 'bandShare', 'marks', 'count']);
     // Before the selection is read there is nothing to fill yet.
     expect(workOnPage('fill', 'main', false)).toEqual(['sample']);
     expect(workOnPage('edge', 'main', false)).toEqual(['sampleBand', 'sampleShare', 'sample']);
     for (const page of ['tone', 'fade', 'shadow'] as ScreenPage[]) {
-      expect([page, workOnPage('fill', page, true)]).toEqual([page, ['sample']]);
-      expect([page, workOnPage('edge', page, true)]).toEqual([page, ['sampleBand', 'sampleShare', 'sample']]);
+      expect([page, workOnPage('fill', page, true)]).toEqual([page, workOnPage('fill', 'main', true)]);
+      expect([page, workOnPage('edge', page, true)]).toEqual([page, workOnPage('edge', 'main', true)]);
+      // Before the selection is read, only the made-up sample.
+      expect([page, workOnPage('fill', page, false)]).toEqual([page, ['sample']]);
     }
     expect(workOnPage('fill', 'layer', true)).toEqual([]);
     expect(workOnPage('edge', 'layer', true)).toEqual([]);
@@ -2797,6 +2813,20 @@ describe('A tap answers at once (TASK-0028)', () => {
           expect([kind, piece, order.indexOf(from) < order.indexOf(piece)]).toEqual([kind, piece, true]);
         }
       }
+    }
+  });
+
+  it('gives the Tone page the count and time after a tap once its marks are current', () => {
+    for (const kind of ['fill', 'edge'] as ScreenKind[]) {
+      const store: WorkStore = new Map();
+      const strokes = kind === 'edge' ? EDGE_DRAWING : SQUARE;
+      const edge = DEFAULT_EDGE_SETTINGS;
+      const inputs = inputsFor(kind, DEFAULT_SETTINGS, edge, strokes);
+      workAll(store, inputs, 'tone');
+      const line = fillLine('sub', stateOf(store, kind, DEFAULT_SETTINGS, edge));
+      expect([kind, line.text?.startsWith('This fill: ')]).toEqual([kind, true]);
+      // The tone page worked out the real marks too.
+      expect([kind, store.has('marks')]).toEqual([kind, true]);
     }
   });
 
@@ -2911,11 +2941,15 @@ describe('A tap answers at once (TASK-0028)', () => {
       'screen: marks 0 ms',
       'screen: element count 0 ms',
     ]);
-    // On the Shadow page only the sample is worked out.
+    // On the Shadow page the sample and the whole fill are worked out, as on the main screen (TASK-0068).
     expect(workAll(edgeStore, inputsFor('edge', {...DEFAULT_SETTINGS, light: 'right'}, DEFAULT_EDGE_SETTINGS, EDGE_DRAWING), 'shadow')).toEqual([
       "screen: sample's band 0 ms",
       "screen: sample's band share 0 ms",
       'screen: sample 0 ms',
+      'screen: band 0 ms',
+      "screen: band's share 0 ms",
+      'screen: marks 0 ms',
+      'screen: element count 0 ms',
     ]);
   });
 
@@ -3022,7 +3056,7 @@ describe('A tap answers at once (TASK-0028)', () => {
     const waiting = stateOf(store, 'fill', after, DEFAULT_EDGE_SETTINGS);
     expect(waiting).toEqual({state: 'working'});
     expect(fillLine('main', waiting)).toEqual({text: WORKING_OUT_TEXT, canFill: false});
-    expect(fillLine('sub', waiting)).toEqual({text: WORKED_OUT_LATER_TEXT, canFill: false});
+    expect(fillLine('sub', waiting)).toEqual({text: WORKING_OUT_TEXT, canFill: false});
     // A piece worked out for older settings, stored after the tap (as a timer step that ran late would), is still not used.
     const oldKeys = workKeys('fill', before, DEFAULT_EDGE_SETTINGS, 1);
     store.delete('marks');
@@ -3068,14 +3102,9 @@ describe('A tap answers at once (TASK-0028)', () => {
     expect(fillLine('main', {state: 'error', error: 'Could not work out the tone. x'})).toEqual({text: 'Could not work out the tone. x', canFill: false});
   });
 
-  it('keeps both new texts within ROW_DESCRIPTION_MAX', () => {
+  it('keeps the working-out text within ROW_DESCRIPTION_MAX', () => {
     expect(WORKING_OUT_TEXT).toBe('Working out the tone…');
-    expect(WORKING_OUT_TEXT.length).toBe(21);
-    expect(WORKED_OUT_LATER_TEXT).toBe('The size of this fill is worked out when you go back to the main screen.');
-    expect(WORKED_OUT_LATER_TEXT.length).toBe(72);
-    for (const text of [WORKING_OUT_TEXT, WORKED_OUT_LATER_TEXT]) {
-      expect(text.length).toBeLessThanOrEqual(ROW_DESCRIPTION_MAX);
-    }
+    expect(WORKING_OUT_TEXT.length).toBeLessThanOrEqual(ROW_DESCRIPTION_MAX);
   });
 
   it('runs the steps one per turn of the timer, and a tap that stops them leaves the rest undone', () => {
@@ -4532,5 +4561,199 @@ describe('the lasso for Replace', () => {
     expect(lassoVerdict([], [], TONE, region)).toMatchObject({ok: false, expected: 0, held: 0});
     const elsewhere = mark(1, a.geometry!.points as {x: number; y: number}[], {layerNum: 0});
     expect(lassoVerdict([a, noNumber(elsewhere)], [a, b], TONE, region).ok).toBe(false);
+  });
+});
+
+describe('the sample from the user\'s own drawing (FEAT-0012)', () => {
+  const BOX_S = sampleBox(300, 140);
+  const roundArea = (cx: number, cy: number, r: number): Region => {
+    const points = Array.from({length: 73}, (_, k) => ({x: cx + r * Math.cos((k / 72) * 2 * Math.PI), y: cy + r * Math.sin((k / 72) * 2 * Math.PI)}));
+    const found = findInside([{points, widthPx: 3}], {width: 1404, height: 1872}, {closeGaps: 'off', inner: 'fill'});
+    if (!found.ok) {
+      throw new Error('no area');
+    }
+    return found.region;
+  };
+  const centreOf = (at: {x: number; y: number}) => ({x: at.x + BOX_S.width / 2, y: at.y + BOX_S.height / 2});
+
+  it('starts a round area larger than the box in the middle of the area', () => {
+    const region = roundArea(700, 900, 300);
+    const at = sampleStart('fill', region, [], BOX_S)!;
+    const middle = centreOf(at);
+    expect(Math.abs(middle.x - 700)).toBeLessThanOrEqual(TONE_CELL);
+    expect(Math.abs(middle.y - 900)).toBeLessThanOrEqual(TONE_CELL);
+    const limits = sampleLimits('fill', region, [])!;
+    expect(at.x).toBeGreaterThanOrEqual(limits.left);
+    expect(at.x + BOX_S.width).toBeLessThanOrEqual(limits.right);
+  });
+
+  it('shows an area smaller than the box whole, centred in it, and does not move it', () => {
+    const region = roundArea(700, 900, 40);
+    const limits = sampleLimits('fill', region, [])!;
+    const at = sampleStart('fill', region, [], BOX_S)!;
+    expect(at.x).toBeLessThan(limits.left);
+    expect(at.x + BOX_S.width).toBeGreaterThan(limits.right);
+    expect(at.x - limits.left).toBeCloseTo(limits.right - (at.x + BOX_S.width), 5);
+    expect(at.y - limits.top).toBeCloseTo(limits.bottom - (at.y + BOX_S.height), 5);
+    expect(moveSample(at, 50, -50, limits, BOX_S)).toEqual(at);
+  });
+
+  it('starts an area in two pieces on the piece nearest the middle when the middle is a gap', () => {
+    const pieces: OutlineStroke[] = [
+      {points: [{x: 100, y: 300}, {x: 200, y: 300}, {x: 200, y: 400}, {x: 100, y: 400}, {x: 100, y: 300}], widthPx: 3},
+      {points: [{x: 1000, y: 300}, {x: 1100, y: 300}, {x: 1100, y: 400}, {x: 1000, y: 400}, {x: 1000, y: 300}], widthPx: 3},
+    ];
+    const found = findInside(pieces, {width: 1404, height: 1872}, {closeGaps: 'off', inner: 'each'});
+    if (!found.ok) {
+      throw new Error('no area');
+    }
+    const region = found.region;
+    const at = sampleStart('fill', region, [], BOX_S)!;
+    const middle = centreOf(at);
+    // The middle of the bounds (about x = 600) is empty; the window sits on one of the two pieces.
+    expect(inRegion(region, {x: middle.x, y: middle.y}) || Math.abs(middle.x - 150) < 160 || Math.abs(middle.x - 1050) < 160).toBe(true);
+    expect(Math.abs(middle.x - 600)).toBeGreaterThan(300);
+  });
+
+  it('starts Edge tone halfway along the longest stroke: an L and a C', () => {
+    // An L with arms of 1000 px: halfway is the corner (100, 1100), which the window's limits pull inside the bounds.
+    const ell: OutlineStroke[] = [{points: [{x: 100, y: 100}, {x: 100, y: 1100}, {x: 1100, y: 1100}], widthPx: 3}];
+    const atL = centreOf(sampleStart('edge', null, ell, BOX_S)!);
+    expect(atL.x).toBeCloseTo(100 - 1.5 + BOX_S.width / 2, 5);
+    expect(atL.y).toBeCloseTo(1100 + 1.5 - BOX_S.height / 2, 5);
+    // A longer stroke wins over a short one.
+    const shortOne: OutlineStroke = {points: [{x: 900, y: 900}, {x: 950, y: 900}], widthPx: 3};
+    expect(centreOf(sampleStart('edge', null, [shortOne, ...ell], BOX_S)!)).toEqual(atL);
+    // A straight line: halfway along it, and level with it.
+    const flat: OutlineStroke = {points: [{x: 100, y: 500}, {x: 1100, y: 500}], widthPx: 3};
+    expect(centreOf(sampleStart('edge', null, [flat], BOX_S)!)).toEqual({x: 600, y: 500});
+    // A C of radius 500 open to the right: halfway is its far left point (200, 900), pulled in to the limits.
+    const c = Array.from({length: 81}, (_, k) => ({x: 700 + 500 * Math.cos(Math.PI / 2 + (k / 80) * Math.PI), y: 900 + 500 * Math.sin(Math.PI / 2 + (k / 80) * Math.PI)}));
+    const atC = centreOf(sampleStart('edge', null, [{points: c, widthPx: 3}], BOX_S)!);
+    expect(atC.x).toBeCloseTo(200 - 1.5 + BOX_S.width / 2, 0);
+    expect(atC.y).toBeCloseTo(900, 0);
+  });
+
+  it('returns null from the start and corner when nothing was found', () => {
+    expect(sampleStart('fill', null, [], BOX_S)).toBeNull();
+    expect(sampleCorner('edge', null, [], BOX_S, {x: 1, y: 1})).toBeNull();
+    expect(foundRegionOf(null)).toBeNull();
+    expect(foundRegionOf({error: 'x'})).toBeNull();
+  });
+
+  it('limits Edge tone to the band joined with the strokes', () => {
+    const stroke: OutlineStroke = {points: [{x: 100, y: 100}, {x: 400, y: 100}], widthPx: 10};
+    expect(sampleLimits('edge', null, [stroke])).toEqual({left: 95, top: 95, right: 405, bottom: 105});
+  });
+
+  it('moves a window with the finger, stopping at each edge', () => {
+    const limits = {left: 0, top: 0, right: 1000, bottom: 800};
+    const at = {x: 400, y: 300};
+    // A drag to the right (dx > 0) shows what lies to the left.
+    expect(moveSample(at, 100, 0, limits, BOX_S)).toEqual({x: 300, y: 300});
+    expect(moveSample(at, -100, 0, limits, BOX_S)).toEqual({x: 500, y: 300});
+    expect(moveSample(at, 5000, 0, limits, BOX_S).x).toBe(0);
+    expect(moveSample(at, -5000, 0, limits, BOX_S).x).toBe(1000 - BOX_S.width);
+    expect(moveSample(at, 0, 5000, limits, BOX_S).y).toBe(0);
+    expect(moveSample(at, 0, -5000, limits, BOX_S).y).toBe(800 - BOX_S.height);
+  });
+
+  it('never moves a side narrower than the box, and brings a corner back inside smaller limits', () => {
+    const narrow = {left: 100, top: 0, right: 200, bottom: 800};
+    const at = moveSample({x: 0, y: 300}, 30, 0, narrow, BOX_S);
+    expect(at.x).toBe(150 - BOX_S.width / 2);
+    expect(at.y).toBe(300);
+    const smaller = {left: 0, top: 0, right: 600, bottom: 500};
+    expect(moveSample({x: 900, y: 700}, 0, 0, smaller, BOX_S)).toEqual({x: 600 - BOX_S.width, y: 500 - BOX_S.height});
+    expect(sampleCorner('fill', roundArea(700, 900, 300), [], BOX_S, {x: 5000, y: 5000})!.x).toBeLessThan(1000);
+  });
+
+  it('cuts marks to the window: inside moved, across shortened, outside gone, a dot kept', () => {
+    const at = {x: 100, y: 200};
+    const inside: ToneMark = {a: {x: 120, y: 220}, b: {x: 150, y: 220}, widthPx: 4};
+    const across: ToneMark = {a: {x: 50, y: 250}, b: {x: 150, y: 250}, widthPx: 6};
+    const outside: ToneMark = {a: {x: 10, y: 10}, b: {x: 60, y: 60}, widthPx: 4};
+    const dot: ToneMark = {a: {x: 200, y: 260}, b: {x: 200, y: 260}, widthPx: 5};
+    const cut = cutToWindow([inside, across, outside, dot], at, BOX_S);
+    expect(cut).toHaveLength(3);
+    expect(cut[0]).toEqual({a: {x: 20, y: 20}, b: {x: 50, y: 20}, widthPx: 4});
+    expect(cut[1]).toEqual({a: {x: 0, y: 50}, b: {x: 50, y: 50}, widthPx: 6});
+    expect(cut[2]).toEqual({a: {x: 100, y: 60}, b: {x: 100, y: 60}, widthPx: 5});
+    // A piece leaving the right edge ends at it.
+    const right = cutToWindow([{a: {x: 100 + BOX_S.width - 10, y: 210}, b: {x: 100 + BOX_S.width + 90, y: 210}, widthPx: 3}], at, BOX_S);
+    expect(right[0].b.x).toBe(BOX_S.width);
+    // A bent line comes as its straight pieces.
+    const bent: ToneLine = {points: [{x: 110, y: 210}, {x: 130, y: 210}, {x: 130, y: 230}], closed: false, widthPx: 3};
+    expect(cutToWindow([bent], at, BOX_S)).toHaveLength(2);
+  });
+
+  it('draws the real sample of a square with Lines at 45 degrees: every mark inside the box', () => {
+    const strokes: OutlineStroke[] = [{points: [{x: 400, y: 500}, {x: 800, y: 500}, {x: 800, y: 900}, {x: 400, y: 900}, {x: 400, y: 500}], widthPx: 3}];
+    const settings: ToneSettings = {...DEFAULT_SETTINGS, pattern: 'lines', angle: 45};
+    const found = findInside(strokes, {width: 1404, height: 1872}, {closeGaps: 'off', inner: 'fill'});
+    if (!found.ok) {
+      throw new Error('no area');
+    }
+    const marks = {marks: toneFillLines(found.region, settings)};
+    const at = sampleStart('fill', found.region, strokes, BOX_S)!;
+    const drawing = realSample('fill', marks, strokes, at, BOX_S, settings, DEFAULT_EDGE_SETTINGS)!;
+    expect(drawing.marks.length).toBeGreaterThan(5);
+    const inBox = (m: ToneMark) => [m.a, m.b].every(p => p.x >= -1e-6 && p.x <= BOX_S.width + 1e-6 && p.y >= -1e-6 && p.y <= BOX_S.height + 1e-6);
+    expect(drawing.marks.every(inBox)).toBe(true);
+    expect(drawing.outlines.pieces.every(inBox)).toBe(true);
+    expect(drawing.outlines.rings).toEqual([]);
+    expect(drawing.outlines.frames).toEqual([]);
+    // The count is the whole fill's marks that cross the window.
+    const crossing = straightPieces(marks.marks).filter(m => cutToWindow([m], at, BOX_S).length > 0).length;
+    expect(drawing.marks).toHaveLength(crossing);
+    expect(crossing).toBeLessThan(straightPieces(marks.marks).length);
+    // The colours are the made-up sample's.
+    expect(drawing.shade).toBe(workOut('sample', {...inputsOf('fill', settings)}).shade);
+    expect(drawing.sun).toEqual(sunMarks(BOX_S, toneSampleLight(settings)));
+  });
+
+  it('gives no real sample when the fill has no marks', () => {
+    expect(realSample('fill', null, [], {x: 0, y: 0}, BOX_S, DEFAULT_SETTINGS, DEFAULT_EDGE_SETTINGS)).toBeNull();
+    expect(realSample('fill', {error: 'x'}, [], {x: 0, y: 0}, BOX_S, DEFAULT_SETTINGS, DEFAULT_EDGE_SETTINGS)).toBeNull();
+    expect(realSample('fill', undefined, [], {x: 0, y: 0}, BOX_S, DEFAULT_SETTINGS, DEFAULT_EDGE_SETTINGS)).toBeNull();
+  });
+
+  const inputsOf = (kind: ScreenKind, settings: ToneSettings): WorkInputs => ({
+    kind,
+    settings,
+    edge: DEFAULT_EDGE_SETTINGS,
+    selection: null,
+    sampleBox: BOX_S,
+    toneScene: toneSampleScene(BOX_S),
+    edgeScene: edgeSampleScene(BOX_S),
+  });
+
+  it('knows a double tap: two taps within 350 ms and 24 units, neither a drag', () => {
+    const tap = (at: number, x: number, y: number, movedBy = 0) => ({at, x, y, moved: movedBy});
+    expect(isDoubleTap(tap(1000, 50, 50), tap(1300, 60, 55))).toBe(true);
+    expect(isDoubleTap(tap(1000, 50, 50), tap(1351, 50, 50))).toBe(false);
+    expect(isDoubleTap(tap(1000, 50, 50), tap(1350, 50, 50))).toBe(true);
+    expect(isDoubleTap(tap(1000, 50, 50), tap(1100, 50, 75))).toBe(false);
+    expect(isDoubleTap(tap(1000, 50, 50), tap(1100, 50, 74))).toBe(true);
+    expect(isDoubleTap(tap(1000, 50, 50, 30), tap(1100, 50, 50))).toBe(false);
+    expect(isDoubleTap(tap(1000, 50, 50), tap(1100, 50, 50, 8))).toBe(false);
+    expect(isDoubleTap(null, tap(1100, 50, 50))).toBe(false);
+  });
+
+  it('redraws during a drag at most every 250 ms, and never when the constant is 0', () => {
+    expect(SAMPLE_DRAG_REDRAW_MS).toBe(250);
+    expect(redrawDuringDrag(1000, 1249)).toBe(false);
+    expect(redrawDuringDrag(1000, 1250)).toBe(true);
+    expect(redrawDuringDrag(1000, 99999, 0)).toBe(false);
+  });
+
+  it('words the Sample row for the real sample within the row limit', () => {
+    for (const kind of ['fill', 'edge'] as ScreenKind[]) {
+      expect(sampleDescription(kind, true)).toBe(SAMPLE_REAL_DESCRIPTION[kind]);
+      expect(sampleDescription(kind, true).length).toBeLessThanOrEqual(ROW_DESCRIPTION_MAX);
+      expect(sampleDescription(kind, false)).toBe(SAMPLE_DESCRIPTION);
+    }
+    expect(sampleDragLine({x: 411.6, y: 830.2}, 2)).toBe('sample: at 412, 830, moved 2 times');
+    expect(sampleDragLine({x: 0, y: 0}, 1)).toBe('sample: at 0, 0, moved 1 time');
   });
 });

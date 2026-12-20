@@ -1,5 +1,5 @@
 version: 1
-updated: "2026-12-19T14:00Z"
+updated: "2026-12-20T12:00Z"
 
 template:
   replace_me: false
@@ -49,26 +49,27 @@ counters:
   CHG:
     last_date: 0
   DES: 0
-  FEAT: 11
+  FEAT: 12
   ISS: 4
   PHASE: 0
   REQ: 0
   RISK: 5
   REL: 1
-  TASK: 67
-  TST: 9
+  TASK: 70
+  TST: 10
   WF: 0
 
 # Current focus (set when something is actively being worked).
 focus:
   phase: ""        # Active development phase (PHASE-### note link/ID preferred)
-  feature: "FEAT-0009"
-  task: "TASK-0067"
+  feature: "FEAT-0012"
+  task: "TASK-0068"
   issue: "ISS-0001"
   release: ""
 
 # Canonical state for tracked items.
 items:
+  # Pruned by retention policy (ADR-0018); the notes remain the archive.
   features:
     FEAT-0001:
       file: "docs/features/tone-fill-first-version/FEAT-0001-Tone-Fill-First-Version.md"
@@ -155,7 +156,29 @@ items:
       owner: "user:edwin"
       tasks: ["TASK-0065", "TASK-0066"]
       tests: ["TST-0001", "TST-0009"]
+    FEAT-0012:
+      file: "docs/features/sample-from-your-drawing/FEAT-0012-The-Sample-Shows-Part-Of-Your-Own-Drawing.md"
+      title: "The sample shows part of your own drawing at actual size, and a drag moves it"
+      status: doing
+      owner: "user:edwin"
+      tasks: ["TASK-0068", "TASK-0069", "TASK-0070"]
+      tests: ["TST-0001", "TST-0010"]
+      risks: ["RISK-0001"]
   tasks:
+    TASK-0068:
+      file: docs/features/sample-from-your-drawing/plan/tasks/TASK-0068-The-Sample-Window-And-The-Cut-In-Plan.md
+      status: doing
+      parent: FEAT-0012
+    TASK-0069:
+      file: docs/features/sample-from-your-drawing/plan/tasks/TASK-0069-The-Screen-Draws-The-Real-Sample-And-A-Drag-Moves-It.md
+      status: doing
+      parent: FEAT-0012
+      depends: ["TASK-0068"]
+    TASK-0070:
+      file: docs/features/sample-from-your-drawing/plan/tasks/TASK-0070-README-And-Tablet-Checks-Describe-The-Real-Sample.md
+      status: doing
+      parent: FEAT-0012
+      depends: ["TASK-0069"]
     TASK-0065:
       file: docs/features/drop-downs-and-more-below-line/plan/tasks/TASK-0065-A-Black-Line-Along-The-Top-Of-The-More-Below-Bar.md
       status: doing
@@ -256,11 +279,6 @@ items:
       file: docs/features/first-public-release/plan/tasks/TASK-0042-Run-The-Tests-On-GitHub.md
       status: done
       parent: FEAT-0007
-    TASK-0041:
-      file: docs/features/first-public-release/plan/tasks/TASK-0041-Search-Tree-And-History-For-Private-Material.md
-      status: done
-      parent: FEAT-0007
-      depends: ["TASK-0039", "TASK-0040"]
     TASK-0040:
       file: docs/features/first-public-release/plan/tasks/TASK-0040-README-And-Plugin-Description-For-1-0-0.md
       status: done
@@ -511,6 +529,10 @@ items:
       file: "docs/tests/acceptance/TST-0009-Drop-Downs-And-The-More-Below-Bar-On-Device.md"
       title: "Drop-downs and the More below bar on a Supernote"
       status: draft
+    TST-0010:
+      file: "docs/tests/acceptance/TST-0010-The-Sample-From-Your-Own-Drawing-On-Device.md"
+      title: "The sample from your own drawing on a Supernote"
+      status: draft
   releases:
     REL-0001:
       file: "docs/releases/REL-0001-v1.0.0.md"
@@ -524,11 +546,11 @@ items:
 
 metrics:
   counts:
-    features_total: 11
+    features_total: 12
     features_done: 6
     phases_total: 1
     phases_done: 0
-    tasks_total: 67
+    tasks_total: 70
     tasks_done: 50
     tests_total: 1
     tests_passing: 0

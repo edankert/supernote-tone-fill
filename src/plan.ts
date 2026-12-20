@@ -973,6 +973,289 @@ export function sunMarks(box: Size, light: Light | null): ToneMark[] {
 /** The light the sun mark of Shape tone's sample shows: the light for Flat and Form, else none. */
 export const toneSampleLight = (settings: Pick<ToneSettings, 'shading' | 'light'>): Light | null => (settings.shading === 'none' ? null : settings.light);
 
+// ---- The sample from the user's own drawing (FEAT-0012) ------------------------------------------------------------------
+// The sample can show a piece of the lassoed area or line at actual size. The *window* is the part of the page it shows:
+// a rectangle as large as the sample box. None of this has a screen in it; the screen only draws what it returns.
+
+/** The Sample row's text when it shows a piece of the user's own area (Shape tone) or line (Edge tone). */
+export const SAMPLE_REAL_DESCRIPTION: Record<ScreenKind, string> = {
+  fill: 'Part of your area, actual size. Drag to move, tap twice to centre.',
+  edge: 'Part of your line, actual size. Drag to move, tap twice to centre.',
+};
+
+/** The Sample row's text: the real sample's when the real sample shows, else the made-up scene's. */
+export const sampleDescription = (kind: ScreenKind, real: boolean): string => (real ? SAMPLE_REAL_DESCRIPTION[kind] : SAMPLE_DESCRIPTION);
+
+/** The pieces of a drag are drawn again at most this often, in ms, while the finger moves. 0: only when the finger lifts. */
+export const SAMPLE_DRAG_REDRAW_MS = 250;
+
+/** Whether the sample is drawn again now, in the middle of a drag, the last draw having been at `lastDrawnAt` (ms). */
+export const redrawDuringDrag = (lastDrawnAt: number, now: number, every: number = SAMPLE_DRAG_REDRAW_MS): boolean => every > 0 && now - lastDrawnAt >= every;
+
+/** A touch on the sample that ended with less than this many layout units of movement is a tap, not a drag. */
+export const SAMPLE_TAP_SLOP = 8;
+/** Two taps this close in time (ms) and place (layout units) are a double tap. */
+export const SAMPLE_DOUBLE_TAP_MS = 350;
+export const SAMPLE_DOUBLE_TAP_PX = 24;
+
+/** A touch on the sample that ended: when (ms) and where (layout units), and whether it moved too far to be a tap. */
+export type SampleTouch = {at: number; x: number; y: number; moved: number};
+
+/** Whether a touch that ended after this much movement, in layout units, is a tap. */
+export const isTap = (movedPx: number): boolean => movedPx < SAMPLE_TAP_SLOP;
+
+/** Whether two touches that ended are a double tap: both taps, within SAMPLE_DOUBLE_TAP_MS and SAMPLE_DOUBLE_TAP_PX. */
+export function isDoubleTap(previous: SampleTouch | null, now: SampleTouch): boolean {
+  return previous !== null && isTap(previous.moved) && isTap(now.moved) && now.at - previous.at <= SAMPLE_DOUBLE_TAP_MS && Math.hypot(now.x - previous.x, now.y - previous.y) <= SAMPLE_DOUBLE_TAP_PX;
+}
+
+/** The device log's line when a drag on the sample ends: "sample: at 412, 830, moved 2 times". */
+export const sampleDragLine = (at: Point, moves: number): string => `sample: at ${Math.round(at.x)}, ${Math.round(at.y)}, moved ${plural(moves, 'time', 'times')}`;
+
+/** The rectangle of the page the window must stay inside: the area's bounds, and for Edge tone also the lassoed strokes'. */
+export function sampleLimits(kind: ScreenKind, found: Region | null, strokes: OutlineStroke[]): Rect | null {
+  const rects: Rect[] = [];
+  if (found && found.areas > 0) {
+    rects.push(found.bounds);
+  }
+  if (kind === 'edge') {
+    for (const stroke of strokes) {
+      const half = stroke.widthPx / 2;
+      for (const p of stroke.points) {
+        rects.push({left: p.x - half, top: p.y - half, right: p.x + half, bottom: p.y + half});
+      }
+    }
+  }
+  if (rects.length === 0) {
+    return null;
+  }
+  return {
+    left: Math.min(...rects.map(r => r.left)),
+    top: Math.min(...rects.map(r => r.top)),
+    right: Math.max(...rects.map(r => r.right)),
+    bottom: Math.max(...rects.map(r => r.bottom)),
+  };
+}
+
+/** One side of a window: kept inside [from, to]; on a side narrower than the window, centred on it. */
+const windowSide = (at: number, from: number, to: number, size: number): number => (to - from <= size ? from + (to - from - size) / 2 : Math.min(Math.max(at, from), to - size));
+
+/**
+ * The window's corner after the finger moved dx, dy page pixels, kept inside the limits. The picture follows the finger,
+ * as a map does: a finger moved to the right shows what lies to the left, so the window moves to the left. With dx and
+ * dy at 0 it moves a kept corner back inside limits that a changed setting made smaller. On a side where the limits are
+ * narrower than the box the window is centred on the limits and does not move.
+ */
+export function moveSample(at: Point, dx: number, dy: number, limits: Rect, box: Size): Point {
+  return {x: windowSide(at.x - dx, limits.left, limits.right, box.width), y: windowSide(at.y - dy, limits.top, limits.bottom, box.height)};
+}
+
+/** The point halfway along the longest of these strokes, by length; null when there is no stroke with a point. */
+function middleOfLongest(strokes: OutlineStroke[]): Point | null {
+  let best: {length: number; stroke: OutlineStroke} | null = null;
+  for (const stroke of strokes) {
+    let length = 0;
+    for (let k = 1; k < stroke.points.length; k++) {
+      length += Math.hypot(stroke.points[k].x - stroke.points[k - 1].x, stroke.points[k].y - stroke.points[k - 1].y);
+    }
+    if (stroke.points.length > 0 && (best === null || length > best.length)) {
+      best = {length, stroke};
+    }
+  }
+  if (!best) {
+    return null;
+  }
+  const {points} = best.stroke;
+  let left = best.length / 2;
+  for (let k = 1; k < points.length; k++) {
+    const piece = Math.hypot(points[k].x - points[k - 1].x, points[k].y - points[k - 1].y);
+    if (left <= piece && piece > 0) {
+      const t = left / piece;
+      return {x: points[k - 1].x + t * (points[k].x - points[k - 1].x), y: points[k - 1].y + t * (points[k].y - points[k - 1].y)};
+    }
+    left -= piece;
+  }
+  return points[points.length - 1];
+}
+
+/** Whether any cell of the region lies in this window of the page. */
+function regionInWindow(region: Region, left: number, top: number, box: Size): boolean {
+  const c0 = Math.max(0, Math.floor((left - region.origin.x) / region.cell));
+  const c1 = Math.min(region.cols - 1, Math.ceil((left + box.width - region.origin.x) / region.cell) - 1);
+  const r0 = Math.max(0, Math.floor((top - region.origin.y) / region.cell));
+  const r1 = Math.min(region.rows - 1, Math.ceil((top + box.height - region.origin.y) / region.cell) - 1);
+  for (let r = r0; r <= r1; r++) {
+    for (let c = c0; c <= c1; c++) {
+      if (region.cells[r * region.cols + c]) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+/** The middle of the region's cell nearest this point; null when the region has no cell. */
+function nearestCellMiddle(region: Region, to: Point): Point | null {
+  let best: Point | null = null;
+  let bestDistance = Infinity;
+  for (let r = 0; r < region.rows; r++) {
+    for (let c = 0; c < region.cols; c++) {
+      if (region.cells[r * region.cols + c]) {
+        const at = {x: region.origin.x + (c + 0.5) * region.cell, y: region.origin.y + (r + 0.5) * region.cell};
+        const distance = Math.hypot(at.x - to.x, at.y - to.y);
+        if (distance < bestDistance) {
+          bestDistance = distance;
+          best = at;
+        }
+      }
+    }
+  }
+  return best;
+}
+
+/**
+ * Where the window starts, as its top left corner in page pixels. Shape tone: centred on the middle of the area's bounds;
+ * if the window there shows none of the area (an area in pieces, with a gap in the middle), centred on the area's cell
+ * nearest that middle. Edge tone: centred halfway along the longest lassoed stroke. Null when there is nothing to centre
+ * on: the screen then keeps the made-up sample.
+ */
+export function sampleStart(kind: ScreenKind, found: Region | null, strokes: OutlineStroke[], box: Size): Point | null {
+  const limits = sampleLimits(kind, found, strokes);
+  if (!limits) {
+    return null;
+  }
+  let middle: Point | null;
+  if (kind === 'edge') {
+    middle = middleOfLongest(strokes) ?? {x: (limits.left + limits.right) / 2, y: (limits.top + limits.bottom) / 2};
+  } else {
+    middle = {x: (limits.left + limits.right) / 2, y: (limits.top + limits.bottom) / 2};
+    if (found && !regionInWindow(found, middle.x - box.width / 2, middle.y - box.height / 2, box)) {
+      middle = nearestCellMiddle(found, middle) ?? middle;
+    }
+  }
+  return moveSample({x: middle.x - box.width / 2, y: middle.y - box.height / 2}, 0, 0, limits, box);
+}
+
+/**
+ * The window's corner to draw: the corner the user dragged to, moved back inside the limits as they now are (a setting
+ * may have made the area smaller), or the starting place when none was kept (null). Null when there is nothing to show.
+ */
+export function sampleCorner(kind: ScreenKind, found: Region | null, strokes: OutlineStroke[], box: Size, kept: Point | null): Point | null {
+  const limits = sampleLimits(kind, found, strokes);
+  if (!limits) {
+    return null;
+  }
+  return kept ? moveSample(kept, 0, 0, limits, box) : sampleStart(kind, found, strokes, box);
+}
+
+/** The area or band the work found, for sampleLimits and sampleStart: null before it is worked out, or when none was found. */
+export function foundRegionOf(read: InsideRead | EdgeRead | null | undefined): Region | null {
+  if (!read || 'error' in read || !read.result.ok) {
+    return null;
+  }
+  return 'band' in read.result ? read.result.band : read.result.region;
+}
+
+/**
+ * These lines cut to the window whose top left corner is `at`, as straight marks in the sample's own coordinates (the
+ * window's corner is (0, 0)). A piece across the window's edge is shortened to the edge and keeps its width; a piece wholly
+ * outside is dropped; a dot inside stays. Liang-Barsky.
+ */
+export function cutToWindow(lines: ToneLine[], at: Point, box: Size): ToneMark[] {
+  return cutMarks(straightPieces(lines), at, box);
+}
+
+function cutMarks(marks: ToneMark[], at: Point, box: Size): ToneMark[] {
+  const cut: ToneMark[] = [];
+  for (const m of marks) {
+    const dx = m.b.x - m.a.x;
+    const dy = m.b.y - m.a.y;
+    let t0 = 0;
+    let t1 = 1;
+    let inside = true;
+    const edges: [number, number][] = [
+      [-dx, m.a.x - at.x],
+      [dx, at.x + box.width - m.a.x],
+      [-dy, m.a.y - at.y],
+      [dy, at.y + box.height - m.a.y],
+    ];
+    for (const [p, q] of edges) {
+      if (p === 0) {
+        if (q < 0) {
+          inside = false;
+          break;
+        }
+      } else {
+        const t = q / p;
+        if (p < 0) {
+          t0 = Math.max(t0, t);
+        } else {
+          t1 = Math.min(t1, t);
+        }
+      }
+    }
+    if (!inside || t0 > t1) {
+      continue;
+    }
+    cut.push({
+      a: {x: m.a.x + t0 * dx - at.x, y: m.a.y + t0 * dy - at.y},
+      b: {x: m.a.x + t1 * dx - at.x, y: m.a.y + t1 * dy - at.y},
+      widthPx: m.widthPx,
+    });
+  }
+  return cut;
+}
+
+/**
+ * The sample drawing from its parts: the marks, the background's marks, the outlines and the sun, with the colours of the
+ * shade, the background and the ground. The made-up sample and the real one both end here, so their colours cannot drift.
+ */
+function sampleDrawing(
+  kind: ScreenKind,
+  s: ToneSettings,
+  strokes: boolean,
+  box: Size,
+  parts: {marks: ToneMark[]; background: ToneMark[]; outlines: SampleOutlines},
+): SampleDrawing {
+  const colour = backgroundOn(kind, s, strokes);
+  const drawing: SampleDrawing = {
+    marks: parts.marks,
+    outlines: parts.outlines,
+    sun: sunMarks(box, kind === 'edge' ? s.light : toneSampleLight(s)),
+    shade: SHADE_CHOICES.find(c => c.value === s.shade)?.swatch ?? '#000000',
+    ground: sampleGround(s.shade, colour),
+  };
+  if (colour !== null && parts.background.length > 0) {
+    drawing.background = {marks: parts.background, colour: SHADE_CHOICES.find(c => c.value === colour)?.swatch ?? '#000000'};
+  }
+  return drawing;
+}
+
+/**
+ * The real sample: the window at `at` of the fill's own marks (the `marks` piece, whole), with the lassoed strokes in
+ * black at their own width, and the sun. Null when the fill has no marks (none found, or an error): the screen then
+ * keeps the made-up sample.
+ */
+export function realSample(
+  kind: ScreenKind,
+  marks: WorkValues['marks'] | undefined,
+  strokes: OutlineStroke[],
+  at: Point,
+  box: Size,
+  settings: ToneSettings,
+  edge: EdgeSettings,
+): SampleDrawing | null {
+  if (!marks || 'error' in marks) {
+    return null;
+  }
+  const pieces = strokes.flatMap(stroke => piecesThrough(stroke.points, stroke.widthPx));
+  return sampleDrawing(kind, settings, edge.strokes, box, {
+    marks: cutToWindow(marks.marks, at, box),
+    background: cutToWindow(marks.background ?? [], at, box),
+    outlines: {rings: [], frames: [], pieces: cutMarks(pieces, at, box)},
+  });
+}
+
 // ---- The marks Fill draws --------------------------------------------------------------------------------------------
 // One function, fillMarks, gives what Fill draws on each screen from the lassoed strokes, the page size and the
 // settings. Its two steps are exported so the screen can find the area again only when a setting of the area changes.
@@ -2612,15 +2895,16 @@ export const WORK_MADE_FROM: Record<ScreenKind, Partial<Record<WorkPiece, WorkPi
 };
 
 /**
- * The work a page does. The Tone, Shading and Shadow pages work out only their sample. The main screen works out the
- * sample and, once the selection has been read, the area or band and all of its marks. The Layer page has no sample
- * and works out nothing.
+ * The work a page does. The main screen and the Tone, Shading and Shadow pages work out the made-up sample and, once the
+ * selection has been read, the area or band and all of its marks: the sample shows a piece of the user's own drawing,
+ * and its tone is cut from those marks (TASK-0068). The made-up sample is worked out too, as the stand-in while the
+ * area is read. The Layer page has no sample and works out nothing.
  */
 export function workOnPage(kind: ScreenKind, page: ScreenPage, selectionRead: boolean): WorkPiece[] {
   if (page === 'layer') {
     return [];
   }
-  return page === 'main' && selectionRead ? [...SAMPLE_WORK[kind], ...FILL_WORK[kind]] : SAMPLE_WORK[kind];
+  return selectionRead ? [...SAMPLE_WORK[kind], ...FILL_WORK[kind]] : SAMPLE_WORK[kind];
 }
 
 /** The settings a piece reads by itself, not counting the piece it is made from. */
@@ -2834,18 +3118,7 @@ function workOutAny(piece: WorkPiece, inputs: WorkInputs, from: unknown): WorkVa
         marks = [];
         background = [];
       }
-      const colour = backgroundOn(kind, s, e.strokes);
-      const drawing: SampleDrawing = {
-        marks,
-        outlines: kind === 'edge' ? inputs.edgeScene.outlines : inputs.toneScene.outlines,
-        sun: sunMarks(box, kind === 'edge' ? s.light : toneSampleLight(s)),
-        shade: SHADE_CHOICES.find(c => c.value === s.shade)?.swatch ?? '#000000',
-        ground: sampleGround(s.shade, colour),
-      };
-      if (colour !== null && background.length > 0) {
-        drawing.background = {marks: background, colour: SHADE_CHOICES.find(c => c.value === colour)?.swatch ?? '#000000'};
-      }
-      return drawing;
+      return sampleDrawing(kind, s, e.strokes, box, {marks, background, outlines: kind === 'edge' ? inputs.edgeScene.outlines : inputs.toneScene.outlines});
     }
   }
 }
@@ -3456,8 +3729,6 @@ export const WORK_DELAY_MS = 50;
 
 /** The line above Fill while the marks are being worked out. */
 export const WORKING_OUT_TEXT = 'Working out the tone…';
-/** The footer of the Tone, Shading and Shadow pages after a change there: those pages do not work out the marks. */
-export const WORKED_OUT_LATER_TEXT = 'The size of this fill is worked out when you go back to the main screen.';
 
 /**
  * Where the marks Fill draws stand: being worked out (or changed since, on a sub-page); nothing found to fill; an error;
@@ -3514,13 +3785,13 @@ export function fillStateOf(kind: ScreenKind, current: Partial<WorkValues>, sett
 /**
  * The line above Fill on the main screen, or under the rows of a sub-page, and whether Fill is on. Main screen: "Working
  * out the tone…" while the marks are being worked out, then the cost line. Sub-page: the cost line, as "This fill: …",
- * when the marks were worked out for the settings on the screen; after a change there, WORKED_OUT_LATER_TEXT. Fill is
+ * when the marks were worked out for the settings on the screen; while they are worked out again, as on the main screen. Fill is
  * on only when the marks are ready and the cost line allows it. Null text: no line.
  */
 export function fillLine(where: 'main' | 'sub', fill: FillState): {text: string | null; canFill: boolean} {
   switch (fill.state) {
     case 'working':
-      return {text: where === 'main' ? WORKING_OUT_TEXT : WORKED_OUT_LATER_TEXT, canFill: false};
+      return {text: WORKING_OUT_TEXT, canFill: false};
     case 'none':
       return {text: null, canFill: false};
     case 'error':

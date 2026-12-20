@@ -7,7 +7,7 @@
  */
 
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
-import {PixelRatio, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type NativeScrollEvent, type NativeSyntheticEvent} from 'react-native';
+import {PanResponder, PixelRatio, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type NativeScrollEvent, type NativeSyntheticEvent} from 'react-native';
 import {PluginManager} from 'sn-plugin-lib';
 import {DropDown, DropDownHost} from './src/DropDown';
 import {
@@ -39,7 +39,6 @@ import {
   OPEN_PAGE_LABEL,
   REACH_CHOICES,
   ROW_NAMES,
-  SAMPLE_DESCRIPTION,
   SCREEN_TITLES,
   SAMPLE_NAME,
   SHADE_CHOICES,
@@ -131,7 +130,18 @@ import {
   edgeSampleScene,
   fillLine,
   fillStateOf,
+  foundRegionOf,
+  isDoubleTap,
+  isTap,
   latestWork,
+  moveSample,
+  realSample,
+  redrawDuringDrag,
+  sampleCorner,
+  sampleDescription,
+  sampleDragLine,
+  sampleLimits,
+  type SampleTouch,
   openLine,
   runInTurns,
   noteTap,
@@ -146,6 +156,7 @@ import {
   type WorkStore,
 } from './src/plan';
 import {closeScreen, drawTone, logLine, readCurrentPage, readLassoOutline, readLayers, readNativeGrid, setAwakeListener, setProgressListener, type LassoOutline, type PageInfo} from './src/supernote';
+import type {Point} from './src/geometry';
 import {type EdgePattern, type ToneMark} from './src/tone';
 
 /**
@@ -575,8 +586,9 @@ function App(): React.JSX.Element {
 
   // The tone maths runs after the screen has shown a tap (TASK-0028; the rules are in src/plan.ts, "The work after a
   // tap"). `work` keeps each piece worked out with the key of the settings it was worked out for. The main screen works
-  // out the sample and the area or band with all its marks; the Tone, Shading and Shadow pages only the sample. A piece
-  // whose settings have not changed is not worked out again.
+  // out the sample and the area or band with all its marks, and so do the Tone, Shading and Shadow pages: the sample
+  // shows a piece of the user's own drawing, cut from those marks. A piece whose settings have not changed is not
+  // worked out again.
   const selection = page && outline ? {strokes: outline.strokes, page: page.size} : null;
   const keys = workKeys(kind, settings, edge, opening);
   useEffect(() => {
@@ -645,7 +657,76 @@ function App(): React.JSX.Element {
   // The first line and the sample show the latest ones worked out in this opening until the new ones are ready, so a
   // tap does not blank them first and draw them again after. The cost line and Fill never use them.
   const foundShown: InsideRead | EdgeRead | undefined = kind === 'edge' ? latestWork(work.current, 'bandShare', kind, opening) : latestWork(work.current, 'area', kind, opening);
-  const sampleShown = latestWork(work.current, 'sample', kind, opening) ?? (kind === 'edge' ? EDGE_SAMPLE_EMPTY : TONE_SAMPLE_EMPTY);
+  const madeUpSample = latestWork(work.current, 'sample', kind, opening) ?? (kind === 'edge' ? EDGE_SAMPLE_EMPTY : TONE_SAMPLE_EMPTY);
+  const marksShown = latestWork(work.current, 'marks', kind, opening);
+
+  // The sample shows a piece of the user's own drawing at actual size (FEAT-0012): the window, a box-sized rectangle of
+  // the page. `dragged` is the corner the user moved it to, in page pixels; none means the starting place, and a new
+  // opening (a new lasso) forgets it. The decisions are made in src/plan.ts; this only draws and listens.
+  const [dragged, setDragged] = useState<{opening: number; at: Point} | null>(null);
+  const keptCorner = dragged && dragged.opening === opening ? dragged.at : null;
+  const lassoStrokes = outline ? outline.strokes : null;
+  const sampleWindow = useMemo(() => {
+    const strokes = lassoStrokes ?? [];
+    const found = foundRegionOf(foundShown);
+    return {at: sampleCorner(kind, found, strokes, SAMPLE_BOX, keptCorner), limits: sampleLimits(kind, found, strokes)};
+  }, [kind, foundShown, lassoStrokes, keptCorner]);
+  const realShown = useMemo(
+    () => (sampleWindow.at ? realSample(kind, marksShown, lassoStrokes ?? [], sampleWindow.at, SAMPLE_BOX, settings, edge) : null),
+    [kind, marksShown, lassoStrokes, sampleWindow, settings, edge],
+  );
+  const sampleShown = realShown ?? madeUpSample;
+  // What the touch handlers need, kept in a ref so they are made once.
+  const sampleNow = useRef({window: sampleWindow, opening});
+  sampleNow.current = {window: sampleWindow, opening};
+  const sampleTouch = useRef<{from: Point; drawnAt: number; moves: number; at: Point} | null>(null);
+  const lastSampleTap = useRef<SampleTouch | null>(null);
+  const samplePan = useRef(
+    PanResponder.create({
+      // The sample takes the touch and keeps it, so the page's list does not scroll while the finger moves on it.
+      onStartShouldSetPanResponder: () => true,
+      onMoveShouldSetPanResponder: () => true,
+      onPanResponderTerminationRequest: () => false,
+      onPanResponderGrant: () => {
+        const {window} = sampleNow.current;
+        if (window.at) {
+          sampleTouch.current = {from: window.at, drawnAt: Date.now(), moves: 0, at: window.at};
+        }
+      },
+      onPanResponderMove: (_event, gesture) => {
+        const touch = sampleTouch.current;
+        const {window, opening: now} = sampleNow.current;
+        if (!touch || !window.limits || isTap(Math.hypot(gesture.dx, gesture.dy))) {
+          return;
+        }
+        // Layout units to page pixels. The finger carries the picture: the corner moves the other way.
+        const ratio = PixelRatio.get();
+        touch.at = moveSample(touch.from, gesture.dx * ratio, gesture.dy * ratio, window.limits, SAMPLE_BOX);
+        if (redrawDuringDrag(touch.drawnAt, Date.now())) {
+          touch.drawnAt = Date.now();
+          touch.moves += 1;
+          setDragged({opening: now, at: touch.at});
+        }
+      },
+      onPanResponderRelease: (event, gesture) => {
+        const touch = sampleTouch.current;
+        sampleTouch.current = null;
+        const moved = Math.hypot(gesture.dx, gesture.dy);
+        const ended: SampleTouch = {at: Date.now(), x: event.nativeEvent.pageX, y: event.nativeEvent.pageY, moved};
+        const double = isDoubleTap(lastSampleTap.current, ended);
+        lastSampleTap.current = double ? null : ended;
+        if (double) {
+          setDragged(null);
+        } else if (touch && !isTap(moved)) {
+          setDragged({opening: sampleNow.current.opening, at: touch.at});
+          logLine(sampleDragLine(touch.at, touch.moves));
+        }
+      },
+      onPanResponderTerminate: () => {
+        sampleTouch.current = null;
+      },
+    }),
+  ).current;
 
   /** The layer the tone goes on, as chosen in the layer row. */
   const layerChoice: LayerChoice = useMemo(() => (layerPick === 'new' ? {kind: 'new', name: newName} : {kind: 'existing', layerId: layerPick}), [layerPick, newName]);
@@ -897,14 +978,16 @@ function App(): React.JSX.Element {
    * other rows: the name and one line of text at the left, and the sample where the other rows have their buttons.
    */
   const sampleRow = (
-    <SettingRow name={SAMPLE_NAME} description={SAMPLE_DESCRIPTION}>
-      <ToneSample marks={sampleShown.marks} shade={sampleShown.shade} ground={sampleShown.ground} outlines={sampleShown.outlines} sun={sampleShown.sun} background={sampleShown.background} />
+    <SettingRow name={SAMPLE_NAME} description={sampleDescription(kind, realShown !== null)}>
+      <View {...samplePan.panHandlers}>
+        <ToneSample marks={sampleShown.marks} shade={sampleShown.shade} ground={sampleShown.ground} outlines={sampleShown.outlines} sun={sampleShown.sun} background={sampleShown.background} />
+      </View>
     </SettingRow>
   );
 
   /**
    * Under the rows of the Tone, Shading and Shadow pages: what the fill costs, when the marks were worked out for the
-   * settings on the screen; after a change there, that it is worked out on the main screen.
+   * settings on the screen; while they are being worked out after a change there, a line that says so.
    */
   const subLine = fillLine('sub', fillNow);
   const subPageFooter = (
