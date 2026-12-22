@@ -22,8 +22,8 @@ tests: ["[[TST-0011-Tone-Drawn-As-Pen-Strokes-On-Device]]"]
 The README describes the new tone, the build goes to the tablet, and Edwin walks [[TST-0011-Tone-Drawn-As-Pen-Strokes-On-Device]]. The run gives the real seconds per mark and shows whether dots and bends look right.
 
 ## Definition of Done
-- [ ] The README says how tone is drawn now, what Replace removes, and that the Supernote's lasso takes a tone mark only when the whole mark is inside it.
-- [ ] A new version is built with `npm run build:plugin` and copied to `MyStyle` with `npm run install:device`; Edwin is told its version.
+- [x] The README says how tone is drawn now, what Replace removes, and that the Supernote's lasso takes a tone mark only when the whole mark is inside it.
+- [x] A new version is built with `npm run build:plugin` and copied to `MyStyle` with `npm run install:device`; Edwin is told its version.
 - [ ] Edwin walks [[TST-0011-Tone-Drawn-As-Pen-Strokes-On-Device]]. The log is read over USB right after each fill, because the tablet keeps only the last minute or two: `adb logcat -d -v time | rg TFTIME`.
 - [ ] The measured times per mark replace the ones from the test, in `src/plan.ts` and in [[RISK-0001-A-Fill-May-Take-Too-Long]].
 - [ ] The first three open questions of [[FEAT-0013-Tone-Drawn-As-Pen-Strokes]] are answered from the run. If dots or bends look wrong, that kind goes back to its old way.
@@ -31,3 +31,8 @@ The README describes the new tone, the build goes to the tablet, and Edwin walks
 
 ## Notes
 - The checks that wait for 1.0.6 (TST-0008, TST-0009, TST-0010) can be walked on this build in the same sitting.
+- 2026-12-22 15:59: built 1.0.7 (versionCode 26) with [[TASK-0072-Replace-Finds-Tone-Drawn-As-Pen-Strokes]] and [[TASK-0073-Every-Mark-Is-Drawn-As-A-Pen-Stroke]], `COMPARE_NATIVE_WITH_JS` still on. `ToneFill.snplg` is 944,159 bytes, md5 6b19298ba86461f27ea9577d533f7157; the same md5 is in /sdcard/MyStyle/ToneFill.snplg.
+- What the log says for the times: "made 740 pen strokes (1480 points) in … ms, … ms per element", "wrote … to the sticker in … ms, … ms per element" and "placed … marks in … ms". A line "the device refused pen strokes (…); trying shapes" means the fill was drawn the old way.
+
+## Handoff
+- 2026-12-22: the code is done and 1.0.7 is in `MyStyle`, not installed and not run yet. Next: Edwin installs it and walks [[TST-0011-Tone-Drawn-As-Pen-Strokes-On-Device]], step 1 first, with the log read right after it. Then the measured times go into `MARK_SECONDS` in `src/plan.ts`. After that come the change note, the independent review and the close-out of [[FEAT-0013-Tone-Drawn-As-Pen-Strokes]].
