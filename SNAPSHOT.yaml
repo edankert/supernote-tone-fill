@@ -49,21 +49,21 @@ counters:
   CHG:
     last_date: 0
   DES: 0
-  FEAT: 12
+  FEAT: 13
   ISS: 4
   PHASE: 0
   REQ: 0
   RISK: 5
   REL: 1
-  TASK: 71
-  TST: 10
+  TASK: 74
+  TST: 11
   WF: 0
 
 # Current focus (set when something is actively being worked).
 focus:
   phase: ""        # Active development phase (PHASE-### note link/ID preferred)
-  feature: "FEAT-0012"
-  task: "TASK-0068"
+  feature: "FEAT-0013"
+  task: "TASK-0072"
   issue: "ISS-0001"
   release: ""
 
@@ -164,7 +164,24 @@ items:
       tasks: ["TASK-0068", "TASK-0069", "TASK-0070"]
       tests: ["TST-0001", "TST-0010"]
       risks: ["RISK-0001"]
+    FEAT-0013:
+      file: "docs/features/tone-as-pen-strokes/FEAT-0013-Tone-Drawn-As-Pen-Strokes.md"
+      title: "Tone is drawn as pen strokes, so a fill takes about half the time"
+      status: doing
+      owner: "user:edwin"
   tasks:
+    TASK-0072:
+      file: docs/features/tone-as-pen-strokes/plan/tasks/TASK-0072-Replace-Finds-Tone-Drawn-As-Pen-Strokes.md
+      status: doing
+      parent: FEAT-0013
+    TASK-0073:
+      file: docs/features/tone-as-pen-strokes/plan/tasks/TASK-0073-Every-Mark-Is-Drawn-As-A-Pen-Stroke.md
+      status: backlog
+      parent: FEAT-0013
+    TASK-0074:
+      file: docs/features/tone-as-pen-strokes/plan/tasks/TASK-0074-Build-Time-And-Look-At-Pen-Stroke-Tone-On-The-Tablet.md
+      status: backlog
+      parent: FEAT-0013
     TASK-0068:
       file: docs/features/sample-from-your-drawing/plan/tasks/TASK-0068-The-Sample-Window-And-The-Cut-In-Plan.md
       status: doing
@@ -551,11 +568,11 @@ items:
 
 metrics:
   counts:
-    features_total: 12
+    features_total: 13
     features_done: 6
     phases_total: 1
     phases_done: 0
-    tasks_total: 71
+    tasks_total: 74
     tasks_done: 50
     tests_total: 1
     tests_passing: 0

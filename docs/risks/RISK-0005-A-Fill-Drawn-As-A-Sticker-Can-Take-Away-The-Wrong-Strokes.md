@@ -5,7 +5,7 @@ title: "A fill drawn as a sticker can take the wrong strokes away with the lasso
 status: open
 owner: user:edwin
 created: 2026-12-18
-updated: 2026-12-18
+updated: 2026-12-22
 source: ["Edwin, 2026-12-18: \"Implement FEAT-0008, 0009 0010 and all the issues. (do not implement FEAT-0006 mark as larer, not really needed at the moment we will only do if this becomes an issue)\""]
 likelihood: medium
 impact: high
@@ -20,10 +20,13 @@ With [[FEAT-0009-Undo-A-Fill-With-One-Tap]], Replace takes old tone away with a 
 - **Old tone gone, new tone missing.** The old tone goes before the sticker comes in, because only that order keeps undo. If the sticker then fails, the page has neither until the old way draws the fill.
 - **A large fill.** A fill can have up to 3000 marks. The largest sticker tried held 48 lines. Whether the tablet takes thousands, and how long it takes, is not known.
 
+From [[FEAT-0013-Tone-Drawn-As-Pen-Strokes]] on, tone marks are pen strokes, the same kind of item as handwriting. Only Tone Fill's tag tells them apart, so a mistake there would remove what the user wrote.
+
 The plugin also writes one new file on the tablet: `tone.sticker` in its own folder, written again by each fill.
 
 ## Mitigation
 - The lasso's content is read before anything is deleted. It is deleted only when it is exactly the old tone Replace removes today; otherwise the fill takes the old way and the screen says so ([[TASK-0062-Replace-Takes-Old-Tone-Away-With-A-Lasso]]).
+- A pen stroke counts as tone only when it carries Tone Fill's own tag, also on a separate tone layer, where untagged straight lines do go. A pen stroke whose points cannot be read is left alone ([[TASK-0072-Replace-Finds-Tone-Drawn-As-Pen-Strokes]]).
 - The sticker file is written before the old tone goes, so most failures happen before anything is removed. If the sticker fails after that, the fill is drawn the old way, and the screen says that undo cannot take this fill away.
 - The deleted old tone is an undo step of its own, so a second tap brings it back.
 - A sticker that is refused, for size or for polygons, falls back to the old way ([[TASK-0061-A-Fill-Goes-On-The-Page-As-One-Sticker]]).
