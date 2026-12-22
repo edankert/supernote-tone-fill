@@ -83,5 +83,7 @@ The cost line now takes its figures from this third fill alone ([[TASK-0028-A-Ta
 
 **Build 0.1.15, 2026-12-14: the hold works; a fill is not cheaper in small groups.** Three fills with the cable out and "No Load Shutdown" on. The vibration service's wake lock was held for each (117, 105 and 84 s), and the kernel suspended only between the fills and 20 s after the last. The last fill drew 1,097 lines in 83.7 s with "asleep 0 ms", which is 67.6 ms a line. The probe call of 50 lines cost 108.2 ms a line and the second call of 1,047 lines 65.6 ms a line, so small groups of marks do not look cheaper per mark. The cost line's estimate holds for a fill nobody touches.
 
+**Build 1.0.8, 2026-12-22: tone drawn as pen strokes costs about a seventh per mark ([[TASK-0074-Build-Time-And-Look-At-Pen-Stroke-Tone-On-The-Tablet]]).** One fill of 1,707 strokes (3,763 points) took 19.8 s: 10,960 ms to make them (6.4 ms each) and 6,998 ms to put them on the page as one sticker (4.1 ms each). That is 10.5 ms a mark, against 78.4 ms for shapes. The cost line now uses these figures. It rests on one fill, on a new layer with no old tone to remove.
+
 ## Triggers
 - The first device run shows more than about 0.2 s a mark, or a page with a few fills opens or turns slowly.

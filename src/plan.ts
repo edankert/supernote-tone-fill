@@ -1551,18 +1551,18 @@ export function foundSentence(result: InsideResult): string {
 /**
  * The seconds one mark takes to be made and to be written to the page, for each way a mark can be drawn (DrawAs).
  *
- * Pen strokes: 0.015 s to make and 0.020 s to write. The figures come from a test of 100 long lines on the author's
- * Supernote (made in 1.89 and 0.99 s, written in 1.95 and 2.01 s); the tablet run of TASK-0074 replaces them.
+ * Pen strokes: from one fill timed on 2026-12-22 on the author's Supernote (TASK-0074): 1,707 strokes of 3,763 points,
+ * made in 10,960 ms (6.4 ms each) and put on the page as one sticker in 6,998 ms (4.1 ms each), 19.8 s in all.
  *
  * Shapes (polygons and straight pieces): from one fill timed on 2026-12-14, on a page of 5,931 elements: 316 straight
  * lines, made in 1,791 ms (5.7 ms each) and inserted in 22,978 ms (72.7 ms each), 36.2 s in all. The fills of 2026-12-12,
  * on smaller pages, took 62 to 64 ms a mark and 2.9 s for the part that does not grow with the marks. A polygon counts as
  * one mark at the straight-line rate: its own time is not yet measured on the device.
  *
- * Writing is the same figure for a sticker as for the note's file: neither way has its own measurement yet.
+ * Writing is the same figure for a sticker as for the note's file: a pen stroke's is measured for a sticker only.
  */
 export const MARK_SECONDS: Record<DrawAs, {make: number; write: number}> = {
-  stroke: {make: 0.015, write: 0.02},
+  stroke: {make: 0.0064, write: 0.0041},
   polygon: {make: 0.0057, write: 0.0727},
   pieces: {make: 0.0057, write: 0.0727},
 };
@@ -1835,8 +1835,8 @@ export function stepLabel(stage: FillStage, count: number): string {
 }
 
 /**
- * The share of the progress bar each step of a fill has, from where it starts to where it ends. Making a pen stroke takes
- * about three quarters as long as writing it (MARK_SECONDS), so making and drawing have large shares.
+ * The share of the progress bar each step of a fill has, from where it starts to where it ends. Making the marks and
+ * drawing them take most of a fill (MARK_SECONDS), so they have large shares.
  */
 export const STAGE_SHARES: Record<FillStage, [number, number]> = {save: [0, 0.05], remove: [0.05, 0.1], make: [0.1, 0.5], draw: [0.5, 1]};
 

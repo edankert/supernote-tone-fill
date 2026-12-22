@@ -567,20 +567,20 @@ describe('foundSentence', () => {
 });
 
 describe('costLine', () => {
-  it('takes 11 s, and 0.035 s for each mark as a pen stroke or 0.0784 s as a shape (TASK-0028, TASK-0073)', () => {
-    expect(MARK_SECONDS.stroke).toEqual({make: 0.015, write: 0.02});
+  it('takes 11 s, and 0.0105 s for each mark as a pen stroke or 0.0784 s as a shape (TASK-0028, TASK-0073)', () => {
+    expect(MARK_SECONDS.stroke).toEqual({make: 0.0064, write: 0.0041});
     expect(MARK_SECONDS.polygon).toEqual({make: 0.0057, write: 0.0727});
     expect(MARK_SECONDS.pieces).toEqual(MARK_SECONDS.polygon);
     expect(FILL_FIXED_SECONDS).toBe(11);
     expect(fillSeconds(0)).toBe(11);
-    expect([300, 740, 3000].map(n => fillSeconds(n))).toEqual([expect.closeTo(21.5, 9), expect.closeTo(36.9, 9), expect.closeTo(116, 9)]);
+    expect([300, 740, 3000].map(n => fillSeconds(n))).toEqual([expect.closeTo(14.15, 9), expect.closeTo(18.77, 9), expect.closeTo(42.5, 9)]);
     expect(fillSeconds(800, 'polygon')).toBeCloseTo(73.72, 9);
-    expect(costLine(800, 'dots').text).toBe('800 dots, about 39 seconds');
+    expect(costLine(800, 'dots').text).toBe('800 dots, about 19 seconds');
   });
   it('counts lines, or dots for the Dots pattern', () => {
-    expect(costLine(45, 'lines')).toEqual({text: '45 lines, about 13 seconds', canFill: true});
-    expect(costLine(312, 'dots')).toEqual({text: '312 dots, about 22 seconds', canFill: true});
-    expect(costLine(80, 'crossed').text).toBe('80 lines, about 14 seconds');
+    expect(costLine(45, 'lines')).toEqual({text: '45 lines, about 11 seconds', canFill: true});
+    expect(costLine(312, 'dots')).toEqual({text: '312 dots, about 14 seconds', canFill: true});
+    expect(costLine(80, 'crossed').text).toBe('80 lines, about 12 seconds');
     expect(costLine(1, 'lines').text).toBe('1 line, about 11 seconds');
   });
   it('says "about 1 second" under 2 seconds and speaks in minutes from 90 seconds on', () => {
@@ -589,12 +589,12 @@ describe('costLine', () => {
     expect(aboutTime(2)).toBe('about 2 seconds');
     expect(aboutTime(89)).toBe('about 89 seconds');
     expect(aboutTime(90)).toBe('about 2 minutes');
-    expect(costLine(600, 'lines').text).toBe('600 lines, about 32 seconds');
-    expect(costLine(2500, 'lines').text).toBe('2500 lines, about 2 minutes');
-    expect(costLine(3000, 'dots').text).toBe('3000 dots, about 2 minutes');
+    expect(costLine(600, 'lines').text).toBe('600 lines, about 17 seconds');
+    expect(costLine(2500, 'lines').text).toBe('2500 lines, about 37 seconds');
+    expect(costLine(3000, 'dots').text).toBe('3000 dots, about 43 seconds');
   });
   it('says on the Tone and Shading pages that the line is about the fill', () => {
-    expect(subPageCost(costLine(45, 'lines'))).toBe('This fill: 45 lines, about 13 seconds');
+    expect(subPageCost(costLine(45, 'lines'))).toBe('This fill: 45 lines, about 11 seconds');
     // A refusal already says what it is about.
     expect(subPageCost(costLine(4120, 'dots'))).toBe('Too many marks (4120). Choose a coarser Size or a lower Density.');
     expect(subPageCost(costLine(0, 'lines'))).toBe(costLine(0, 'lines').text);
@@ -860,10 +860,10 @@ describe('the steps of a fill', () => {
   });
   it('moves the drawing step by the clock, and holds short of the end until the device answers', () => {
     expect(DRAW_SHARE_HOLD).toBe(0.95);
-    // 800 pen strokes are expected to take 16 s to write, at 20 ms a mark (TASK-0073); 800 shapes 58.16 s (TASK-0028).
+    // 800 pen strokes are expected to take 3.28 s to write, at 4.1 ms a mark (TASK-0074); 800 shapes 58.16 s (TASK-0028).
     expect(drawShareAfter(0, 800)).toBe(0);
-    expect(drawShareAfter(8000, 800)).toBeCloseTo(0.5, 9);
-    expect(drawShareAfter(16_000, 800)).toBe(0.95);
+    expect(drawShareAfter(1640, 800)).toBeCloseTo(0.5, 9);
+    expect(drawShareAfter(3280, 800)).toBe(0.95);
     expect(drawShareAfter(29_080, 800, MARK_SECONDS.polygon.write)).toBeCloseTo(0.5, 9);
     expect(drawShareAfter(600_000, 800)).toBe(0.95);
     expect(drawShareAfter(-5, 800)).toBe(0);
@@ -988,8 +988,8 @@ describe("the tablet's sleep during a fill", () => {
     expect(awakeSince(clock, {atMs: 5000, asleepMs: 2000}, 40_000)).toBe(17_000);
     expect(awakeSince(clock, {atMs: 40_000, asleepMs: 20_000}, 40_000)).toBe(0);
     expect(awakeSince(clock, {atMs: 39_000, asleepMs: 2000}, 40_000)).toBe(0);
-    // So the drawing step's bar does not jump by the time asleep: 17 s awake of 20 s expected for 1000 marks.
-    expect(drawShareAfter(awakeSince(clock, {atMs: 5000, asleepMs: 2000}, 40_000), 1000)).toBeCloseTo(17_000 / 20_000, 9);
+    // So the drawing step's bar does not jump by the time asleep: 17 s awake of 20 s expected for 1000 marks of 20 ms.
+    expect(drawShareAfter(awakeSince(clock, {atMs: 5000, asleepMs: 2000}, 40_000), 1000, 0.02)).toBeCloseTo(17_000 / 20_000, 9);
   });
   it('writes one log line per sleep', () => {
     expect(sleepLine(298_940, 'draw')).toBe('sleep: 298.9 s asleep during draw');
@@ -2105,7 +2105,7 @@ describe('Edge tone, the third lasso item (TASK-0021)', () => {
   });
 
   it('counts strokes as strokes in the cost line and in the message after a fill', () => {
-    expect(costLine(131, 'strokes')).toEqual({text: '131 strokes, about 16 seconds', canFill: true});
+    expect(costLine(131, 'strokes')).toEqual({text: '131 strokes, about 12 seconds', canFill: true});
     expect(costLine(1, 'strokes').text).toMatch(/^1 stroke, /);
     expect(costLine(MAX_MARKS + 1, 'strokes').canFill).toBe(false);
     const report: FillReport = {requested: 5, drawn: 5, removed: 0, removeFailed: null, reloaded: false, undo: 'refused', leftOnLayer: false, layerName: 'Tone', layerCreated: false, makeMs: 0, insertMs: 0, totalMs: 0, error: null, asleepMs: 0};
@@ -3275,7 +3275,7 @@ describe('A tap answers at once (TASK-0028)', () => {
     expect(fillSeconds(316, 'polygon')).toBeCloseTo(11 + 316 * 0.0784, 9);
     expect(fillSeconds(316, 'polygon')).toBeCloseTo(35.77, 2);
     expect(Math.abs(fillSeconds(316, 'polygon') - 36.182)).toBeLessThan(1);
-    expect(costLine(316, 'lines').text).toBe('316 lines, about 22 seconds');
+    expect(costLine(316, 'lines').text).toBe('316 lines, about 14 seconds');
   });
 });
 
@@ -3686,7 +3686,7 @@ describe('A Background row: a solid colour under the marks of Shape tone (TASK-0
 
   it('counts the background in the cost line, the time and the limit, and names it apart', () => {
     expect(costLine(412, 'dots', 96)).toEqual({text: `412 marks, 96 of them the background, ${aboutTime(fillSeconds(412))}`, canFill: true});
-    expect(costLine(412, 'dots', 96).text).toBe('412 marks, 96 of them the background, about 25 seconds');
+    expect(costLine(412, 'dots', 96).text).toBe('412 marks, 96 of them the background, about 15 seconds');
     expect(costLine(412, 'dots', 0).text).toBe(costLine(412, 'dots').text);
     expect(costLine(MAX_MARKS + 1, 'lines', 500).canFill).toBe(false);
     const s = settings({pattern: 'dots', shade: WHITE_SHADE, background: 0});
