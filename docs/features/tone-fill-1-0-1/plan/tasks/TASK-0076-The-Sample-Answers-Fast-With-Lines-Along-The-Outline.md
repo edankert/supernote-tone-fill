@@ -60,7 +60,8 @@ The tablet took 6 to 14 times as long as the Mac for the same work, so 1 to 2 se
 - 2026-12-22 17:45: built 1.0.9 (versionCode 28) with [[TASK-0076-The-Sample-Answers-Fast-With-Lines-Along-The-Outline]] and the measured times per mark, `COMPARE_NATIVE_WITH_JS` still on. `ToneFill.snplg` is 947,407 bytes, md5 92dae0b2e0aa5559d34fc58015e9f5a3; the same md5 is in /sdcard/MyStyle/ToneFill.snplg.
 - **Done:** the code, its tests and the build. `npm test`: 824 tests in 13 suites.
 - **Next:** Edwin installs 1.0.9 and walks step 12 of [[TST-0010-The-Sample-From-Your-Own-Drawing-On-Device]]. Read `adb logcat -d -v time | rg TFTIME` right after it: the tablet drops the lines after a minute or two. If Along still takes more than about 2 seconds, the next step is to work out its lines in the Kotlin module, as the area already is.
-- **Blocked on:** the tablet, which only Edwin can use. The last box above needs it.
+- **Blocked on:** the tablet, which only Edwin can use. The last box above needs it. At 2026-12-22 18:13 the log shows that the plugin was loaded again at 18:04:12 and no tap since. The log does not say which version was loaded, so it is not known whether 1.0.9 is installed.
+- **The log is being recorded on the Mac** since 18:04, so the times are not lost: `/private/tmp/claude-502/s/709347031840/scratchpad/gap/live-109.txt` (background task ba9gsc8w6 of this session, `adb logcat` filtered on TFTIME). It stops when the cable comes out or the session ends. Edwin was asked to tap "Loose pen", press "+" at Density three times, fill with Replace on, and make one small fill with Dots.
 - **Edwin's words:** 2026-12-22: "I have filled the rectangle, the previews were alsoe very slow. Can we do something about that?"
 - **Set aside:** turning off `COMPARE_NATIVE_WITH_JS`, which adds about 2 seconds to the first opening after the plugin starts. [[TST-0007-Band-And-Area-Worked-Out-Natively-On-Device]] still needs it.
 
