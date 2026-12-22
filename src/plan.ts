@@ -1525,6 +1525,16 @@ export const OPEN_MESSAGE = 'The lines you selected do not close: the outline ha
 export const NOTHING_MESSAGE = 'Select the outline of an area with the lasso first.';
 export const SHAPES_ONLY_MESSAGE = 'Could not read the handwriting in the selection; only straight lines and shapes were used.';
 
+/** Says that selected lines are missing from the outline, or null when all were read. Without it, the first line would blame a gap. */
+export function unreadSentence(unread: number): string | null {
+  if (unread === 0) {
+    return null;
+  }
+  return unread === 1
+    ? '1 selected line could not be read, so it does not count as part of the outline. Draw it again.'
+    : `${unread} selected lines could not be read, so they do not count as part of the outline. Draw them again.`;
+}
+
 const plural = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`;
 
 /** The first line of the screen, from what `findInside` found: the areas and their size, a gap, or nothing selected. */

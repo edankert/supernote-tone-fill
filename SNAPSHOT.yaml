@@ -55,15 +55,15 @@ counters:
   REQ: 0
   RISK: 5
   REL: 1
-  TASK: 74
+  TASK: 75
   TST: 11
   WF: 0
 
 # Current focus (set when something is actively being worked).
 focus:
   phase: ""        # Active development phase (PHASE-### note link/ID preferred)
-  feature: "FEAT-0013"
-  task: "TASK-0074"
+  feature: "FEAT-0008"
+  task: "TASK-0075"
   issue: "ISS-0001"
   release: ""
 
@@ -131,7 +131,7 @@ items:
       title: "Tone Fill 1.0.1: a faster Edge tone and Shape tone, undo for a fill, a tag on each fill, no new layer on a full page, and a full-size back button"
       status: doing
       owner: "user:edwin"
-      tasks: ["TASK-0045", "TASK-0057", "TASK-0058", "TASK-0059", "TASK-0060", "TASK-0064"]
+      tasks: ["TASK-0045", "TASK-0057", "TASK-0058", "TASK-0059", "TASK-0060", "TASK-0064", "TASK-0075"]
       tests: ["TST-0001", "TST-0002", "TST-0007"]
     FEAT-0009:
       file: "docs/features/undo-a-fill/FEAT-0009-Undo-A-Fill-With-One-Tap.md"
@@ -170,6 +170,10 @@ items:
       status: doing
       owner: "user:edwin"
   tasks:
+    TASK-0075:
+      file: docs/features/tone-fill-1-0-1/plan/tasks/TASK-0075-Partly-Erased-Lines-Count-As-Part-Of-The-Outline.md
+      status: doing
+      parent: FEAT-0008
     TASK-0072:
       file: docs/features/tone-as-pen-strokes/plan/tasks/TASK-0072-Replace-Finds-Tone-Drawn-As-Pen-Strokes.md
       status: done
@@ -572,7 +576,7 @@ metrics:
     features_done: 6
     phases_total: 1
     phases_done: 0
-    tasks_total: 74
+    tasks_total: 75
     tasks_done: 52
     tests_total: 1
     tests_passing: 0

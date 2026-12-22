@@ -2,6 +2,7 @@
  * Turns lassoed shapes into outline lines for the tone maths. No device calls here; it is unit-tested with `npm test`.
  * The device reads live in `src/supernote.ts`; this file only reshapes what they hand back.
  */
+import {estimate, inOutline, inside, PRESSURE, toOutline, toSegment} from './erased';
 import type {Point} from './geometry';
 import type {OutlineStroke} from './tone';
 
@@ -120,6 +121,113 @@ export function freehandStroke(points: unknown[] | null | undefined, thickness?:
     return null;
   }
   return {points: usable, widthPx: outlineWidthPx(thickness)};
+}
+
+// ---- A partly erased stroke -------------------------------------------------------------------------------------------
+
+/** How far, in pixels, a middle line may miss the ink it was made from: the ink's corners are jagged, and its ends are cut flat. */
+const INK_SLACK_PX = 2;
+/** The step between the points of a line that follows the edge of the ink, in pixels. */
+const EDGE_STEP_PX = 4;
+/** A ring with more corners than one every this many pixels is thinned to that: a freehand stroke's ink has a corner every quarter pixel. */
+const RING_STEP_PX = 2;
+
+/**
+ * A partly erased stroke as outline lines. The Supernote gives such a stroke no points, only the outline of its ink: closed
+ * rings of corners in page pixels, a ring inside another one being a hole.
+ * - Ink in one ring becomes its middle line, at the pen's width.
+ * - Ink with a hole, such as a closed loop whose loose end was rubbed off, has no single middle line. The same goes for one
+ *   ring whose middle line does not fit the ink. Each ring then becomes a closed line, moved into the ink by half the pen's
+ *   width, so that at the pen's width it covers the ink from that edge.
+ * An empty list when there is no usable ring.
+ */
+export function inkStrokes(contours: unknown[] | null | undefined, thickness?: number | null): OutlineStroke[] {
+  const rings = (Array.isArray(contours) ? contours : [])
+    .map(ring => (Array.isArray(ring) ? ring.filter(isPoint).map(p => ({x: p.x, y: p.y})) : []))
+    .filter(ring => ring.length >= 3)
+    .map(ring => {
+      const even = evenPoints(ring, RING_STEP_PX);
+      return even.length < ring.length ? even : ring;
+    });
+  if (rings.length === 0) {
+    return [];
+  }
+  const widthPx = outlineWidthPx(thickness);
+  if (rings.length === 1) {
+    const middle = estimate(rings, widthPx * PEN_UNITS_PER_PX, PRESSURE)?.[0].samples.map(s => ({x: s.x, y: s.y})) ?? [];
+    if (middle.length >= 2 && fitsInk(middle, rings, widthPx)) {
+      return [{points: middle, widthPx}];
+    }
+  }
+  // Holes first: the outer ring of a plain loop then lies on the line its hole gave, and is left out.
+  const isHole = (ring: Point[]) => rings.filter(other => other !== ring && inside(ring[0], other)).length % 2 === 1;
+  const ordered = [...rings.filter(isHole), ...rings.filter(ring => !isHole(ring))];
+  const lines: Point[][] = [];
+  for (const ring of ordered) {
+    const line = edgeLine(ring, isHole(ring), widthPx / 2);
+    if (!lines.some(kept => line.every(p => toLine(p, kept) <= INK_SLACK_PX))) {
+      lines.push(line);
+    }
+  }
+  return lines.map(points => ({points, widthPx}));
+}
+
+/** The distance from a point to a line of points. */
+function toLine(p: Point, line: Point[]): number {
+  let best = Infinity;
+  for (let i = 1; i < line.length; i++) {
+    best = Math.min(best, toSegment(p, line[i - 1], line[i]));
+  }
+  return best;
+}
+
+/** Whether a middle line fits its ink: it stays on the ink, and at the pen's width it reaches every corner of it. */
+function fitsInk(line: Point[], rings: Point[][], widthPx: number): boolean {
+  // The corner of an end that was cut flat is further from the middle line than half the width, by up to 0.71 of it.
+  const reach = widthPx * 0.75 + INK_SLACK_PX;
+  return line.every(p => inOutline(p, rings) || toOutline(p, rings) <= INK_SLACK_PX) && rings.every(ring => ring.every(p => toLine(p, line) <= reach));
+}
+
+/** The edge of the ink along one ring as a closed line, moved into the ink by `by` pixels. */
+function edgeLine(ring: Point[], isHole: boolean, by: number): Point[] {
+  const pts = evenPoints(ring, EDGE_STEP_PX);
+  let twiceArea = 0;
+  pts.forEach((p, i) => {
+    const q = pts[(i + 1) % pts.length];
+    twiceArea += p.x * q.y - q.x * p.y;
+  });
+  // To the left of the way round lies the inside of a ring with a positive area. The ink of a hole is outside its ring.
+  const side = twiceArea > 0 === isHole ? -by : by;
+  const moved = pts.map((p, i) => {
+    const before = pts[(i + pts.length - 1) % pts.length];
+    const after = pts[(i + 1) % pts.length];
+    const long = Math.hypot(after.x - before.x, after.y - before.y);
+    return long === 0 ? p : {x: p.x - ((after.y - before.y) / long) * side, y: p.y + ((after.x - before.x) / long) * side};
+  });
+  return [...moved, {...moved[0]}];
+}
+
+/** Points at about equal steps round a ring, at least three, the first one not repeated. */
+function evenPoints(ring: Point[], step: number): Point[] {
+  const closed = [...ring, ring[0]];
+  const at = [0];
+  for (let i = 1; i < closed.length; i++) {
+    at.push(at[i - 1] + Math.hypot(closed[i].x - closed[i - 1].x, closed[i].y - closed[i - 1].y));
+  }
+  const total = at[at.length - 1];
+  const count = Math.max(3, Math.round(total / step));
+  const out: Point[] = [];
+  let seg = 1;
+  for (let k = 0; k < count; k++) {
+    const want = (total * k) / count;
+    while (seg < closed.length - 1 && at[seg] < want) {
+      seg += 1;
+    }
+    const long = at[seg] - at[seg - 1];
+    const t = long === 0 ? 0 : (want - at[seg - 1]) / long;
+    out.push({x: closed[seg - 1].x + (closed[seg].x - closed[seg - 1].x) * t, y: closed[seg - 1].y + (closed[seg].y - closed[seg - 1].y) * t});
+  }
+  return out;
 }
 
 /** Element types from sn-plugin-lib: 0 is a freehand stroke, 700 a shape. Every other kind is left out of the outline. */

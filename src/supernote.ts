@@ -5,7 +5,7 @@
 import {NativeModules, Vibration} from 'react-native';
 import {PluginCommAPI, PluginFileAPI, PluginManager, PluginNoteAPI} from 'sn-plugin-lib';
 import type {Point, Rect, Size} from './geometry';
-import {ELEMENT_STROKE, elementKind, freehandStroke, shapeStroke, type ShapeGeometry} from './outline';
+import {ELEMENT_STROKE, elementKind, freehandStroke, inkStrokes, shapeStroke, type ShapeGeometry} from './outline';
 import {
   AWAKE_RELEASED_LINE,
   NO_LAYERS_MESSAGE,
@@ -234,30 +234,45 @@ export async function readLayers(page: PageInfo): Promise<Layer[]> {
 /**
  * The lassoed lines as outline lines. `shapesOnly` is true when the handwriting could not be read and only shapes were used.
  * `layers` holds the layer numbers the outline's elements are on, or null when one is not known (always with `shapesOnly`).
+ * `unread` counts the selected lines that could not be read, so the screen can say that the outline misses them.
  */
-export type LassoOutline = {strokes: OutlineStroke[]; shapesOnly: boolean; layers: number[] | null};
+export type LassoOutline = {strokes: OutlineStroke[]; shapesOnly: boolean; layers: number[] | null; unread: number};
 
 /** One lassoed element as the device gives it. `userData` is a tone tag (src/tag.ts) on a mark the plugin drew. */
 type LassoElement = {type?: any; geometry?: any; userData?: unknown; [field: string]: any};
 
-/** Reads one lassoed element as an outline line, or null when it gives no usable points. */
-async function elementStroke(el: LassoElement): Promise<OutlineStroke | null> {
+/**
+ * One lassoed element as outline lines. `from` says what they were read from: 'ink' for a partly erased stroke, which has
+ * no points and gives the outline of its ink instead. `why` is set when a line of the drawing could not be read.
+ */
+type ElementLines = {strokes: OutlineStroke[]; from: 'points' | 'ink'; why: string | null};
+
+/** A list of the library, which gives its entries a range at a time. Its size is -1 when it is empty. */
+type ListAccessor = {size: () => Promise<number>; getRange: (start: number, count: number) => Promise<unknown[]>};
+const isList = (acc: any): acc is ListAccessor => !!acc && typeof acc.size === 'function' && typeof acc.getRange === 'function';
+
+/** Reads one lassoed element. An element that is no line, such as a text box or a single dot, gives no lines and no `why`. */
+async function elementLines(el: LassoElement): Promise<ElementLines> {
   const kind = elementKind(el);
+  if (kind === 'skip') {
+    return {strokes: [], from: 'points', why: null};
+  }
   if (kind === 'shape') {
-    return shapeStroke(el.geometry as ShapeGeometry, el.thickness);
+    const shape = shapeStroke(el.geometry as ShapeGeometry, el.thickness);
+    return {strokes: shape ? [shape] : [], from: 'points', why: shape ? null : `a shape of type ${el.geometry?.type} without usable points`};
   }
-  if (kind === 'stroke') {
-    const acc = el?.stroke?.points;
-    if (!acc || typeof acc.size !== 'function' || typeof acc.getRange !== 'function') {
-      return null;
-    }
-    const n = (await acc.size()) as number;
-    if (!(n > 1)) {
-      return null;
-    }
-    return freehandStroke((await acc.getRange(0, n)) as unknown[], el.thickness);
+  const points = el?.stroke?.points;
+  const n = isList(points) ? await points.size() : 0;
+  if (n === 1) {
+    return {strokes: [], from: 'points', why: null};
   }
-  return null;
+  if (n > 1) {
+    const stroke = freehandStroke(await points.getRange(0, n), el.thickness);
+    return {strokes: stroke ? [stroke] : [], from: 'points', why: stroke ? null : `a stroke with ${n} points, none usable`};
+  }
+  const rings = isList(el.contoursSrc) ? await el.contoursSrc.size() : 0;
+  const strokes = rings > 0 ? inkStrokes(await el.contoursSrc.getRange(0, rings), el.thickness) : [];
+  return {strokes, from: 'ink', why: strokes.length > 0 ? null : `a stroke without points and with ${Math.max(0, rings)} ink outlines`};
 }
 
 /** Releases the device's copy of each element's points, where the element offers a way to. It never throws. */
@@ -275,18 +290,20 @@ async function recycleAll(elements: unknown[]): Promise<void> {
 
 /**
  * Reads the lassoed handwriting and shapes as outline lines.
- * It asks for the lassoed elements first. A freehand stroke gives its points; a shape gives its edge.
+ * It asks for the lassoed elements first. A freehand stroke gives its points; a shape gives its edge. A stroke that was
+ * partly erased has no points and is read from the outline of its ink (TASK-0075).
  * Marks the plugin drew (tagged `tf1|...`, or the old `tone-fill`) are skipped, so old tone caught by the lasso is never read as outline.
  * When every lassoed element is such a mark, there is no outline and the result is empty.
  * When the call fails, or gives no usable line, it reads the lassoed shapes alone and says so with `shapesOnly`.
  * Shapes read that way carry no tag, so old tone on the outline's layer counts as outline in that case.
- * The element count, how many were skipped as tone, and the first element's fields go to the device log.
+ * The element count, how many were skipped as tone, the first element's fields and every line left out go to the device log.
  */
 export async function readLassoOutline(): Promise<LassoOutline> {
   await ensurePermission(FILE_READ);
   const strokes: OutlineStroke[] = [];
   let onlyTone = false;
   let layers: number[] | null = null;
+  let unread = 0;
   try {
     const res = (await timed('lasso: getLassoElements', () => PluginCommAPI.getLassoElements())) as ApiResponse<LassoElement[]>;
     if (!res?.success || !Array.isArray(res.result)) {
@@ -301,32 +318,40 @@ export async function readLassoOutline(): Promise<LassoOutline> {
       logLine(
         `lasso: ${elements.length} elements, ${skipped} skipped as tone; first: type ${first?.type}, fields ${first ? Object.keys(first).join(',') : 'none'}`,
       );
+      let fromInk = 0;
+      const startedAt = Date.now();
       try {
         for (const el of outline) {
           try {
-            const stroke = await elementStroke(el);
-            if (stroke) {
-              strokes.push(stroke);
+            const read = await elementLines(el);
+            strokes.push(...read.strokes);
+            if (read.from === 'ink' && read.strokes.length > 0) {
+              fromInk++;
+            }
+            if (read.why !== null) {
+              unread++;
+              logLine(`lasso: left out element ${el.numInPage}: ${read.why}`);
             }
           } catch (e) {
-            logLine('lasso: could not read one element: ' + (e as Error).message);
+            unread++;
+            logLine(`lasso: left out element ${el?.numInPage}: ${(e as Error).message}`);
           }
         }
       } finally {
         await recycleAll(elements);
       }
-      logLine(`lasso: ${strokes.length} outline lines, ${strokes.reduce((n, s) => n + s.points.length, 0)} points, on layers ${layers ? layers.join(',') : 'unknown'}`);
+      logLine(`lasso: ${strokes.length} outline lines, ${strokes.reduce((n, s) => n + s.points.length, 0)} points, on layers ${layers ? layers.join(',') : 'unknown'}; ${fromInk} partly erased, ${unread} left out, read in ${Date.now() - startedAt} ms`);
     }
   } catch (e) {
     logLine('lasso: getLassoElements threw: ' + (e as Error).message);
   }
   if (strokes.length > 0) {
-    return {strokes, shapesOnly: false, layers};
+    return {strokes, shapesOnly: false, layers, unread};
   }
   if (onlyTone) {
     // The shapes call would give the same tone lines back with no tag, and they would be read as outline.
     logLine('lasso: every lassoed element is tone the plugin drew; no outline');
-    return {strokes: [], shapesOnly: false, layers: null};
+    return {strokes: [], shapesOnly: false, layers: null, unread};
   }
   const geo = (await timed('lasso: getLassoGeometries', () => PluginCommAPI.getLassoGeometries())) as ApiResponse<ShapeGeometry[]>;
   if (!geo?.success) {
@@ -335,7 +360,7 @@ export async function readLassoOutline(): Promise<LassoOutline> {
   const shapes = Array.isArray(geo.result) ? geo.result : [];
   const fromShapes = shapes.map(g => shapeStroke(g)).filter((s): s is OutlineStroke => s !== null);
   logLine(`lasso: fell back to ${shapes.length} shapes, ${fromShapes.length} outline lines`);
-  return {strokes: fromShapes, shapesOnly: true, layers: null};
+  return {strokes: fromShapes, shapesOnly: true, layers: null, unread};
 }
 
 // ---- Drawing the tone -------------------------------------------------------------------------------------------------

@@ -73,6 +73,7 @@ import {
   fillMessage,
   fillProgress,
   fillSeconds,
+  unreadSentence,
   foundSentence,
   freshLayerName,
   isNoteFile,
@@ -556,6 +557,10 @@ describe('foundSentence', () => {
     expect(foundSentence({ok: false, reason: 'open'})).toBe('The lines you selected do not close: the outline has a gap. Try Close gaps.');
     expect(foundSentence({ok: false, reason: 'nothing'})).toBe('Select the outline of an area with the lasso first.');
     expect(OPEN_MESSAGE).toMatch(/Close gaps/);
+    // A line that could not be read is named, so a gap is not blamed on the drawing (TASK-0075).
+    expect(unreadSentence(0)).toBeNull();
+    expect(unreadSentence(1)).toBe('1 selected line could not be read, so it does not count as part of the outline. Draw it again.');
+    expect(unreadSentence(3)).toBe('3 selected lines could not be read, so they do not count as part of the outline. Draw them again.');
     expect(NOTHING_MESSAGE).toMatch(/lasso/);
   });
 });

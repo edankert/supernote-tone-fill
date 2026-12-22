@@ -7,14 +7,14 @@ import type {OutlineStroke} from '../src/tone';
  * the test shows what the plugin asks the device to do, not what the device does with it.
  */
 type FakeElement = Record<string, unknown> & {numInPage?: number; userData?: string; layerNum?: number};
-const page = {elements: [] as FakeElement[], next: 1, deleted: [] as number[][], inserted: [] as number[]};
+const page = {elements: [] as FakeElement[], next: 1, deleted: [] as number[][], inserted: [] as number[], lasso: [] as FakeElement[], shapes: [] as unknown[]};
 
 jest.mock('sn-plugin-lib', () => {
   const ok = (result: unknown) => Promise.resolve({success: true, result});
   return {
     PluginManager: {hasPermission: () => Promise.resolve(1), requestPermission: () => Promise.resolve(1), closePluginView: () => Promise.resolve()},
     PluginNoteAPI: {saveCurrentNote: () => ok(true)},
-    PluginCommAPI: {createElement: () => ok({type: 700}), reloadFile: () => ok(true), getCurrentFilePath: () => ok('/note/test.note'), getCurrentPageNum: () => ok(0)},
+    PluginCommAPI: {createElement: () => ok({type: 700}), reloadFile: () => ok(true), getCurrentFilePath: () => ok('/note/test.note'), getCurrentPageNum: () => ok(0), getLassoElements: () => ok(page.lasso), getLassoGeometries: () => ok(page.shapes)},
     PluginFileAPI: {
       getLayers: () =>
         ok([
@@ -40,7 +40,7 @@ jest.mock('sn-plugin-lib', () => {
   };
 });
 
-import {drawTone} from '../src/supernote';
+import {drawTone, readLassoOutline} from '../src/supernote';
 
 const PAGE_SIZE = {width: 1404, height: 1872};
 /** A closed square, 300 px wide, drawn as one stroke. */
@@ -156,5 +156,75 @@ describe('The tag of every mark (TASK-0045)', () => {
     const second = await fillSquare(withBackground, 'replace');
     expect(second.removed).toBeGreaterThan(0);
     expect((console.log as jest.Mock).mock.calls.map(c => String(c[0])).some(l => l.includes('replace: rule') && /[1-9]\d* tagged tf1/.test(l))).toBe(true);
+  });
+});
+
+describe('Reading the lassoed outline (TASK-0075)', () => {
+  /** A list as the library gives it: read a range at a time, and -1 long when it is empty. */
+  const list = (values: unknown[]) => ({size: () => Promise.resolve(values.length || -1), getRange: (start: number, count: number) => Promise.resolve(values.slice(start, start + count))});
+  const recycled: number[] = [];
+  const pen = (numInPage: number, points: unknown[], rings: unknown[], more: Record<string, unknown> = {}): FakeElement => ({
+    type: 0,
+    numInPage,
+    layerNum: 0,
+    thickness: 480,
+    stroke: {points: list(points)},
+    contoursSrc: list(rings),
+    recycle: () => recycled.push(numInPage),
+    ...more,
+  });
+  /** The ink of a level stroke from x0 to x1, 5 px thick round y. */
+  const bar = (x0: number, x1: number, y: number) => [{x: x0, y: y - 2.5}, {x: x1, y: y - 2.5}, {x: x1, y: y + 2.5}, {x: x0, y: y + 2.5}];
+  const said = () => (console.log as jest.Mock).mock.calls.map(c => String(c[0]));
+
+  beforeEach(() => {
+    recycled.length = 0;
+    page.lasso = [];
+    page.shapes = [];
+  });
+
+  it('reads a partly erased stroke from its ink, beside the strokes that have points', async () => {
+    page.lasso = [
+      pen(1, [{x: 100, y: 100}, {x: 100, y: 400}], [bar(98, 102, 250)]),
+      pen(2, [], [bar(100, 400, 100)]),
+    ];
+    const read = await readLassoOutline();
+    expect(read.strokes.length).toBe(2);
+    expect(read.strokes[0].points).toEqual([{x: 100, y: 100}, {x: 100, y: 400}]);
+    expect(read.strokes[1].widthPx).toBe(5);
+    expect(read.strokes[1].points.every(p => Math.abs(p.y - 100) <= 1)).toBe(true);
+    expect(read).toMatchObject({shapesOnly: false, layers: [0], unread: 0});
+    expect(said().some(l => l.includes('2 outline lines') && l.includes('1 partly erased, 0 left out'))).toBe(true);
+    expect(recycled).toEqual([1, 2]);
+  });
+
+  it('counts a line it cannot read and says why in the log', async () => {
+    page.lasso = [
+      pen(1, [{x: 100, y: 100}, {x: 100, y: 400}], []),
+      pen(2, [], []),
+      {type: 700, numInPage: 3, layerNum: 0, geometry: {type: 'GEO_unknown', points: []}},
+      pen(4, [], [], {contoursSrc: {size: () => Promise.reject(new Error('gone')), getRange: () => Promise.resolve([])}}),
+    ];
+    const read = await readLassoOutline();
+    expect(read.strokes.length).toBe(1);
+    expect(read.unread).toBe(3);
+    const out = said().filter(l => l.includes('left out element'));
+    expect(out.map(l => l.replace(/.*left out element /, ''))).toEqual([
+      '2: a stroke without points and with 0 ink outlines',
+      '3: a shape of type GEO_unknown without usable points',
+      '4: gone',
+    ]);
+  });
+
+  it('does not count what is no line: a single dot and a text box', async () => {
+    page.lasso = [pen(1, [{x: 100, y: 100}, {x: 100, y: 400}], []), pen(2, [{x: 5, y: 5}], []), {type: 500, numInPage: 3, layerNum: 0}];
+    const read = await readLassoOutline();
+    expect(read.strokes.length).toBe(1);
+    expect(read.unread).toBe(0);
+  });
+
+  it('still skips tone the plugin drew, also when it has no points', async () => {
+    page.lasso = [pen(1, [{x: 100, y: 100}, {x: 100, y: 400}], []), pen(2, [], [bar(100, 400, 100)], {userData: 'tf1|abc123|shape'})];
+    expect((await readLassoOutline()).strokes.length).toBe(1);
   });
 });

@@ -100,6 +100,7 @@ import {
   toneSampleScene,
   tonePageRows,
   toneSummary,
+  unreadSentence,
   type Choice,
   type EdgeRead,
   type EdgeSettings,
@@ -1183,13 +1184,15 @@ function App(): React.JSX.Element {
     );
   }
 
+  const unread = outline && !outline.shapesOnly ? unreadSentence(outline.unread) : null;
   return (
     <View style={styles.container}>
       <TitleBar title={SCREEN_TITLES[kind]} />
-      {(firstLine !== '' || outline?.shapesOnly || noLayers) && (
+      {(firstLine !== '' || outline?.shapesOnly || unread !== null || noLayers) && (
         <View style={styles.foundBand}>
           {firstLine !== '' && <Text style={styles.found}>{firstLine}</Text>}
           {outline?.shapesOnly && <Text style={styles.found}>{SHAPES_ONLY_MESSAGE}</Text>}
+          {unread !== null && <Text style={styles.found}>{unread}</Text>}
           {noLayers && <Text style={styles.found}>{verdict.message}</Text>}
         </View>
       )}

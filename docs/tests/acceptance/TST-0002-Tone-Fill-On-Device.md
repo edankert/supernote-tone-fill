@@ -5,17 +5,17 @@ title: "Tone fill on a Supernote"
 status: active
 owner: user:edwin
 created: 2026-12-12
-updated: 2026-12-18
+updated: 2026-12-22
 source: ["Edwin, 2026-12-12: \"I have another idea for a plugin, this would fill a selection with a colour or a gradient, similar to how manga used to be 'coloured'. Review and suggest.\"", "Edwin, 2026-12-12, cockpit card cd31f679e47e in supernote-perspective-guides: its own plugin in a new repo, \"Yes, probe first\", and on what to fill: \"Not sure, what do the original manga apps do, I assume they draw on a lower layer and then how do they enable this can you review this? Also I am not sure how to actually select a free hand outline ... will need to test? We should be able to use dots ... not sure how to handle gradients as you suggest, I like the lines and crossed lines as well but we probably need to be able to select the density? I think we need lots of options for this to be useful.\"", "Edwin, 2026-12-12: \"Create the Tone Fill project and the initial plugin. (do not use any of the Palette code!)\"", "Edwin, 2026-12-12: \"Make sure to create a project icon\""]
 scope: feature
 level: acceptance
 entrypoint: "Shape tone lasso button"
 command: "npm test"
-hand_steps: [1, 3, 10, 12, 13, 19, 20, 22, 26, 32, 35, 46, 47, 49, 50, 51, 52, 53, 54, 55, 56, 57]
+hand_steps: [1, 3, 10, 12, 13, 19, 20, 22, 26, 32, 35, 46, 47, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58]
 last_verified: ""
 covers: ["[[FEAT-0001-Tone-Fill-First-Version]]", "[[FEAT-0005-Fixes-After-Trying-Build-0-1-11]]", "[[FEAT-0008-Tone-Fill-1-0-1]]"]
 issues: ["[[ISS-0001-Edge-Tone-Slow-On-A-Long-Line]]", "[[ISS-0002-Shape-Tone-Choices-Answer-Late-On-The-Main-Screen]]", "[[ISS-0003-New-Layer-Offered-When-The-Page-Has-No-Room]]", "[[ISS-0004-Back-Button-Smaller-Than-Close-And-System-Back]]"]
-tasks: ["[[TASK-0004-Run-The-First-Build-On-A-Supernote]]", "[[TASK-0005-More-Fades-On-A-Fade-Page]]", "[[TASK-0006-Tone-Page-And-Named-Values]]", "[[TASK-0007-Tidy-The-Main-Screen]]", "[[TASK-0008-Replace-Removes-Only-Tone-The-Plugin-Drew]]", "[[TASK-0009-Solid-Pattern-And-White-Shade]]", "[[TASK-0010-Repeat-Tone-Menu-Item]]", "[[TASK-0011-Replace-Uses-The-Old-Rule-On-A-Separate-Tone-Layer]]", "[[TASK-0012-Fades-That-Follow-The-Outline]]", "[[TASK-0013-Lines-That-Run-Along-The-Walls]]", "[[TASK-0026-A-Picture-For-Each-Lasso-Item-And-No-Repeat-Tone]]", "[[TASK-0027-Samples-That-Show-What-Will-Be-Drawn]]", "[[TASK-0028-A-Tap-Answers-At-Once]]", "[[TASK-0029-Settings-Kept-Between-Runs-Of-The-Plugin]]", "[[TASK-0045-A-Tag-That-Names-The-Fill-And-The-Part]]", "[[TASK-0058-Areas-And-Bands-Kept-For-Choices-Already-Tried]]", "[[TASK-0059-No-New-Layer-On-A-Full-Page]]", "[[TASK-0060-A-Back-Button-As-Big-As-Close]]"]
+tasks: ["[[TASK-0004-Run-The-First-Build-On-A-Supernote]]", "[[TASK-0005-More-Fades-On-A-Fade-Page]]", "[[TASK-0006-Tone-Page-And-Named-Values]]", "[[TASK-0007-Tidy-The-Main-Screen]]", "[[TASK-0008-Replace-Removes-Only-Tone-The-Plugin-Drew]]", "[[TASK-0009-Solid-Pattern-And-White-Shade]]", "[[TASK-0010-Repeat-Tone-Menu-Item]]", "[[TASK-0011-Replace-Uses-The-Old-Rule-On-A-Separate-Tone-Layer]]", "[[TASK-0012-Fades-That-Follow-The-Outline]]", "[[TASK-0013-Lines-That-Run-Along-The-Walls]]", "[[TASK-0026-A-Picture-For-Each-Lasso-Item-And-No-Repeat-Tone]]", "[[TASK-0027-Samples-That-Show-What-Will-Be-Drawn]]", "[[TASK-0028-A-Tap-Answers-At-Once]]", "[[TASK-0029-Settings-Kept-Between-Runs-Of-The-Plugin]]", "[[TASK-0045-A-Tag-That-Names-The-Fill-And-The-Part]]", "[[TASK-0058-Areas-And-Bands-Kept-For-Choices-Already-Tried]]", "[[TASK-0059-No-New-Layer-On-A-Full-Page]]", "[[TASK-0060-A-Back-Button-As-Big-As-Close]]", "[[TASK-0075-Partly-Erased-Lines-Count-As-Part-Of-The-Outline]]"]
 artifacts: []
 adequacy: ""
 mutation_score: ""
@@ -129,6 +129,7 @@ The latest build is in `MyStyle` (`npm run install:device`) and installed under 
 55. Lasso an outline, tap "Shape tone" and take a screenshot of the main screen: `adb exec-out screencap -p > main.png` on the Mac. Tap the Tone row and take another, `tone-page.png`. Then open a Supernote screen of its own that has a back icon, such as Settings, open one of its pages and take a third, `system-back.png`.
 56. Lasso an outline, tap "Shape tone", set Background Light grey on the Tone page, and Fill. Lasso it again and Fill with Old tone Replace and another pattern. If a note still has tone drawn by 1.0.0, Fill over that tone with Replace too. Then run `adb logcat -d -s ReactNativeJS | grep TFTIME` on the Mac.
 57. Lasso a closed outline about a third of the page wide and tap "Shape tone". Tap Close gaps Small, then Off, then Small, then Off, waiting each time until the line above Fill gives the count. Then run `adb logcat -d -s ReactNativeJS | grep TFTIME` on the Mac.
+58. Draw a rectangle with four straight lines that run a little past each other at the corners, and rub off the ends that stick out with the eraser. Lasso it, tap "Shape tone" with Close gaps Off, read the first line and tap Fill. Then rub a piece about 1 cm long out of the middle of one line, lasso the rectangle again and tap "Shape tone". Then run `adb logcat -d -s ReactNativeJS | grep "TFTIME lasso"` on the Mac.
 
 ## Expect
 1. The lasso menu shows "Shape tone" and "Edge tone", each with its own picture, and no "Repeat tone".
@@ -189,6 +190,7 @@ The latest build is in `MyStyle` (`npm run install:device`) and installed under 
 55. On the Tone page the back arrow at the top left is about as big as ✕ on the main screen: about 41 px across and as tall in the screenshots, with strokes about as thick. Write the sizes of both, and of the Supernote's own back icon, into the Evidence. Recorded, not judged: whether the arrow matches the Supernote's own back icon.
 56. Both fills draw. The second removes the first, the grey and its marks. The "replace:" line names how many marks carry the new tag and how many the old `tone-fill`: the first Replace shows only new ones, the one over 1.0.0 tone shows old ones. Write the "replace:" lines into the Evidence.
 57. The first Small and the first Off each take as long as before; the second Small and the second Off turn black at once and the count shows at once. The log has an "area" time for the first two taps and a line saying the area was kept for the last two.
+58. The screen says "Found 1 closed area" for the rectangle with the rubbed corners, and Fill tones its inside up to the lines. The log line "outline lines" ends with "1 partly erased, 0 left out" or more, and with the milliseconds the reading took: write that line into the Evidence. For the rectangle with the missing piece the screen says that the outline has a gap.
 
 ## Not this check
 Tone in PDFs and documents is not in this version.

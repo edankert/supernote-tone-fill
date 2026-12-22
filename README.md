@@ -22,6 +22,8 @@ One tap on the Supernote's own undo takes the whole fill away, and one tap on re
 
 Lines inside the outline count too. A closed shape inside the outline, such as an eye in a face, can be filled or left empty ("Inner shapes"). A loose line inside, such as a fold in a sleeve, does not stop the tone, unless you choose Inner shapes Each, which makes every line a wall.
 
+A line you partly erased counts as what is left of it. So you can draw lines past each other at the corners and rub off the ends. If a selected line cannot be read, the screen says so.
+
 ## Fill another outline with the same tone
 
 Lasso the next outline and tap "Shape tone" again. The screen opens with the settings you used last, so Fill draws the same tone. "Edge tone" does the same with its own settings.
