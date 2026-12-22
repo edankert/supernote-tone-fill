@@ -21,7 +21,41 @@ import type {BentLine, OutlineStroke, Region, ToneMark} from '../src/tone';
  * and an undo list. Calls that work on the note's file empty the undo list, as they do on the device. The stand-in shows
  * what the plugin asks the device to do and in which order, not what the device does with it.
  */
-type El = {numInPage: number; layerNum: number; userData: string; type?: number; geometry: {type?: string; points: {x: number; y: number}[]; penColor?: number; penType?: number; penWidth?: number}};
+type Pt = {x: number; y: number};
+/** A list of a pen stroke, as the stand-in keeps it: what the SDK's accessor reaches. */
+class MockList {
+  data: any[] = [];
+  constructor(data: any[] = []) {
+    this.data = data;
+  }
+  async size() {
+    // As the SDK does for an empty list.
+    return this.data.length || -1;
+  }
+  async getRange(start: number, count: number) {
+    return this.data.slice(start, start + count);
+  }
+  /** True when the device refuses to write a list. */
+  static refused = false;
+  async setRange(index: number, endIndex: number, values: any[]) {
+    if (MockList.refused) {
+      return false;
+    }
+    this.data.splice(index, endIndex - index + 1, ...values);
+    return true;
+  }
+}
+type El = {
+  numInPage: number;
+  layerNum: number;
+  userData: string;
+  type?: number;
+  /** A shape has a geometry; a pen stroke (type 0) has `stroke` and `thickness`. */
+  geometry: {type?: string; points: Pt[]; penColor?: number; penType?: number; penWidth?: number};
+  thickness?: number;
+  stroke?: {penType?: number; penColor?: number; points: MockList; pressures: MockList; flagDraw: MockList};
+  recognizeResult?: Record<string, unknown>;
+};
 type Box = {left: number; top: number; right: number; bottom: number};
 
 const note = {
@@ -49,10 +83,26 @@ const note = {
   /** The elements each convertElement2Sticker call was given. */
   converted: [] as El[][],
   next: 100,
+  /** The page numbers of the pen strokes whose points were asked for, once for each time. */
+  pointsAsked: [] as number[],
+};
+const pathOf = (e: El): Pt[] => e.stroke?.points.data ?? e.geometry.points;
+/** An element as the device hands it out: a copy, whose list of points notes that it was asked. */
+const handOut = (e: El): El => {
+  if (!e.stroke) {
+    return {...e};
+  }
+  const points = new MockList(e.stroke.points.data);
+  const read = points.getRange.bind(points);
+  points.getRange = async (start: number, count: number) => {
+    note.pointsAsked.push(e.numInPage);
+    return read(start, count);
+  };
+  return {...e, stroke: {...e.stroke, points}};
 };
 const openLayerId = () => note.layers.find(l => l.isCurrentLayer)!.layerId;
 const boundsOf = (els: El[]): Box => {
-  const pts = els.flatMap(e => e.geometry.points);
+  const pts = els.flatMap(pathOf);
   return {left: Math.min(...pts.map(p => p.x)), top: Math.min(...pts.map(p => p.y)), right: Math.max(...pts.map(p => p.x)), bottom: Math.max(...pts.map(p => p.y))};
 };
 const answer = (name: string, run: () => unknown = () => true) => {
@@ -66,7 +116,10 @@ const answer = (name: string, run: () => unknown = () => true) => {
   const result = run();
   return result === undefined ? {success: false, error: {code: 904, message: 'no lasso'}} : {success: true, result};
 };
-const shift = (el: El, dx: number, dy: number): El => ({...el, geometry: {...el.geometry, points: el.geometry.points.map(p => ({x: p.x + dx, y: p.y + dy}))}});
+const shift = (el: El, dx: number, dy: number): El => {
+  const points = pathOf(el).map(p => ({x: p.x + dx, y: p.y + dy}));
+  return el.stroke ? {...el, stroke: {...el.stroke, points: new MockList(points)}} : {...el, geometry: {...el.geometry, points}};
+};
 
 jest.mock('sn-plugin-lib', () => ({
   PluginManager: {
@@ -78,7 +131,10 @@ jest.mock('sn-plugin-lib', () => ({
   },
   PluginNoteAPI: {saveCurrentNote: async () => answer('saveCurrentNote')},
   PluginCommAPI: {
-    createElement: async () => ({success: true, result: {}}),
+    createElement: async (type: number) => ({
+      success: true,
+      result: type === 0 ? {type: 0, stroke: {points: new MockList(), pressures: new MockList(), flagDraw: new MockList()}, recognizeResult: {}} : {},
+    }),
     reloadFile: async () =>
       answer('reloadFile', () => {
         note.undo = [];
@@ -119,10 +175,9 @@ jest.mock('sn-plugin-lib', () => ({
       }),
     lassoElements: async (rect: Box) =>
       answer('lassoElements', () => {
-        // Everything of the open layer that lies even partly in the rectangle.
-        const inside = note.page.filter(
-          e => e.layerNum === openLayerId() && e.geometry.points.some(p => p.x >= rect.left && p.x <= rect.right && p.y >= rect.top && p.y <= rect.bottom),
-        );
+        // Everything of the open layer that lies even partly in the rectangle; a pen stroke only when it lies wholly in it.
+        const within = (p: Pt) => p.x >= rect.left && p.x <= rect.right && p.y >= rect.top && p.y <= rect.bottom;
+        const inside = note.page.filter(e => e.layerNum === openLayerId() && (e.stroke ? pathOf(e).every(within) : pathOf(e).some(within)));
         if (inside.length === 0) {
           return false;
         }
@@ -131,7 +186,7 @@ jest.mock('sn-plugin-lib', () => ({
         note.lassoBefore = note.page;
         return true;
       }),
-    getLassoElements: async () => answer('getLassoElements', () => (note.held ?? []).map(e => (note.plain ? (({numInPage: _n, ...rest}) => rest)(e) : {...e}))),
+    getLassoElements: async () => answer('getLassoElements', () => (note.held ?? []).map(handOut).map(e => (note.plain ? (({numInPage: _n, ...rest}) => rest)(e) : e))),
     getLassoRect: async () => answer('getLassoRect', () => note.box ?? undefined),
     resizeLassoRect: async (to: Box) =>
       answer('resizeLassoRect', () => {
@@ -181,7 +236,7 @@ jest.mock('sn-plugin-lib', () => ({
         note.layers = [layer, ...note.layers];
         return true;
       }),
-    getElements: async () => answer('getElements', () => note.page),
+    getElements: async () => answer('getElements', () => note.page.map(handOut)),
     insertElements: async (_f: string, _p: number, els: El[]) =>
       answer('insertElements', () => {
         note.undo = [];
@@ -219,15 +274,15 @@ const SQUARE: OutlineStroke[] = [
     widthPx: 3,
   },
 ];
-/** The area of the square, which Replace looks for old tone in. */
-function squareRegion(): Region {
-  const made = fillMarks('fill', SQUARE, {width: 1404, height: 1872}, DEFAULT_SETTINGS, DEFAULT_EDGE_SETTINGS);
+/** The area of an outline, which Replace looks for old tone in. */
+function regionOf(outline: OutlineStroke[]): Region {
+  const made = fillMarks('fill', outline, {width: 1404, height: 1872}, DEFAULT_SETTINGS, DEFAULT_EDGE_SETTINGS);
   if (made.kind !== 'fill' || !made.found.ok) {
     throw new Error('no area');
   }
   return made.found.region;
 }
-const REGION = squareRegion();
+const REGION = regionOf(SQUARE);
 
 const stroke = (numInPage: number, layerNum: number): El => ({numInPage, layerNum, userData: '', geometry: {points: [{x: 400, y: 600}, {x: 450, y: 650}]}});
 const draw = (groups: FillGroup[], opts: {layer?: LayerChoice; oldTone?: OldTone} = {}) =>
@@ -283,7 +338,9 @@ describe('a fill on the Supernote', () => {
       converted: [],
       convertFrom: null,
       next: 100,
+      pointsAsked: [],
     });
+    MockList.refused = false;
   });
   afterEach(() => jest.restoreAllMocks());
 
@@ -684,6 +741,78 @@ describe('a fill on the Supernote', () => {
     expect(copies[0].geometry.points).toEqual([{x: 395, y: 395}, {x: 900, y: 900}]);
     expect(note.page.some(e => e.numInPage === 7)).toBe(false);
     expect(tagged()).toHaveLength(4 + 1);
+  });
+
+  /** Old tone drawn as a pen stroke, with the pen, colour, width and tag a copy needs. */
+  const penMark = (numInPage: number, from: number, to: number = from + 50, userData = 'tf1|abc123|shape'): El => ({
+    numInPage,
+    layerNum: TONE,
+    userData,
+    type: 0,
+    geometry: undefined as never,
+    thickness: 300,
+    stroke: {
+      penType: 10,
+      penColor: 157,
+      points: new MockList([{x: from, y: from}, {x: to, y: to}]),
+      pressures: new MockList([1500, 1500]),
+      flagDraw: new MockList([true, true]),
+    },
+  });
+  /** A pen stroke of the user's on the tone layer: the same kind of element as a tone stroke, with no tag. */
+  const written = (numInPage: number, from: number, to: number): El => penMark(numInPage, from, to, '');
+
+  it.each([
+    ['by lasso, with handwriting that reaches out of the rectangle', 900, 'works'],
+    ['through the file, with handwriting inside the rectangle', 320, 'refused'],
+  ])('with Replace, takes straight-line and pen-stroke tone and leaves the handwriting, %s', async (_name, end, undo) => {
+    note.page = [stroke(1, MAIN), oldMark(7, 200), penMark(8, 220), written(9, 300, end)];
+    const report = await draw([group(some(3))], {oldTone: 'replace'});
+    expect(report).toMatchObject({undo, removed: 2, removeFailed: null, drawn: 3});
+    expect(note.page.some(e => e.numInPage === 7 || e.numInPage === 8)).toBe(false);
+    expect(note.page.some(e => e.numInPage === 9)).toBe(true);
+    expect(note.pointsAsked).toEqual([8]);
+  });
+
+  it('with a neighbour\'s pen stroke in the lasso, puts it back as a pen stroke, and two undos bring the page back', async () => {
+    // A triangle: the lasso's rectangle also holds the far corner, which is no part of the area.
+    const triangle: OutlineStroke[] = [{points: [{x: 100, y: 100}, {x: 400, y: 100}, {x: 100, y: 400}, {x: 100, y: 100}], widthPx: 3}];
+    const neighbour = penMark(6, 370, 395, 'tf1|zzzzzz|shape');
+    neighbour.stroke!.points.data = [{x: 370, y: 375}, {x: 385, y: 390}, {x: 395, y: 395}];
+    const before = [stroke(1, MAIN), penMark(7, 120), oldMark(8, 150), neighbour, written(9, 300, 900)];
+    note.page = before;
+    const log = console.log as jest.Mock;
+    const report = await drawTone([group(some(3))], FILE, {layer: {kind: 'existing', layerId: TONE}, oldTone: 'replace', region: regionOf(triangle), outlineLayers: [MAIN]});
+    expect(report).toMatchObject({undo: 'works', removed: 2, removeFailed: null});
+    expect(fileCalls()).toEqual([]);
+    const copies = note.page.filter(e => e.userData === 'tf1|zzzzzz|shape');
+    expect(copies).toHaveLength(1);
+    expect(copies[0].numInPage).not.toBe(6);
+    expect(copies[0]).toMatchObject({type: 0, layerNum: TONE, thickness: 300, stroke: {penType: 10, penColor: 157}});
+    expect(pathOf(copies[0])).toEqual(pathOf(neighbour));
+    const given = note.converted.at(-1)!.at(-1)!;
+    expect(given.stroke!.pressures.data).toEqual([1500, 1500, 1500]);
+    expect(given.stroke!.flagDraw.data).toEqual([true, true, true]);
+    expect(given.recognizeResult).toEqual({predict_name: 'others', up_left_point_x: 370, up_left_point_y: 375, down_right_point_x: 395, down_right_point_y: 395});
+    expect([...note.pointsAsked].sort()).toEqual([6, 7]);
+    expect(log.mock.calls.some(c => /replace: points of 2 pen strokes of tone read, 0 without points, in \d+ ms/.test(String(c[0])))).toBe(true);
+    undoOnce();
+    undoOnce();
+    expect(note.page).toEqual(before);
+  });
+
+  it('deletes nothing with the lasso when a neighbour\'s pen stroke cannot be made again, and closes the selection', async () => {
+    const triangle: OutlineStroke[] = [{points: [{x: 100, y: 100}, {x: 400, y: 100}, {x: 100, y: 400}, {x: 100, y: 100}], widthPx: 3}];
+    note.page = [penMark(7, 120), penMark(6, 370, 395, 'tf1|zzzzzz|shape')];
+    MockList.refused = true;
+    const log = console.log as jest.Mock;
+    const report = await drawTone([group(some(3))], FILE, {layer: {kind: 'existing', layerId: TONE}, oldTone: 'replace', region: regionOf(triangle), outlineLayers: [MAIN]});
+    expect(report).toMatchObject({undo: 'refused', removed: 1});
+    expect(note.calls).not.toContain('deleteLassoElements');
+    expect(note.held).toBeNull();
+    expect(note.page.some(e => e.numInPage === 6)).toBe(true);
+    expect(note.page.some(e => e.numInPage === 7)).toBe(false);
+    expect(log.mock.calls.some(c => String(c[0]).includes('setRange of points failed for a pen stroke'))).toBe(true);
   });
 
   it('spares a line with another plugin\'s tag, which the lasso also holds, and draws the old way', async () => {

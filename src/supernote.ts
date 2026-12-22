@@ -4,8 +4,8 @@
  */
 import {NativeModules, Vibration} from 'react-native';
 import {PluginCommAPI, PluginFileAPI, PluginManager, PluginNoteAPI} from 'sn-plugin-lib';
-import type {Rect, Size} from './geometry';
-import {elementKind, freehandStroke, shapeStroke, type ShapeGeometry} from './outline';
+import type {Point, Rect, Size} from './geometry';
+import {ELEMENT_STROKE, elementKind, freehandStroke, shapeStroke, type ShapeGeometry} from './outline';
 import {
   AWAKE_RELEASED_LINE,
   DRAW_SECONDS_PER_MARK,
@@ -37,9 +37,12 @@ import {
   countToneTags,
   isNoteFile,
   isToneElement,
+  isToneStroke,
   lassoRectForArea,
   lassoVerdict,
   markCopyOf,
+  withListedPoints,
+  PEN_STROKE_COPY,
   outlineLayersOf,
   replaceRule,
   drawnGroups,
@@ -452,13 +455,98 @@ async function makeElements(marks: ColouredElement[], pageNum: number, layerId: 
   return elements;
 }
 
+/** The pressure every point of a pen stroke the plugin makes is given. */
+const STROKE_PRESSURE = 1500;
+
+/** Everything a pen stroke is made from: its path, its width in pen units, its pen and its tag. */
+type PenStroke = {points: Point[]; penWidth: number; penColor: number; penType: number; userData: string};
+
 /**
- * Builds one element for each copied mark of a neighbouring fill: the same shape, pen, colour, width and tag, on the given
- * layer (the sticker's marks name the main layer, STICKER_LAYER; marks inserted through the file name the tone's layer).
+ * Builds one pen stroke (element type 0, the kind the pen writes) on the given page and layer. The box of its points goes
+ * into `recognizeResult`, which the Supernote keeps as sent. A new stroke's lists are empty, so each setRange takes the
+ * places 0 to -1. Throws when the element or one of its lists is refused.
+ */
+async function makePenStroke(look: PenStroke, pageNum: number, layerId: number): Promise<Record<string, unknown>> {
+  const created = (await PluginCommAPI.createElement(ELEMENT_STROKE)) as ApiResponse<Record<string, any>>;
+  if (!created?.success || !created.result) {
+    throw new Error('createElement failed for a pen stroke: ' + describeError(created));
+  }
+  const el = created.result;
+  el.pageNum = pageNum;
+  el.layerNum = layerId;
+  el.thickness = look.penWidth;
+  el.stroke.penType = look.penType;
+  el.stroke.penColor = look.penColor;
+  el.userData = look.userData;
+  const xs = look.points.map(p => p.x);
+  const ys = look.points.map(p => p.y);
+  el.recognizeResult = {
+    ...el.recognizeResult,
+    predict_name: 'others',
+    up_left_point_x: Math.min(...xs),
+    up_left_point_y: Math.min(...ys),
+    down_right_point_x: Math.max(...xs),
+    down_right_point_y: Math.max(...ys),
+  };
+  const lists: [string, unknown[]][] = [
+    ['points', look.points.map(p => ({x: p.x, y: p.y}))],
+    ['pressures', look.points.map(() => STROKE_PRESSURE)],
+    ['flagDraw', look.points.map(() => true)],
+  ];
+  for (const [name, values] of lists) {
+    if ((await el.stroke[name].setRange(0, -1, values)) !== true) {
+      throw new Error('setRange of ' + name + ' failed for a pen stroke');
+    }
+  }
+  return el;
+}
+
+/** How many pen strokes are read at the same time. Each is two device calls. */
+const STROKE_READS_AT_ONCE = 25;
+
+/**
+ * Reads the points of each pen stroke of Tone Fill's tone on the layer, and puts them on the listed element as plain data
+ * (`strokePoints`). No other stroke is read, so handwriting costs nothing. A stroke whose points cannot be read whole, or
+ * that has none, stays without them.
+ */
+async function readStrokePoints(listed: PageElement[], layerId: number): Promise<void> {
+  const strokes = listed.filter(el => el?.layerNum === layerId && isToneStroke(el)) as (PageElement & {stroke?: any})[];
+  const started = Date.now();
+  let read = 0;
+  for (let i = 0; i < strokes.length; i += STROKE_READS_AT_ONCE) {
+    await Promise.all(
+      strokes.slice(i, i + STROKE_READS_AT_ONCE).map(async el => {
+        try {
+          const acc = el.stroke?.points;
+          const n = (await acc.size()) as number;
+          if (!(n > 0)) {
+            return;
+          }
+          const points = (await acc.getRange(0, n)) as Point[];
+          if (points.length === n) {
+            el.strokePoints = points.map(p => ({x: p.x, y: p.y}));
+            read++;
+          }
+        } catch (e) {
+          logLine('replace: could not read a pen stroke: ' + messageOf(e));
+        }
+      }),
+    );
+  }
+  logLine(`replace: points of ${read} pen strokes of tone read, ${strokes.length - read} without points, in ${Date.now() - started} ms`);
+}
+
+/**
+ * Builds one element for each copied mark of a neighbouring fill, as what it is, a shape or a pen stroke: the same points,
+ * pen, colour, width and tag, on the given layer (the sticker's marks name the main layer, STICKER_LAYER; marks inserted through the file name the tone's layer).
  */
 async function makeCopies(copies: MarkCopy[], pageNum: number, layerId: number): Promise<Record<string, unknown>[]> {
   const elements: Record<string, unknown>[] = [];
   for (const [i, copy] of copies.entries()) {
+    if (copy.type === PEN_STROKE_COPY) {
+      elements.push(await makePenStroke(copy, pageNum, layerId));
+      continue;
+    }
     const created = (await PluginCommAPI.createElement(700)) as ApiResponse<Record<string, unknown>>;
     if (!created?.success || !created.result) {
       throw new Error(`createElement failed after ${i} of ${copies.length} copied marks: ` + describeError(created));
@@ -671,6 +759,8 @@ async function drawToneTimed(
       if (!listed?.success || !Array.isArray(listed.result)) {
         removeFailed = 'getElements failed: ' + describeError(listed);
       } else {
+        // The points of Tone Fill's own pen strokes are behind device calls, so they are read before the rules below.
+        await readStrokePoints(listed.result, target.layerId);
         // Every straight line and every bent line (polygon) on the tone layer in the area goes when that layer holds none of the outline (TONE_GEOMETRIES); else only tagged marks.
         const rule = replaceRule(opts.outlineLayers, target.layerId);
         const nums = toneElementsToRemove(listed.result, target.layerId, opts.region, rule);
@@ -805,7 +895,7 @@ async function drawToneTimed(
     }
     const verdict = lassoVerdict(held, plan.listed, target.layerId, opts.region, plan.rule);
     // The copies are read now: the held elements are recycled next, and the device's copy of their points goes with that.
-    const copies = verdict.kind === 'with-neighbours' ? verdict.extras.map(i => markCopyOf(held![i])) : [];
+    const copies = verdict.kind === 'with-neighbours' ? verdict.extras.map(i => markCopyOf(withListedPoints(held![i], plan.listed))) : [];
     logLine(
       `fill: lasso holds ${verdict.held} items, ${verdict.tagged} carry Tone Fill's tag, Replace expected ${verdict.expected}, compared by ${verdict.by}: ` +
         (verdict.kind === 'exact'
@@ -826,7 +916,8 @@ async function drawToneTimed(
       }
       // The sticker file is written again with the copies before anything is deleted, so a refusal costs nothing.
       neighbours = copies as MarkCopy[];
-      const again = await writeStickerWith(ownElements);
+      // A copy the device will not make counts as a sticker not written: the lasso is closed and nothing is deleted.
+      const again = await writeStickerWith(ownElements).catch(e => ({path: null, why: messageOf(e)}));
       if (again.path === null) {
         neighbours = [];
         await closeLasso();

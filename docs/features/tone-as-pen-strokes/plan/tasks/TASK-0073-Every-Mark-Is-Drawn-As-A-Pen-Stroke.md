@@ -2,7 +2,7 @@
 type: "[[task]]"
 id: TASK-0073
 title: "Every mark of a fill is drawn as a pen stroke, with the old shapes as the fallback"
-status: backlog
+status: doing
 phase:
 owner: unassigned
 created: 2026-12-22

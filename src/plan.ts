@@ -4,7 +4,7 @@
  */
 import {BUTTON_EDGE_TONE, BUTTON_TONE_FILL} from './buttons';
 import type {Point, Rect, Size} from './geometry';
-import {PEN_UNITS_PER_PX} from './outline';
+import {ELEMENT_SHAPE, ELEMENT_STROKE, PEN_UNITS_PER_PX} from './outline';
 import {OLD_TONE_TAG, isOldToneTag, isOtherPluginTag, readTag, type TonePart} from './tag';
 import {
   NO_FADE,
@@ -2477,7 +2477,21 @@ export type PageElement = {
   numInPage?: number;
   userData?: string;
   geometry?: {type?: string; points?: Point[] | null} | null;
+  /** A pen stroke's pen; its width is `thickness`. A pen stroke has no geometry. */
+  stroke?: {penType?: number; penColor?: number} | null;
+  thickness?: number;
+  /** A pen stroke's points as plain data, read from the device before these rules run (only for Tone Fill's own strokes). */
+  strokePoints?: Point[];
 };
+
+/**
+ * True when the element is a pen stroke (type 0) with Tone Fill's tag `tf1|...`. Handwriting is the same kind of element,
+ * so the tag is all that tells them apart. The old text TONE_TAG does not count: no build that wrote it drew pen strokes.
+ */
+export function isToneStroke(el: unknown): boolean {
+  const e = el as {type?: unknown; userData?: unknown} | null | undefined;
+  return e?.type === ELEMENT_STROKE && readTag(e.userData) !== null;
+}
 
 /** True when the page point lies in a cell to fill, or within `slack` cells of one. */
 export function nearRegion(region: Region, p: Point, slack: number = REMOVE_SLACK_CELLS): boolean {
@@ -2498,7 +2512,8 @@ export function nearRegion(region: Region, p: Point, slack: number = REMOVE_SLAC
 
 /**
  * Which old marks "Old tone: Replace" may remove. 'tagged': only marks that carry TONE_TAG. 'all': every straight line
- * and polygon on the tone layer inside the area, tagged or not, as builds up to 0.1.4 did for straight lines.
+ * and polygon on the tone layer inside the area, tagged or not, as builds up to 0.1.4 did for straight lines. A pen
+ * stroke needs the tag under both rules (isToneStroke).
  */
 export type ReplaceRule = 'tagged' | 'all';
 
@@ -2537,11 +2552,14 @@ const TONE_GEOMETRIES = ['straightLine', 'GEO_polygon'];
 
 /**
  * The page numbers (`numInPage`) of the old tone to remove before a fill with "Old tone: Replace".
- * An element is removed when it is on the layer, is a straight line or a polygon, and every one of its points lies in
+ * An element is removed when it is on the layer, is a straight line, a polygon or a pen stroke of Tone Fill's own
+ * (isToneStroke), and every one of its points lies in
  * the region or within REMOVE_SLACK_CELLS cells of it. With the rule 'tagged' it must also carry the plugin's tag (TONE_TAG), so the
  * user's own lines stay, an outline drawn with Smart Straight Line included (the new tag `tf1|...` and the old text both count). A line with another plugin's tag (`fg1|...`) stays under both rules. The rule 'all' is for a tone layer that
- * holds none of the outline (see replaceRule). Handwriting is never removed.
- * An element with no layer, no page number, no geometry or no points is left alone, so a surprise from the device never
+ * holds none of the outline (see replaceRule). Handwriting is never removed: a pen stroke
+ * without the tag `tf1|...` stays under both rules.
+ * A pen stroke's points are its `strokePoints`; a shape's are those of its geometry.
+ * An element with no layer, no page number, no geometry (for a shape) or no points is left alone, so a surprise from the device never
  * deletes something it should not.
  */
 export function toneElementsToRemove(listed: PageElement[], layerId: number, region: Region, rule: ReplaceRule = 'tagged'): number[] {
@@ -2550,12 +2568,13 @@ export function toneElementsToRemove(listed: PageElement[], layerId: number, reg
     if (!el || isOtherPluginElement(el) || (rule === 'tagged' && !isToneElement(el)) || el.layerNum !== layerId || typeof el.numInPage !== 'number') {
       continue;
     }
-    if (el.type !== undefined && el.type !== 700) {
-      continue;
+    let pts: Point[] | null | undefined;
+    if (el.type === ELEMENT_STROKE) {
+      pts = isToneStroke(el) ? el.strokePoints : null;
+    } else if (el.type === undefined || el.type === ELEMENT_SHAPE) {
+      pts = TONE_GEOMETRIES.includes(el.geometry?.type ?? '') ? el.geometry?.points : null;
     }
-    const g = el.geometry;
-    const pts = g?.points;
-    if (!g || !TONE_GEOMETRIES.includes(g.type ?? '') || !Array.isArray(pts) || pts.length === 0) {
+    if (!Array.isArray(pts) || pts.length === 0) {
       continue;
     }
     if (pts.every(p => typeof p?.x === 'number' && typeof p?.y === 'number' && nearRegion(region, p))) {
@@ -2604,33 +2623,60 @@ export function lassoRectForArea(region: Region, page?: Size | null): Rect | nul
   return right > left && bottom > top ? {left: Math.floor(left), top: Math.floor(top), right: Math.ceil(right), bottom: Math.ceil(bottom)} : null;
 }
 
+/** The `type` of a copied pen stroke; a copied shape's `type` is the name of its geometry. */
+export const PEN_STROKE_COPY = 'stroke';
+
 /**
- * A mark of Tone Fill's own, read from a held element so that it can be drawn again: its shape, pen, colour, width and tag.
- * It is plain data, so it outlives the device's copy of the element (which is recycled after the lasso is read).
+ * A mark of Tone Fill's own, read from a held element so that it can be drawn again as what it is, a shape or a pen
+ * stroke: its points, pen, colour, width and tag. It is plain data, so it outlives the device's copy of the element
+ * (which is recycled after the lasso is read).
  */
 export type MarkCopy = {type: string; points: Point[]; penColor: number; penType: number; penWidth: number; userData: string};
 
-/** The copy of a held mark, or null when the element does not hand over everything a copy needs. */
+/**
+ * The copy of a held mark, or null when the element does not hand over everything a copy needs. A pen stroke also needs
+ * the tag `tf1|...`, and its points in `strokePoints` (withListedPoints).
+ */
 export function markCopyOf(el: unknown): MarkCopy | null {
-  const e = el as {userData?: unknown; geometry?: {type?: unknown; points?: unknown; penColor?: unknown; penType?: unknown; penWidth?: unknown} | null} | null;
-  const g = e?.geometry;
-  if (!e || !g || typeof g.type !== 'string' || !TONE_GEOMETRIES.includes(g.type) || typeof e.userData !== 'string') {
+  const e = el as (PageElement & {geometry?: {penColor?: unknown; penType?: unknown; penWidth?: unknown} | null}) | null | undefined;
+  if (!e || typeof e.userData !== 'string') {
     return null;
   }
-  if (typeof g.penColor !== 'number' || typeof g.penType !== 'number' || typeof g.penWidth !== 'number') {
+  let look: {type: string; points: unknown; penColor: unknown; penType: unknown; penWidth: unknown};
+  if (e.type === ELEMENT_STROKE) {
+    if (!isToneStroke(e)) {
+      return null;
+    }
+    look = {type: PEN_STROKE_COPY, points: e.strokePoints, penColor: e.stroke?.penColor, penType: e.stroke?.penType, penWidth: e.thickness};
+  } else {
+    const g = e.geometry;
+    if (!g || typeof g.type !== 'string' || !TONE_GEOMETRIES.includes(g.type)) {
+      return null;
+    }
+    look = {type: g.type, points: g.points, penColor: g.penColor, penType: g.penType, penWidth: g.penWidth};
+  }
+  const {type, points, penColor, penType, penWidth} = look;
+  if (typeof penColor !== 'number' || typeof penType !== 'number' || typeof penWidth !== 'number') {
     return null;
   }
-  if (!Array.isArray(g.points) || g.points.length < 2 || !g.points.every(p => typeof p?.x === 'number' && typeof p?.y === 'number')) {
+  if (!Array.isArray(points) || points.length < 2 || !points.every(p => typeof p?.x === 'number' && typeof p?.y === 'number')) {
     return null;
   }
-  return {
-    type: g.type,
-    points: (g.points as Point[]).map(p => ({x: p.x, y: p.y})),
-    penColor: g.penColor,
-    penType: g.penType,
-    penWidth: g.penWidth,
-    userData: e.userData,
-  };
+  return {type, points: (points as Point[]).map(p => ({x: p.x, y: p.y})), penColor, penType, penWidth, userData: e.userData};
+}
+
+/**
+ * A held pen stroke with the points the page listing read for it, found by page number and the same tag, so they are not
+ * read twice. Any other held item is given back as it is. The result is for reading only: it is not the device's element.
+ */
+export function withListedPoints(held: unknown, listed: PageElement[]): unknown {
+  const e = held as PageElement | null | undefined;
+  if (!e || !isToneStroke(e) || typeof e.numInPage !== 'number') {
+    return held;
+  }
+  const same = listed.find(l => l?.numInPage === e.numInPage && isToneStroke(l) && l.userData === e.userData);
+  const {type, layerNum, numInPage, userData, thickness, stroke} = e;
+  return {type, layerNum, numInPage, userData, thickness, stroke, strokePoints: same?.strokePoints};
 }
 
 /**
@@ -2640,7 +2686,8 @@ export function markCopyOf(el: unknown): MarkCopy | null {
  *   which belong to a neighbouring fill that reaches into the rectangle. `extras` names them (their places in `held`). They
  *   are deleted with the old tone and drawn again in the new sticker, so undo brings them back.
  * - 'other': anything else, such as a stroke of the user's, another plugin's line, a mark on another layer, an item that
- *   is not a straight line or a polygon, or an old mark missing from the lasso. Nothing is deleted then.
+ *   is not a straight line, a polygon or a pen stroke of Tone Fill's own, or an old mark missing from the lasso. Nothing
+ *   is deleted then.
  * `ok` is true for the first two. `by` says how the old tone was compared: by page number (`numInPage`) when every held
  * item has one, else by count, layer, kind and tag. Neighbours are told apart from the old tone by page number only, so
  * held items without one give 'exact' or 'other'. Nothing expected gives 'other'.
@@ -2672,6 +2719,10 @@ export function lassoVerdict(held: unknown[], listed: PageElement[], layerId: nu
   if (expectedNums.length === 0) {
     return other('there is no old tone to remove');
   }
+  // Checked before the numbers are compared, so that handwriting is never deleted even if the numbers were to disagree.
+  if (items.some(el => (el as PageElement | null)?.type === ELEMENT_STROKE && !isToneStroke(el))) {
+    return other('it holds a pen stroke that is not Tone Fill\'s own tone');
+  }
   if (byNumber) {
     if (new Set(nums as number[]).size !== nums.length) {
       return other('it holds the same mark twice');
@@ -2688,7 +2739,7 @@ export function lassoVerdict(held: unknown[], listed: PageElement[], layerId: nu
       if (!el || isOtherPluginElement(el) || !isToneElement(el) || el.layerNum !== layerId) {
         return other('it holds an item that is not Tone Fill\'s own tone on this layer');
       }
-      if (el.type !== 700 || markCopyOf(el) === null) {
+      if ((el.type !== ELEMENT_SHAPE && el.type !== ELEMENT_STROKE) || markCopyOf(withListedPoints(el, listed)) === null) {
         return other('it holds a mark that cannot be drawn again');
       }
     }
@@ -2702,8 +2753,8 @@ export function lassoVerdict(held: unknown[], listed: PageElement[], layerId: nu
     if (!el || isOtherPluginElement(el) || (rule === 'tagged' && !isToneElement(el)) || el.layerNum !== layerId) {
       return other('it holds an item that is not old tone on this layer');
     }
-    if (el.type !== 700 || !g || !TONE_GEOMETRIES.includes(g.type ?? '')) {
-      return other('it holds an item that is not a straight line or a polygon');
+    if (!isToneStroke(el) && (el.type !== ELEMENT_SHAPE || !g || !TONE_GEOMETRIES.includes(g.type ?? ''))) {
+      return other('it holds an item that is not a straight line, a polygon or a pen stroke of tone');
     }
   }
   return {...base, by, ok: true, kind: 'exact', reason: 'the same count, layer, kind and tag'};

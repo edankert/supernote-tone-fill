@@ -63,7 +63,7 @@ counters:
 focus:
   phase: ""        # Active development phase (PHASE-### note link/ID preferred)
   feature: "FEAT-0013"
-  task: "TASK-0072"
+  task: "TASK-0073"
   issue: "ISS-0001"
   release: ""
 
@@ -172,11 +172,11 @@ items:
   tasks:
     TASK-0072:
       file: docs/features/tone-as-pen-strokes/plan/tasks/TASK-0072-Replace-Finds-Tone-Drawn-As-Pen-Strokes.md
-      status: doing
+      status: done
       parent: FEAT-0013
     TASK-0073:
       file: docs/features/tone-as-pen-strokes/plan/tasks/TASK-0073-Every-Mark-Is-Drawn-As-A-Pen-Stroke.md
-      status: backlog
+      status: doing
       parent: FEAT-0013
     TASK-0074:
       file: docs/features/tone-as-pen-strokes/plan/tasks/TASK-0074-Build-Time-And-Look-At-Pen-Stroke-Tone-On-The-Tablet.md
@@ -573,7 +573,7 @@ metrics:
     phases_total: 1
     phases_done: 0
     tasks_total: 74
-    tasks_done: 50
+    tasks_done: 51
     tests_total: 1
     tests_passing: 0
     tests_failing: 0

@@ -182,7 +182,7 @@ import {
   sampleLimits,
   sampleStart,
 } from '../src/plan';
-import {KEPT_WORK, forgetWork, lassoRectForArea, lassoVerdict, markCopyOf, type PageElement} from '../src/plan';
+import {KEPT_WORK, forgetWork, lassoRectForArea, lassoVerdict, markCopyOf, withListedPoints, type PageElement} from '../src/plan';
 import {BUTTON_EDGE_TONE, BUTTON_TONE_FILL, REMOVED_BUTTON_ID} from '../src/buttons';
 import {
   DEFAULT_EDGE_SETTINGS,
@@ -4556,6 +4556,73 @@ describe('the lasso for Replace', () => {
     expect(lassoVerdict([plain, poly].map(noNumber), [plain, poly], TONE, region, 'all').ok).toBe(true);
     const hand = {numInPage: 10, layerNum: TONE, type: 0, userData: '', geometry: null} as PageElement;
     expect(lassoVerdict([plain, poly, hand], [plain, poly, hand], TONE, region, 'all').ok).toBe(false);
+  });
+
+  /** A pen stroke as Replace sees it on the listed page: the tag, a pen, a colour, a width and the points read for it. */
+  const pen = (numInPage: number, points: {x: number; y: number}[] | undefined, extra: Partial<PageElement> = {}): PageElement => ({
+    numInPage,
+    layerNum: TONE,
+    type: 0,
+    userData: 'tf1|k3x9a2|shape',
+    thickness: 300,
+    stroke: {penType: 10, penColor: 157},
+    strokePoints: points,
+    ...extra,
+  });
+  /** The same stroke as the lasso holds it: without the points. */
+  const heldPen = (el: PageElement): PageElement => {
+    const rest = {...el};
+    delete rest.strokePoints;
+    return rest;
+  };
+  const inside = [{x: 110, y: 120}, {x: 150, y: 160}];
+
+  it.each(['tagged', 'all'] as const)('finds a tagged pen stroke in the area, and no other pen stroke, with the rule %s', rule => {
+    const good = pen(11, inside);
+    const others = [
+      pen(12, [{x: 110, y: 120}, {x: 600, y: 600}]),
+      pen(13, inside, {layerNum: 0}),
+      pen(14, undefined),
+      pen(15, []),
+      pen(16, inside, {userData: ''}),
+      pen(17, inside, {userData: undefined}),
+      pen(18, inside, {userData: 'fg1|k3x9a2|ball'}),
+      pen(19, inside, {userData: 'tone-fill'}),
+      pen(20, inside, {numInPage: undefined}),
+      // Handwriting with a geometry is still no tone.
+      pen(21, inside, {userData: '', geometry: {type: 'straightLine', points: inside}}),
+    ];
+    expect(toneElementsToRemove([good, ...others], TONE, region, rule)).toEqual([11]);
+  });
+
+  it('takes pen strokes and shapes together with the lasso', () => {
+    const c = pen(11, inside);
+    const listed = [a, c];
+    expect(lassoVerdict([a, heldPen(c)], listed, TONE, region)).toMatchObject({ok: true, kind: 'exact', by: 'numInPage', tagged: 2, expected: 2});
+    expect(lassoVerdict([a, noNumber(heldPen(c))], listed, TONE, region)).toMatchObject({ok: true, kind: 'exact', by: 'shape'});
+  });
+
+  it('takes a neighbour\'s pen stroke, with the points the page listing read', () => {
+    const near = pen(12, [{x: 150, y: 150}, {x: 600, y: 600}], {userData: 'tf1|zzzzzz|shape'});
+    const c = pen(11, inside);
+    const listed = [a, c, near];
+    expect(lassoVerdict([a, heldPen(c), heldPen(near)], listed, TONE, region)).toMatchObject({ok: true, kind: 'with-neighbours', expected: 2, extras: [2]});
+    const copy = {type: 'stroke', points: [{x: 150, y: 150}, {x: 600, y: 600}], penColor: 157, penType: 10, penWidth: 300, userData: 'tf1|zzzzzz|shape'};
+    expect(markCopyOf(withListedPoints(heldPen(near), listed))).toEqual(copy);
+    for (const missing of [{strokePoints: undefined}, {stroke: null}, {thickness: undefined}, {userData: ''}]) {
+      expect(markCopyOf({...near, ...missing})).toBeNull();
+    }
+    // Nothing read for it, such as a piece the eraser left: it cannot be drawn again.
+    const bare = heldPen(near);
+    expect(lassoVerdict([a, heldPen(c), bare], [a, c, bare], TONE, region)).toMatchObject({ok: false, kind: 'other', reason: 'it holds a mark that cannot be drawn again'});
+  });
+
+  it.each(['tagged', 'all'] as const)('says other for an untagged pen stroke, also under a number Replace expects, with the rule %s', rule => {
+    const c = pen(11, inside);
+    const hand = heldPen(pen(30, inside, {userData: ''}));
+    expect(lassoVerdict([a, heldPen(c), hand], [a, c, hand], TONE, region, rule)).toMatchObject({ok: false, kind: 'other'});
+    expect(lassoVerdict([a, {...hand, numInPage: 11}], [a, c], TONE, region, rule)).toMatchObject({ok: false, kind: 'other'});
+    expect(lassoVerdict([a, noNumber(hand)], [a, c], TONE, region, rule)).toMatchObject({ok: false, kind: 'other'});
   });
 
   it('says not ok when nothing is expected or an item sits on another layer', () => {
