@@ -36,3 +36,12 @@ The README describes the new tone, the build goes to the tablet, and Edwin walks
 
 ## Handoff
 - 2026-12-22: the code is done and 1.0.7 is in `MyStyle`, not installed and not run yet. Next: Edwin installs it and walks [[TST-0011-Tone-Drawn-As-Pen-Strokes-On-Device]], step 1 first, with the log read right after it. Then the measured times go into `MARK_SECONDS` in `src/plan.ts`. After that come the change note, the independent review and the close-out of [[FEAT-0013-Tone-Drawn-As-Pen-Strokes]].
+- **Done:** commits dbfb998 (Replace), 232ff18 (Fill) and 38b8f6a (build 1.0.7 and README), pushed, CI green. `npm test`: 778 passed.
+- **Blocked on:** the tablet run, which only Edwin can do. The four open boxes above all need it.
+- **Edwin's words:** 2026-12-22: "Implement FEAT-0013 fully." He has not yet said anything about how the new tone looks.
+- **Set aside, with the reason:**
+  - Keeping dots and the background as they were: they are straight lines in the code, not polygons, so they take the same route. Dots go back only if they look wrong in step 3.
+  - Rounding the points to the nearest pixel: the Supernote cuts both kinds to whole pixels already, so rounding would move the tone from where it lies today.
+  - Placing old tone by the box in `recognizeResult`, which needs no device call: the Supernote does not correct that box when a stroke moves, so Replace could take the wrong marks.
+  - Asking the size of a new stroke's lists before filling them: a new list is always empty, and it would cost three more device calls a mark.
+  - Removing the pieces the eraser left by their outline: whether they keep the tag is not known. Step 8 shows what happens to them.
