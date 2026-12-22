@@ -46,7 +46,6 @@ import {
   ROW_DESCRIPTION_MAX,
   ROW_NAMES,
   SAMPLE_DESCRIPTION,
-  SAMPLE_HEIGHT_PX,
   SAMPLE_NAME,
   STAGE_SHARES,
   SHADE_CHOICES,
@@ -137,6 +136,25 @@ import {
   type RowKey,
   type ToneSettings,
 } from '../src/plan';
+import {
+  OVERVIEW_FRAME_LINE_PX,
+  OVERVIEW_MARGIN_PX,
+  OVERVIEW_POINT_STEP_PX,
+  ROW_MARGIN,
+  SAMPLE_FRAME,
+  SAMPLE_GAP,
+  SAMPLE_SIDE_PX,
+  SAMPLE_TEXT_MIN_WIDTH,
+  overviewCorner,
+  overviewFrame,
+  overviewLine,
+  overviewLines,
+  overviewPagePoint,
+  overviewView,
+  sampleSide,
+  type OverviewView,
+} from '../src/plan';
+import type {Point} from '../src/geometry';
 import {
   CODE_LOADED_AT,
   WORKING_OUT_TEXT,
@@ -302,6 +320,9 @@ function squareRegion(): Region {
   }
   return {cols, rows, cell: 2, origin: {x: 100, y: 100}, cells, bounds: {left: 104, top: 104, right: 116, bottom: 116}, areaPx: 144, areas: 1};
 }
+
+/** The height of the wide, low box that many tests draw the made-up scenes in. */
+const STRIP_HEIGHT_PX = 180;
 
 describe('row texts', () => {
   it('has the texts of the task note, word for word', () => {
@@ -1452,14 +1473,14 @@ describe('the drawn sample', () => {
     expect(SAMPLE_DESCRIPTION.length).toBeLessThanOrEqual(ROW_DESCRIPTION_MAX);
   });
 
-  it('is a box of the width asked for and 180 page pixels high, in whole cells; sampleRegion fills such a box', () => {
-    expect(SAMPLE_HEIGHT_PX).toBe(180);
-    // 780 px is a width the unit tests use; the list between its margins on the A5 X2 is 964 layout units, 1807 px.
-    expect(sampleBox(780)).toEqual({width: 780, height: 180});
-    expect(sampleBox(1807.5)).toEqual({width: 1808, height: 180});
-    expect(sampleBox(416.4)).toEqual({width: 416, height: 180});
+  it('is a box of whole cells, square unless a height is given; sampleRegion fills such a box', () => {
+    expect(sampleBox(600)).toEqual({width: 600, height: 600});
+    // Many tests use a wide, low box of 780 × 180 px: any box serves the tone maths.
+    expect(sampleBox(780, 180)).toEqual({width: 780, height: 180});
+    expect(sampleBox(1807.5, 180)).toEqual({width: 1808, height: 180});
+    expect(sampleBox(416.4, 180)).toEqual({width: 416, height: 180});
     expect(sampleBox(10, 6)).toEqual({width: 10, height: 6});
-    const region = sampleRegion(780);
+    const region = sampleRegion(780, 180);
     expect(region.cell).toBe(TONE_CELL);
     expect(region.cols * region.cell).toBe(780);
     expect(region.rows * region.cell).toBe(180);
@@ -1474,11 +1495,11 @@ describe('the drawn sample', () => {
     expect(inRegion(region, {x: 781, y: 70})).toBe(false);
     expect(sampleRegion(10, 6)).toMatchObject({cols: 5, rows: 3, areaPx: 60});
     // A width that is not a whole number of cells is rounded to one.
-    expect(sampleRegion(416.4).bounds.right).toBe(416);
+    expect(sampleRegion(416.4, 180).bounds.right).toBe(416);
   });
 
   it('takes the tone maths: the sample holds marks of every pattern, all inside the box', () => {
-    const region = toneSampleScene(sampleBox(780)).region;
+    const region = toneSampleScene(sampleBox(780, 180)).region;
     const cases = (['lines', 'crossed', 'dots', 'along'] as Pattern[]).flatMap(pattern =>
       (['even', 'steady', 'loose'] as const).map(hand => ({pattern, hand, towardLight: 'breaksUp' as const})),
     );
@@ -1491,7 +1512,7 @@ describe('the drawn sample', () => {
           expect(end.x).toBeGreaterThanOrEqual(0);
           expect(end.x).toBeLessThanOrEqual(780);
           expect(end.y).toBeGreaterThanOrEqual(0);
-          expect(end.y).toBeLessThanOrEqual(SAMPLE_HEIGHT_PX);
+          expect(end.y).toBeLessThanOrEqual(STRIP_HEIGHT_PX);
         }
       }
     }
@@ -1501,7 +1522,7 @@ describe('the drawn sample', () => {
     // Counted for Shape tone's scene 780 px wide (TASK-0027): 71 marks with the settings the screen starts on at 140 px
     // high, 69 at 180 px high, and at most 1502 (at 140 px), from fine crossed lines at 100 % with a mirrored or round fade.
     // Build 0.1.11's plain rectangle gave 97, 1035 and 2294.
-    const region = toneSampleScene(sampleBox(780)).region;
+    const region = toneSampleScene(sampleBox(780, 180)).region;
     let most = 0;
     let dots = 0;
     for (const angle of [0, 45] as Angle[]) {
@@ -1630,7 +1651,7 @@ describe('how a bent line is drawn', () => {
   });
 
   it('draws the Along sample as rectangles one inside the other, all inside the sample', () => {
-    const region = sampleRegion(780);
+    const region = sampleRegion(780, 180);
     const lines = toneLines(region, {pattern: 'along', angle: 45, density: 30, size: 'medium', fade: fadeNone}) as BentLine[];
     // 180 px high, a gap of 6.67 px: lines at 6.7, 13.3, ... 86.7 px from the wall, 13 in all.
     expect(lines).toHaveLength(13);
@@ -1643,7 +1664,7 @@ describe('how a bent line is drawn', () => {
         expect(end.x).toBeGreaterThan(0);
         expect(end.x).toBeLessThan(780);
         expect(end.y).toBeGreaterThan(0);
-        expect(end.y).toBeLessThan(SAMPLE_HEIGHT_PX);
+        expect(end.y).toBeLessThan(STRIP_HEIGHT_PX);
       }
     }
   });
@@ -2156,7 +2177,7 @@ describe('Edge tone, the third lasso item (TASK-0021)', () => {
   });
 
   it('draws the sample scene\'s band at the chosen width, inside the sample box, with tone of every width (TASK-0027)', () => {
-    const box = sampleBox(780);
+    const box = sampleBox(780, 180);
     let before = 0;
     for (const width of EDGE_WIDTH_CHOICES.map(c => c.value)) {
       const band = edgeSample(box, {light: 'upLeft', shade: 0, boundary: 'soft', core: false, shadow: 'form', width}).band as EdgeBand;
@@ -2166,7 +2187,7 @@ describe('Edge tone, the third lasso item (TASK-0021)', () => {
       expect(band.bounds.left).toBeGreaterThanOrEqual(0);
       expect(band.bounds.top).toBeGreaterThanOrEqual(0);
       expect(band.bounds.right).toBeLessThanOrEqual(780);
-      expect(band.bounds.bottom).toBeLessThanOrEqual(SAMPLE_HEIGHT_PX);
+      expect(band.bounds.bottom).toBeLessThanOrEqual(STRIP_HEIGHT_PX);
       expect(edgeLines(band, tone('strokes')).length).toBeGreaterThan(0);
     }
   });
@@ -2442,7 +2463,7 @@ describe('The light and the shadow rows on the screen (TASK-0024)', () => {
   });
 
   it('draws the sample with the chosen light, Shadow, Boundary and Core (rewritten by TASK-0027)', () => {
-    const box = sampleBox(780);
+    const box = sampleBox(780, 180);
     for (const shadow of ['form', 'cast'] as const) {
       for (const width of EDGE_WIDTH_CHOICES.map(c => c.value)) {
         const band = edgeSample(box, {light: 'upLeft', shade: 0, boundary: 'hard', core: true, shadow, width}).band as EdgeBand;
@@ -2476,7 +2497,7 @@ describe('The light and the shadow rows on the screen (TASK-0024)', () => {
 });
 
 describe('Samples that show what will be drawn (TASK-0027)', () => {
-  const BOX = sampleBox(780);
+  const BOX = sampleBox(780, 180);
   /** Which way each light lies from the middle of the box: x to the right, y down. */
   const TOWARD: Record<Light, {x: number; y: number}> = {
     front: {x: 0, y: 0},
@@ -2537,7 +2558,7 @@ describe('Samples that show what will be drawn (TASK-0027)', () => {
   it('puts the scenes\' outlines wholly inside the box, with room for tone round them, at any width of the box', () => {
     // 416 px at one pixel a layout unit; 780 px on the Supernote.
     for (const width of [416, 624, 780]) {
-      const box = sampleBox(width);
+      const box = sampleBox(width, 180);
       const edge = edgeSampleScene(box);
       inside(edge.outlines, box, 10);
       const tone = toneSampleScene(box);
@@ -2634,12 +2655,12 @@ describe('Samples that show what will be drawn (TASK-0027)', () => {
       upLeft: {x: inset, y: inset},
       up: {x: 390, y: inset},
       upRight: {x: 780 - inset, y: inset},
-      left: {x: inset, y: SAMPLE_HEIGHT_PX / 2},
-      front: {x: 390, y: SAMPLE_HEIGHT_PX / 2},
-      right: {x: 780 - inset, y: SAMPLE_HEIGHT_PX / 2},
-      downLeft: {x: inset, y: SAMPLE_HEIGHT_PX - inset},
-      down: {x: 390, y: SAMPLE_HEIGHT_PX - inset},
-      downRight: {x: 780 - inset, y: SAMPLE_HEIGHT_PX - inset},
+      left: {x: inset, y: STRIP_HEIGHT_PX / 2},
+      front: {x: 390, y: STRIP_HEIGHT_PX / 2},
+      right: {x: 780 - inset, y: STRIP_HEIGHT_PX / 2},
+      downLeft: {x: inset, y: STRIP_HEIGHT_PX - inset},
+      down: {x: 390, y: STRIP_HEIGHT_PX - inset},
+      downRight: {x: 780 - inset, y: STRIP_HEIGHT_PX - inset},
     };
     for (const light of LIGHT_PAD.flat().map(cell => cell.value)) {
       expect([light, sunPlace(BOX, light)]).toEqual([light, at[light]]);
@@ -2771,7 +2792,7 @@ describe('Samples that show what will be drawn (TASK-0027)', () => {
 });
 
 describe('A tap answers at once (TASK-0028)', () => {
-  const BOX = sampleBox(780);
+  const BOX = sampleBox(780, 180);
   const TONE_SCENE = toneSampleScene(BOX);
   const EDGE_SCENE = edgeSampleScene(BOX);
   const PAGE_SIZE = {width: 1404, height: 1872};
@@ -3356,7 +3377,7 @@ describe('The Shading page (TASK-0031)', () => {
   });
 
   it('draws Flat with ↖ as the straight fade toward ↖, and Flat with Front as the round fade, with the same profile', () => {
-    const region = toneSampleScene(sampleBox(780)).region;
+    const region = toneSampleScene(sampleBox(780, 180)).region;
     const tone = {pattern: 'lines' as Pattern, angle: 45 as Angle, density: 50, size: 'medium' as const, hand: 'even' as const, towardLight: 'stops' as const};
     for (const [boundary, core] of [['soft', false], ['hard', false], ['soft', true]] as const) {
       const flat = settings({...tone, shading: 'flat', reach: 'most', boundary, core, fadeTo: 10});
@@ -3508,7 +3529,7 @@ describe('Tone fill renamed Shape tone (TASK-0032)', () => {
 });
 
 describe('A Background row: a solid colour under the marks of Shape tone (TASK-0034)', () => {
-  const BOX = sampleBox(780);
+  const BOX = sampleBox(780, 180);
   const TONE_SCENE = toneSampleScene(BOX);
   const EDGE_SCENE = edgeSampleScene(BOX);
   const PAGE_SIZE = {width: 1404, height: 1872};
@@ -3815,7 +3836,7 @@ describe('A Background row: a solid colour under the marks of Shape tone (TASK-0
 });
 
 describe('A Background row in Edge tone: a solid colour under the band (TASK-0036)', () => {
-  const BOX = sampleBox(780);
+  const BOX = sampleBox(780, 180);
   const TONE_SCENE = toneSampleScene(BOX);
   const EDGE_SCENE = edgeSampleScene(BOX);
   const PAGE_SIZE = {width: 1404, height: 1872};
@@ -4139,7 +4160,7 @@ describe('A Background row in Edge tone: a solid colour under the band (TASK-003
 });
 
 describe('A Covers row: the background under the whole shape or under the shaded part only (TASK-0037)', () => {
-  const BOX = sampleBox(780);
+  const BOX = sampleBox(780, 180);
   const TONE_SCENE = toneSampleScene(BOX);
   const EDGE_SCENE = edgeSampleScene(BOX);
   const PAGE_SIZE = {width: 1404, height: 1872};
@@ -4706,7 +4727,7 @@ describe('the lasso for Replace', () => {
 });
 
 describe('the sample from the user\'s own drawing (FEAT-0012)', () => {
-  const BOX_S = sampleBox(300, SAMPLE_HEIGHT_PX);
+  const BOX_S = sampleBox(300, STRIP_HEIGHT_PX);
   const roundArea = (cx: number, cy: number, r: number): Region => {
     const points = Array.from({length: 73}, (_, k) => ({x: cx + r * Math.cos((k / 72) * 2 * Math.PI), y: cy + r * Math.sin((k / 72) * 2 * Math.PI)}));
     const found = findInside([{points, widthPx: 3}], {width: 1404, height: 1872}, {closeGaps: 'off', inner: 'fill'});
@@ -4896,5 +4917,122 @@ describe('the sample from the user\'s own drawing (FEAT-0012)', () => {
     }
     expect(sampleDragLine({x: 411.6, y: 830.2}, 2)).toBe('sample: at 412, 830, moved 2 times');
     expect(sampleDragLine({x: 0, y: 0}, 1)).toBe('sample: at 0, 0, moved 1 time');
+  });
+});
+
+describe('The two boxes of the Sample row and the overview (TASK-0077)', () => {
+  const BOX = sampleBox(600);
+  const SIDE = 600;
+  const region = (left: number, top: number, width: number, height: number): Region => ({...sampleRegion(width, height), bounds: {left, top, right: left + width, bottom: top + height}});
+  const outline = (left: number, top: number, width: number, height: number): OutlineStroke => ({
+    widthPx: 4,
+    points: [{x: left, y: top}, {x: left + width, y: top}, {x: left + width, y: top + height}, {x: left, y: top + height}, {x: left, y: top}],
+  });
+  const FOUND = region(100, 200, 1160, 870);
+  const view = overviewView('fill', FOUND, [], BOX, SIDE) as OverviewView;
+  const limits = FOUND.bounds;
+
+  it('is 600 page pixels a side on the A5 X2, and smaller on a screen of 749 layout units, so the text keeps 230', () => {
+    expect(SAMPLE_SIDE_PX).toBe(600);
+    expect(sampleSide(1024, 1.875)).toBe(600);
+    const small = sampleSide(749, 1.875);
+    expect(small).toBe(396);
+    expect(small % TONE_CELL).toBe(0);
+    for (const [screen, side] of [[1024, 600], [749, small]]) {
+      const boxes = 2 * (side / 1.875 + 2 * SAMPLE_FRAME + SAMPLE_GAP);
+      expect(screen - 2 * ROW_MARGIN - boxes).toBeGreaterThanOrEqual(SAMPLE_TEXT_MIN_WIDTH);
+    }
+  });
+
+  it('fits the made-up scenes in the square box', () => {
+    for (const side of [396, 600]) {
+      const box = sampleBox(side);
+      const {region: scene, outlines} = toneSampleScene(box);
+      expect(scene.bounds.right).toBeLessThanOrEqual(side);
+      expect(outlines.frames[0].left).toBeGreaterThan(outlines.rings[0].x + outlines.rings[0].r);
+      // The ball is as far from the left side as the rectangle from the right one.
+      expect(side - outlines.frames[0].right).toBe(outlines.rings[0].x - outlines.rings[0].r);
+      for (const stroke of edgeSampleScene(box).strokes) {
+        expect(stroke.points.every(p => p.x >= 0 && p.x <= side && p.y >= 0 && p.y <= side)).toBe(true);
+      }
+    }
+  });
+
+  it('scales the whole area to fit inside the margin and centres it', () => {
+    expect(view.scale).toBeCloseTo((SIDE - 2 * OVERVIEW_MARGIN_PX) / 1160, 9);
+    expect(overviewPagePoint(view, {x: SIDE / 2, y: SIDE / 2})).toEqual({x: expect.closeTo(680, 6), y: expect.closeTo(635, 6)});
+    expect(overviewPagePoint(view, {x: OVERVIEW_MARGIN_PX, y: SIDE / 2}).x).toBeCloseTo(100, 6);
+  });
+
+  it('never enlarges, and holds the whole window round an area smaller than the sample', () => {
+    const small = overviewView('fill', region(500, 500, 80, 40), [], BOX, SIDE) as OverviewView;
+    expect(small.scale).toBeCloseTo((SIDE - 2 * OVERVIEW_MARGIN_PX) / 600, 9);
+    expect(small.scale).toBeLessThanOrEqual(1);
+    expect(overviewView('fill', region(0, 0, 40, 40), [], sampleBox(100), SIDE)?.scale).toBe(1);
+  });
+
+  it('keeps the frame wholly inside the box wherever the window is', () => {
+    const cases: [Region, ReturnType<typeof overviewView>][] = [FOUND, region(500, 500, 80, 40), region(0, 0, 1800, 200)].map(r => [r, overviewView('fill', r, [], BOX, SIDE)]);
+    for (const [found, v] of cases) {
+      for (const [dx, dy] of [[9999, 9999], [-9999, -9999], [9999, -9999], [0, 0]]) {
+        const at = moveSample(sampleStart('fill', found, [], BOX)!, dx, dy, found.bounds, BOX);
+        const outer = overviewFrame(v!, at, BOX)[0];
+        expect(outer.left).toBeGreaterThanOrEqual(0);
+        expect(outer.top).toBeGreaterThanOrEqual(0);
+        expect(outer.left + outer.width).toBeLessThanOrEqual(SIDE + 1e-6);
+        expect(outer.top + outer.height).toBeLessThanOrEqual(SIDE + 1e-6);
+      }
+    }
+    expect(overviewView('fill', null, [], BOX, SIDE)).toBeNull();
+  });
+
+  it('draws the frame as a black line on the window edge between two white ones', () => {
+    const [outer, middle, inner] = overviewFrame(view, {x: 100, y: 200}, BOX);
+    expect([outer.black, middle.black, inner.black]).toEqual([false, true, false]);
+    expect(middle.left + middle.border / 2).toBeCloseTo(view.x + 100 * view.scale, 9);
+    expect(middle.left - outer.left).toBeCloseTo(OVERVIEW_FRAME_LINE_PX, 9);
+    expect(inner.left - middle.left).toBeCloseTo(OVERVIEW_FRAME_LINE_PX, 9);
+    expect(middle.width - middle.border).toBeCloseTo(600 * view.scale, 9);
+  });
+
+  it('draws the lines small, never thinner than 1 pixel, and leaves out points that fall together', () => {
+    const many: OutlineStroke = {widthPx: 4, points: Array.from({length: 5001}, (_, k) => ({x: 100 + k * 0.2, y: 300}))};
+    const lines = overviewLines(view, [many]);
+    expect(lines.length).toBeLessThanOrEqual((1000 * view.scale) / OVERVIEW_POINT_STEP_PX + 1);
+    expect(lines.length).toBeGreaterThan(100);
+    expect(lines[0].a).toEqual({x: view.x + 100 * view.scale, y: view.y + 300 * view.scale});
+    expect(lines[lines.length - 1].b.x).toBeCloseTo(view.x + 1100 * view.scale, 6);
+    expect(lines[0].widthPx).toBeCloseTo(4 * view.scale, 9);
+    expect(overviewLines(view, [{widthPx: 1, points: many.points}])[0].widthPx).toBe(1);
+    // A line shorter than a step, and a single point, still show.
+    expect(overviewLines(view, [{widthPx: 4, points: [{x: 100, y: 300}, {x: 101, y: 300}]}])).toHaveLength(1);
+    expect(overviewLines(view, [{widthPx: 4, points: [{x: 100, y: 300}]}])).toHaveLength(1);
+    expect(overviewLines(view, [outline(100, 200, 1160, 870)])).toHaveLength(4);
+  });
+
+  const at = (p: Point) => ({x: view.x + p.x * view.scale, y: view.y + p.y * view.scale});
+
+  it('centres the window on a tap, moved back inside the limits', () => {
+    const tapped = overviewCorner(view, {x: 100, y: 200}, at({x: 800, y: 640}), null, limits, BOX);
+    expect(tapped).toEqual({x: expect.closeTo(500, 6), y: expect.closeTo(340, 6)});
+    expect(overviewCorner(view, {x: 500, y: 340}, {x: 0, y: 0}, null, limits, BOX)).toEqual({x: 100, y: 200});
+  });
+
+  it('moves the window with the finger when a drag starts in the frame, by the movement over the scale', () => {
+    const moved = overviewCorner(view, {x: 300, y: 300}, at({x: 350, y: 350}), {x: 100 * view.scale, y: -50 * view.scale}, limits, BOX);
+    expect(moved).toEqual({x: expect.closeTo(400, 6), y: expect.closeTo(250, 6)});
+    expect(overviewCorner(view, {x: 300, y: 300}, at({x: 350, y: 350}), {x: 9999, y: 9999}, limits, BOX)).toEqual({x: 660, y: 470});
+  });
+
+  it('centres the frame under the finger first when a drag starts outside it', () => {
+    // The frame covers 100 to 700 across; the finger comes down at 900 and goes 20 page pixels right.
+    const moved = overviewCorner(view, {x: 100, y: 200}, at({x: 900, y: 600}), {x: 20 * view.scale, y: 0}, limits, BOX);
+    expect(moved).toEqual({x: expect.closeTo(620, 6), y: expect.closeTo(300, 6)});
+  });
+
+  it('words the row for the two boxes, and the log line', () => {
+    expect(SAMPLE_REAL_DESCRIPTION.fill).toBe('Left: your whole area. Right: the framed part, actual size. Drag in either to move.');
+    expect(SAMPLE_REAL_DESCRIPTION.edge).toContain('your whole line');
+    expect(overviewLine({x: 411.6, y: 830.2}, 2)).toBe('overview: at 412, 830, moved 2 times');
   });
 });

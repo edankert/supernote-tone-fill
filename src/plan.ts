@@ -711,16 +711,31 @@ export function sampleGround(shade: number, background: number | null = null): s
 }
 
 /**
- * The height of the sample, in page pixels (180, about 96 layout units on the Supernote). Its width is the width of the
- * list between its margins, which the screen knows. It was 140 and the control column's width, a thin strip. 350 would
- * have been better to judge by, but the tallest page of TST-0005 (Edge tone's Tone page, about 1,235 dp) then has no
- * room left on the A5 X2 (1,365 dp high): with the sample under its text and the 40 dp of room under the last row, 180
- * is as high as the page can get without scrolling.
+ * The side of the Sample row's two square boxes on the A5 X2, in page pixels (about 5 cm): the sample, and the overview
+ * beside it (TASK-0077). Edwin found the earlier sample too small, so its size comes first, and some pages now scroll
+ * under the row.
  */
-export const SAMPLE_HEIGHT_PX = 180;
+export const SAMPLE_SIDE_PX = 600;
+/** The margin each row keeps at the left and at the right of the screen, in layout units. */
+export const ROW_MARGIN = 28;
+/** The width of the frame round each of the two boxes, in layout units. */
+export const SAMPLE_FRAME = 2;
+/** The space left of each of the two boxes, in layout units. */
+export const SAMPLE_GAP = 16;
+/** The Sample row's name and text keep at least this width, in layout units. */
+export const SAMPLE_TEXT_MIN_WIDTH = 230;
 
-/** The sample box of this many page pixels, rounded to whole cells: its top left corner is the page point (0, 0). */
-export function sampleBox(width: number, height: number = SAMPLE_HEIGHT_PX): Size {
+/**
+ * The side of the two boxes on a screen this wide (in layout units), in page pixels: SAMPLE_SIDE_PX, or as much less as
+ * the narrower screen needs to keep SAMPLE_TEXT_MIN_WIDTH for the text. A whole number of cells.
+ */
+export function sampleSide(screenWidth: number, pixelRatio: number): number {
+  const room = (screenWidth - 2 * ROW_MARGIN - SAMPLE_TEXT_MIN_WIDTH - 2 * (SAMPLE_GAP + 2 * SAMPLE_FRAME)) / 2;
+  return Math.max(1, Math.floor(Math.min(SAMPLE_SIDE_PX, room * pixelRatio) / TONE_CELL)) * TONE_CELL;
+}
+
+/** The sample box of this many page pixels, square unless a height is given, rounded to whole cells: its top left corner is the page point (0, 0). */
+export function sampleBox(width: number, height: number = width): Size {
   return {width: Math.max(1, Math.round(width / TONE_CELL)) * TONE_CELL, height: Math.max(1, Math.round(height / TONE_CELL)) * TONE_CELL};
 }
 
@@ -728,7 +743,7 @@ export function sampleBox(width: number, height: number = SAMPLE_HEIGHT_PX): Siz
  * A rectangle of this many page pixels as a region: every cell is to fill. Its top left corner is the page point (0, 0).
  * The width and height are rounded to whole cells. The unit tests use it as a plain area; the sample no longer does.
  */
-export function sampleRegion(width: number, height: number = SAMPLE_HEIGHT_PX): Region {
+export function sampleRegion(width: number, height: number = width): Region {
   const cols = Math.max(1, Math.round(width / TONE_CELL));
   const rows = Math.max(1, Math.round(height / TONE_CELL));
   return {
@@ -776,7 +791,7 @@ export type SampleFrame = Rect & {widthPx: number};
 /** What the sample draws in black over the tone: rings, rectangle outlines, and straight pieces (a bent line, the sun). */
 export type SampleOutlines = {rings: SampleRing[]; frames: SampleFrame[]; pieces: ToneMark[]};
 
-/** The radius of the ball in both scenes, in page pixels: 100 px across in the sample's 140. */
+/** The radius of the ball in both scenes, in page pixels. */
 export const SAMPLE_BALL_RADIUS_PX = 50;
 /** The ball's outline goes to the tone maths as this many straight pieces. */
 const SAMPLE_BALL_PIECES = 48;
@@ -905,7 +920,9 @@ export function toneSampleScene(box: Size): {region: Region; outlines: SampleOut
   const r = SAMPLE_BALL_RADIUS_PX;
   const margin = (box.height - 2 * r) / 2;
   const ball = {x: Math.round(box.width * 0.21), y: box.height / 2, r};
-  const flat = {left: Math.round(box.width * 0.42), top: margin, right: box.width - margin, bottom: box.height - margin};
+  // As far from the right side as the ball is from the left one. In a box much wider than high, as far as from the top.
+  const side = Math.min(margin, ball.x - r);
+  const flat = {left: Math.round(box.width * 0.42), top: margin, right: box.width - side, bottom: box.height - margin};
   const ballPart = rectRegion({left: ball.x - r, top: ball.y - r, right: ball.x + r, bottom: ball.y + r}, p => Math.hypot(p.x - ball.x, p.y - ball.y) <= r);
   const flatPart = rectRegion(flat, p => p.x >= flat.left && p.x <= flat.right && p.y >= flat.top && p.y <= flat.bottom);
   const parts = [ballPart, flatPart];
@@ -985,8 +1002,8 @@ export const toneSampleLight = (settings: Pick<ToneSettings, 'shading' | 'light'
 
 /** The Sample row's text when it shows a piece of the user's own area (Shape tone) or line (Edge tone). */
 export const SAMPLE_REAL_DESCRIPTION: Record<ScreenKind, string> = {
-  fill: 'Part of your area, actual size. Drag to move, tap twice to centre.',
-  edge: 'Part of your line, actual size. Drag to move, tap twice to centre.',
+  fill: 'Left: your whole area. Right: the framed part, actual size. Drag in either to move.',
+  edge: 'Left: your whole line. Right: the framed part, actual size. Drag in either to move.',
 };
 
 /** The Sample row's text: the real sample's when the real sample shows, else the made-up scene's. */
@@ -1261,6 +1278,105 @@ export function realSample(
     outlines: {rings: [], frames: [], pieces: cutMarks(pieces, at, box)},
   });
 }
+
+// ---- The overview beside the sample (TASK-0077) ----------------------------------------------------------------------
+// A small picture of the whole area, or of all the lines, with a frame round the part the sample shows. Positions in it
+// are in "overview pixels": page pixels of the screen, from the top left corner of the overview box.
+
+/** The empty room kept inside the overview box on every side, so the frame has room at the edge of the drawing. */
+export const OVERVIEW_MARGIN_PX = 10;
+/** A point of a line nearer than this to the one kept before it, in overview pixels, is left out. */
+export const OVERVIEW_POINT_STEP_PX = 4;
+/** The width of each of the frame's three lines (white, black, white), in overview pixels. */
+export const OVERVIEW_FRAME_LINE_PX = 3;
+
+/** How the page lies in the overview: a page point p is drawn at (x + p.x × scale, y + p.y × scale). */
+export type OverviewView = {scale: number; x: number; y: number};
+
+/**
+ * The overview's scale and place in a box `side` overview pixels wide and high. It covers the window's limits
+ * (sampleLimits) and every place the window can be in: on a side where the limits are narrower than the window, the
+ * window's own length. It is scaled to fit inside the margin, never enlarged, and centred. It does not depend on where
+ * the window is, so the picture stays still while the window moves. Null when there is nothing to show.
+ */
+export function overviewView(kind: ScreenKind, found: Region | null, strokes: OutlineStroke[], box: Size, side: number): OverviewView | null {
+  const limits = sampleLimits(kind, found, strokes);
+  if (!limits) {
+    return null;
+  }
+  const width = Math.max(limits.right - limits.left, box.width);
+  const height = Math.max(limits.bottom - limits.top, box.height);
+  const scale = Math.min(1, (side - 2 * OVERVIEW_MARGIN_PX) / Math.max(width, height));
+  return {scale, x: side / 2 - ((limits.left + limits.right) / 2) * scale, y: side / 2 - ((limits.top + limits.bottom) / 2) * scale};
+}
+
+const inOverview = (view: OverviewView, p: Point): Point => ({x: view.x + p.x * view.scale, y: view.y + p.y * view.scale});
+
+/** The page point drawn at this place of the overview. */
+export const overviewPagePoint = (view: OverviewView, at: Point): Point => ({x: (at.x - view.x) / view.scale, y: (at.y - view.y) / view.scale});
+
+/**
+ * The lassoed lines as the overview draws them: each at its width times the scale, never thinner than 1 pixel. Points
+ * that fall together at that scale are left out; a line's last point always stays.
+ */
+export function overviewLines(view: OverviewView, strokes: OutlineStroke[]): ToneMark[] {
+  return strokes.flatMap(stroke => {
+    const kept: Point[] = [];
+    stroke.points.forEach((p, k) => {
+      const at = inOverview(view, p);
+      const last = kept[kept.length - 1];
+      if (!last || Math.hypot(at.x - last.x, at.y - last.y) >= OVERVIEW_POINT_STEP_PX) {
+        kept.push(at);
+      } else if (k === stroke.points.length - 1) {
+        // The end of the line takes the place of the point just before it, unless that is the line's start.
+        if (kept.length > 1) {
+          kept[kept.length - 1] = at;
+        } else {
+          kept.push(at);
+        }
+      }
+    });
+    const widthPx = Math.max(1, stroke.widthPx * view.scale);
+    return kept.length === 1 ? [{a: kept[0], b: kept[0], widthPx}] : piecesThrough(kept, widthPx);
+  });
+}
+
+/** One of the frame's three boxes, each a border of one colour: its outer edges and the border's width. */
+export type OverviewFrameBox = {left: number; top: number; width: number; height: number; border: number; black: boolean};
+
+/**
+ * The frame on the overview for the window whose top left corner is `at`: a black line along the window's edge, with a
+ * white line outside it and one inside it, so it shows on white paper and on solid black tone.
+ */
+export function overviewFrame(view: OverviewView, at: Point, box: Size): OverviewFrameBox[] {
+  const corner = inOverview(view, at);
+  const line = OVERVIEW_FRAME_LINE_PX;
+  // How far each box's outer edge lies outside the window's edge: the black line's middle is on that edge.
+  return [1.5, 0.5, -0.5].map((lines, k) => {
+    const out = lines * line;
+    return {left: corner.x - out, top: corner.y - out, width: box.width * view.scale + 2 * out, height: box.height * view.scale + 2 * out, border: line, black: k === 1};
+  });
+}
+
+/**
+ * The window's corner for a touch on the overview. `from` is the corner when the finger came down, `grabbed` the place
+ * it came down on (overview pixels) and `moved` how far it has gone since. A tap (`moved` null) centres the window on
+ * the place touched. A drag moves the window with the finger; one that starts outside the frame centres the window under
+ * the finger first. The window stays inside the limits.
+ */
+export function overviewCorner(view: OverviewView, from: Point, grabbed: Point, moved: Point | null, limits: Rect, box: Size): Point {
+  const place = overviewPagePoint(view, grabbed);
+  const inFrame = place.x >= from.x && place.x <= from.x + box.width && place.y >= from.y && place.y <= from.y + box.height;
+  const centred = moveSample({x: place.x - box.width / 2, y: place.y - box.height / 2}, 0, 0, limits, box);
+  if (!moved) {
+    return centred;
+  }
+  // moveSample carries the picture with the finger. Here the finger carries the window, so the movement is turned round.
+  return moveSample(inFrame ? from : centred, -moved.x / view.scale, -moved.y / view.scale, limits, box);
+}
+
+/** The device log's line when a tap or a drag on the overview ends: "overview: at 412, 830, moved 2 times". */
+export const overviewLine = (at: Point, moves: number): string => `overview: at ${Math.round(at.x)}, ${Math.round(at.y)}, moved ${plural(moves, 'time', 'times')}`;
 
 // ---- The marks Fill draws --------------------------------------------------------------------------------------------
 // One function, fillMarks, gives what Fill draws on each screen from the lassoed strokes, the page size and the

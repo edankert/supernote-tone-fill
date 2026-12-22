@@ -49,7 +49,7 @@ import {
 } from '../src/tone';
 
 const PAGE = {width: 1404, height: 1872};
-const BOX = sampleBox(780);
+const BOX = sampleBox(780, 180);
 const SQUARE: OutlineStroke[] = [
   {
     points: [

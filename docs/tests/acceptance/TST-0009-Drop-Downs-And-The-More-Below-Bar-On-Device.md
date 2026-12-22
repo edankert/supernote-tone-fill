@@ -35,7 +35,7 @@ Shows on the tablet that Preset, Pattern, Angle and Reach open a list in place a
 ## Setup
 The first build with [[TASK-0065-A-Black-Line-Along-The-Top-Of-The-More-Below-Bar]] and [[TASK-0066-Drop-Downs-For-Preset-Pattern-Angle-And-Reach]] in it (1.0.3 or later) is in `MyStyle` and installed under Settings → Apps → Plugins. A note is open. On one page draw a closed outline about a third of the page wide and, away from it, an open curved line. The Supernote is on USB, so screenshots can be taken with `adb exec-out screencap -p > shot.png`.
 
-Steps 10 to 13 need a list that runs past the bottom of the screen, and on the A5 X2 every Tone Fill page fits ([[TST-0005-Shadows-And-The-Light-On-Device]], step 16). They make the screen the Nomad's size for a while with `adb shell wm size 1404x1872`, and put it back with `adb shell wm size reset`. Run them only if Edwin agrees to that change on his tablet ([[FEAT-0011-Drop-Downs-And-A-Line-Over-More-Below]], open question 2); otherwise record them as not run.
+Steps 10 to 13 need a list that runs past the bottom of the screen, and on the A5 X2 most Tone Fill pages fitted before the Sample row grew to two squares ([[TASK-0077-A-Square-Sample-Beside-A-Picture-Of-The-Whole-Area]]). A page that scrolls on the A5 X2 by itself can serve. Otherwise they make the screen the Nomad's size for a while with `adb shell wm size 1404x1872`, and put it back with `adb shell wm size reset`. Run them only if Edwin agrees to that change on his tablet ([[FEAT-0011-Drop-Downs-And-A-Line-Over-More-Below]], open question 2); otherwise record them as not run.
 
 ## Steps
 1. Lasso the outline, tap "Shape tone" and open the Tone page. Look at the Preset, Pattern and Angle rows.
@@ -53,7 +53,7 @@ Steps 10 to 13 need a list that runs past the bottom of the screen, and on the A
 13. Run `adb shell wm size reset` and check that the Supernote's own screens look as before.
 
 ## Expect
-1. Each of the three rows shows one box at the right with the chosen value's name and ▾, in place of buttons: Preset "Plain", Pattern "Lines" and Angle "45°" at the defaults, or what was last chosen. The page fits the screen with no "▼ More below".
+1. Each of the three rows shows one box at the right with the chosen value's name and ▾, in place of buttons: Preset "Plain", Pattern "Lines" and Angle "45°" at the defaults, or what was last chosen. The rows may need scrolling under the Sample row, with "▼ More below".
 2. The list opens over the page, under the Pattern box, right-aligned with it, with six patterns: Lines, Crossed, Dots, Solid, Along, Layered. The current one has a round black tick. The rows under it are hidden behind the list, not pushed down.
 3. The list closes, the box reads "Dots", and the sample shows dots.
 4. The list opens and closes again, and Pattern still reads "Dots". Nothing else on the page changed.

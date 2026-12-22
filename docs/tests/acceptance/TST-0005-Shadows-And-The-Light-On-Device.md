@@ -85,7 +85,7 @@ The latest build is in `MyStyle` (`npm run install:device`) and installed under 
 5. With Soft and Core, a band of dense crossing lines lies just inside the edge of the shadow, about half way across the ball, and behind it, toward the bottom-right wall, the tone is about half as dense. With Hard the same, with a clean edge and no fade beyond it.
 6. Tapping Front sets "Fades toward" to Middle, and Light and Reach stay on. The pipe is dark at both walls and light along its middle, as Outline toward Middle drew. With Edges it is dark along its middle. With Reach Half the dark middle is about half the pipe's width.
 7. With Flat the Light row still shows Front chosen, and the sample shows the piece of your pipe with tone that changes with the distance from the middle of the whole pipe, in place of along its walls; dragging the sample along the pipe changes the tone with it. With Form again Front is still chosen and the tone follows the pipe's walls.
-8. The main screen has the rows Tone, Shadow, Close gaps, Old tone and Layer, and no Side or Width row. The Shadow row's summary shows the light as "Front" (set in step 6 in Shape tone), Form and Medium. The Shadow page has Sample, Light (eight arrows and Front, with Front chosen), Shadow (Form, Cast), Width, Boundary and Core, and fits without scrolling. Its Light row's text says Shape tone shades by the light too.
+8. The main screen has the rows Tone, Shadow, Close gaps, Old tone and Layer, and no Side or Width row. The Shadow row's summary shows the light as "Front" (set in step 6 in Shape tone), Form and Medium. The Shadow page has Sample, Light (eight arrows and Front, with Front chosen), Shadow (Form, Cast), Width, Boundary and Core. Its rows may need scrolling under the Sample row. Its Light row's text says Shape tone shades by the light too.
 9. The tone lies inside the cloud on the top-left side of the bottom outline and of each arc, as with the light ↖ in [[TST-0004-Edge-Tone-On-Device]], step 5. With Core it is about half as dense next to the line and densest in the outer third of the band.
 10. With Cast the tone lies outside the ball, below and to the right of it, up to about 60 px from the outline, fading with Soft and flat with Hard; none inside the ball. The box casts the same way, with straight edges along the light at its corners. Core is greyed for Cast.
 11. The S-line's tone lies on the side of each curve away from the light. In the sleeve, the fold has tone on its bottom-right side, inside the sleeve; the sleeve's outline throws no tone into the sleeve and its shadow lies outside at its bottom right.
@@ -93,7 +93,7 @@ The latest build is in `MyStyle` (`npm run install:device`) and installed under 
 13. The line above Fill reads "With the light at Front nothing casts a shadow. Turn the light to a side." and Fill is greyed.
 14. The line above Fill reads "No tone lands beside these lines with this light. Turn the light, or set it to Front." and Fill is greyed.
 15. "Edge tone" on the S-line opens with the settings last used there, and its Shadow row shows the light of step 14. After the Shape tone of the ball, "Shape tone" on the pipe opens with Form and the same light on its Shading row.
-16. None of the three shows "▼ More below"; each fits the screen.
+16. On each of the three the Sample row stays at the top, every row below it can be reached, and "▼ More below" shows while part of a row is hidden.
 
 Tell back the counts and times on the screen before the fills of steps 5 and 10.
 

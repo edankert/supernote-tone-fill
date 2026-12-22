@@ -92,6 +92,17 @@ import {
   ringBox,
   sampleBar,
   sampleBox,
+  sampleSide,
+  overviewCorner,
+  overviewFrame,
+  overviewLine,
+  overviewLines,
+  overviewView,
+  ROW_MARGIN,
+  SAMPLE_FRAME,
+  SAMPLE_GAP,
+  type OverviewFrameBox,
+  type OverviewView,
   shadingPageRows,
   shadowRowApplies,
   showsMoreBelow,
@@ -248,12 +259,10 @@ function NamedValues({values}: {values: NamedValue[]}): React.JSX.Element {
 
 /** One layout unit for each page pixel, so the sample has the size the tone will have on the page. */
 const PAGE_PX = 1 / PixelRatio.get();
-/** The width of the sample's frame, in layout units. The sample lies inside it and is as wide as the list between its margins. */
-const SAMPLE_FRAME = 2;
-/** The margin each row keeps at the left and at the right of the screen, in layout units (`styles.setting`). */
-const ROW_MARGIN = 28;
-/** The sample box, in page pixels: as wide as the list between its margins, SAMPLE_HEIGHT_PX high. */
-const SAMPLE_BOX = sampleBox((Dimensions.get('window').width - 2 * ROW_MARGIN - 2 * SAMPLE_FRAME) * PixelRatio.get());
+/** The side of the Sample row's two square boxes, in page pixels. */
+const SAMPLE_SIDE = sampleSide(Dimensions.get('window').width, PixelRatio.get());
+/** The sample box, in page pixels. */
+const SAMPLE_BOX = sampleBox(SAMPLE_SIDE);
 /** Shape tone's sample scene, a ball and a flat rectangle: the same for every setting, so it is made once. */
 const TONE_SAMPLE = toneSampleScene(SAMPLE_BOX);
 /** Edge tone's sample scene, a ball and a bent line: the same for every setting, so it is made once. */
@@ -261,8 +270,11 @@ const EDGE_SAMPLE = edgeSampleScene(SAMPLE_BOX);
 /** What the sample row draws on opening, before the first sample is worked out: the scene without tone. */
 const TONE_SAMPLE_EMPTY: SampleDrawing = {marks: [], outlines: TONE_SAMPLE.outlines, sun: [], shade: '#000000', ground: '#ffffff'};
 const EDGE_SAMPLE_EMPTY: SampleDrawing = {marks: [], outlines: EDGE_SAMPLE.outlines, sun: [], shade: '#000000', ground: '#ffffff'};
-/** The colour of the sample's outlines and sun mark. */
+/** The colour of the sample's outlines and sun mark, and of the overview's lines and frame. */
 const SAMPLE_INK = '#000000';
+/** The empty overview: no lines and no frame. */
+const NO_LINES: ToneMark[] = [];
+const NO_FRAME: OverviewFrameBox[] = [];
 
 /** The style of one straight mark of the sample: a box in this colour, turned to the mark's direction, with round ends. */
 const markStyle = (mark: ToneMark, colour: string) => {
@@ -348,6 +360,34 @@ const ToneSample = React.memo(function ToneSample({
 });
 
 /**
+ * The overview beside the sample (TASK-0077): the whole area in small, and a frame round the part the sample shows.
+ * `picture` is drawn first, under the lines and the frame; it is the place for the tone (TASK-0078). Without lines and a
+ * frame the box is empty. The box's children take no touches, so a touch's place is measured from the box itself.
+ */
+const ToneOverview = React.memo(function ToneOverview({lines, frame, picture}: {lines: ToneMark[]; frame: OverviewFrameBox[]; picture?: React.ReactNode}): React.JSX.Element {
+  return (
+    <View style={styles.sample}>
+      <View style={styles.overviewPicture} pointerEvents="none">
+        {picture}
+        {lines.map((mark, i) => (
+          <View key={'line' + i} style={[styles.sampleMark, markStyle(mark, SAMPLE_INK)]} />
+        ))}
+        {frame.map((box, i) => (
+          <View
+            key={'frame' + i}
+            style={[
+              styles.sampleMark,
+              {left: box.left * PAGE_PX, top: box.top * PAGE_PX, width: box.width * PAGE_PX, height: box.height * PAGE_PX, borderWidth: box.border * PAGE_PX},
+              box.black ? styles.frameBlack : styles.frameWhite,
+            ]}
+          />
+        ))}
+      </View>
+    </View>
+  );
+});
+
+/**
  * One full-width row, as on the Supernote's Settings pages: the name at the left with its description under it, and the
  * control at the right, centred on the row. A `dim` row is greyed out and takes no taps.
  */
@@ -356,7 +396,7 @@ function SettingRow({
   description,
   bold,
   dim,
-  below,
+  wide,
   onPress,
   children,
 }: {
@@ -364,26 +404,26 @@ function SettingRow({
   description?: string;
   bold?: boolean;
   dim?: boolean;
-  /** The control goes under the name and the text, as wide as the row, in place of at the right. */
-  below?: boolean;
+  /** The control is as wide as it needs, not the control column's width; the name and the text take the rest. */
+  wide?: boolean;
   onPress?: () => void;
   children?: React.ReactNode;
 }): React.JSX.Element {
   const inner = (
     <>
-      <View style={[styles.settingText, below && styles.settingTextStacked]}>
+      <View style={[styles.settingText, wide && styles.settingTextWide]}>
         <Text style={[styles.settingName, bold && styles.settingNameBold]}>{name}</Text>
         {description ? <Text style={styles.settingDescription}>{description}</Text> : null}
       </View>
-      {children ? <View style={below ? styles.settingBelow : styles.settingControl}>{children}</View> : null}
+      {children ? <View style={wide ? styles.settingWide : styles.settingControl}>{children}</View> : null}
     </>
   );
   return onPress ? (
-    <Pressable style={[styles.setting, below && styles.settingStacked]} onPress={onPress}>
+    <Pressable style={styles.setting} onPress={onPress}>
       {inner}
     </Pressable>
   ) : (
-    <View style={[styles.setting, below && styles.settingStacked, dim && styles.disabled]} pointerEvents={dim ? 'none' : 'auto'}>
+    <View style={[styles.setting, dim && styles.disabled]} pointerEvents={dim ? 'none' : 'auto'}>
       {inner}
     </View>
   );
@@ -686,9 +726,18 @@ function App(): React.JSX.Element {
     [kind, marksShown, lassoStrokes, sampleWindow, settings, edge],
   );
   const sampleShown = realShown ?? madeUpSample;
+  // The overview beside the sample (TASK-0077) shows only with the real sample, else it is an empty box. Its picture
+  // does not change while the window moves; only the frame does.
+  const overview = useMemo(() => {
+    const strokes = lassoStrokes ?? [];
+    const view = overviewView(kind, foundRegionOf(foundShown), strokes, SAMPLE_BOX, SAMPLE_SIDE);
+    return view && {view, lines: overviewLines(view, strokes)};
+  }, [kind, foundShown, lassoStrokes]);
+  const overviewShown = realShown ? overview : null;
+  const overviewFrameShown = useMemo(() => (overviewShown && sampleWindow.at ? overviewFrame(overviewShown.view, sampleWindow.at, SAMPLE_BOX) : NO_FRAME), [overviewShown, sampleWindow]);
   // What the touch handlers need, kept in a ref so they are made once.
-  const sampleNow = useRef({window: sampleWindow, opening});
-  sampleNow.current = {window: sampleWindow, opening};
+  const sampleNow = useRef({window: sampleWindow, opening, view: overviewShown?.view ?? null});
+  sampleNow.current = {window: sampleWindow, opening, view: overviewShown?.view ?? null};
   const sampleTouch = useRef<{from: Point; drawnAt: number; moves: number; at: Point} | null>(null);
   const lastSampleTap = useRef<SampleTouch | null>(null);
   const samplePan = useRef(
@@ -734,6 +783,57 @@ function App(): React.JSX.Element {
       },
       onPanResponderTerminate: () => {
         sampleTouch.current = null;
+      },
+    }),
+  ).current;
+
+  // A tap or a drag on the overview moves the frame (TASK-0077). The finger carries the window there, the opposite way
+  // from a drag on the sample. The drawing again during a drag follows the sample's rule.
+  const overviewTouch = useRef<{view: OverviewView; from: Point; grabbed: Point; drawnAt: number; moves: number; at: Point; dragging: boolean} | null>(null);
+  const overviewPan = useRef(
+    PanResponder.create({
+      onStartShouldSetPanResponder: () => true,
+      onMoveShouldSetPanResponder: () => true,
+      onPanResponderTerminationRequest: () => false,
+      onPanResponderGrant: event => {
+        const {window, view} = sampleNow.current;
+        if (window.at && view) {
+          const ratio = PixelRatio.get();
+          const grabbed = {x: (event.nativeEvent.locationX - SAMPLE_FRAME) * ratio, y: (event.nativeEvent.locationY - SAMPLE_FRAME) * ratio};
+          overviewTouch.current = {view, from: window.at, grabbed, drawnAt: Date.now(), moves: 0, at: window.at, dragging: false};
+        }
+      },
+      onPanResponderMove: (_event, gesture) => {
+        const touch = overviewTouch.current;
+        const {window, opening: now} = sampleNow.current;
+        // Once the finger has moved far enough for a drag, it stays a drag, also when it comes back.
+        if (!touch || !window.limits || (!touch.dragging && isTap(Math.hypot(gesture.dx, gesture.dy)))) {
+          return;
+        }
+        touch.dragging = true;
+        const ratio = PixelRatio.get();
+        touch.at = overviewCorner(touch.view, touch.from, touch.grabbed, {x: gesture.dx * ratio, y: gesture.dy * ratio}, window.limits, SAMPLE_BOX);
+        if (redrawDuringDrag(touch.drawnAt, Date.now())) {
+          touch.drawnAt = Date.now();
+          touch.moves += 1;
+          setDragged({opening: now, at: touch.at});
+        }
+      },
+      onPanResponderRelease: (_event, gesture) => {
+        const touch = overviewTouch.current;
+        overviewTouch.current = null;
+        const {window, opening: now} = sampleNow.current;
+        if (!touch || !window.limits) {
+          return;
+        }
+        const ratio = PixelRatio.get();
+        const tap = !touch.dragging && isTap(Math.hypot(gesture.dx, gesture.dy));
+        const at = overviewCorner(touch.view, touch.from, touch.grabbed, tap ? null : {x: gesture.dx * ratio, y: gesture.dy * ratio}, window.limits, SAMPLE_BOX);
+        setDragged({opening: now, at});
+        logLine(overviewLine(at, touch.moves));
+      },
+      onPanResponderTerminate: () => {
+        overviewTouch.current = null;
       },
     }),
   ).current;
@@ -984,11 +1084,14 @@ function App(): React.JSX.Element {
   })();
 
   /**
-   * The Sample row, under the title bar of the main screen and of the Tone, Shading and Shadow pages. It looks like the
-   * other rows: the name and one line of text at the left, and the sample under them, as wide as the list.
+   * The Sample row, under the title bar of the main screen and of the Tone, Shading and Shadow pages: the name and text
+   * at the left, then the overview of the whole area, then the sample. It stays there while the rows under it scroll.
    */
   const sampleRow = (
-    <SettingRow name={SAMPLE_NAME} description={sampleDescription(kind, realShown !== null)} below>
+    <SettingRow name={SAMPLE_NAME} description={sampleDescription(kind, realShown !== null)} wide>
+      <View {...overviewPan.panHandlers}>
+        <ToneOverview lines={overviewShown?.lines ?? NO_LINES} frame={overviewFrameShown} />
+      </View>
       <View {...samplePan.panHandlers}>
         <ToneSample marks={sampleShown.marks} shade={sampleShown.shade} ground={sampleShown.ground} outlines={sampleShown.outlines} sun={sampleShown.sun} background={sampleShown.background} />
       </View>
@@ -1290,10 +1393,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'flex-start',
   },
-  // The Sample row: the sample lies under the name and the text.
-  settingStacked: {flexDirection: 'column', alignItems: 'stretch'},
-  settingTextStacked: {flex: 0, marginRight: 0},
-  settingBelow: {marginTop: 12, alignItems: 'flex-start'},
+  // The Sample row: the two boxes stand right of the name and the text.
+  settingTextWide: {marginRight: 0},
+  settingWide: {flexDirection: 'row', gap: SAMPLE_GAP, marginLeft: SAMPLE_GAP},
   settingText: {
     flex: 1,
     marginRight: 24,
@@ -1337,7 +1439,7 @@ const styles = StyleSheet.create({
   namedValueName: {fontSize: 15, color: '#000000'},
   namedValueText: {fontSize: 18, fontWeight: '700', color: '#000000'},
   summaryNote: {alignSelf: 'stretch', fontSize: 18, color: '#000000', marginTop: 10},
-  // The frame lies outside the sample: the box inside the border is exactly the sample's size.
+  // The frame lies outside the box: inside the border the sample and the overview are exactly their size.
   sample: {
     width: SAMPLE_BOX.width * PAGE_PX + 2 * SAMPLE_FRAME,
     height: SAMPLE_BOX.height * PAGE_PX + 2 * SAMPLE_FRAME,
@@ -1347,6 +1449,9 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   sampleMark: {position: 'absolute'},
+  overviewPicture: {flex: 1},
+  frameBlack: {borderColor: SAMPLE_INK},
+  frameWhite: {borderColor: '#ffffff'},
   settingName: {fontSize: 24, color: '#000000'},
   settingNameBold: {fontWeight: '600'},
   settingDescription: {

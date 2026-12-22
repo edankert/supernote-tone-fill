@@ -5,7 +5,7 @@ title: "The sample from your own drawing on a Supernote"
 status: draft
 owner: user:edwin
 created: 2026-12-20
-updated: 2026-12-20
+updated: 2026-12-22
 source: ["Edwin, 2026-12-20: \"Replace the made up example but I am not sure if a crop is going to work but let's try. Any chance the person could move/pan/scroll the crop to an area of interest?\""]
 scope: feature
 level: acceptance
@@ -14,7 +14,7 @@ command: ""
 last_verified: ""
 covers: ["[[FEAT-0012-The-Sample-Shows-Part-Of-Your-Own-Drawing]]"]
 issues: []
-tasks: ["[[TASK-0068-The-Sample-Window-And-The-Cut-In-Plan]]", "[[TASK-0069-The-Screen-Draws-The-Real-Sample-And-A-Drag-Moves-It]]", "[[TASK-0070-README-And-Tablet-Checks-Describe-The-Real-Sample]]", "[[TASK-0076-The-Sample-Answers-Fast-With-Lines-Along-The-Outline]]"]
+tasks: ["[[TASK-0068-The-Sample-Window-And-The-Cut-In-Plan]]", "[[TASK-0069-The-Screen-Draws-The-Real-Sample-And-A-Drag-Moves-It]]", "[[TASK-0070-README-And-Tablet-Checks-Describe-The-Real-Sample]]", "[[TASK-0076-The-Sample-Answers-Fast-With-Lines-Along-The-Outline]]", "[[TASK-0077-A-Square-Sample-Beside-A-Picture-Of-The-Whole-Area]]"]
 artifacts: []
 adequacy: ""
 mutation_score: ""
@@ -30,11 +30,11 @@ after: ["[[TST-0002-Tone-Fill-On-Device]]"]
 # The sample from your own drawing on a Supernote
 
 ## Purpose
-Shows on the tablet that the Sample row shows part of the user's own drawing at actual size with the tone the settings would draw, that a drag moves it and a double tap centres it, and whether drawing it during a drag is cheap enough on e-ink. It checks [[FEAT-0012-The-Sample-Shows-Part-Of-Your-Own-Drawing]].
+Shows on the tablet that the Sample row shows, in a square box, part of the user's own drawing at actual size with the tone the settings would draw; that the square box left of it, the overview, shows the whole area with a frame round that part; that a drag or a tap on either box moves the part shown, and a double tap on the sample centres it; and whether drawing it during a drag is cheap enough on e-ink. It checks [[FEAT-0012-The-Sample-Shows-Part-Of-Your-Own-Drawing]].
 
 ## Setup
-The first build with [[TASK-0068-The-Sample-Window-And-The-Cut-In-Plan]] and [[TASK-0069-The-Screen-Draws-The-Real-Sample-And-A-Drag-Moves-It]] in it is in `MyStyle` and installed under Settings → Apps → Plugins. A note is open. On one page draw:
-- a closed outline about a third of the page wide (larger than the sample box), with a small mark of your own near one edge inside it, so you can find that edge in the sample;
+The first build with [[TASK-0077-A-Square-Sample-Beside-A-Picture-Of-The-Whole-Area]] in it is in `MyStyle` and installed under Settings → Apps → Plugins. A note is open. On one page draw:
+- a closed outline about a third of the page wide (larger than the sample box, which is about 5 cm a side), with a small mark of your own near one edge inside it, so you can find that edge in the sample;
 - away from it, a small closed outline about 1 cm across (smaller than the sample box);
 - an open curved line about half the page long.
 
@@ -53,9 +53,18 @@ The Supernote is on USB, so screenshots can be taken with `adb exec-out screenca
 10. Open the Shadow page. Set the light to the opposite side and wait. Then drag along the line and lift.
 11. Read `adb logcat -d | grep "sample:"` for the drags of steps 3 and 10.
 12. Lasso the large outline again and tap "Shape tone". On the Tone page tap the preset "Loose pen", then press "+" at Density three times, waiting for the sample each time. Then read `adb logcat -d | grep "tap to result"`.
+13. Go back to the main screen. Look at the two boxes of the Sample row and take a screenshot.
+14. On the overview (the left box), tap near your small mark.
+15. Drag on the overview, starting inside the frame, and lift.
+16. Drag on the overview, starting well outside the frame, and lift.
+17. Drag on the sample and watch the frame. Then tap the sample twice quickly.
+18. Set Shade to Black and Pattern to Solid on the Tone page, and look at the frame. Set them back afterwards.
+19. Scroll the rows under the Sample row, if "▼ More below" shows.
+20. Close the screen. Lasso the small outline and tap "Shape tone". Then close it, lasso the curved line and tap "Edge tone". Look at the overview each time.
+21. Read `adb logcat -d | grep "overview:"`.
 
 ## Expect
-1. Until the outline is found the sample shows the made-up ball and rectangle, without tone. Then it shows a piece of your own outline in black, at the size it has on the page, filled with the tone, and the row's text says it is part of your area at actual size and can be dragged.
+1. The Sample row holds its name and text, then two square boxes of the same size. Until the outline is found the right box shows the made-up ball and rectangle, without tone, and the left box is empty. Then the right box shows a piece of your own outline in black, at the size it has on the page, filled with the tone, and the left box shows the whole outline small. Nothing on the page jumps. The row's text says the left box is your whole area and the right one the framed part at actual size, and that you can drag in either.
 2. The sample shows dots, then lines, in your outline. While each is worked out the sample keeps the previous tone; it never goes empty.
 3. The piece of the drawing follows the finger: what lay to the left of the window comes into view. The sample is drawn again when you lift, and the page does not scroll. During the drag the sample was drawn again a few times at most, without leaving a smeared trail (note what you saw: this decides whether drawing during the drag stays on).
 4. The sample stops at the edge of the outline: it does not show empty page beyond the outline's bounds.
@@ -67,11 +76,20 @@ The Supernote is on USB, so screenshots can be taken with `adb exec-out screenca
 10. After the light change the sample shows the previous tone for about 2 s, then the tone on the other side of the line. The drag moves along the line and stops at the ends of the line and band.
 11. One line per drag, with where it ended and how many times the sample was drawn during it.
 12. The sample follows each tap in about 2 seconds or less, where build 1.0.8 took 7 to 14. Write the times into the Evidence.
+13. Both boxes are square and about 5 cm a side. The overview shows your whole outline and your small mark, centred, with a frame round the part the sample shows. The frame matches the sample.
+14. The frame centres on the place tapped, or stops at the edge of the outline's bounds, and the sample shows that place, with your mark.
+15. The frame goes with the finger. The sample is drawn again when you lift, and a few times at most while you move. The page does not scroll, and no smeared trail stays (note what you saw).
+16. The frame first jumps under the finger, then follows it.
+17. The frame follows the drag on the sample, the opposite way from your finger, as the picture follows the finger in the sample. After the double tap both are back at the start.
+18. The frame can still be seen on the solid black.
+19. The two boxes stay where they are while the rows scroll.
+20. The small outline shows whole in the overview, not enlarged, with the frame round it and inside the box. For the curved line the overview shows all of it with the frame on its middle.
+21. One line per tap or drag on the overview, such as "overview: at 412, 830, moved 2 times"; a tap says "moved 0 times".
 
 ## Not this check
 - What each pattern, shading or light draws: [[TST-0002-Tone-Fill-On-Device]], [[TST-0004-Edge-Tone-On-Device]] and [[TST-0005-Shadows-And-The-Light-On-Device]].
 - That a tap on the sample closes an open drop-down list: [[TST-0009-Drop-Downs-And-The-More-Below-Bar-On-Device]], step 4.
-- Where the window starts, how far it moves and what is cut: the unit tests of [[TASK-0068-The-Sample-Window-And-The-Cut-In-Plan]] in `__tests__/plan.test.ts`.
+- Where the window starts, how far it moves and what is cut, and how the overview is scaled: the unit tests of [[TASK-0068-The-Sample-Window-And-The-Cut-In-Plan]] and [[TASK-0077-A-Square-Sample-Beside-A-Picture-Of-The-Whole-Area]] in `__tests__/plan.test.ts`.
 
 ## Evidence (fill after running)
 - Not run yet.
