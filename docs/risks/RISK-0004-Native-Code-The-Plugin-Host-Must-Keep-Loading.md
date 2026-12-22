@@ -5,7 +5,7 @@ title: "Tone Fill's speed rests on native code that the Supernote's plugin host 
 status: open
 owner: user:edwin
 created: 2026-12-18
-updated: 2026-12-18
+updated: 2026-12-22
 source: ["Edwin, 2026-12-18: \"we have done the probe in the persepective project write up the implementation feature instead\""]
 likelihood: low
 impact: medium
@@ -31,7 +31,16 @@ With [[FEAT-0010-Band-And-Area-Worked-Out-In-Native-Code]], Edge tone's band and
 - The build stops when gradle fails or `app.npk` lacks Tone Fill's package; `FULL_NPK=1` ships the whole APK if the host ever needs more than the plugin's own classes ([[TASK-0051-A-Small-Native-Package-In-The-Build]]).
 - After a firmware update, open Edge tone once and read the log. If it says "native unavailable", compare `PluginConfig.json` and `app.npk` with Supernote's plugin documentation and with Perspective Guides, which uses the same route.
 
+## Scan for the pictures (2026-12-22, TASK-0078)
+No new dependency, permission or setting. Two hazards are new.
+
+- **Memory in the shared process.** A picture of 600 × 600 pixels takes about 1.4 MB while it is drawn. One thread draws them, so there is never more than one at a time. The module also keeps the marks of the last 3 sends, a few hundred KB for a few thousand marks. `Image` holds the decoded pictures it shows.
+- **Files in the host's cache folder.** The pictures are PNG files in `tone-fill-pictures`. The module keeps 4 of each box and deletes all other files in that folder, also an earlier run's. A failed write makes the screen draw with Views.
+
+If the module or `Image` fails, the screen draws as before and logs `screen: pictures unavailable: <reason>`. The times and the memory are not measured on the tablet.
+
 ## Triggers
+- The log says "TFTIME screen: pictures unavailable".
 - The log says "TFTIME screen: native unavailable" on a tablet that loaded the module before.
 - The band of the long line takes more than 5 s, or a Close gaps tap more than about half a second.
 - Tone drawn with the module differs from tone drawn by build 1.0.0 for the same lines and settings.

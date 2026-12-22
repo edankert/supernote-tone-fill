@@ -14,7 +14,7 @@ command: ""
 last_verified: ""
 covers: ["[[FEAT-0012-The-Sample-Shows-Part-Of-Your-Own-Drawing]]"]
 issues: []
-tasks: ["[[TASK-0068-The-Sample-Window-And-The-Cut-In-Plan]]", "[[TASK-0069-The-Screen-Draws-The-Real-Sample-And-A-Drag-Moves-It]]", "[[TASK-0070-README-And-Tablet-Checks-Describe-The-Real-Sample]]", "[[TASK-0076-The-Sample-Answers-Fast-With-Lines-Along-The-Outline]]", "[[TASK-0077-A-Square-Sample-Beside-A-Picture-Of-The-Whole-Area]]"]
+tasks: ["[[TASK-0068-The-Sample-Window-And-The-Cut-In-Plan]]", "[[TASK-0069-The-Screen-Draws-The-Real-Sample-And-A-Drag-Moves-It]]", "[[TASK-0070-README-And-Tablet-Checks-Describe-The-Real-Sample]]", "[[TASK-0076-The-Sample-Answers-Fast-With-Lines-Along-The-Outline]]", "[[TASK-0077-A-Square-Sample-Beside-A-Picture-Of-The-Whole-Area]]", "[[TASK-0078-Kotlin-Draws-The-Tone-In-Both-Pictures]]"]
 artifacts: []
 adequacy: ""
 mutation_score: ""
@@ -62,6 +62,9 @@ The Supernote is on USB, so screenshots can be taken with `adb exec-out screenca
 19. Scroll the rows under the Sample row, if "▼ More below" shows.
 20. Close the screen. Lasso the small outline and tap "Shape tone". Then close it, lasso the curved line and tap "Edge tone". Look at the overview each time.
 21. Read `adb logcat -d | grep "overview:"`.
+22. Lasso the large outline again, tap "Shape tone" and tap the preset "Loose pen". Watch both boxes while they change, then read `adb logcat -d | grep -E "picture|tap to result"`.
+23. With the same settings tap "Fill", and compare the tone on the page with the two boxes.
+24. Lasso again. Open the Tone page, go back, and watch the two boxes. Set Shade to White with no background, then back.
 
 ## Expect
 1. The Sample row holds its name and text, then two square boxes of the same size. Until the outline is found the right box shows the made-up ball and rectangle, without tone, and the left box is empty. Then the right box shows a piece of your own outline in black, at the size it has on the page, filled with the tone, and the left box shows the whole outline small. Nothing on the page jumps. The row's text says the left box is your whole area and the right one the framed part at actual size, and that you can drag in either.
@@ -85,6 +88,9 @@ The Supernote is on USB, so screenshots can be taken with `adb exec-out screenca
 19. The two boxes stay where they are while the rows scroll.
 20. The small outline shows whole in the overview, not enlarged, with the frame round it and inside the box. For the curved line the overview shows all of it with the frame on its middle.
 21. One line per tap or drag on the overview, such as "overview: at 412, 830, moved 2 times"; a tap says "moved 0 times".
+22. Both boxes show the new tone within about 2 seconds, without a blank or a flash between the old and the new. The overview shows the tone too. The log has "screen: sample picture N ms (in Kotlin M ms)" and the same for "overview picture", "tap to result" comes right after the sample's line, and no line says "pictures unavailable". Write the times into the Evidence.
+23. The tone on the page is the same as in the boxes.
+24. The boxes do not stay empty after a page change (note whether they blink). With white tone both boxes have a dark grey ground.
 
 ## Not this check
 - What each pattern, shading or light draws: [[TST-0002-Tone-Fill-On-Device]], [[TST-0004-Edge-Tone-On-Device]] and [[TST-0005-Shadows-And-The-Light-On-Device]].

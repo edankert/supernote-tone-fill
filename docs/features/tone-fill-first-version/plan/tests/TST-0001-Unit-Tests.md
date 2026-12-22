@@ -5,7 +5,7 @@ title: "Unit tests"
 status: active
 owner: user:edwin
 created: 2026-12-12
-updated: 2026-12-15
+updated: 2026-12-22
 source: ["Edwin, 2026-12-12: \"Create the Tone Fill project and the initial plugin. (do not use any of the Palette code!)\""]
 scope: feature
 level: unit
@@ -62,3 +62,4 @@ Nothing here runs on a Supernote. What the device does is [[TST-0002-Tone-Fill-O
 - 2026-12-14, on the Mac, after TASK-0037: `npx jest --runInBand` ran 538 tests, 0 failed (528 before). `npx tsc --noEmit` exit 0; `npx eslint src App.tsx index.js __tests__` exit 0, no output.
 - 2026-12-15, on the Mac, after TASK-0038: `npx jest --runInBand` ran 540 tests, 0 failed (538 before; two new tests under "showsMoreBelow"). `npx tsc --noEmit` exit 0; `npx eslint src App.tsx index.js __tests__` exit 0, no output.
 - 2026-12-18, on the Mac, after TASK-0051: `cd android && ./gradlew :app:testDebugUnitTest` ran 2 tests (`ToneFillNativeTest`), 0 failed.
+- 2026-12-22, on the Mac, after TASK-0078: `npm test` ran 14 suites and 849 tests, 0 failed (824 after TASK-0076, 835 after TASK-0077). `cd android && sh ./gradlew :app:testDebugUnitTest` ran 25 tests, 0 failed (18 before; 7 new in `ToneFillPictureTest`). `npx tsc --noEmit` and `npm run lint` are clean.

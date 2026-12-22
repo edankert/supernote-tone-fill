@@ -1,5 +1,11 @@
 package com.tonefill
 
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.Path
+import android.net.Uri
 import android.util.Base64
 import com.facebook.react.bridge.Arguments
 import com.facebook.react.bridge.Promise
@@ -7,12 +13,15 @@ import com.facebook.react.bridge.ReactApplicationContext
 import com.facebook.react.bridge.ReactContextBaseJavaModule
 import com.facebook.react.bridge.ReactMethod
 import com.facebook.react.bridge.ReadableArray
+import com.facebook.react.bridge.ReadableMap
 import com.facebook.react.bridge.WritableArray
 import com.facebook.react.bridge.WritableMap
+import java.io.File
+import java.util.concurrent.Executors
 
 /**
- * Tone Fill's own native module: its version, the closed-area search of Shape tone (ToneFillArea) and the band beside
- * the lines of Edge tone (ToneFillBand). The name is Tone Fill's alone because every plugin shares one host process.
+ * Tone Fill's own native module: its version, the closed-area search of Shape tone (ToneFillArea), the band beside
+ * the lines of Edge tone (ToneFillBand) and the pictures of the Sample row (ToneFillPicture). The name is Tone Fill's alone because every plugin shares one host process.
  */
 class ToneFillGridModule(context: ReactApplicationContext) : ReactContextBaseJavaModule(context) {
 
@@ -36,6 +45,22 @@ class ToneFillGridModule(context: ReactApplicationContext) : ReactContextBaseJav
 
     @Synchronized
     fun kept(id: Int): ToneFillBand.Ground? = keptGrounds[id]
+
+    /** The code drawPart rejects with when the marks of that number are no longer kept (src/plan.ts PICTURE_MARKS_GONE). */
+    const val MARKS_GONE = "E_TONE_MARKS_GONE"
+
+    /** The folder of the pictures, inside the app's cache folder. */
+    const val PICTURES = "tone-fill-pictures"
+
+    /**
+     * One thread for the pictures, so two are never drawn at once: each takes about 1.4 MB while it is drawn. Only this
+     * thread reads or changes the kept marks, the file names and the number.
+     */
+    private val painter = Executors.newSingleThreadExecutor()
+    private val keptMarks = LinkedHashMap<Int, List<ToneFillPicture.Line>>()
+    private var lastMarksId = 0
+    private val lastFiles = ToneFillPicture.LastFew()
+    private var pictureNumber = 0
   }
 
 
@@ -158,6 +183,142 @@ class ToneFillGridModule(context: ReactApplicationContext) : ReactContextBaseJav
         promise.reject("E_TONE_BAND", t.message ?: t.toString(), t)
       }
     }.start()
+  }
+
+  /**
+   * The marks of one fill for the pictures of the Sample row: the background's, the tone's and the user's lines, each a
+   * line through points with a width (ToneFillPicture.unpack says how the arrays fit). Resolves the number drawPart takes
+   * them by. The module keeps the last few (KEPT).
+   */
+  @ReactMethod
+  fun keepMarks(points: ReadableArray, counts: ReadableArray, widths: ReadableArray, layers: ReadableArray, promise: Promise) {
+    painter.execute {
+      try {
+        val lines = ToneFillPicture.unpack(
+          DoubleArray(points.size()) { points.getDouble(it) },
+          IntArray(counts.size()) { counts.getInt(it) },
+          DoubleArray(widths.size()) { widths.getDouble(it) },
+          IntArray(layers.size()) { layers.getInt(it) },
+        )
+        lastMarksId++
+        keptMarks[lastMarksId] = lines
+        while (keptMarks.size > KEPT) {
+          keptMarks.remove(keptMarks.keys.first())
+        }
+        promise.resolve(lastMarksId)
+      } catch (t: Throwable) {
+        promise.reject("E_TONE_PICTURE", t.message ?: t.toString(), t)
+      }
+    }
+  }
+
+  /**
+   * A picture of a part of the page, drawn from the marks kept under id. part: box (a word for the file's name), x and y
+   * (the page point at the picture's top left corner), scale (picture pixels per page pixel), width and height (the
+   * picture's size), ground, shade, background (empty: none) and ink (colours as #rrggbb), and minLinePx. Resolves
+   * { uri, ms }: a PNG file in the cache folder and the milliseconds it took.
+   */
+  @ReactMethod
+  fun drawPart(id: Int, part: ReadableMap, promise: Promise) {
+    painter.execute {
+      try {
+        val started = System.nanoTime()
+        val lines = keptMarks[id]
+        if (lines == null) {
+          promise.reject(MARKS_GONE, "the marks $id are no longer kept")
+          return@execute
+        }
+        val file = save(part.getString("box")!!, paint(lines, part))
+        val answer = Arguments.createMap()
+        answer.putString("uri", Uri.fromFile(file).toString())
+        answer.putDouble("ms", (System.nanoTime() - started) / 1_000_000.0)
+        promise.resolve(answer)
+      } catch (t: Throwable) {
+        promise.reject("E_TONE_PICTURE", t.message ?: t.toString(), t)
+      }
+    }
+  }
+
+  private fun paint(lines: List<ToneFillPicture.Line>, part: ReadableMap): Bitmap {
+    val x = part.getDouble("x")
+    val y = part.getDouble("y")
+    val scale = part.getDouble("scale")
+    val width = part.getInt("width")
+    val height = part.getInt("height")
+    val minLinePx = part.getDouble("minLinePx")
+    val background = part.getString("background")!!
+    val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+    val canvas = Canvas(bitmap)
+    canvas.drawColor(Color.parseColor(part.getString("ground")))
+    // From here on the canvas takes page pixels.
+    canvas.scale(scale.toFloat(), scale.toFloat())
+    canvas.translate((-x).toFloat(), (-y).toFloat())
+    val brush = Paint(Paint.ANTI_ALIAS_FLAG)
+    brush.strokeCap = Paint.Cap.ROUND
+    brush.strokeJoin = Paint.Join.ROUND
+    val path = Path()
+    val colours = listOf(
+      ToneFillPicture.BACKGROUND to background,
+      ToneFillPicture.TONE to part.getString("shade")!!,
+      ToneFillPicture.LINES to part.getString("ink")!!,
+    )
+    for ((layer, colour) in colours) {
+      if (colour.isEmpty()) {
+        continue
+      }
+      brush.color = Color.parseColor(colour)
+      for (line in lines) {
+        if (line.layer != layer) {
+          continue
+        }
+        val wide = ToneFillPicture.drawnWidth(line, scale, minLinePx)
+        if (!line.touches(x, y, width / scale, height / scale, wide)) {
+          continue
+        }
+        val xy = line.xy
+        if (line.isDot) {
+          brush.style = Paint.Style.FILL
+          canvas.drawCircle(xy[0].toFloat(), xy[1].toFloat(), (wide / 2).toFloat(), brush)
+          continue
+        }
+        brush.style = Paint.Style.STROKE
+        brush.strokeWidth = wide.toFloat()
+        path.rewind()
+        path.moveTo(xy[0].toFloat(), xy[1].toFloat())
+        var i = 2
+        while (i < xy.size) {
+          path.lineTo(xy[i].toFloat(), xy[i + 1].toFloat())
+          i += 2
+        }
+        canvas.drawPath(path, brush)
+      }
+    }
+    return bitmap
+  }
+
+  /** Writes the picture under a new name (Image keeps pictures by address), and deletes the older files. */
+  private fun save(box: String, bitmap: Bitmap): File {
+    val folder = File(reactApplicationContext.cacheDir, PICTURES)
+    try {
+      if (!folder.isDirectory && !folder.mkdirs()) {
+        throw IllegalStateException("could not make the folder for the pictures")
+      }
+      pictureNumber++
+      val name = ToneFillPicture.fileName(box, System.currentTimeMillis(), pictureNumber)
+      val file = File(folder, name)
+      file.outputStream().use { out ->
+        if (!bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)) {
+          throw IllegalStateException("could not write the picture")
+        }
+      }
+      lastFiles.add(box, name)
+      for (old in lastFiles.stale(folder.list()?.toList() ?: emptyList())) {
+        File(folder, old).delete()
+      }
+      return file
+    } finally {
+      bitmap.recycle()
+    }
   }
 
   private fun strokesOf(points: ReadableArray, counts: ReadableArray, widths: ReadableArray): List<ToneFillArea.Stroke> {

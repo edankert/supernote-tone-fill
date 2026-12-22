@@ -28,16 +28,35 @@ A picture file shown with React Native's `Image` and a `file://` address already
 Constraints: as on [[TASK-0077-A-Square-Sample-Beside-A-Picture-Of-The-Whole-Area]]. No new package.
 
 ## Definition of Done
-- [ ] **The module draws.** `ToneFillGridModule` takes the fill's marks (the tone's, the background's and the user's lines, each a line through points with a width) and keeps them under a number, as it keeps the bands. A second call draws a part of the page from them: the corner, the scale, the size in pixels and the colours. It gives back the address of a PNG file and the milliseconds it took. Marks have round ends and smooth edges, and are as wide as the pen draws them (`sampleBar` in `src/plan.ts` is the rule). It works on a thread of its own.
-- [ ] **Files do not pile up.** They go in the app's cache folder, in a folder of Tone Fill's own, each with a new name, because `Image` keeps pictures by address. Only the last few are kept, and older ones are deleted.
-- [ ] **Both boxes show their picture,** without Android's fade (`fadeDuration={0}`). The old picture stays until the new one has loaded, so a box never goes empty in between. A picture for settings or a place that has since changed is not shown.
-- [ ] **When it does not work, the screen still does.** If the module is missing, answers an error, or the picture does not load, the sample draws its marks as before and the overview shows the user's lines without tone. The device log says why, once.
-- [ ] **Moving the frame does not send the marks again:** only the drawing call runs.
-- [ ] **The device log** gives the time for each picture, with the part spent in Kotlin, and `tap to result` ends when the sample's new picture is on the screen, so the time is what the user waits.
-- [ ] The module's version goes up on both sides (`ToneFillNative.VERSION`, `NATIVE_VERSION`).
-- [ ] What can be tested without Android is plain Kotlin with JUnit tests (`cd android && ./gradlew :app:testDebugUnitTest`). The JavaScript side has jest tests with a fake module: the pictures asked for, a stale answer, the fall-back.
-- [ ] `npm test`, `npx tsc --noEmit` and `npm run lint` pass.
+- [x] **The module draws.** `ToneFillGridModule` takes the fill's marks (the tone's, the background's and the user's lines, each a line through points with a width) and keeps them under a number, as it keeps the bands. A second call draws a part of the page from them: the corner, the scale, the size in pixels and the colours. It gives back the address of a PNG file and the milliseconds it took. Marks have round ends and smooth edges, and are as wide as the pen draws them (`sampleBar` in `src/plan.ts` is the rule). It works on a thread of its own.
+- [x] **Files do not pile up.** They go in the app's cache folder, in a folder of Tone Fill's own, each with a new name, because `Image` keeps pictures by address. Only the last few are kept, and older ones are deleted.
+- [x] **Both boxes show their picture,** without Android's fade (`fadeDuration={0}`). The old picture stays until the new one has loaded, so a box never goes empty in between. A picture for settings or a place that has since changed is not shown.
+- [x] **When it does not work, the screen still does.** If the module is missing, answers an error, or the picture does not load, the sample draws its marks as before and the overview shows the user's lines without tone. The device log says why, once.
+- [x] **Moving the frame does not send the marks again:** only the drawing call runs.
+- [x] **The device log** gives the time for each picture, with the part spent in Kotlin, and `tap to result` ends when the sample's new picture is on the screen, so the time is what the user waits.
+- [x] The module's version goes up on both sides (`ToneFillNative.VERSION`, `NATIVE_VERSION`).
+- [x] What can be tested without Android is plain Kotlin with JUnit tests (`cd android && ./gradlew :app:testDebugUnitTest`). The JavaScript side has jest tests with a fake module: the pictures asked for, a stale answer, the fall-back.
+- [x] `npm test`, `npx tsc --noEmit` and `npm run lint` pass.
 - [ ] On the tablet: "Loose pen" on Edwin's rectangle shows its result in about 2 seconds or less (`tap to result`), and both boxes show the same tone that Fill draws.
+
+## Outcome
+Implemented on 2026-12-22. The Kotlin module now draws the tone as a picture for each box. The tablet has not been run, so the two-second box stays open. The boxes ticked above are proven by the unit tests, the type check and the Kotlin compile, not by a picture on the screen.
+
+- **The module.** `keepMarks` keeps the marks under a number. `drawPart` draws a part of the page from them. Both run on one thread of the pictures' own. The plain part is in `ToneFillPicture.kt`. The version is 4.
+- **The screen.** `pictureMarks`, `pictureParts` and `createPictureMaker` in `src/plan.ts` make the decisions. `BoxPicture` in `App.tsx` shows the files. The sample's marks are cut into the window only when the pictures have failed.
+- **Bridge.** 1,700 straight marks are 11,900 numbers (about 95 KB as 8-byte numbers), sent once for both boxes. The user's lines add 2 numbers a point and 3 a line.
+- **Device log.** `screen: sample picture 180 ms (in Kotlin 45 ms)`, `screen: overview picture 210 ms (in Kotlin 60 ms)`, and on failure `screen: pictures unavailable: <reason>`. The times shown here are examples.
+- **Evidence.** `npm test`: 849 tests in 14 suites pass. JUnit: 25 tests pass, 7 of them new. `npx tsc --noEmit` and `npm run lint` are clean. `App.tsx` and the drawing on Android have no automated test.
+
+Choices made where the note was silent:
+- A picture is asked for only when the marks belong to the settings on the screen. Until then the previous picture stays.
+- Each box has at most one call running. A drag therefore never builds a queue.
+- One failure ends the pictures until the next opening. A dropped marks number is sent again once first.
+- The module keeps the marks of 3 sends and 4 files of each box.
+- The log's total for a picture runs from the call to `onLoad`.
+- Before the first picture has loaded, the made-up scene stays in the sample. The frame appears with the sample's picture.
+
+Not checked without the tablet: that the plugin host loads the picture from its cache folder; the times; the look of the drawn marks against Fill's; and whether a box blinks when a page change (main, Tone, Shading, Shadow) mounts it again.
 
 ## Risk
 A picture of 600 × 600 pixels takes about 1.4 MB while it is drawn, in the process all plugins share. The scan and its result go on [[RISK-0004-Native-Code-The-Plugin-Host-Must-Keep-Loading]].

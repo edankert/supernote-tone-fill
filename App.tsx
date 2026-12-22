@@ -7,7 +7,7 @@
  */
 
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
-import {Dimensions, PanResponder, PixelRatio, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type NativeScrollEvent, type NativeSyntheticEvent} from 'react-native';
+import {Dimensions, Image, PanResponder, PixelRatio, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type NativeScrollEvent, type NativeSyntheticEvent} from 'react-native';
 import {PluginManager} from 'sn-plugin-lib';
 import {DropDown, DropDownHost} from './src/DropDown';
 import {
@@ -148,6 +148,15 @@ import {
   latestWork,
   moveSample,
   realSample,
+  createPictureMaker,
+  pictureKey,
+  pictureMarks,
+  pictureParts,
+  sampleSun,
+  SAMPLE_INK,
+  type BoxPictures,
+  type PictureBox,
+  type WantedPicture,
   redrawDuringDrag,
   sampleCorner,
   sampleDescription,
@@ -168,7 +177,7 @@ import {
   type WorkInputs,
   type WorkStore,
 } from './src/plan';
-import {closeScreen, drawTone, logLine, readCurrentPage, readLassoOutline, readLayers, readNativeGrid, setAwakeListener, setProgressListener, type LassoOutline, type PageInfo} from './src/supernote';
+import {closeScreen, drawTone, logLine, readCurrentPage, readLassoOutline, readLayers, readNativeGrid, readNativePictures, setAwakeListener, setProgressListener, type LassoOutline, type PageInfo} from './src/supernote';
 import type {Point} from './src/geometry';
 import {type EdgePattern, type ToneMark} from './src/tone';
 
@@ -270,8 +279,8 @@ const EDGE_SAMPLE = edgeSampleScene(SAMPLE_BOX);
 /** What the sample row draws on opening, before the first sample is worked out: the scene without tone. */
 const TONE_SAMPLE_EMPTY: SampleDrawing = {marks: [], outlines: TONE_SAMPLE.outlines, sun: [], shade: '#000000', ground: '#ffffff'};
 const EDGE_SAMPLE_EMPTY: SampleDrawing = {marks: [], outlines: EDGE_SAMPLE.outlines, sun: [], shade: '#000000', ground: '#ffffff'};
-/** The colour of the sample's outlines and sun mark, and of the overview's lines and frame. */
-const SAMPLE_INK = '#000000';
+/** No marks, for a box whose picture shows them. */
+const NO_OUTLINES: SampleOutlines = {rings: [], frames: [], pieces: []};
 /** The empty overview: no lines and no frame. */
 const NO_LINES: ToneMark[] = [];
 const NO_FRAME: OverviewFrameBox[] = [];
@@ -290,12 +299,40 @@ const markStyle = (mark: ToneMark, colour: string) => {
   };
 };
 
+/** What a box does when its picture file has loaded, or cannot be shown. */
+type PictureEvents = {onLoad: (box: PictureBox, uri: string) => void; onError: (box: PictureBox, uri: string, reason: string) => void};
+
+/**
+ * The pictures of a box (TASK-0078): the one on the screen and, over it, the new one while it loads, so the box never
+ * goes empty between two. No fade, and one picture pixel is one page pixel.
+ */
+function BoxPicture({box, pictures, events}: {box: PictureBox; pictures: BoxPictures; events: PictureEvents}): React.JSX.Element {
+  return (
+    <>
+      {[pictures.shown, pictures.loading].map(picture =>
+        picture ? (
+          <Image
+            key={picture.uri}
+            testID={box + '-picture'}
+            source={{uri: picture.uri}}
+            fadeDuration={0}
+            style={styles.picture}
+            onLoad={() => events.onLoad(box, picture.uri)}
+            onError={e => events.onError(box, picture.uri, String(e.nativeEvent?.error))}
+          />
+        ) : null,
+      )}
+    </>
+  );
+}
+
 /**
  * The sample: a small scene with the tone a fill would draw in it. The background's marks come first, when a
  * background is drawn (TASK-0034), each a box in its colour. Then come the tone's marks, each a box in the chosen
  * shade. Then, in black, the scene's outlines (a ring for a ball, a frame for a rectangle, short boxes for a bent line)
  * and the sun mark on the side the light comes from. It is drawn again only when one of these changes. `ground` is the
  * colour under the marks: dark grey for white tone with no background, as white would not show on white.
+ * A `picture` lies over the marks and outlines and under the sun; once it is on the screen the screen passes no marks.
  */
 const ToneSample = React.memo(function ToneSample({
   marks,
@@ -304,7 +341,9 @@ const ToneSample = React.memo(function ToneSample({
   outlines,
   sun,
   background,
+  picture,
 }: {
+  picture?: React.ReactNode;
   marks: ToneMark[];
   shade: string;
   ground: string;
@@ -352,8 +391,12 @@ const ToneSample = React.memo(function ToneSample({
           />
         );
       })}
-      {outlines.pieces.concat(sun).map((mark, i) => (
+      {outlines.pieces.map((mark, i) => (
         <View key={'ink' + i} style={[styles.sampleMark, markStyle(mark, SAMPLE_INK)]} />
+      ))}
+      {picture}
+      {sun.map((mark, i) => (
+        <View key={'sun' + i} style={[styles.sampleMark, markStyle(mark, SAMPLE_INK)]} />
       ))}
     </View>
   );
@@ -587,6 +630,8 @@ function App(): React.JSX.Element {
         const startEdge = recallEdgeSettings();
         logLine(openLine(opened, CODE_LOADED_AT, Date.now(), start, startEdge));
         forgetWork(work.current);
+        pictureMaker.reset();
+        tapsShown.current = null;
         tapsWaiting.current = [];
         tapsAnswered.current = null;
         setOpening(n => n + 1);
@@ -623,6 +668,8 @@ function App(): React.JSX.Element {
       },
     });
     return () => sub.remove();
+    // pictureMaker is made once, so this runs once.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const {pattern, density, hand, towardLight, shading, fadeToward, fadeTo, light, boundary, reach, core} = settings;
@@ -687,20 +734,15 @@ function App(): React.JSX.Element {
         return () => clearTimeout(timer);
       },
       () => {
-        tapsShown.current = tapsAnswered.current;
+        // Taps whose picture is still loading are counted with these.
+        const waitingToShow = tapsShown.current;
+        const answered = tapsAnswered.current;
+        tapsShown.current = waitingToShow && answered ? {first: waitingToShow.first, taps: waitingToShow.taps + answered.taps} : (answered ?? waitingToShow);
         tapsAnswered.current = null;
         setWorkShown(n => n + 1);
       },
     );
   }, [kind, settings, edge, page, outline, subPage, opening]);
-  // Once the screen shows the result of some taps, the device log gets the time from the first of them.
-  useEffect(() => {
-    const shown = tapsShown.current;
-    if (shown) {
-      tapsShown.current = null;
-      logLine(tapLine(shown.first, Date.now(), shown.taps));
-    }
-  }, [workShown]);
 
   /** The marks Fill draws, ready only when every piece belongs to the settings on the screen. */
   const fillNow: FillState = fillStateOf(kind, currentWork(work.current, keys), settings, edge);
@@ -721,19 +763,70 @@ function App(): React.JSX.Element {
     const found = foundRegionOf(foundShown);
     return {at: sampleCorner(kind, found, strokes, SAMPLE_BOX, keptCorner), limits: sampleLimits(kind, found, strokes)};
   }, [kind, foundShown, lassoStrokes, keptCorner]);
-  const realShown = useMemo(
-    () => (sampleWindow.at ? realSample(kind, marksShown, lassoStrokes ?? [], sampleWindow.at, SAMPLE_BOX, settings, edge) : null),
-    [kind, marksShown, lassoStrokes, sampleWindow, settings, edge],
-  );
-  const sampleShown = realShown ?? madeUpSample;
+  /** True when the fill has marks to show a piece of; else the sample keeps the made-up scene. */
+  const hasReal = sampleWindow.at !== null && !!marksShown && !('error' in marksShown);
   // The overview beside the sample (TASK-0077) shows only with the real sample, else it is an empty box. Its picture
   // does not change while the window moves; only the frame does.
-  const overview = useMemo(() => {
-    const strokes = lassoStrokes ?? [];
-    const view = overviewView(kind, foundRegionOf(foundShown), strokes, SAMPLE_BOX, SAMPLE_SIDE);
-    return view && {view, lines: overviewLines(view, strokes)};
-  }, [kind, foundShown, lassoStrokes]);
-  const overviewShown = realShown ? overview : null;
+  const pageView = useMemo(() => overviewView(kind, foundRegionOf(foundShown), lassoStrokes ?? [], SAMPLE_BOX, SAMPLE_SIDE), [kind, foundShown, lassoStrokes]);
+
+  // The Kotlin module draws the two boxes' tone as pictures (TASK-0078). The maker asks for them and keeps them; when it
+  // fails, the Views below take over.
+  const [, setPicturesShown] = useState(0);
+  const [pictureMaker] = useState(() => createPictureMaker(readNativePictures, logLine, Date.now, () => setPicturesShown(n => n + 1)));
+  const [pictureEvents] = useState<PictureEvents>(() => ({
+    onLoad: (box, uri) => pictureMaker.loaded(box, uri),
+    onError: (box, uri, reason) => pictureMaker.loadFailed(box, uri, reason),
+  }));
+  // Pictures are drawn only from marks of the settings on the screen; until those are ready the old pictures stay.
+  const marksNow = currentWork(work.current, keys, ['marks']).marks;
+  let wanted: Record<PictureBox, WantedPicture> | 'hold' | null = hasReal ? 'hold' : null;
+  if (hasReal && sampleWindow.at && pageView && marksNow && !('error' in marksNow)) {
+    const parts = pictureParts(kind, settings, edge.strokes, sampleWindow.at, SAMPLE_BOX, pageView, SAMPLE_SIDE);
+    const marks = () => pictureMarks(marksNow.marks, marksNow.background ?? [], lassoStrokes ?? []);
+    wanted = {sample: {marksKey: keys.marks, marks, part: parts.sample}, overview: {marksKey: keys.marks, marks, part: parts.overview}};
+  }
+  const wantedSampleKey = wanted && wanted !== 'hold' ? pictureKey(wanted.sample) : null;
+  useEffect(() => {
+    for (const box of ['sample', 'overview'] as const) {
+      pictureMaker.want(box, wanted && wanted !== 'hold' ? wanted[box] : wanted);
+    }
+  });
+  const samplePictures = pictureMaker.pictures('sample');
+  const overviewPictures = pictureMaker.pictures('overview');
+  const byViews = pictureMaker.failed();
+  // Once the screen shows the result of some taps, the device log gets the time from the first of them: when the
+  // sample's new picture has loaded, or at once when no picture is to come.
+  const sampleSettled = byViews || wanted === null || (wantedSampleKey !== null && samplePictures.shown?.key === wantedSampleKey);
+  useEffect(() => {
+    const shown = tapsShown.current;
+    if (shown && sampleSettled) {
+      tapsShown.current = null;
+      logLine(tapLine(shown.first, Date.now(), shown.taps));
+    }
+  }, [workShown, sampleSettled]);
+
+  // The sample's marks are cut and laid out as Views only when there is no picture to show them.
+  const realViews = useMemo(
+    () => (byViews && sampleWindow.at ? realSample(kind, marksShown, lassoStrokes ?? [], sampleWindow.at, SAMPLE_BOX, settings, edge) : null),
+    [byViews, kind, marksShown, lassoStrokes, sampleWindow, settings, edge],
+  );
+  /** True once the sample shows the user's own drawing, by picture or by Views. */
+  const realOn = hasReal && (realViews !== null || samplePictures.shown !== null);
+  const sun = useMemo(() => sampleSun(kind, settings, SAMPLE_BOX), [kind, settings]);
+  // Before the first picture has loaded, the made-up scene stays under it.
+  const underPicture = realViews ?? (hasReal && samplePictures.shown ? null : madeUpSample);
+  // The picture elements are kept until a picture changes, so that the memoised boxes are not drawn again without need.
+  const {shown: sampleNew, loading: sampleLoading} = samplePictures;
+  const samplePicture = useMemo(
+    () => (hasReal ? <BoxPicture box="sample" pictures={{shown: sampleNew, loading: sampleLoading}} events={pictureEvents} /> : null),
+    [hasReal, sampleNew, sampleLoading, pictureEvents],
+  );
+  const {shown: overviewNew, loading: overviewLoading} = overviewPictures;
+  const overviewPicture = useMemo(
+    () => (hasReal ? <BoxPicture box="overview" pictures={{shown: overviewNew, loading: overviewLoading}} events={pictureEvents} /> : null),
+    [hasReal, overviewNew, overviewLoading, pictureEvents],
+  );
+  const overviewShown = useMemo(() => (realOn && pageView ? {view: pageView, lines: byViews ? overviewLines(pageView, lassoStrokes ?? []) : NO_LINES} : null), [realOn, pageView, byViews, lassoStrokes]);
   const overviewFrameShown = useMemo(() => (overviewShown && sampleWindow.at ? overviewFrame(overviewShown.view, sampleWindow.at, SAMPLE_BOX) : NO_FRAME), [overviewShown, sampleWindow]);
   // What the touch handlers need, kept in a ref so they are made once.
   const sampleNow = useRef({window: sampleWindow, opening, view: overviewShown?.view ?? null});
@@ -1088,12 +1181,25 @@ function App(): React.JSX.Element {
    * at the left, then the overview of the whole area, then the sample. It stays there while the rows under it scroll.
    */
   const sampleRow = (
-    <SettingRow name={SAMPLE_NAME} description={sampleDescription(kind, realShown !== null)} wide>
+    <SettingRow name={SAMPLE_NAME} description={sampleDescription(kind, realOn)} wide>
       <View {...overviewPan.panHandlers}>
-        <ToneOverview lines={overviewShown?.lines ?? NO_LINES} frame={overviewFrameShown} />
+        <ToneOverview
+          lines={overviewShown?.lines ?? NO_LINES}
+          frame={overviewFrameShown}
+          // Mounted before the first picture has loaded, so that it can load; the frame waits for the sample.
+          picture={overviewPicture}
+        />
       </View>
       <View {...samplePan.panHandlers}>
-        <ToneSample marks={sampleShown.marks} shade={sampleShown.shade} ground={sampleShown.ground} outlines={sampleShown.outlines} sun={sampleShown.sun} background={sampleShown.background} />
+        <ToneSample
+          marks={underPicture?.marks ?? NO_LINES}
+          shade={(underPicture ?? madeUpSample).shade}
+          ground={(underPicture ?? madeUpSample).ground}
+          outlines={underPicture?.outlines ?? NO_OUTLINES}
+          sun={hasReal ? sun : madeUpSample.sun}
+          background={underPicture?.background}
+          picture={samplePicture}
+        />
       </View>
     </SettingRow>
   );
@@ -1449,6 +1555,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   sampleMark: {position: 'absolute'},
+  picture: {position: 'absolute', left: 0, top: 0, width: SAMPLE_BOX.width * PAGE_PX, height: SAMPLE_BOX.height * PAGE_PX},
   overviewPicture: {flex: 1},
   frameBlack: {borderColor: SAMPLE_INK},
   frameWhite: {borderColor: '#ffffff'},

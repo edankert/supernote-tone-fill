@@ -1240,16 +1240,16 @@ function sampleDrawing(
   box: Size,
   parts: {marks: ToneMark[]; background: ToneMark[]; outlines: SampleOutlines},
 ): SampleDrawing {
-  const colour = backgroundOn(kind, s, strokes);
+  const colours = sampleColours(kind, s, strokes);
   const drawing: SampleDrawing = {
     marks: parts.marks,
     outlines: parts.outlines,
-    sun: sunMarks(box, kind === 'edge' ? s.light : toneSampleLight(s)),
-    shade: SHADE_CHOICES.find(c => c.value === s.shade)?.swatch ?? '#000000',
-    ground: sampleGround(s.shade, colour),
+    sun: sampleSun(kind, s, box),
+    shade: colours.shade,
+    ground: colours.ground,
   };
-  if (colour !== null && parts.background.length > 0) {
-    drawing.background = {marks: parts.background, colour: SHADE_CHOICES.find(c => c.value === colour)?.swatch ?? '#000000'};
+  if (colours.background !== null && parts.background.length > 0) {
+    drawing.background = {marks: parts.background, colour: colours.background};
   }
   return drawing;
 }
@@ -1377,6 +1377,276 @@ export function overviewCorner(view: OverviewView, from: Point, grabbed: Point, 
 
 /** The device log's line when a tap or a drag on the overview ends: "overview: at 412, 830, moved 2 times". */
 export const overviewLine = (at: Point, moves: number): string => `overview: at ${Math.round(at.x)}, ${Math.round(at.y)}, moved ${plural(moves, 'time', 'times')}`;
+
+// ---- The pictures of the two boxes (TASK-0078) -----------------------------------------------------------------------
+// The Kotlin module draws the tone as a picture, once for each box, so the screen need not lay out one View for every
+// mark. It takes the fill's marks once, gives them a number, and draws any part of the page from that number.
+
+export type PictureBox = 'sample' | 'overview';
+
+/**
+ * The marks as the module takes them, line after line: x and y of every point, how many points each line has, each
+ * line's width in page pixels and its layer (PICTURE_LAYERS).
+ */
+export type PictureMarks = {points: number[]; counts: number[]; widths: number[]; layers: number[]};
+
+/** The layers' numbers, in the order they are drawn (ToneFillPicture.kt). */
+export const PICTURE_LAYERS = {background: 0, tone: 1, lines: 2};
+
+/**
+ * One picture to draw: the page point at its top left corner, the picture pixels per page pixel, its size, its colours
+ * (background empty: none), and the thinnest the user's lines may be in picture pixels (0: as they are).
+ */
+export type PicturePart = {
+  box: PictureBox;
+  x: number;
+  y: number;
+  scale: number;
+  width: number;
+  height: number;
+  ground: string;
+  shade: string;
+  background: string;
+  ink: string;
+  minLinePx: number;
+};
+
+/** What the module's drawPart resolves: the picture file's address and the milliseconds Kotlin took. */
+export type PictureAnswer = {uri: string; ms: number};
+
+/** The module's two calls for the pictures (src/supernote.ts readNativePictures gives them; jest tests give a fake). */
+export type NativePictures = {
+  keepMarks(marks: PictureMarks): Promise<number>;
+  drawPart(id: number, part: PicturePart): Promise<PictureAnswer>;
+};
+
+/** The code the module rejects drawPart with when it no longer holds the marks of that number. */
+export const PICTURE_MARKS_GONE = 'E_TONE_MARKS_GONE';
+
+/** The colour of the user's own lines, the sun mark and the overview's frame. */
+export const SAMPLE_INK = '#000000';
+
+/**
+ * The fill's marks and the user's lines for the module. Each width is what the pen draws (sampleBar's rule). A bent line
+ * stays one line through its points.
+ */
+export function pictureMarks(marks: ToneLine[], background: ToneLine[], strokes: OutlineStroke[]): PictureMarks {
+  const out: PictureMarks = {points: [], counts: [], widths: [], layers: []};
+  const add = (points: Point[], widthPx: number, layer: number) => {
+    for (const p of points) {
+      out.points.push(p.x, p.y);
+    }
+    out.counts.push(points.length);
+    out.widths.push(penWidthFor(widthPx) / PEN_UNITS_PER_PX);
+    out.layers.push(layer);
+  };
+  const addLine = (line: ToneLine, layer: number) => {
+    if (isBentLine(line)) {
+      add(line.closed && line.points.length > 2 ? [...line.points, line.points[0]] : line.points, line.widthPx, layer);
+    } else {
+      add([line.a, line.b], line.widthPx, layer);
+    }
+  };
+  background.forEach(line => addLine(line, PICTURE_LAYERS.background));
+  marks.forEach(line => addLine(line, PICTURE_LAYERS.tone));
+  strokes.filter(stroke => stroke.points.length > 1).forEach(stroke => add(stroke.points, stroke.widthPx, PICTURE_LAYERS.lines));
+  return out;
+}
+
+/** The colours of the sample for these settings: the same for its Views and its pictures. */
+function sampleColours(kind: ScreenKind, s: ToneSettings, strokes: boolean): {ground: string; shade: string; background: string | null} {
+  const colour = backgroundOn(kind, s, strokes);
+  const swatch = (value: number) => SHADE_CHOICES.find(c => c.value === value)?.swatch ?? '#000000';
+  return {ground: sampleGround(s.shade, colour), shade: swatch(s.shade), background: colour === null ? null : swatch(colour)};
+}
+
+/** The sun mark of the sample for these settings, in the sample's own coordinates. */
+export const sampleSun = (kind: ScreenKind, s: ToneSettings, box: Size): ToneMark[] => sunMarks(box, kind === 'edge' ? s.light : toneSampleLight(s));
+
+/**
+ * The two pictures for the screen as it is: the sample's part at actual size from the window's corner, and the whole
+ * overview, `side` pixels a side, as `view` lays the page in it. The overview does not depend on the window.
+ */
+export function pictureParts(
+  kind: ScreenKind,
+  settings: ToneSettings,
+  strokes: boolean,
+  at: Point,
+  box: Size,
+  view: OverviewView,
+  side: number,
+): Record<PictureBox, PicturePart> {
+  const colours = sampleColours(kind, settings, strokes);
+  const same = {ground: colours.ground, shade: colours.shade, background: colours.background ?? '', ink: SAMPLE_INK};
+  return {
+    sample: {box: 'sample', x: at.x, y: at.y, scale: 1, width: box.width, height: box.height, ...same, minLinePx: 0},
+    overview: {box: 'overview', x: -view.x / view.scale, y: -view.y / view.scale, scale: view.scale, width: side, height: side, ...same, minLinePx: 1},
+  };
+}
+
+/** A picture the screen wants: the key of its marks, the marks (asked for only when the module has not got them), and the part. */
+export type WantedPicture = {marksKey: string; marks: () => PictureMarks; part: PicturePart};
+
+/** The same key: the same marks drawn the same way. */
+export const pictureKey = (wanted: WantedPicture): string => wanted.marksKey + ' ' + JSON.stringify(wanted.part);
+
+/** A picture the module has drawn: its file, what it shows, and when it was asked for. */
+export type Picture = {uri: string; key: string; kotlinMs: number; askedAt: number};
+
+/** What a box holds: the picture on the screen, and the one loading over it. */
+export type BoxPictures = {shown: Picture | null; loading: Picture | null};
+
+/** The device log's line when a picture is on the screen: "screen: sample picture 120 ms (in Kotlin 45 ms)". */
+export const pictureLine = (box: PictureBox, wholeMs: number, kotlinMs: number): string =>
+  `screen: ${box} picture ${Math.round(wholeMs)} ms (in Kotlin ${Math.round(kotlinMs)} ms)`;
+
+export type PictureMaker = {
+  /** The picture the box should show; 'hold': its settings' marks are not ready, keep what shows; null: no picture. */
+  want(box: PictureBox, wanted: WantedPicture | 'hold' | null): void;
+  pictures(box: PictureBox): BoxPictures;
+  /** Image has this file on the screen. */
+  loaded(box: PictureBox, uri: string): void;
+  /** Image could not show this file: the Views take over. */
+  loadFailed(box: PictureBox, uri: string, reason: string): void;
+  /** True once the pictures have failed in this opening: the screen draws with Views. */
+  failed(): boolean;
+  /** A new opening: nothing of the earlier one is shown, and the pictures are tried again. */
+  reset(): void;
+};
+
+const NO_PICTURES: BoxPictures = {shown: null, loading: null};
+
+/**
+ * Asks the module for the pictures the screen wants, one call at a time for each box, so a drag never builds a queue. An
+ * answer for something the screen no longer wants is dropped and the wanted one is asked for. The old picture stays
+ * until the new one has loaded. The first failure ends the pictures for this opening and writes one line to the log.
+ * `changed` is called when what the screen should draw has changed.
+ */
+export function createPictureMaker(source: () => Promise<NativePictures>, log: (text: string) => void, clock: () => number, changed: () => void): PictureMaker {
+  type Box = BoxPictures & {wanted: WantedPicture | null; busy: boolean};
+  const empty = (): Box => ({shown: null, loading: null, wanted: null, busy: false});
+  let boxes: Record<PictureBox, Box> = {sample: empty(), overview: empty()};
+  /** The number of the marks sent last, shared by both boxes, so they are sent once. */
+  let sent: {key: string; id: Promise<number>} | null = null;
+  let broken = false;
+  let opening = 0;
+
+  const fail = (reason: string) => {
+    if (!broken) {
+      broken = true;
+      boxes = {sample: empty(), overview: empty()};
+      log('screen: pictures unavailable: ' + reason);
+      changed();
+    }
+  };
+
+  const draw = async (wanted: WantedPicture): Promise<PictureAnswer> => {
+    const native = await source();
+    for (let again = false; ; again = true) {
+      if (!sent || sent.key !== wanted.marksKey) {
+        sent = {key: wanted.marksKey, id: native.keepMarks(wanted.marks())};
+      }
+      const mine = sent;
+      try {
+        return await native.drawPart(await mine.id, wanted.part);
+      } catch (err) {
+        if (sent === mine) {
+          sent = null;
+        }
+        if (again || (err as {code?: unknown} | null)?.code !== PICTURE_MARKS_GONE) {
+          throw err;
+        }
+      }
+    }
+  };
+
+  const start = (name: PictureBox) => {
+    const box = boxes[name];
+    const wanted = box.wanted;
+    if (broken || box.busy || !wanted) {
+      return;
+    }
+    const key = pictureKey(wanted);
+    if (box.shown?.key === key || box.loading?.key === key) {
+      return;
+    }
+    box.busy = true;
+    const askedAt = clock();
+    const mine = opening;
+    draw(wanted).then(
+      answer => {
+        box.busy = false;
+        if (mine !== opening || broken) {
+          return;
+        }
+        if (box.wanted && pictureKey(box.wanted) === key) {
+          box.loading = {uri: answer.uri, key, kotlinMs: answer.ms, askedAt};
+          changed();
+        } else {
+          start(name);
+        }
+      },
+      err => {
+        box.busy = false;
+        if (mine === opening) {
+          fail(errorText(err));
+        }
+      },
+    );
+  };
+
+  return {
+    want(name, wanted) {
+      const box = boxes[name];
+      if (broken) {
+        return;
+      }
+      if (wanted === null || wanted === 'hold') {
+        const had = box.loading !== null || (wanted === null && box.shown !== null);
+        box.wanted = null;
+        box.loading = null;
+        if (wanted === null) {
+          box.shown = null;
+        }
+        if (had) {
+          changed();
+        }
+        return;
+      }
+      box.wanted = wanted;
+      if (box.loading && box.loading.key !== pictureKey(wanted)) {
+        box.loading = null;
+        changed();
+      }
+      start(name);
+    },
+    pictures: name => (broken ? NO_PICTURES : {shown: boxes[name].shown, loading: boxes[name].loading}),
+    loaded(name, uri) {
+      const box = boxes[name];
+      const picture = box.loading;
+      if (picture && picture.uri === uri) {
+        box.shown = picture;
+        box.loading = null;
+        log(pictureLine(name, clock() - picture.askedAt, picture.kotlinMs));
+        changed();
+      }
+    },
+    loadFailed(name, uri, reason) {
+      const box = boxes[name];
+      if (box.loading?.uri === uri || box.shown?.uri === uri) {
+        fail('the picture did not load: ' + reason);
+      }
+    },
+    failed: () => broken,
+    reset() {
+      opening += 1;
+      boxes = {sample: empty(), overview: empty()};
+      sent = null;
+      broken = false;
+      changed();
+    },
+  };
+}
 
 // ---- The marks Fill draws --------------------------------------------------------------------------------------------
 // One function, fillMarks, gives what Fill draws on each screen from the lassoed strokes, the page size and the

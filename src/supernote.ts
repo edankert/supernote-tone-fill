@@ -67,6 +67,7 @@ import {
 } from './plan';
 import {newFillId, writeTag} from './tag';
 import {usableStrokes, type NativeEdgeAnswer, type NativeEdgeBandAnswer, type NativeGrid, type NativeInside, type OutlineStroke, type Region} from './tone';
+import type {NativePictures, PictureAnswer, PictureMarks, PicturePart} from './plan';
 
 /** 10 is the technical pen (fineliner). */
 export const PEN_TYPE_TECHNICAL = 10;
@@ -93,7 +94,7 @@ export function logLine(text: string): void {
 }
 
 /** The version of the Kotlin module (android .../ToneFillNative.kt, VERSION) this plugin's code reads the answers of. */
-export const NATIVE_VERSION = 3;
+export const NATIVE_VERSION = 4;
 
 /** The module whose version was read, so the version is asked once. */
 let nativeChecked: unknown = null;
@@ -115,11 +116,9 @@ function flatStrokes(strokes: OutlineStroke[]): {points: number[]; counts: numbe
 
 /**
  * The Kotlin module of this plugin (ToneFillGrid), after its version has been checked. Rejects, with the reason in the
- * message, when the plugin host did not load the module or loaded one of another version; the screen then works in
- * JavaScript and writes the reason to the device log (plan.ts bringUpToDateLater). Each call of the returned object runs
- * on a thread of the module's own and rejects when the module throws.
+ * message, when the plugin host did not load the module or loaded one of another version.
  */
-export async function readNativeGrid(): Promise<NativeGrid> {
+async function readNativeModule() {
   const mod = NativeModules.ToneFillGrid;
   if (!mod) {
     throw new Error('the plugin host did not load the module ToneFillGrid');
@@ -131,6 +130,25 @@ export async function readNativeGrid(): Promise<NativeGrid> {
     }
     nativeChecked = mod;
   }
+  return mod;
+}
+
+/** The module's two calls for the pictures of the Sample row (plan.ts createPictureMaker). */
+export async function readNativePictures(): Promise<NativePictures> {
+  const mod = await readNativeModule();
+  return {
+    keepMarks: (m: PictureMarks): Promise<number> => mod.keepMarks(m.points, m.counts, m.widths, m.layers),
+    drawPart: (id: number, part: PicturePart): Promise<PictureAnswer> => mod.drawPart(id, part),
+  };
+}
+
+/**
+ * The module's searches for the screen's work. When it rejects, the screen works in JavaScript and writes the reason to
+ * the device log (plan.ts bringUpToDateLater). Each call of the returned object runs on a thread of the module's own and
+ * rejects when the module throws.
+ */
+export async function readNativeGrid(): Promise<NativeGrid> {
+  const mod = await readNativeModule();
   return {
     findInside: (strokes, page, opts): Promise<NativeInside> => {
       const s = flatStrokes(strokes);
