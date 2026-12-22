@@ -46,6 +46,9 @@ Evidence, from the tablet's log and the open note (`EventProbe-20261222-141125-c
 - The screen shows "1 selected line could not be read, so it does not count as part of the outline. Draw it again." under its first line (`unreadSentence` in `src/plan.ts`).
 - Checked on the Mac against all 513 partly erased strokes of the test note, by a script that is not kept. 512 gave a middle line and one, with a hole, was read from its edges. The line's own width missed a corner of the ink by 3.6 px at most, at an end that was cut flat. One stroke took about 5 ms on the Mac; the time on the tablet is not measured yet.
 
+## Handoff
+- 2026-12-22 17:10: built 1.0.8 (versionCode 27) with [[TASK-0075-Partly-Erased-Lines-Count-As-Part-Of-The-Outline]], `COMPARE_NATIVE_WITH_JS` still on. `ToneFill.snplg` is 947,220 bytes, md5 031d153526b04e303b15cba7052eb22f; the same md5 is in /sdcard/MyStyle/ToneFill.snplg. Next: Edwin installs it and walks step 58 of [[TST-0002-Tone-Fill-On-Device]], or lassoes the rectangle that failed. The log line "outline lines" then shows how many lines were partly erased, how many were left out and how long the reading took.
+
 ## Notes
 - The shared files are copied byte for byte and never edited here (supernote-plugins-common REF-0017): `src/erased.ts`, `src/note-file.ts` (it gives `erased.ts` its types), their two tests and `testing/noteBytes.ts`. They were not committed yet in supernote-plugins-common when they were copied (2026-12-22), so compare them again with `cmp` before a release.
 - Edge tone reads the lasso the same way, so it gains the same.
