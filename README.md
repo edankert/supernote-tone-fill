@@ -8,7 +8,7 @@ Tone Fill is a plugin for Supernote tablets that fills an area of your drawing w
 
 ## Why tone is made of lines and dots
 
-A Supernote page has no fill and only four pen shades: black, dark grey, light grey and white. So a grey area has to be made the way printed manga makes it: from many small marks that read as grey from a distance. Each line and each dot is one item on the page, and the Supernote needs a moment for each. The screen tells you before you fill how many marks there will be and about how long it takes. Timed on a Supernote, a fill of 300 marks takes about 35 seconds, and the time grows with the number of marks.
+A Supernote page has no fill and only four pen shades: black, dark grey, light grey and white. So a grey area has to be made the way printed manga makes it: from many small marks that read as grey from a distance. Each line and each dot is one pen stroke on the page, and the Supernote needs a moment for each. The screen tells you before you fill how many marks there will be and about how long it takes. A fill of 300 marks is expected to take about 22 seconds, and the time grows with the number of marks.
 
 ## Fill an outline
 
@@ -155,7 +155,7 @@ On the main screen:
 - Solid leaves a sharp tip of the outline unfilled where the area is narrower than about 5 pixels, because no line fits there.
 - When the outline is on another layer, Replace removes every straight-line item and every polygon on the tone layer that lies inside the outline. Keep your own ruler lines and shapes off that layer.
 - Where the area is narrower than two gaps, such as a sharp tip, Along draws nothing. Where a pipe is a little wider than an even number of gaps, the innermost line runs up and back close to itself along the middle. Its lines may show small kinks of about a pixel, because the distance to the wall is measured on a grid of 2-pixel cells.
-- Along draws each line as one polygon, and with Hand Loose each stroke of an Along line. Whether the Supernote draws such a polygon cleanly has not been seen yet; if it refuses one, the plugin draws the same lines as short straight pieces instead.
+- Along draws each line as one pen stroke, and with Hand Loose each stroke of an Along line. If the Supernote refuses pen strokes, the plugin draws the same lines as polygons, and if it refuses those, as short straight pieces.
 - Edge tone on a line that spans most of the page takes about half a minute before Fill can be tapped, up to a minute with a background under white marks, and the screen does not answer taps meanwhile. A shorter line takes a few seconds.
 
 ## Install

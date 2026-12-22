@@ -3,7 +3,7 @@ import {join} from 'path';
 import {
   ANGLE_CHOICES,
   BACKGROUND_LAYER_ID,
-  BENT_LINE_AS,
+  DRAW_AS,
   CLOSE_GAPS_CHOICES,
   DEFAULT_SETTINGS,
   DENSITY_DEFAULT,
@@ -22,11 +22,11 @@ import {
   INNER_CHOICES,
   LAYER_DESCRIPTION_WHITE,
   NO_FADE_NOTE,
-  DRAW_SECONDS_PER_MARK,
+  MARK_SECONDS,
   DRAW_SHARE_HOLD,
   LEFT_ON_LAYER_SENTENCE,
   MISPLACED_SENTENCE,
-  STICKER_SECONDS_PER_MARK,
+  fallbackKinds,
   UNDO_REFUSED_SENTENCE,
   boundsOfMarks,
   boxFor,
@@ -34,7 +34,6 @@ import {
   sameBox,
   FILL_FIXED_SECONDS,
   MAIN_ROWS,
-  MAKE_SECONDS_PER_MARK,
   MAX_MARKS,
   NOTHING_MESSAGE,
   NO_LAYERS_MESSAGE,
@@ -49,7 +48,6 @@ import {
   SAMPLE_DESCRIPTION,
   SAMPLE_HEIGHT_PX,
   SAMPLE_NAME,
-  SECONDS_PER_MARK,
   STAGE_SHARES,
   SHADE_CHOICES,
   SIZE_CHOICES,
@@ -563,16 +561,20 @@ describe('foundSentence', () => {
 });
 
 describe('costLine', () => {
-  it('takes the times of the fill measured on the device on 2026-12-14: 11 s, and 0.0784 s for each mark (TASK-0028)', () => {
-    expect([MAKE_SECONDS_PER_MARK, DRAW_SECONDS_PER_MARK, FILL_FIXED_SECONDS]).toEqual([0.0057, 0.0727, 11]);
-    expect(SECONDS_PER_MARK).toBeCloseTo(0.0784, 9);
+  it('takes 11 s, and 0.035 s for each mark as a pen stroke or 0.0784 s as a shape (TASK-0028, TASK-0073)', () => {
+    expect(MARK_SECONDS.stroke).toEqual({make: 0.015, write: 0.02});
+    expect(MARK_SECONDS.polygon).toEqual({make: 0.0057, write: 0.0727});
+    expect(MARK_SECONDS.pieces).toEqual(MARK_SECONDS.polygon);
+    expect(FILL_FIXED_SECONDS).toBe(11);
     expect(fillSeconds(0)).toBe(11);
-    expect(costLine(800, 'dots').text).toBe('800 dots, about 74 seconds');
+    expect([300, 740, 3000].map(n => fillSeconds(n))).toEqual([expect.closeTo(21.5, 9), expect.closeTo(36.9, 9), expect.closeTo(116, 9)]);
+    expect(fillSeconds(800, 'polygon')).toBeCloseTo(73.72, 9);
+    expect(costLine(800, 'dots').text).toBe('800 dots, about 39 seconds');
   });
   it('counts lines, or dots for the Dots pattern', () => {
-    expect(costLine(45, 'lines')).toEqual({text: '45 lines, about 15 seconds', canFill: true});
-    expect(costLine(312, 'dots')).toEqual({text: '312 dots, about 35 seconds', canFill: true});
-    expect(costLine(80, 'crossed').text).toBe('80 lines, about 17 seconds');
+    expect(costLine(45, 'lines')).toEqual({text: '45 lines, about 13 seconds', canFill: true});
+    expect(costLine(312, 'dots')).toEqual({text: '312 dots, about 22 seconds', canFill: true});
+    expect(costLine(80, 'crossed').text).toBe('80 lines, about 14 seconds');
     expect(costLine(1, 'lines').text).toBe('1 line, about 11 seconds');
   });
   it('says "about 1 second" under 2 seconds and speaks in minutes from 90 seconds on', () => {
@@ -581,12 +583,12 @@ describe('costLine', () => {
     expect(aboutTime(2)).toBe('about 2 seconds');
     expect(aboutTime(89)).toBe('about 89 seconds');
     expect(aboutTime(90)).toBe('about 2 minutes');
-    expect(costLine(600, 'lines').text).toBe('600 lines, about 58 seconds');
-    expect(costLine(1400, 'lines').text).toBe('1400 lines, about 2 minutes');
-    expect(costLine(3000, 'dots').text).toBe('3000 dots, about 4 minutes');
+    expect(costLine(600, 'lines').text).toBe('600 lines, about 32 seconds');
+    expect(costLine(2500, 'lines').text).toBe('2500 lines, about 2 minutes');
+    expect(costLine(3000, 'dots').text).toBe('3000 dots, about 2 minutes');
   });
   it('says on the Tone and Shading pages that the line is about the fill', () => {
-    expect(subPageCost(costLine(45, 'lines'))).toBe('This fill: 45 lines, about 15 seconds');
+    expect(subPageCost(costLine(45, 'lines'))).toBe('This fill: 45 lines, about 13 seconds');
     // A refusal already says what it is about.
     expect(subPageCost(costLine(4120, 'dots'))).toBe('Too many marks (4120). Choose a coarser Size or a lower Density.');
     expect(subPageCost(costLine(0, 'lines'))).toBe(costLine(0, 'lines').text);
@@ -817,16 +819,16 @@ describe('the steps of a fill', () => {
     expect(progressBar(2)).toBe('■'.repeat(PROGRESS_BLOCKS));
   });
   it('gives each step its share of the one bar, and drawing most of it', () => {
-    expect(STAGE_SHARES).toEqual({save: [0, 0.05], remove: [0.05, 0.1], make: [0.1, 0.2], draw: [0.2, 1]});
+    expect(STAGE_SHARES).toEqual({save: [0, 0.05], remove: [0.05, 0.1], make: [0.1, 0.5], draw: [0.5, 1]});
     // A step that does not say how far it is stands at the start of its share.
     expect(fillProgress('save')).toBe(0);
     expect(fillProgress('remove')).toBeCloseTo(0.05, 9);
     expect(fillProgress('make')).toBeCloseTo(0.1, 9);
-    expect(fillProgress('draw')).toBeCloseTo(0.2, 9);
+    expect(fillProgress('draw')).toBeCloseTo(0.5, 9);
     // A step that does fills its share bit by bit.
-    expect(fillProgress('make', 0.5)).toBeCloseTo(0.15, 9);
-    expect(fillProgress('make', 1)).toBeCloseTo(0.2, 9);
-    expect(fillProgress('draw', 0.5)).toBeCloseTo(0.6, 9);
+    expect(fillProgress('make', 0.5)).toBeCloseTo(0.3, 9);
+    expect(fillProgress('make', 1)).toBeCloseTo(0.5, 9);
+    expect(fillProgress('draw', 0.5)).toBeCloseTo(0.75, 9);
     expect(fillProgress('draw', 1)).toBe(1);
     // A share outside 0 to 1, or not a number, never moves the bar out of the step's part.
     expect(fillProgress('draw', 7)).toBe(1);
@@ -852,10 +854,11 @@ describe('the steps of a fill', () => {
   });
   it('moves the drawing step by the clock, and holds short of the end until the device answers', () => {
     expect(DRAW_SHARE_HOLD).toBe(0.95);
-    // 800 marks are expected to take 58.16 s to draw, at 72.7 ms a mark (TASK-0028).
+    // 800 pen strokes are expected to take 16 s to write, at 20 ms a mark (TASK-0073); 800 shapes 58.16 s (TASK-0028).
     expect(drawShareAfter(0, 800)).toBe(0);
-    expect(drawShareAfter(29_080, 800)).toBeCloseTo(0.5, 9);
-    expect(drawShareAfter(58_160, 800)).toBe(0.95);
+    expect(drawShareAfter(8000, 800)).toBeCloseTo(0.5, 9);
+    expect(drawShareAfter(16_000, 800)).toBe(0.95);
+    expect(drawShareAfter(29_080, 800, MARK_SECONDS.polygon.write)).toBeCloseTo(0.5, 9);
     expect(drawShareAfter(600_000, 800)).toBe(0.95);
     expect(drawShareAfter(-5, 800)).toBe(0);
     // No marks: no division by zero.
@@ -925,11 +928,12 @@ describe('after a fill', () => {
     expect(lassoBox(null)).toBeNull();
     const line = (a: [number, number], b: [number, number]) => ({element: {kind: 'line' as const, a: {x: a[0], y: a[1]}, b: {x: b[0], y: b[1]}, widthPx: 3}, penColor: 0, part: 'shape' as const});
     const poly = {element: {kind: 'polygon' as const, points: [{x: 10, y: 900}, {x: 700, y: 20}], widthPx: 3}, penColor: 0, part: 'shape' as const};
+    const penStroke = {...poly, element: {...poly.element, kind: 'stroke' as const}};
+    expect(boundsOfMarks([penStroke])).toEqual({left: 10, top: 20, right: 700, bottom: 900});
     expect(boundsOfMarks([line([100, 200], [300, 150]), poly])).toEqual({left: 10, top: 20, right: 700, bottom: 900});
     expect(boundsOfMarks([])).toBeNull();
   });
   it('lets the drawing step go by the sticker time per mark', () => {
-    expect(STICKER_SECONDS_PER_MARK).toBe(DRAW_SECONDS_PER_MARK);
     expect(drawShareAfter(500, 100, 0.01)).toBe(0.5);
   });
   it('stays open after a fill the tablet slept through, and says how long it slept', () => {
@@ -978,8 +982,8 @@ describe("the tablet's sleep during a fill", () => {
     expect(awakeSince(clock, {atMs: 5000, asleepMs: 2000}, 40_000)).toBe(17_000);
     expect(awakeSince(clock, {atMs: 40_000, asleepMs: 20_000}, 40_000)).toBe(0);
     expect(awakeSince(clock, {atMs: 39_000, asleepMs: 2000}, 40_000)).toBe(0);
-    // So the drawing step's bar does not jump by the time asleep: 17 s awake of 58.16 s expected for 800 marks.
-    expect(drawShareAfter(awakeSince(clock, {atMs: 5000, asleepMs: 2000}, 40_000), 800)).toBeCloseTo(17_000 / 58_160, 9);
+    // So the drawing step's bar does not jump by the time asleep: 17 s awake of 20 s expected for 1000 marks.
+    expect(drawShareAfter(awakeSince(clock, {atMs: 5000, asleepMs: 2000}, 40_000), 1000)).toBeCloseTo(17_000 / 20_000, 9);
   });
   it('writes one log line per sleep', () => {
     expect(sleepLine(298_940, 'draw')).toBe('sleep: 298.9 s asleep during draw');
@@ -1018,7 +1022,8 @@ describe('keeping the tablet awake during a fill (TASK-0035)', () => {
     expect(holdMs(-5)).toBe(60_000);
     // 1,823 lines: expected 11 s + 1823 × 78.4 ms = 153.92 s, so 2 × 153.92 s + 30 s.
     expect(holdMs(1823)).toBe(337_846);
-    expect(holdMs(1823)).toBe(Math.round(2 * fillSeconds(1823) * 1000 + 30_000));
+    // The shapes' time, so that the hold still lasts when a fill falls back to them.
+    expect(holdMs(1823)).toBe(Math.round(2 * fillSeconds(1823, 'polygon') * 1000 + 30_000));
     // The most marks one fill may draw still fits under the ten minutes.
     expect(holdMs(MAX_MARKS)).toBe(522_400);
     expect(holdMs(10_000)).toBe(600_000);
@@ -1327,7 +1332,8 @@ describe('the Hand and "Toward the light" rows', () => {
     // The count the screen shows is the count of the elements drawn, either way.
     expect(costLine(asPolygons.length, 'lines').text).toBe(`${asPolygons.length} lines, ${aboutTime(fillSeconds(asPolygons.length))}`);
     expect(costLine(asPieces.length, 'lines').text).toBe(`${asPieces.length} lines, ${aboutTime(fillSeconds(asPieces.length))}`);
-    expect(drawnElements(lines).length).toBe(BENT_LINE_AS === 'polygon' ? asPolygons.length : asPieces.length);
+    // As this build draws them, the count is the polygons' count.
+    expect(drawnElements(lines).length).toBe(asPolygons.length);
     // Even draws one straight line per run, the same both ways; Loose draws more.
     const even = toneLines(region, toneOptionsOf({...DEFAULT_SETTINGS, angle: 0}));
     expect(drawnElements(even, 'polygon').length).toBe(drawnElements(even, 'pieces').length);
@@ -1362,7 +1368,7 @@ describe('the Layered pattern on the screen', () => {
     ]);
   });
 
-  it("draws Layered with Hand Loose as straight lines only, so BENT_LINE_AS 'pieces' draws the same elements as 'polygon'", () => {
+  it("draws Layered with Hand Loose as straight lines only, so 'pieces' draws the same elements as 'polygon'", () => {
     const region = sampleRegion(600, 200);
     const settings = {...DEFAULT_SETTINGS, pattern: 'layered' as const, density: 90, hand: 'loose' as const, towardLight: 'breaksUp' as const, shading: 'form' as const};
     const lines = toneLines(region, toneOptionsOf(settings));
@@ -1406,7 +1412,7 @@ describe('Inner shapes Each on the screen', () => {
     expect(costLine(coarse, 'dots').canFill).toBe(true);
   });
 
-  it("draws Along with Each as straight pieces too (BENT_LINE_AS 'pieces'), every piece inside its own square", () => {
+  it("draws Along with Each as straight pieces too ('pieces'), every piece inside its own square", () => {
     const settings = {...DEFAULT_SETTINGS, inner: 'each' as const, pattern: 'along' as const, hand: 'loose' as const, shading: 'form' as const};
     const lines = toneLines(each.region, toneOptionsOf(settings));
     expect(lines.filter(isBentLine).length).toBeGreaterThan(20);
@@ -1547,8 +1553,33 @@ describe('how a bent line is drawn', () => {
   const closed: BentLine = {...open, closed: true};
   const straight = {a: {x: 0, y: 20}, b: {x: 10, y: 20}, widthPx: 2};
 
-  it('draws bent lines as polygons in this build', () => {
-    expect(BENT_LINE_AS).toBe('polygon');
+  it('draws every mark as a pen stroke in this build', () => {
+    expect(DRAW_AS).toBe('stroke');
+    expect(drawnElements([open, straight]).map(e => e.kind)).toEqual(['stroke', 'stroke']);
+  });
+
+  it('gives a pen stroke the two ends of a straight mark or a dot, and a bent line its own points once', () => {
+    const dot = {a: {x: 5, y: 5}, b: {x: 6, y: 5}, widthPx: 4};
+    expect(drawnElements([straight, dot, open, closed], 'stroke')).toEqual([
+      {kind: 'stroke', points: [straight.a, straight.b], widthPx: 2},
+      {kind: 'stroke', points: [dot.a, dot.b], widthPx: 4},
+      {kind: 'stroke', points: open.points, widthPx: 2},
+      {kind: 'stroke', points: [...closed.points, closed.points[0]], widthPx: 2},
+    ]);
+    expect(elementKinds(drawnElements([open, closed], 'stroke'))).toBe('2 pen strokes (7 points)');
+    // A dot on a slanted line whose ends the Supernote would cut to one pixel still has two.
+    const slanted = {a: {x: 10.1, y: 20.1}, b: {x: 10.8, y: 20.8}, widthPx: 2};
+    expect(drawnElements([slanted], 'stroke')).toEqual([{kind: 'stroke', points: [{x: 10.1, y: 20.1}, {x: 11.1, y: 20.1}], widthPx: 2}]);
+    expect(drawnElements([open, closed, straight], 'stroke')).toHaveLength(drawnElements([open, closed, straight], 'polygon').length);
+  });
+
+  it('tries pen strokes, then polygons, then straight pieces when a line is bent', () => {
+    const bentGroup = [{lines: [straight, open], penColor: 0, part: 'shape' as const}];
+    const plainGroup = [{lines: [straight], penColor: 0, part: 'shape' as const}];
+    expect(fallbackKinds(bentGroup)).toEqual(['stroke', 'polygon', 'pieces']);
+    expect(fallbackKinds(plainGroup)).toEqual(['stroke', 'polygon']);
+    expect(fallbackKinds(bentGroup, 'polygon')).toEqual(['polygon', 'pieces']);
+    expect(fallbackKinds(plainGroup, 'pieces')).toEqual(['pieces']);
   });
 
   it('gives a closed line its points with the first repeated at the end, and an open line its points there and back', () => {
@@ -2068,7 +2099,7 @@ describe('Edge tone, the third lasso item (TASK-0021)', () => {
   });
 
   it('counts strokes as strokes in the cost line and in the message after a fill', () => {
-    expect(costLine(131, 'strokes')).toEqual({text: '131 strokes, about 21 seconds', canFill: true});
+    expect(costLine(131, 'strokes')).toEqual({text: '131 strokes, about 16 seconds', canFill: true});
     expect(costLine(1, 'strokes').text).toMatch(/^1 stroke, /);
     expect(costLine(MAX_MARKS + 1, 'strokes').canFill).toBe(false);
     const report: FillReport = {requested: 5, drawn: 5, removed: 0, removeFailed: null, reloaded: false, undo: 'refused', leftOnLayer: false, layerName: 'Tone', layerCreated: false, makeMs: 0, insertMs: 0, totalMs: 0, error: null, asleepMs: 0};
@@ -3199,10 +3230,10 @@ describe('A tap answers at once (TASK-0028)', () => {
   });
 
   it('takes the fill time of the device run of 2026-12-14: 316 marks in about 35.8 s, within 1 s of the 36.2 s measured', () => {
-    expect(fillSeconds(316)).toBeCloseTo(11 + 316 * 0.0784, 9);
-    expect(fillSeconds(316)).toBeCloseTo(35.77, 2);
-    expect(Math.abs(fillSeconds(316) - 36.182)).toBeLessThan(1);
-    expect(costLine(316, 'lines').text).toBe('316 lines, about 36 seconds');
+    expect(fillSeconds(316, 'polygon')).toBeCloseTo(11 + 316 * 0.0784, 9);
+    expect(fillSeconds(316, 'polygon')).toBeCloseTo(35.77, 2);
+    expect(Math.abs(fillSeconds(316, 'polygon') - 36.182)).toBeLessThan(1);
+    expect(costLine(316, 'lines').text).toBe('316 lines, about 22 seconds');
   });
 });
 
@@ -3613,7 +3644,7 @@ describe('A Background row: a solid colour under the marks of Shape tone (TASK-0
 
   it('counts the background in the cost line, the time and the limit, and names it apart', () => {
     expect(costLine(412, 'dots', 96)).toEqual({text: `412 marks, 96 of them the background, ${aboutTime(fillSeconds(412))}`, canFill: true});
-    expect(costLine(412, 'dots', 96).text).toBe('412 marks, 96 of them the background, about 43 seconds');
+    expect(costLine(412, 'dots', 96).text).toBe('412 marks, 96 of them the background, about 25 seconds');
     expect(costLine(412, 'dots', 0).text).toBe(costLine(412, 'dots').text);
     expect(costLine(MAX_MARKS + 1, 'lines', 500).canFill).toBe(false);
     const s = settings({pattern: 'dots', shade: WHITE_SHADE, background: 0});

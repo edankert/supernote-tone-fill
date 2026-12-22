@@ -9,6 +9,7 @@ import {
   closesAfterFill,
   fillMarks,
   fillMessage,
+  penWidthFor,
   type FillGroup,
   type LayerChoice,
   type OldTone,
@@ -83,14 +84,27 @@ const note = {
   /** The elements each convertElement2Sticker call was given. */
   converted: [] as El[][],
   next: 100,
+  /** True when the device refuses to make a pen stroke, or a shape element. */
+  noStrokes: false,
+  noShapes: false,
+  /** How often an element of each type was asked for. */
+  asked: {stroke: 0, shape: 0},
+  /** The elements the plugin made, and those it released. */
+  made: [] as El[],
+  recycled: [] as El[],
+  /** True when releasing an element throws. */
+  recycleFails: false,
   /** The page numbers of the pen strokes whose points were asked for, once for each time. */
   pointsAsked: [] as number[],
 };
 const pathOf = (e: El): Pt[] => e.stroke?.points.data ?? e.geometry.points;
 /** An element as the device hands it out: a copy, whose list of points notes that it was asked. */
-const handOut = (e: El): El => {
+const handOut = (stored: El): El => {
+  // The device's copy has a release of its own, not the one of the element the plugin made.
+  const e: El & {recycle?: unknown} = {...stored};
+  delete e.recycle;
   if (!e.stroke) {
-    return {...e};
+    return e;
   }
   const points = new MockList(e.stroke.points.data);
   const read = points.getRange.bind(points);
@@ -131,10 +145,21 @@ jest.mock('sn-plugin-lib', () => ({
   },
   PluginNoteAPI: {saveCurrentNote: async () => answer('saveCurrentNote')},
   PluginCommAPI: {
-    createElement: async (type: number) => ({
-      success: true,
-      result: type === 0 ? {type: 0, stroke: {points: new MockList(), pressures: new MockList(), flagDraw: new MockList()}, recognizeResult: {}} : {},
-    }),
+    createElement: async (type: number) => {
+      note.asked[type === 0 ? 'stroke' : 'shape']++;
+      if (type === 0 ? note.noStrokes : note.noShapes) {
+        return {success: false, error: {code: 1, message: 'refused'}};
+      }
+      const el: any = type === 0 ? {type: 0, stroke: {points: new MockList(), pressures: new MockList(), flagDraw: new MockList()}, recognizeResult: {}} : {};
+      el.recycle = async () => {
+        note.recycled.push(el);
+        if (note.recycleFails) {
+          throw new Error('nothing to release');
+        }
+      };
+      note.made.push(el);
+      return {success: true, result: el};
+    },
     reloadFile: async () =>
       answer('reloadFile', () => {
         note.undo = [];
@@ -142,6 +167,10 @@ jest.mock('sn-plugin-lib', () => ({
       }),
     convertElement2Sticker: async (p: {elements: El[]; stickerPath: string}) =>
       answer('convertElement2Sticker', () => {
+        // An element that was released has lost its lists.
+        if (p.elements.some(e => note.recycled.includes(e))) {
+          throw new Error('a released element was written');
+        }
         if (note.convertFrom !== null && note.calls.filter(c => c === 'convertElement2Sticker').length >= note.convertFrom) {
           return false;
         }
@@ -239,6 +268,9 @@ jest.mock('sn-plugin-lib', () => ({
     getElements: async () => answer('getElements', () => note.page.map(handOut)),
     insertElements: async (_f: string, _p: number, els: El[]) =>
       answer('insertElements', () => {
+        if (els.some(e => note.recycled.includes(e))) {
+          throw new Error('a released element was written');
+        }
         note.undo = [];
         note.page = [...note.page, ...els.map(e => ({...e, numInPage: note.next++}))];
         return true;
@@ -299,7 +331,58 @@ const undoOnce = () => {
 /** The calls that work on the note's file, which the sticker way never makes. */
 const FILE_CALLS = ['insertElements', 'reloadFile', 'deleteElements', 'deletePageElements', 'insertPageElements', 'batchUpdatePageElements'];
 const fileCalls = () => note.calls.filter(c => FILE_CALLS.includes(c));
-const marksOf = (els: El[]) => els.map(e => e.geometry.points);
+const marksOf = (els: El[]) => els.map(pathOf);
+
+/** The stand-in as each test finds it: two layers, the user's on top, and one stroke of theirs. */
+function resetNote() {
+  Object.assign(note, {
+    layers: [
+      {layerId: TONE, name: 'Tone', isCurrentLayer: false, isVisible: true},
+      {layerId: MAIN, name: 'Main Layer', isCurrentLayer: true, isVisible: true},
+    ],
+    page: [stroke(1, MAIN)],
+    sticker: [],
+    stickerPath: '',
+    undo: [[]],
+    held: null,
+    box: null,
+    lassoBefore: null,
+    plain: false,
+    before: null,
+    calls: [],
+    refuse: [],
+    refuseTimes: {},
+    dropStickers: 0,
+    converted: [],
+    convertFrom: null,
+    next: 100,
+    pointsAsked: [],
+    noStrokes: false,
+    noShapes: false,
+    asked: {stroke: 0, shape: 0},
+    made: [],
+    recycled: [],
+    recycleFails: false,
+  });
+  MockList.refused = false;
+}
+
+/** Old tone drawn as a pen stroke, with the pen, colour, width and tag a copy needs. */
+const penMark = (numInPage: number, from: number, to: number = from + 50, userData = 'tf1|abc123|shape'): El => ({
+  numInPage,
+  layerNum: TONE,
+  userData,
+  type: 0,
+  geometry: undefined as never,
+  thickness: 300,
+  stroke: {
+    penType: 10,
+    penColor: 157,
+    points: new MockList([{x: from, y: from}, {x: to, y: to}]),
+    pressures: new MockList([1500, 1500]),
+    flagDraw: new MockList([true, true]),
+  },
+});
 
 describe('a fill on the Supernote', () => {
   let cancel: jest.SpyInstance;
@@ -317,30 +400,7 @@ describe('a fill on the Supernote', () => {
       Promise.resolve().then(fn);
       return 0;
     }) as never);
-    Object.assign(note, {
-      layers: [
-        {layerId: TONE, name: 'Tone', isCurrentLayer: false, isVisible: true},
-        {layerId: MAIN, name: 'Main Layer', isCurrentLayer: true, isVisible: true},
-      ],
-      page: [stroke(1, MAIN)],
-      sticker: [],
-      stickerPath: '',
-      undo: [[]],
-      held: null,
-      box: null,
-      lassoBefore: null,
-      plain: false,
-      before: null,
-      calls: [],
-      refuse: [],
-      refuseTimes: {},
-      dropStickers: 0,
-      converted: [],
-      convertFrom: null,
-      next: 100,
-      pointsAsked: [],
-    });
-    MockList.refused = false;
+    resetNote();
   });
   afterEach(() => jest.restoreAllMocks());
 
@@ -543,6 +603,7 @@ describe('a fill on the Supernote', () => {
   });
 
   it('tries bent lines as straight pieces when the sticker is refused, before the old way', async () => {
+    note.noStrokes = true;
     note.refuseTimes = {convertElement2Sticker: 1};
     const report = await draw([group([bent, ...some(3)])]);
     expect(note.converted).toHaveLength(1);
@@ -554,6 +615,7 @@ describe('a fill on the Supernote', () => {
   });
 
   it('tries pieces when insertSticker refuses a sticker with polygons', async () => {
+    note.noStrokes = true;
     note.refuseTimes = {insertSticker: 1};
     const report = await draw([group([bent])]);
     expect(note.calls.filter(c => c === 'convertElement2Sticker')).toHaveLength(2);
@@ -563,12 +625,14 @@ describe('a fill on the Supernote', () => {
   });
 
   it('keeps a polygon a polygon in the sticker when the device takes it', async () => {
+    note.noStrokes = true;
     const report = await draw([group([bent])]);
     expect(report).toMatchObject({undo: 'works', requested: 1});
     expect(note.converted[0][0].geometry.type).toBe('GEO_polygon');
   });
 
   it('goes the old way after pieces are refused too', async () => {
+    note.noStrokes = true;
     note.refuse = ['convertElement2Sticker'];
     const report = await draw([group([bent])]);
     expect(note.calls.filter(c => c === 'convertElement2Sticker')).toHaveLength(2);
@@ -743,22 +807,6 @@ describe('a fill on the Supernote', () => {
     expect(tagged()).toHaveLength(4 + 1);
   });
 
-  /** Old tone drawn as a pen stroke, with the pen, colour, width and tag a copy needs. */
-  const penMark = (numInPage: number, from: number, to: number = from + 50, userData = 'tf1|abc123|shape'): El => ({
-    numInPage,
-    layerNum: TONE,
-    userData,
-    type: 0,
-    geometry: undefined as never,
-    thickness: 300,
-    stroke: {
-      penType: 10,
-      penColor: 157,
-      points: new MockList([{x: from, y: from}, {x: to, y: to}]),
-      pressures: new MockList([1500, 1500]),
-      flagDraw: new MockList([true, true]),
-    },
-  });
   /** A pen stroke of the user's on the tone layer: the same kind of element as a tone stroke, with no tag. */
   const written = (numInPage: number, from: number, to: number): El => penMark(numInPage, from, to, '');
 
@@ -879,5 +927,154 @@ describe('a fill on the Supernote', () => {
     const refused = log.mock.calls.map(c => String(c[0]));
     expect(refused.some(l => l.includes("fill: by way of the note's file, because: insertSticker: ") && l.includes('refused'))).toBe(true);
     expect(refused.some(l => / undo refused \(insertSticker/.test(l))).toBe(true);
+  });
+});
+
+describe('every mark as a pen stroke, and what follows when the device refuses it (TASK-0073)', () => {
+  const dot = line(300, 300, 301, 300);
+  const loop: BentLine = {points: [{x: 150, y: 150}, {x: 190, y: 150}, {x: 190, y: 190}], closed: true, widthPx: 5};
+  const straight = line(120, 120, 160, 180);
+  const geometryTypes = () => tagged().map(e => e.geometry?.type);
+  const stickers = () => note.calls.filter(c => c === 'convertElement2Sticker').length;
+  const logged = () => (console.log as jest.Mock).mock.calls.map(c => String(c[0]));
+  /** Every element the plugin made has been released, each once. */
+  const allReleased = () => {
+    expect(note.recycled).toHaveLength(note.made.length);
+    expect(new Set(note.recycled).size).toBe(note.made.length);
+  };
+
+  beforeEach(() => {
+    jest.spyOn(console, 'log').mockImplementation(() => undefined);
+    jest.spyOn(Vibration, 'vibrate').mockImplementation(() => undefined);
+    jest.spyOn(Vibration, 'cancel').mockImplementation(() => undefined);
+    jest.spyOn(global, 'setTimeout').mockImplementation(((fn: () => void) => {
+      Promise.resolve().then(fn);
+      return 0;
+    }) as never);
+    resetNote();
+  });
+  afterEach(() => jest.restoreAllMocks());
+
+  it('puts each mark on the page as one pen stroke, with its points, width, colour, tag, pressures and flags', async () => {
+    const report = await draw([group([straight], 157, 'background'), group([dot, bent, loop])]);
+    expect(report).toMatchObject({undo: 'works', requested: 4, drawn: 4});
+    const marks = tagged();
+    expect(marks.map(e => e.type)).toEqual([0, 0, 0, 0]);
+    // In their place, to the pixel the stand-in's selection box allows.
+    expect(marks.map(pathOf)).toEqual([
+      [straight.a, straight.b],
+      [dot.a, dot.b],
+      bent.points,
+      [...loop.points, loop.points[0]],
+    ]);
+    expect(marks.map(e => e.thickness)).toEqual([3, 3, 3, 5].map(penWidthFor));
+    expect(marks.map(e => [e.stroke!.penType, e.stroke!.penColor])).toEqual([[10, 157], [10, 0], [10, 0], [10, 0]]);
+    expect(marks.map(e => readTag(e.userData)?.part)).toEqual(['background', 'shape', 'shape', 'shape']);
+    for (const mark of marks) {
+      const count = pathOf(mark).length;
+      expect(mark.stroke!.pressures.data).toEqual(Array(count).fill(1500));
+      expect(mark.stroke!.flagDraw.data).toEqual(Array(count).fill(true));
+      expect(mark.recognizeResult).toMatchObject({predict_name: 'others'});
+    }
+    expect(note.asked).toEqual({stroke: 4, shape: 0});
+    expect(logged().some(l => /fill: made 4 pen strokes \(11 points\) in \d+ ms, [\d.]+ ms per element/.test(l))).toBe(true);
+    expect(logged().some(l => /fill: wrote 4 pen strokes \(11 points\) to the sticker in \d+ ms, [\d.]+ ms per element/.test(l))).toBe(true);
+    allReleased();
+  });
+
+  it.each([
+    ['a pen stroke cannot be made', () => (note.noStrokes = true)],
+    ['a list of a pen stroke cannot be written', () => (MockList.refused = true)],
+  ])('stops at the first stroke when %s, and draws polygons in a sticker', async (_why, refuse) => {
+    refuse();
+    const report = await draw([group([bent, ...some(3)])]);
+    expect(report).toMatchObject({undo: 'works', requested: 4, drawn: 4});
+    expect(note.asked.stroke).toBe(1);
+    expect(stickers()).toBe(1);
+    expect(tagged()).toHaveLength(4);
+    expect(geometryTypes()).toEqual(['GEO_polygon', 'straightLine', 'straightLine', 'straightLine']);
+    expect(fileCalls()).toEqual([]);
+    expect(logged().some(l => l.includes('fill: the device refused pen strokes (') && l.includes('trying shapes'))).toBe(true);
+    allReleased();
+  });
+
+  it.each(['convertElement2Sticker', 'insertSticker'])('draws polygons in a sticker, once, when %s refuses the pen strokes', async call => {
+    note.refuseTimes = {[call]: 1};
+    const report = await draw([group([bent, ...some(3)])]);
+    expect(report).toMatchObject({undo: 'works', requested: 4, drawn: 4});
+    expect(stickers()).toBe(2);
+    expect(tagged()).toHaveLength(4);
+    expect(tagged().every(e => e.geometry)).toBe(true);
+    expect(fileCalls()).toEqual([]);
+    allReleased();
+  });
+
+  it('goes by way of the file only when every kind is refused as a sticker, and starts there with pen strokes', async () => {
+    note.refuse = ['convertElement2Sticker'];
+    const report = await draw([group([bent, ...some(3)])]);
+    expect(stickers()).toBe(3);
+    expect(report).toMatchObject({undo: 'refused', requested: 4, drawn: 4});
+    expect(tagged().map(e => e.type)).toEqual([0, 0, 0, 0]);
+    expect(note.calls.filter(c => c === 'insertElements')).toHaveLength(1);
+    allReleased();
+  });
+
+  it('falls back to shapes through the file when the file refuses the pen strokes, and draws the fill once', async () => {
+    note.refuse = ['convertElement2Sticker'];
+    note.refuseTimes = {insertElements: 1};
+    const report = await draw([group(some(3))]);
+    expect(report).toMatchObject({undo: 'refused', requested: 3, drawn: 3, error: null});
+    expect(note.calls.filter(c => c === 'insertElements')).toHaveLength(2);
+    expect(tagged()).toHaveLength(3);
+    expect(geometryTypes()).toEqual(['straightLine', 'straightLine', 'straightLine']);
+    allReleased();
+  });
+
+  it('stops with nothing on the page when the device makes no mark of any kind', async () => {
+    note.noStrokes = true;
+    note.noShapes = true;
+    await expect(draw([group([bent])])).rejects.toThrow('making the marks failed after 0 of 2');
+    expect(note.page).toHaveLength(1);
+  });
+
+  it('releases the strokes after the last write, also with a neighbour\'s mark in the sticker', async () => {
+    const triangle: OutlineStroke[] = [{points: [{x: 100, y: 100}, {x: 400, y: 100}, {x: 100, y: 400}, {x: 100, y: 100}], widthPx: 3}];
+    note.page = [penMark(7, 120), penMark(6, 370, 395, 'tf1|zzzzzz|shape')];
+    const report = await drawTone([group(some(3))], FILE, {layer: {kind: 'existing', layerId: TONE}, oldTone: 'replace', region: regionOf(triangle), outlineLayers: [MAIN]});
+    // The sticker is written twice with the same three strokes, the second time with a copy of the neighbour's.
+    expect(note.converted.map(c => c.length)).toEqual([3, 4]);
+    expect(report).toMatchObject({undo: 'works', removed: 1, drawn: 3});
+    expect(note.made).toHaveLength(4);
+    allReleased();
+  });
+
+  it('does not fail a fill when releasing fails', async () => {
+    note.recycleFails = true;
+    expect(await draw([group(some(3))])).toMatchObject({undo: 'works', drawn: 3, error: null});
+    allReleased();
+  });
+
+  it('draws once when the sticker is refused after Replace has taken the old tone away', async () => {
+    await draw([group(some(3))]);
+    // The device takes the sticker file and then refuses the sticker itself, once.
+    note.refuseTimes = {insertSticker: 1};
+    const report = await draw([group(some(5))], {oldTone: 'replace'});
+    expect(report).toMatchObject({undo: 'works', removed: 3, drawn: 5});
+    expect(tagged()).toHaveLength(5);
+    expect(tagged().map(e => e.geometry?.type)).toEqual(Array(5).fill('straightLine'));
+    expect(fileCalls()).toEqual([]);
+    allReleased();
+  });
+
+  it('fills, replaces that fill, and two undos bring the page back', async () => {
+    await draw([group(some(3))]);
+    const first = note.page;
+    const report = await draw([group(some(5))], {oldTone: 'replace'});
+    expect(report).toMatchObject({undo: 'works', removed: 3, drawn: 5});
+    expect(tagged()).toHaveLength(5);
+    undoOnce();
+    expect(tagged()).toHaveLength(0);
+    undoOnce();
+    expect(note.page).toEqual(first);
   });
 });

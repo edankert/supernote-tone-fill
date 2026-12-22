@@ -2608,7 +2608,7 @@ describe('Edge tone: findEdgeBand and edgeLines (TASK-0019)', () => {
     expect(levels.size).toBeGreaterThan(1);
   });
 
-  it('draws Along as polygons or as straight pieces (BENT_LINE_AS), in the band both ways', () => {
+  it('draws Along as polygons or as straight pieces (drawnElements), in the band both ways', () => {
     for (const side of ['upLeft', 'front'] as Light[]) {
       const band = edgeBandOf(DRAWING, side);
       for (const hand of ['even', 'loose'] as const) {
@@ -2917,7 +2917,7 @@ describe('Edge tone: Strokes, short strokes off the line (TASK-0020)', () => {
     expect(strokes(band, {towardLight: 'breaksUp'})).toEqual(plain);
   });
 
-  it("draws the same elements with BENT_LINE_AS 'polygon' and 'pieces': every stroke is one straight line", () => {
+  it("draws the same elements as 'polygon' and as 'pieces': every stroke is one straight line", () => {
     const lines = edgeLines(strokeBandOf(CLOUD, 'front'), {pattern: 'strokes', angle: 45, density: 50, size: 'fine', fade: NO_FADE, hand: 'loose'});
     expect(lines.length).toBeGreaterThan(0);
     const polygons = drawnElements(lines, 'polygon');
@@ -3329,7 +3329,7 @@ describe("The shadow's profile: Reach, a hard or soft boundary, and a core shado
     expect(inCore.size).toBe(2);
   });
 
-  it("draws Along with Hard and with Core as polygons or as straight pieces (BENT_LINE_AS 'pieces'), in Shape tone and Edge tone", () => {
+  it("draws Along with Hard and with Core as polygons or as straight pieces ('pieces'), in Shape tone and Edge tone", () => {
     for (const profile of [HARD, SOFT_CORE, HARD_CORE]) {
       const fillLines = toneLines(BENT, opts({pattern: 'along', density: 60, fade: lit(profile)}));
       const band = profileBandOf(DRAWING, 'upLeft', {boundary: profile.boundary, core: profile.core});
@@ -3712,7 +3712,7 @@ describe('Edge tone reads the light: Form, Front and the Cast shadow (TASK-0023)
     expect(right.every(m => m.a.x > 100 && m.b.x > 100)).toBe(true);
   });
 
-  it("draws Along in a cast band as polygons or as straight pieces (BENT_LINE_AS 'pieces'), in the band both ways", () => {
+  it("draws Along in a cast band as polygons or as straight pieces ('pieces'), in the band both ways", () => {
     const band = castOf(DRAWING, 'upLeft');
     for (const hand of ['even', 'loose'] as const) {
       const lines = edgeLines(band, toneOf('along', {hand}));

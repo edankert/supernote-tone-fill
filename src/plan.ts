@@ -1539,26 +1539,33 @@ export function foundSentence(result: InsideResult): string {
 }
 
 /**
- * The time a fill takes, from one fill timed on the author's Supernote on 2026-12-14, on a page of 5,931 elements: 316
- * straight lines, made in 1,791 ms (5.7 ms each) and inserted in 22,978 ms (72.7 ms each), 36.2 s in all. The fills of
- * 2026-12-12, on smaller pages, took 62 to 64 ms a mark and 2.9 s for the part that does not grow with the marks.
- * Reading the page and removing the old tone grow with what is on the page, so a page with less on it fills faster.
+ * The seconds one mark takes to be made and to be written to the page, for each way a mark can be drawn (DrawAs).
+ *
+ * Pen strokes: 0.015 s to make and 0.020 s to write. The figures come from a test of 100 long lines on the author's
+ * Supernote (made in 1.89 and 0.99 s, written in 1.95 and 2.01 s); the tablet run of TASK-0074 replaces them.
+ *
+ * Shapes (polygons and straight pieces): from one fill timed on 2026-12-14, on a page of 5,931 elements: 316 straight
+ * lines, made in 1,791 ms (5.7 ms each) and inserted in 22,978 ms (72.7 ms each), 36.2 s in all. The fills of 2026-12-12,
+ * on smaller pages, took 62 to 64 ms a mark and 2.9 s for the part that does not grow with the marks. A polygon counts as
+ * one mark at the straight-line rate: its own time is not yet measured on the device.
+ *
+ * Writing is the same figure for a sticker as for the note's file: neither way has its own measurement yet.
  */
-export const MAKE_SECONDS_PER_MARK = 0.0057;
-export const DRAW_SECONDS_PER_MARK = 0.0727;
-export const SECONDS_PER_MARK = MAKE_SECONDS_PER_MARK + DRAW_SECONDS_PER_MARK;
+export const MARK_SECONDS: Record<DrawAs, {make: number; write: number}> = {
+  stroke: {make: 0.015, write: 0.02},
+  polygon: {make: 0.0057, write: 0.0727},
+  pieces: {make: 0.0057, write: 0.0727},
+};
 /**
  * The part of a fill that does not grow with the marks, from the fill of 2026-12-14: reading the page's elements
- * (7.3 s), removing the old tone (2.9 s) and reloading the note (1.0 s).
+ * (7.3 s), removing the old tone (2.9 s) and reloading the note (1.0 s). Reading the page and removing the old tone grow
+ * with what is on the page, so a page with less on it fills faster.
  */
 export const FILL_FIXED_SECONDS = 11;
 
-/**
- * The seconds a fill of this many marks is expected to take. A polygon (a bent line of Along, or a stroke of one with Hand Loose) counts as one mark at the
- * straight-line rate: its own time is not yet measured on the device.
- */
-export function fillSeconds(count: number): number {
-  return FILL_FIXED_SECONDS + count * SECONDS_PER_MARK;
+/** The seconds a fill of this many marks is expected to take when they are drawn as `as` says: by default, as this build draws them. */
+export function fillSeconds(count: number, as: DrawAs = DRAW_AS): number {
+  return FILL_FIXED_SECONDS + count * (MARK_SECONDS[as].make + MARK_SECONDS[as].write);
 }
 /** The most marks one fill may draw. */
 export const MAX_MARKS = 3000;
@@ -1619,24 +1626,47 @@ export function penWidthFor(widthPx: number): number {
   return Math.max(PEN_WIDTH_MIN, Math.round(widthPx * PEN_UNITS_PER_PX));
 }
 
-// ---- How a bent line is drawn ----------------------------------------------------------------------------------------
+// ---- How a mark is drawn ---------------------------------------------------------------------------------------------
 
 /**
- * The two ways a bent line (a line of the Along pattern, or a stroke of one with Hand Loose) can be drawn. 'polygon': one polygon element per line. A line that
- * closes on itself is one polygon; a line with two ends is a polygon that goes along the line and back the same way.
- * 'pieces': one straight-line element from each point to the next.
+ * The three ways the marks of a fill can be drawn. 'stroke': every mark is one pen stroke, the kind of element the pen
+ * writes. 'polygon': a straight mark is one straight-line element, and a bent line (a line of the Along pattern, or a
+ * stroke of one with Hand Loose) is one polygon element; a line with two ends is a polygon that goes along the line and
+ * back the same way. 'pieces': one straight-line element from each point to the next.
  */
-export type BentLineAs = 'polygon' | 'pieces';
+export type DrawAs = 'stroke' | 'polygon' | 'pieces';
+
+/** How this build draws marks. When the device refuses it, `drawTone` tries the next ways of `fallbackKinds`. */
+export const DRAW_AS: DrawAs = 'stroke';
+
+/** The ways to draw, in the order they are tried. */
+const DRAW_ORDER: DrawAs[] = ['stroke', 'polygon', 'pieces'];
 
 /**
- * How bent lines are drawn in this build. Only the Supernote can say which looks right and is faster; if a polygon
- * looks wrong there (doubled, thicker, closed where it should be open, smoothed), this becomes 'pieces'. When the
- * device refuses the polygons, `drawTone` draws the same fill again as pieces.
+ * The ways a fill of these groups tries, in order, starting with `first`. Straight pieces are tried after polygons only
+ * when the groups hold a bent line: without one they are the same elements as the polygons' fill.
  */
-export const BENT_LINE_AS: BentLineAs = 'polygon';
+export function fallbackKinds(groups: FillGroup[], first: DrawAs = DRAW_AS): DrawAs[] {
+  const bent = groups.some(g => g.lines.some(isBentLine));
+  return DRAW_ORDER.slice(DRAW_ORDER.indexOf(first)).filter((as, i) => i === 0 || as !== 'pieces' || bent);
+}
 
-/** One element a fill draws: a straight line from a to b, or a polygon through its points. */
-export type DrawnElement = ({kind: 'line'} & ToneMark) | {kind: 'polygon'; points: Point[]; widthPx: number};
+/** One element a fill draws: a straight shape from a to b, or a polygon or a pen stroke through its points. */
+export type DrawnElement = ({kind: 'line'} & ToneMark) | {kind: 'polygon' | 'stroke'; points: Point[]; widthPx: number};
+
+/**
+ * The points of a mark drawn as a pen stroke: a straight mark or a dot has its two ends; a bent line has its own points
+ * once, and a closed one repeats its first point at the end. The Supernote cuts every point to a whole pixel. The two
+ * ends of a dot on a slanted line can fall on the same pixel then, so the second end is put one pixel to the right.
+ */
+function strokePoints(line: ToneLine): Point[] {
+  if (!isBentLine(line)) {
+    const {a, b} = line;
+    const samePixel = Math.trunc(a.x) === Math.trunc(b.x) && Math.trunc(a.y) === Math.trunc(b.y);
+    return [a, samePixel ? {x: a.x + 1, y: a.y} : b];
+  }
+  return line.closed && line.points.length > 0 ? [...line.points, line.points[0]] : [...line.points];
+}
 
 /**
  * A bent line's polygon points. A closed line gives its points with the first repeated at the end, as the SDK's
@@ -1653,11 +1683,13 @@ export function polygonPoints(line: BentLine): Point[] {
   return [...points, ...points.slice(0, -1).reverse()];
 }
 
-/** The elements a fill draws for these lines, with bent lines drawn the way `as` says. Their count is the count the screen shows. */
-export function drawnElements(lines: ToneLine[], as: BentLineAs = BENT_LINE_AS): DrawnElement[] {
+/** The elements a fill draws for these lines, drawn the way `as` says. With 'stroke' and 'polygon' their count is the count the screen shows. */
+export function drawnElements(lines: ToneLine[], as: DrawAs = DRAW_AS): DrawnElement[] {
   const out: DrawnElement[] = [];
   for (const line of lines) {
-    if (!isBentLine(line)) {
+    if (as === 'stroke') {
+      out.push({kind: 'stroke', points: strokePoints(line), widthPx: line.widthPx});
+    } else if (!isBentLine(line)) {
       out.push({kind: 'line', ...line});
     } else if (as === 'polygon') {
       out.push({kind: 'polygon', points: polygonPoints(line), widthPx: line.widthPx});
@@ -1696,30 +1728,31 @@ export function fillGroups(
 /** One element a fill draws, with the pen colour it is drawn in. */
 export type ColouredElement = {element: DrawnElement; penColor: number; part: TonePart};
 
-/** The elements of the groups, group after group, each with its group's colour, bent lines drawn the way `as` says. */
-export function drawnGroups(groups: FillGroup[], as: BentLineAs = BENT_LINE_AS): ColouredElement[] {
+/** The elements of the groups, group after group, each with its group's colour, drawn the way `as` says. */
+export function drawnGroups(groups: FillGroup[], as: DrawAs = DRAW_AS): ColouredElement[] {
   return groups.flatMap(group => drawnElements(group.lines, as).map(element => ({element, penColor: group.penColor, part: group.part})));
 }
 
-/** The elements in words for the device log, by kind: "5 polygons (412 points)", "350 straight lines", or both. */
+/** The elements in words for the device log, by kind: "740 pen strokes (1480 points)", "5 polygons (412 points)", "350 straight lines". */
 export function elementKinds(elements: DrawnElement[]): string {
-  let lines = 0;
-  let polygons = 0;
-  let points = 0;
+  const counts = {stroke: 0, polygon: 0, line: 0};
+  const points = {stroke: 0, polygon: 0, line: 0};
   for (const el of elements) {
-    if (el.kind === 'polygon') {
-      polygons++;
-      points += el.points.length;
-    } else {
-      lines++;
-    }
+    counts[el.kind]++;
+    points[el.kind] += el.kind === 'line' ? 2 : el.points.length;
   }
   const parts: string[] = [];
-  if (polygons > 0) {
-    parts.push(`${plural(polygons, 'polygon', 'polygons')} (${plural(points, 'point', 'points')})`);
+  const named = [
+    ['stroke', 'pen stroke', 'pen strokes'],
+    ['polygon', 'polygon', 'polygons'],
+  ] as const;
+  for (const [kind, one, many] of named) {
+    if (counts[kind] > 0) {
+      parts.push(`${plural(counts[kind], one, many)} (${plural(points[kind], 'point', 'points')})`);
+    }
   }
-  if (lines > 0 || polygons === 0) {
-    parts.push(plural(lines, 'straight line', 'straight lines'));
+  if (counts.line > 0 || parts.length === 0) {
+    parts.push(plural(counts.line, 'straight line', 'straight lines'));
   }
   return parts.join(' and ');
 }
@@ -1728,7 +1761,7 @@ export function elementKinds(elements: DrawnElement[]): string {
 
 /** The smallest box round the elements' points, or null when there are none. */
 export function boundsOfMarks(marks: ColouredElement[]): Rect | null {
-  const points = marks.flatMap(m => (m.element.kind === 'polygon' ? m.element.points : [m.element.a, m.element.b]));
+  const points = marks.flatMap(m => (m.element.kind === 'line' ? [m.element.a, m.element.b] : m.element.points));
   if (points.length === 0) {
     return null;
   }
@@ -1792,10 +1825,10 @@ export function stepLabel(stage: FillStage, count: number): string {
 }
 
 /**
- * The share of the progress bar each step of a fill has, from where it starts to where it ends. Drawing takes most of a
- * fill's time, so it has most of the bar.
+ * The share of the progress bar each step of a fill has, from where it starts to where it ends. Making a pen stroke takes
+ * about three quarters as long as writing it (MARK_SECONDS), so making and drawing have large shares.
  */
-export const STAGE_SHARES: Record<FillStage, [number, number]> = {save: [0, 0.05], remove: [0.05, 0.1], make: [0.1, 0.2], draw: [0.2, 1]};
+export const STAGE_SHARES: Record<FillStage, [number, number]> = {save: [0, 0.05], remove: [0.05, 0.1], make: [0.1, 0.5], draw: [0.5, 1]};
 
 /**
  * How far the whole fill is, from 0 to 1, for the one progress bar. `fraction` is the share of the step done, when the
@@ -1817,7 +1850,7 @@ export const DRAW_SHARE_HOLD = 0.95;
  * was measured, and stops at DRAW_SHARE_HOLD until the last call ends. The time the tablet slept is left out
  * (awakeSince): nothing is drawn while it sleeps.
  */
-export function drawShareAfter(elapsedMs: number, count: number, secondsPerMark: number = DRAW_SECONDS_PER_MARK): number {
+export function drawShareAfter(elapsedMs: number, count: number, secondsPerMark: number = MARK_SECONDS[DRAW_AS].write): number {
   const expectedMs = Math.max(1, count) * secondsPerMark * 1000;
   return Math.max(0, Math.min(DRAW_SHARE_HOLD, elapsedMs / expectedMs));
 }
@@ -1830,12 +1863,6 @@ export function progressBar(share: number): string {
   const filled = Math.max(0, Math.min(PROGRESS_BLOCKS, Math.floor(share * PROGRESS_BLOCKS)));
   return '■'.repeat(filled) + '□'.repeat(PROGRESS_BLOCKS - filled);
 }
-
-/**
- * The seconds one mark takes to be written to a sticker and placed. Not measured yet: it is the time per mark of the
- * old way until the tablet run gives its own (TST-0008, steps 4 and 5).
- */
-export const STICKER_SECONDS_PER_MARK = DRAW_SECONDS_PER_MARK;
 
 /**
  * Whether the Supernote's undo takes this fill away in one tap. 'works': the marks went on the page as one sticker.
@@ -2041,11 +2068,11 @@ export const HOLD_MAX_MS = 600_000;
 export const HOLD_REARM_MS = 30_000;
 
 /**
- * How long to ask the tablet to stay awake for a fill of this many marks: twice the time the fill is expected to take
- * (fillSeconds) plus 30 s, at least HOLD_MIN_MS and at most HOLD_MAX_MS, in whole milliseconds.
+ * How long to ask the tablet to stay awake for a fill of this many marks: twice the time the fill would take if it fell
+ * back to shapes, which are slower than pen strokes (fillSeconds with 'polygon'), plus 30 s, at least HOLD_MIN_MS and at most HOLD_MAX_MS, in whole milliseconds.
  */
 export function holdMs(count: number): number {
-  const ms = Math.round(2 * fillSeconds(Math.max(0, count)) * 1000 + 30_000);
+  const ms = Math.round(2 * fillSeconds(Math.max(0, count), 'polygon') * 1000 + 30_000);
   return Math.min(HOLD_MAX_MS, Math.max(HOLD_MIN_MS, ms));
 }
 

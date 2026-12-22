@@ -8,10 +8,7 @@ import type {Point, Rect, Size} from './geometry';
 import {ELEMENT_STROKE, elementKind, freehandStroke, shapeStroke, type ShapeGeometry} from './outline';
 import {
   AWAKE_RELEASED_LINE,
-  DRAW_SECONDS_PER_MARK,
-  BENT_LINE_AS,
   NO_LAYERS_MESSAGE,
-  STICKER_SECONDS_PER_MARK,
   boundsOfMarks,
   boxFor,
   lassoBox,
@@ -52,7 +49,7 @@ import {
   resolveLayerChoice,
   stepLabel,
   toneElementsToRemove,
-  type BentLineAs,
+  type DrawAs,
   type ColouredElement,
   type DrawnElement,
   type FillGroup,
@@ -64,9 +61,12 @@ import {
   type OldTone,
   type PageElement,
   type ReplaceRule,
+  DRAW_AS,
+  MARK_SECONDS,
+  fallbackKinds,
 } from './plan';
 import {newFillId, writeTag} from './tag';
-import {isBentLine, usableStrokes, type NativeEdgeAnswer, type NativeEdgeBandAnswer, type NativeGrid, type NativeInside, type OutlineStroke, type Region} from './tone';
+import {usableStrokes, type NativeEdgeAnswer, type NativeEdgeBandAnswer, type NativeGrid, type NativeInside, type OutlineStroke, type Region} from './tone';
 
 /** 10 is the technical pen (fineliner). */
 export const PEN_TYPE_TECHNICAL = 10;
@@ -260,12 +260,12 @@ async function elementStroke(el: LassoElement): Promise<OutlineStroke | null> {
   return null;
 }
 
-/** Releases the device's copy of each element's points, where the element offers a way to. */
-async function recycleAll(elements: LassoElement[]): Promise<void> {
-  for (const el of elements) {
+/** Releases the device's copy of each element's points, where the element offers a way to. It never throws. */
+async function recycleAll(elements: unknown[]): Promise<void> {
+  for (const el of elements as ({recycle?: unknown} | null | undefined)[]) {
     if (typeof el?.recycle === 'function') {
       try {
-        await el.recycle();
+        await el.recycle.call(el);
       } catch {
         // nothing more to free
       }
@@ -403,7 +403,7 @@ function letTabletSleep(): void {
 }
 
 /**
- * The shape the SDK takes for one element, drawn with the technical pen: a straight line from a to b, or a polygon
+ * The shape the SDK takes for one shape element, drawn with the technical pen: a straight line from a to b, or a polygon
  * through its points (`GEO_polygon`).
  */
 function markGeometry(mark: DrawnElement, penColor: number) {
@@ -412,14 +412,14 @@ function markGeometry(mark: DrawnElement, penColor: number) {
     penColor,
     penType: PEN_TYPE_TECHNICAL,
     penWidth: penWidthFor(mark.widthPx),
-    type: mark.kind === 'polygon' ? 'GEO_polygon' : 'straightLine',
+    type: mark.kind === 'line' ? 'straightLine' : 'GEO_polygon',
     points:
-      mark.kind === 'polygon'
-        ? mark.points.map(p => ({x: p.x, y: p.y}))
-        : [
+      mark.kind === 'line'
+        ? [
             {x: mark.a.x, y: mark.a.y},
             {x: mark.b.x, y: mark.b.y},
-          ],
+          ]
+        : mark.points.map(p => ({x: p.x, y: p.y})),
     ellipseCenterPoint: null,
     ellipseMajorAxisRadius: 0,
     ellipseMinorAxisRadius: 0,
@@ -428,23 +428,36 @@ function markGeometry(mark: DrawnElement, penColor: number) {
 }
 
 /**
- * Builds one element per mark, a straight line or a polygon, each a shape element (700) with the tag, in the mark's own
- * pen colour. `createElement` answers {success, result: Element}; the element is the result.
+ * Builds one element per mark, in the mark's own pen colour and with the tag: a pen stroke (makePenStroke), or a shape
+ * element (700) that is a straight line or a polygon. `createElement` answers {success, result: Element}; the element is
+ * the result. When the device refuses a mark, the elements already made are released and it throws at once.
  */
 async function makeElements(marks: ColouredElement[], pageNum: number, layerId: number, fillId: string): Promise<Record<string, unknown>[]> {
   const elements: Record<string, unknown>[] = [];
   let shown = -1;
   for (const [i, mark] of marks.entries()) {
-    const created = (await PluginCommAPI.createElement(700)) as ApiResponse<Record<string, unknown>>;
-    if (!created?.success || !created.result) {
-      throw new Error(`createElement failed after ${i} of ${marks.length} marks: ` + describeError(created));
+    const userData = writeTag({fillId, part: mark.part});
+    const drawn = mark.element;
+    try {
+      if (drawn.kind === 'stroke') {
+        const look = {points: drawn.points, penWidth: penWidthFor(drawn.widthPx), penColor: mark.penColor, penType: PEN_TYPE_TECHNICAL, userData};
+        elements.push(await makePenStroke(look, pageNum, layerId));
+      } else {
+        const created = (await PluginCommAPI.createElement(700)) as ApiResponse<Record<string, unknown>>;
+        if (!created?.success || !created.result) {
+          throw new Error('createElement failed: ' + describeError(created));
+        }
+        const el = created.result;
+        el.pageNum = pageNum;
+        el.layerNum = layerId;
+        el.geometry = markGeometry(drawn, mark.penColor);
+        el.userData = userData;
+        elements.push(el);
+      }
+    } catch (e) {
+      await recycleAll(elements);
+      throw new Error(`making the marks failed after ${i} of ${marks.length}: ${messageOf(e)}`);
     }
-    const el = created.result;
-    el.pageNum = pageNum;
-    el.layerNum = layerId;
-    el.geometry = markGeometry(mark.element, mark.penColor);
-    el.userData = writeTag({fillId, part: mark.part});
-    elements.push(el);
     // The screen hears about every twentieth of the work, so it does not redraw for every mark.
     const share = (i + 1) / marks.length;
     if (Math.floor(share * 20) !== shown) {
@@ -464,7 +477,7 @@ type PenStroke = {points: Point[]; penWidth: number; penColor: number; penType: 
 /**
  * Builds one pen stroke (element type 0, the kind the pen writes) on the given page and layer. The box of its points goes
  * into `recognizeResult`, which the Supernote keeps as sent. A new stroke's lists are empty, so each setRange takes the
- * places 0 to -1. Throws when the element or one of its lists is refused.
+ * places 0 to -1. Throws when the element or one of its lists is refused; the element is released then.
  */
 async function makePenStroke(look: PenStroke, pageNum: number, layerId: number): Promise<Record<string, unknown>> {
   const created = (await PluginCommAPI.createElement(ELEMENT_STROKE)) as ApiResponse<Record<string, any>>;
@@ -493,10 +506,15 @@ async function makePenStroke(look: PenStroke, pageNum: number, layerId: number):
     ['pressures', look.points.map(() => STROKE_PRESSURE)],
     ['flagDraw', look.points.map(() => true)],
   ];
-  for (const [name, values] of lists) {
-    if ((await el.stroke[name].setRange(0, -1, values)) !== true) {
-      throw new Error('setRange of ' + name + ' failed for a pen stroke');
+  try {
+    for (const [name, values] of lists) {
+      if ((await el.stroke[name].setRange(0, -1, values)) !== true) {
+        throw new Error('setRange of ' + name + ' failed for a pen stroke');
+      }
     }
+  } catch (e) {
+    await recycleAll([el]);
+    throw e;
   }
   return el;
 }
@@ -542,32 +560,37 @@ async function readStrokePoints(listed: PageElement[], layerId: number): Promise
  */
 async function makeCopies(copies: MarkCopy[], pageNum: number, layerId: number): Promise<Record<string, unknown>[]> {
   const elements: Record<string, unknown>[] = [];
-  for (const [i, copy] of copies.entries()) {
-    if (copy.type === PEN_STROKE_COPY) {
-      elements.push(await makePenStroke(copy, pageNum, layerId));
-      continue;
+  try {
+    for (const [i, copy] of copies.entries()) {
+      if (copy.type === PEN_STROKE_COPY) {
+        elements.push(await makePenStroke(copy, pageNum, layerId));
+        continue;
+      }
+      const created = (await PluginCommAPI.createElement(700)) as ApiResponse<Record<string, unknown>>;
+      if (!created?.success || !created.result) {
+        throw new Error(`createElement failed after ${i} of ${copies.length} copied marks: ` + describeError(created));
+      }
+      const el = created.result;
+      el.pageNum = pageNum;
+      el.layerNum = layerId;
+      el.geometry = {
+        showLassoAfterInsert: false,
+        penColor: copy.penColor,
+        penType: copy.penType,
+        penWidth: copy.penWidth,
+        type: copy.type,
+        points: copy.points.map(p => ({x: p.x, y: p.y})),
+        ellipseCenterPoint: null,
+        ellipseMajorAxisRadius: 0,
+        ellipseMinorAxisRadius: 0,
+        ellipseAngle: 0,
+      };
+      el.userData = copy.userData;
+      elements.push(el);
     }
-    const created = (await PluginCommAPI.createElement(700)) as ApiResponse<Record<string, unknown>>;
-    if (!created?.success || !created.result) {
-      throw new Error(`createElement failed after ${i} of ${copies.length} copied marks: ` + describeError(created));
-    }
-    const el = created.result;
-    el.pageNum = pageNum;
-    el.layerNum = layerId;
-    el.geometry = {
-      showLassoAfterInsert: false,
-      penColor: copy.penColor,
-      penType: copy.penType,
-      penWidth: copy.penWidth,
-      type: copy.type,
-      points: copy.points.map(p => ({x: p.x, y: p.y})),
-      ellipseCenterPoint: null,
-      ellipseMajorAxisRadius: 0,
-      ellipseMinorAxisRadius: 0,
-      ellipseAngle: 0,
-    };
-    el.userData = copy.userData;
-    elements.push(el);
+  } catch (e) {
+    await recycleAll(elements);
+    throw e;
   }
   return elements;
 }
@@ -630,7 +653,7 @@ function startFillClock(holdForMs: number) {
      * Ticks at once, so a sleep is put down to the step it happened in, then moves on to the next step. The bar keeps
      * moving through the reload, which the screen shows as part of the drawing step.
      */
-    step(next: ClockStep, drawCount: number = 0, secondsPerMark: number = DRAW_SECONDS_PER_MARK): void {
+    step(next: ClockStep, drawCount: number = 0, secondsPerMark: number = MARK_SECONDS[DRAW_AS].write): void {
       const at = tick();
       step = next;
       if (next === 'draw') {
@@ -677,16 +700,20 @@ function startFillClock(holdForMs: number) {
  * 3. Makes the layer when it is new.
  * 4. Draws the marks as one sticker, so one tap on the Supernote's undo takes the fill away: makes one element per mark,
  *    writes them to the plugin's sticker file (convertElement2Sticker), opens the tone's layer when it is not the open one
- *    (a sticker lands on the open layer; its marks name the main layer, because the device refuses others), puts the sticker on the page (insertSticker), moves its selection box to the
- *    marks' place, closes the selection (which adds the undo step) and opens the user's layer again. The note is never
- *    reloaded on this way, because a reload empties the undo list. When the device refuses a step before the sticker is on
- *    the page, or the fill has old tone to remove, the marks go in the old way: insertElements and reloadFile. A sticker
- *    that is on the page and cannot be placed is taken away first; when that fails too, the report says 'lost'. Marks
- *    with polygons are tried once more as straight pieces when the device refuses the sticker. The report's `undo` and
- *    one device log line say which way ran and why.
- *    The old way inserts in one or two calls (insertCalls; the device log gives each call's time and time per mark), and
- *    when the device refuses the first call and the marks hold polygons, makes them again as straight pieces. When the
- *    second call fails, the report says how many marks went in.
+ *    (a sticker lands on the open layer; its marks name the main layer, because the device refuses others), puts the sticker
+ *    on the page (insertSticker), moves its selection box to the marks' place, closes the selection (which adds the undo
+ *    step) and opens the user's layer again. The note is never reloaded on this way, because a reload empties the undo
+ *    list. When the device refuses every way to draw before the sticker is on the page, or a later step, or the old tone
+ *    cannot be taken away, the marks go in the old way: insertElements and reloadFile. A sticker that is on the page and
+ *    cannot be placed is taken away first; when that fails too, the report says 'lost'. The report's `undo` and one device
+ *    log line say which way ran and why.
+ *    The old way inserts in one or two calls (insertCalls; the device log gives each call's time and time per mark). When
+ *    the second call fails, the report says how many marks went in.
+ * The marks are drawn as this build draws them (DRAW_AS): each a pen stroke. When the device refuses that while the page
+ * is still as it was (making an element or one of its lists, writing or placing the sticker, or the first insert), the
+ * same marks are made and drawn the next way of fallbackKinds: shapes (straight lines and polygons), then, when a line is
+ * bent, straight pieces. Both ways, sticker and file, go down that list. The elements a fill makes are released after
+ * their last write.
  * From start to end the fill's clock watches for the tablet's sleep (startFillClock); the report and the last log line
  * give the time asleep. Before its first device call the fill asks the tablet's vibration service to hold the tablet
  * awake for holdMs of the expected count, and it gives the hold back in every ending.
@@ -700,9 +727,9 @@ export async function drawTone(
   if (!isNoteFile(page.filePath)) {
     throw new Error('Tone Fill works in notes only.');
   }
-  // The count the steps show: the elements of every group, drawn the way this build draws bent lines.
-  const expected = drawnGroups(groups, BENT_LINE_AS).length;
-  // One id for every mark of this fill, also for the second try with straight pieces.
+  // The count the steps show: the elements of every group, drawn the way this build draws marks.
+  const expected = drawnGroups(groups, DRAW_AS).length;
+  // One id for every mark of this fill, also when it is drawn another way after a refusal.
   const fillId = newFillId(Date.now(), Math.random());
   const started = Date.now();
   const clock = startFillClock(holdMs(expected));
@@ -791,7 +818,6 @@ async function drawToneTimed(
 
   let makeMs = 0;
   let insertMs = 0;
-  let bentAs: BentLineAs = BENT_LINE_AS;
   /** The layer the user is on, which a sticker's layer change has to give back. Null when the page does not say. */
   const home = pickableLayers(layers).find(l => l.isCurrentLayer)?.layerId ?? null;
   let switched = false;
@@ -819,14 +845,24 @@ async function drawToneTimed(
   /** Writes the sticker file: the fill's own elements and a copy of each neighbouring mark the lasso took. */
   const writeStickerWith = async (own: Record<string, unknown>[]) => {
     const extra = neighbours.length > 0 ? await makeCopies(neighbours, page.page, STICKER_LAYER) : [];
-    return writeSticker([...own, ...extra], own.length + extra.length);
+    try {
+      return await writeSticker([...own, ...extra], own.length + extra.length);
+    } finally {
+      // The copies are made again for each write, so they are done with here.
+      await recycleAll(extra);
+    }
   };
 
   /** After the lasso took the neighbours' marks and the sticker was refused: inserts their copies through the note's file. Null when they are back. */
   const putNeighboursBack = async (): Promise<string | null> => {
     try {
       const elements = await makeCopies(neighbours, page.page, target.layerId);
-      const res = (await timed('fill: insertElements ' + elements.length + ' nearby marks', () => PluginFileAPI.insertElements(page.filePath, page.page, elements))) as ApiResponse<boolean>;
+      let res: ApiResponse<boolean>;
+      try {
+        res = (await timed('fill: insertElements ' + elements.length + ' nearby marks', () => PluginFileAPI.insertElements(page.filePath, page.page, elements))) as ApiResponse<boolean>;
+      } finally {
+        await recycleAll(elements);
+      }
       if (res?.success && res.result !== false) {
         logLine(`fill: ${elements.length} ${elements.length === 1 ? 'mark' : 'marks'} of nearby tone put back through the note's file`);
         return null;
@@ -945,28 +981,70 @@ async function drawToneTimed(
   try {
     // The sticker way: one file with every mark, put on the page in one step of the Supernote's undo.
     {
-      /** Makes the elements of the groups, bent lines drawn as `as` says, and writes them to the sticker file. */
-      const writeFor = async (as: BentLineAs) => {
-        const drawn = drawnGroups(groups, as);
-        clock.step('make');
-        say('make', drawn.length, 0);
-        const t0 = Date.now();
-        ownElements = await timed('fill: makeElements ' + drawn.length, () => makeElements(drawn, page.page, STICKER_LAYER, fillId));
-        makeMs += Date.now() - t0;
-        clock.step('draw', drawn.length, STICKER_SECONDS_PER_MARK);
-        say('draw', drawn.length);
-        const t1 = Date.now();
-        const written = await writeStickerWith(ownElements);
-        insertMs += Date.now() - t1;
-        return {drawn, as, ...written};
-      };
-      const hasPolygons = (drawn: ColouredElement[]) => drawn.some(m => m.element.kind === 'polygon');
+      const kinds = fallbackKinds(groups);
+      /** How many of the kinds have been tried. */
+      let tried = 0;
+      const nextKind = (why: string) => logLine(`fill: the device refused ${KIND_WORDS[kinds[tried - 1]]} (${why}); trying ${KIND_WORDS[kinds[tried]]}`);
 
-      let attempt = await writeFor(BENT_LINE_AS);
-      if (attempt.path === null && attempt.refused && hasPolygons(attempt.drawn)) {
-        logLine('fill: the device refused the sticker (' + attempt.why + '); trying the bent lines as straight pieces');
-        attempt = await writeFor('pieces');
-      }
+      /**
+       * Makes the elements of the next kind and writes them to the sticker file, going down the list while the device
+       * refuses to make them or to write them. A null path when it wrote none.
+       */
+      const writeNext = async (): Promise<{drawn: ColouredElement[]; path: string | null; why: string | null}> => {
+        for (;;) {
+          const as = kinds[tried++];
+          const last = tried === kinds.length;
+          const drawn = drawnGroups(groups, as);
+          const words = elementKinds(drawn.map(d => d.element));
+          clock.step('make');
+          say('make', drawn.length, 0);
+          // The elements of the kind tried before are not written again.
+          await recycleAll(ownElements);
+          ownElements = [];
+          const t0 = Date.now();
+          try {
+            ownElements = await timed('fill: makeElements ' + drawn.length, () => makeElements(drawn, page.page, STICKER_LAYER, fillId));
+          } catch (e) {
+            makeMs += Date.now() - t0;
+            if (!last) {
+              nextKind(messageOf(e));
+              continue;
+            }
+            // With nothing taken away yet, the fill stops here and the page is as it was.
+            if (removed === 0) {
+              throw e;
+            }
+            return {drawn, path: null, why: messageOf(e)};
+          }
+          const made = Date.now() - t0;
+          makeMs += made;
+          logLine(`fill: made ${words} in ${made} ms, ${perElement(made, drawn.length)} ms per element`);
+          clock.step('draw', drawn.length, MARK_SECONDS[as].write);
+          say('draw', drawn.length);
+          const t1 = Date.now();
+          let written: {path: string | null; why: string | null; refused: boolean};
+          try {
+            written = await writeStickerWith(ownElements);
+          } catch (e) {
+            // A copy of a neighbouring mark the device will not make. After the lasso took the originals, the file way puts them back.
+            if (neighbours.length === 0) {
+              throw e;
+            }
+            written = {path: null, why: messageOf(e), refused: false};
+          }
+          const wrote = Date.now() - t1;
+          insertMs += wrote;
+          if (written.path !== null) {
+            logLine(`fill: wrote ${words} to the sticker in ${wrote} ms, ${perElement(wrote, drawn.length)} ms per element`);
+          } else if (written.refused && !last) {
+            nextKind(written.why ?? 'unknown');
+            continue;
+          }
+          return {drawn, path: written.path, why: written.why};
+        }
+      };
+
+      let attempt = await writeNext();
       undoWhy = attempt.why;
       if (attempt.path !== null) {
         // A sticker lands on the open layer, so the tone's layer is opened first unless it already is.
@@ -988,27 +1066,34 @@ async function drawToneTimed(
         // A selection left from the lasso button would be taken for the sticker's box.
         const closed = await closeLasso();
         logLine('fill: closed the selection that was open: ' + (closed === null ? 'yes' : 'no, ' + closed));
-        const boundsNow = (drawn: ColouredElement[]) => boundsWithCopies(boundsOfMarks(drawn), neighbours);
-        let placed = await placeSticker(attempt.path, boundsNow(attempt.drawn), attempt.drawn.length + neighbours.length);
-        if (placed.way === 'refused' && placed.notOnPage && attempt.as === 'polygon' && hasPolygons(attempt.drawn)) {
-          logLine('fill: the device refused the sticker (' + placed.why + '); trying the bent lines as straight pieces');
-          const again = await writeFor('pieces');
-          if (again.path !== null) {
-            attempt = again;
-            placed = await placeSticker(again.path, boundsNow(again.drawn), again.drawn.length + neighbours.length);
-          } else {
+        const place = async (path: string, drawn: ColouredElement[]) => {
+          const t = Date.now();
+          const answer = await placeSticker(path, boundsWithCopies(boundsOfMarks(drawn), neighbours), drawn.length + neighbours.length);
+          insertMs += Date.now() - t;
+          return answer;
+        };
+        let placed = await place(attempt.path, attempt.drawn);
+        // A sticker the device refused outright left the page as it was, so the next kind can be tried.
+        while (placed.way === 'refused' && placed.notOnPage && tried < kinds.length) {
+          nextKind(placed.why ?? 'unknown');
+          const again = await writeNext();
+          if (again.path === null) {
             placed = {way: 'refused', why: again.why, notOnPage: true};
+            break;
           }
+          attempt = again;
+          placed = await place(again.path, again.drawn);
         }
         way = placed.way;
         undoWhy = placed.why;
-        bentAs = attempt.as;
         marks = attempt.drawn;
         pass = {count: marks.length, drawn: marks.length, made: makeMs, inserted: 0, failed: null};
-        insertMs += Date.now() - t2;
         logLine(`fill: placed ${marks.length} marks in ${Date.now() - t2} ms, undo ${way}${undoWhy ? ' (' + undoWhy + ')' : ''}`);
       }
     }
+    // The sticker file is written for the last time, so its elements are released.
+    await recycleAll(ownElements);
+    ownElements = [];
 
     if (way === 'works' || way === 'lost') {
       // The page holds marks that the file does not, so the note is saved before the layer changes in the file.
@@ -1026,11 +1111,12 @@ async function drawToneTimed(
         }
       }
       await removeThroughFile(undoWhy ?? 'unknown');
-      ({pass, marks, bentAs} = await drawThroughFile(groups, page, target.layerId, fillId, clock));
+      ({pass, marks} = await drawThroughFile(groups, page, target.layerId, fillId, clock));
       makeMs += pass.made;
       insertMs += pass.inserted;
     }
   } catch (e) {
+    await recycleAll(ownElements);
     if (switched) {
       await leave();
     }
@@ -1070,7 +1156,7 @@ async function drawToneTimed(
   };
   logLine(
     `fill: ${report.drawn} of ${report.requested} marks on "${report.layerName}"${report.layerCreated ? ' (new layer)' : ''}` +
-      `${groups.some(g => g.lines.some(isBentLine)) ? ', bent lines as ' + bentAs : ''}, ` +
+      `, drawn as ${elementKinds(marks.map(m => m.element))}, ` +
       `${removed} old marks removed${removeFailed ? ' (remove failed: ' + removeFailed + ')' : ''}, ` +
       `make ${makeMs} ms, insert ${insertMs} ms, total ${report.totalMs} ms, asleep ${asleepMs} ms, ` +
       `undo ${way}${undoWhy ? ' (' + undoWhy + ')' : ''}${leftOnLayer ? ', left on the tone layer' : ''}${reloaded ? '' : ', reload failed'}${error ? ', ' + error : ''}`,
@@ -1158,7 +1244,7 @@ function closeLasso(): Promise<string | null> {
 
 /**
  * Writes the elements to the plugin's sticker file. `path` is null when the device does not write it; `refused` is true
- * when the device refused the conversion itself, which a retry with straight pieces may mend, and false when the plugin
+ * when the device refused the conversion itself, which another way of drawing the marks may mend, and false when the plugin
  * could not even ask (no plugin folder).
  */
 async function writeSticker(elements: Record<string, unknown>[], count: number): Promise<{path: string | null; why: string | null; refused: boolean}> {
@@ -1253,11 +1339,15 @@ async function reloadNote(): Promise<boolean> {
   return (await refusal('reloadFile', () => PluginCommAPI.reloadFile())) === null;
 }
 
+/** The device log's words for each way to draw. */
+const KIND_WORDS: Record<DrawAs, string> = {stroke: 'pen strokes', polygon: 'shapes', pieces: 'straight pieces'};
+
 /**
  * The old way to draw: makes the elements and inserts them in the note's file in one or two calls, logging the time per
- * element for the kinds drawn. A fill of over INSERT_PROBE_MIN marks inserts its first INSERT_PROBE marks in a call of its
- * own (insertCalls). When the device refuses the polygons before any mark went in, the same marks are made again as
- * straight pieces. The caller reloads the note. A reload empties the Supernote's undo list.
+ * element. A fill of over INSERT_PROBE_MIN marks inserts its first INSERT_PROBE marks in a call of its own (insertCalls).
+ * It tries the ways of `fallbackKinds` in turn: when the device refuses to make the marks, or refuses them before any
+ * went in, the same marks are made again the next way. The caller reloads the note. A reload empties the Supernote's undo
+ * list.
  */
 async function drawThroughFile(
   groups: FillGroup[],
@@ -1265,17 +1355,10 @@ async function drawThroughFile(
   layerId: number,
   fillId: string,
   clock: ReturnType<typeof startFillClock>,
-): Promise<{pass: {count: number; drawn: number; made: number; inserted: number; failed: string | null}; marks: ColouredElement[]; bentAs: BentLineAs}> {
-  const makeAndInsert = async (drawn: ColouredElement[]) => {
+): Promise<{pass: {count: number; drawn: number; made: number; inserted: number; failed: string | null}; marks: ColouredElement[]}> {
+  /** Inserts the elements made for these marks, and says how many went in. */
+  const insert = async (drawn: ColouredElement[], elements: Record<string, unknown>[]) => {
     const kinds = elementKinds(drawn.map(d => d.element));
-    clock.step('make');
-    say('make', drawn.length, 0);
-    const t0 = Date.now();
-    const elements = await timed('fill: makeElements ' + drawn.length, () => makeElements(drawn, page.page, layerId, fillId));
-    const made = Date.now() - t0;
-    logLine(`fill: made ${kinds} in ${made} ms, ${perElement(made, drawn.length)} ms per element`);
-    clock.step('draw', drawn.length);
-    say('draw', drawn.length);
     const t1 = Date.now();
     const calls = insertCalls(elements.length);
     let failed: string | null = null;
@@ -1306,22 +1389,46 @@ async function drawThroughFile(
     }
     const inserted = Date.now() - t1;
     logLine(`fill: inserted ${kinds} in ${inserted} ms, ${perElement(inserted, drawn.length)} ms per element${failed ? ', ' + failed : ''}`);
-    return {count: elements.length, drawn: went, made, inserted, failed};
+    return {count: elements.length, drawn: went, inserted, failed};
   };
 
-  let bentAs: BentLineAs = BENT_LINE_AS;
-  let marks = drawnGroups(groups, bentAs);
-  let pass = await makeAndInsert(marks);
-  if (pass.failed !== null && pass.drawn === 0 && marks.some(m => m.element.kind === 'polygon')) {
-    // The device refused the polygons before any mark went in: the same fill again, the bent lines as straight pieces.
-    bentAs = 'pieces';
-    logLine('fill: the device refused the polygons (' + pass.failed + '); drawing the bent lines as straight pieces');
-    marks = drawnGroups(groups, bentAs);
-    const first = pass;
-    pass = await makeAndInsert(marks);
-    pass = {...pass, made: pass.made + first.made, inserted: pass.inserted + first.inserted};
+  const kinds = fallbackKinds(groups);
+  let made = 0;
+  let inserted = 0;
+  for (let k = 0; ; k++) {
+    const as = kinds[k];
+    const last = k === kinds.length - 1;
+    const marks = drawnGroups(groups, as);
+    const refused = (why: string) => logLine(`fill: the device refused ${KIND_WORDS[as]} (${why}); trying ${KIND_WORDS[kinds[k + 1]]}`);
+    clock.step('make');
+    say('make', marks.length, 0);
+    const t0 = Date.now();
+    let elements: Record<string, unknown>[];
+    try {
+      elements = await timed('fill: makeElements ' + marks.length, () => makeElements(marks, page.page, layerId, fillId));
+    } catch (e) {
+      made += Date.now() - t0;
+      if (last) {
+        throw e;
+      }
+      refused(messageOf(e));
+      continue;
+    }
+    const took = Date.now() - t0;
+    made += took;
+    logLine(`fill: made ${elementKinds(marks.map(m => m.element))} in ${took} ms, ${perElement(took, marks.length)} ms per element`);
+    clock.step('draw', marks.length, MARK_SECONDS[as].write);
+    say('draw', marks.length);
+    const pass = await insert(marks, elements);
+    await recycleAll(elements);
+    inserted += pass.inserted;
+    if (pass.failed !== null && pass.drawn === 0 && !last) {
+      // Nothing went in, so the same fill can be drawn the next way.
+      refused(pass.failed);
+      continue;
+    }
+    return {pass: {...pass, made, inserted}, marks};
   }
-  return {pass, marks, bentAs};
 }
 
 /** Milliseconds per element, to one decimal. */

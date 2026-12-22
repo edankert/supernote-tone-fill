@@ -2,7 +2,7 @@
 type: "[[task]]"
 id: TASK-0074
 title: "Build it, and time and look at pen-stroke tone on the tablet"
-status: backlog
+status: doing
 phase:
 owner: unassigned
 created: 2026-12-22
