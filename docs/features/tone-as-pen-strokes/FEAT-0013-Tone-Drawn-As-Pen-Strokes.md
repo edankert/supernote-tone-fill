@@ -6,7 +6,7 @@ status: doing
 phase:
 owner: user:edwin
 created: 2026-12-22
-updated: 2026-12-22
+updated: "2026-12-22"
 source: ["Edwin, 2026-12-22, in supernote-event-probe: \"Update the common plugin info and create the separate notes in each of the projects.\"", "supernote-event-probe TST-0018, Event Probe 0.0.33 on an A5 X2, 2026-12-22", "Edwin, 2026-12-22: \"Implement FEAT-0013 fully.\""]
 goal: "After Fill, the tone is on the page in about half the time it takes today, and it looks the same."
 requirements: []
@@ -69,7 +69,7 @@ Out of scope:
 ## Open questions
 None blocks the code. The tablet run answers the first three.
 1. **Do dots look round as pen strokes?** Only lines were tested. The default filed on 2026-12-22 kept dots and the background as they are, because this note took them for polygons. They are straight lines, so **the default is now: every mark becomes a pen stroke**, and the tablet run looks at dots first. If they look wrong, dots go back to straight lines in [[TASK-0073-Every-Mark-Is-Drawn-As-A-Pen-Stroke]]'s one place that picks the kind.
-2. **How does a curve look?** The Supernote rounds a straight line element with many points. Whether it rounds a pen stroke is not known. The Along step of [[TST-0011-Tone-Drawn-As-Pen-Strokes-On-Device]] shows it.
+2. **How does a curve look?** Answered on 2026-12-22: it looks right, so bent lines stay pen strokes. Edwin judged the first fill on the tablet (build 1.0.8, a rectangle, 1,707 strokes with 3,763 points, so with bent lines in it). The bent pipe in step 4 of [[TST-0011-Tone-Drawn-As-Pen-Strokes-On-Device]] is still to be walked.
 3. **How long does reading back take?** The points of each pen stroke are calls of their own. Replace reads them only for strokes with Tone Fill's tag on the tone's layer, several at a time, and logs the time.
 4. **What does Replace do with tone the user partly erased?** The pieces have no points (supernote-plugins-common REF-0016), and whether they keep the tag is not known. Default: a piece without points is left alone, so Replace may leave it on the page. The tablet run records what happens.
 
@@ -79,3 +79,9 @@ The question "When?" is answered: Edwin asked for it on 2026-12-22, before the t
 - Plan: `plan/PLAN.md`
 - Tasks: [[TASK-0072-Replace-Finds-Tone-Drawn-As-Pen-Strokes]], [[TASK-0073-Every-Mark-Is-Drawn-As-A-Pen-Stroke]], [[TASK-0074-Build-Time-And-Look-At-Pen-Stroke-Tone-On-The-Tablet]]
 - Tablet check: [[TST-0011-Tone-Drawn-As-Pen-Strokes-On-Device]]
+
+## Decision record
+
+> [!note] Answered in the bar, asked by agent:claude — 2026-12-22 (user:edwin)
+> How does the tone in your filled rectangle look, especially where the lines turn at the corners?
+> → Accept — option 1: It looks right
