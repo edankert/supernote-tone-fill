@@ -1445,11 +1445,6 @@ function wallField(region: Region, fade: Fade): FadeField {
   const halfCell = cell / 2;
   const {floor, max, min} = Math;
   const valueAt = (values: Float64Array, c: number, r: number) => (c < 0 || r < 0 || c >= cols || r >= rows ? 0 : values[r * cols + c]);
-  const cellOf = (x: number, y: number) => {
-    const c = floor((x - origin.x) / cell);
-    const r = floor((y - origin.y) / cell);
-    return {c, r};
-  };
   // Between the cell centres the distance to the wall is read in a straight line from the four nearest centres.
   // A cell's centre is half a cell inside the cell's own edge, so that much is taken off: 0 at the edge of the area.
   const toWallAt = (x: number, y: number) => {
@@ -1464,10 +1459,7 @@ function wallField(region: Region, fade: Fade): FadeField {
     const bottom = valueAt(t, c, r + 1) * (1 - tx) + valueAt(t, c + 1, r + 1) * tx;
     return max(0, top * (1 - ty) + bottom * ty - halfCell);
   };
-  const halfWidthAt = (x: number, y: number) => {
-    const {c, r} = cellOf(x, y);
-    return max(halfCell, valueAt(measures.halfWidth, c, r) - halfCell);
-  };
+  const halfWidthAt = (x: number, y: number) => max(halfCell, valueAt(measures.halfWidth, floor((x - origin.x) / cell), floor((y - origin.y) / cell)) - halfCell);
 
   // The shadow's profile. Without one, or with PLAIN_PROFILE, the shares are those the fades always had.
   const profile = profileOf(fade);
@@ -1492,14 +1484,17 @@ function wallField(region: Region, fade: Fade): FadeField {
     measures.against.set(direction, against);
   }
   const ahead = against;
+  const {halfWidth} = measures;
   const share = (x: number, y: number) => {
-    const {c, r} = cellOf(x, y);
+    const c = floor((x - origin.x) / cell);
+    const r = floor((y - origin.y) / cell);
+    const i = c < 0 || r < 0 || c >= cols || r >= rows ? -1 : r * cols + c;
     // From the cell's centre, plus how far the point lies behind the centre along the way.
     const cx = origin.x + (c + 0.5) * cell;
     const cy = origin.y + (r + 0.5) * cell;
-    const n = max(0, valueAt(ahead, c, r) + (cx - x) * v.x + (cy - y) * v.y);
+    const n = max(0, (i < 0 ? 0 : ahead[i]) + (cx - x) * v.x + (cy - y) * v.y);
     // s = min(1, n / (2w)): 0 at the wall away from the light, 1 at the wall nearest it.
-    const s = min(1, n / (2 * halfWidthAt(x, y)));
+    const s = min(1, n / (2 * max(halfCell, (i < 0 ? 0 : halfWidth[i]) - halfCell)));
     return profile ? profileShare(s, profile) : 1 - s;
   };
   return profiledField({share, axis: null, pieces: []}, profile);
@@ -2123,14 +2118,18 @@ function traceAlong(
   }
   const gap = width / darkest;
   const inkAt = (f: number) => to + (coverage - to) * f;
-  const work = tracingWork(grid, value);
   const hand = style?.hand ?? null;
-  for (let k = 0; gap * (k + 1) < deepest; k++) {
+  let lines = 0;
+  while (gap * (lines + 1) < deepest) {
+    lines++;
+  }
+  const work = tracingWork(grid, value, {gap, lines, slack: hand ? hand.shift * gap : 0});
+  for (let k = 0; k < lines; k++) {
     // Steady and Loose move each line a little toward or away from the wall.
     const level = hand && style ? gap * (k + 1) + (2 * style.random() - 1) * hand.shift * gap : gap * (k + 1);
     const threshold = field ? ((FADE_ORDER[k % 8] + 0.5) / 8) * darkest : 0;
     const keep = field ? (p: Point) => inkAt(field.share(p.x, p.y)) >= threshold : null;
-    for (const path of levelPaths(grid, value, level, work)) {
+    for (const path of levelPaths(grid, value, level, work.squares[k], work)) {
       if (style) {
         const inkOf = field ? (p: Point) => inkAt(field.share(p.x, p.y)) : null;
         styledAlongPath(path, {threshold, zone: Math.min(BREAK_ZONE * darkest, threshold / 2), width, gap}, inkOf, style, out);
@@ -2193,7 +2192,7 @@ function styledAlongPath(
       out.push({points: thinned, closed: run.closed && thinned.length > 2, widthPx: width});
     }
   }
-  if (!style.breaks) {
+  if (!style.breaks || !kinds.includes(BREAKING)) {
     return;
   }
   const indexOf = new Map<Point, number>();
@@ -2346,95 +2345,93 @@ function keptRuns(path: {points: Point[]; closed: boolean}, keep: ((p: Point, i:
  * The paths where `value` (one number per cell centre) equals `level`, by marching squares: each square of four
  * neighbouring centres holds at most two pieces, which join from square to square into paths. A path that comes back to
  * its start is closed. A square whose corners lie two above and two below, crosswise, is split by its middle value.
+ * Only the squares in `squares` are looked at, named by their top left centre; the others must not hold the level.
  */
 function levelPaths(
-  grid: {cols: number; rows: number; cell: number; origin: Point},
+  grid: {cols: number; cell: number; origin: Point},
   value: Float64Array,
   level: number,
+  squares: readonly number[],
   work: TracingWork,
 ): {points: Point[]; closed: boolean}[] {
-  const {cols, rows, cell, origin} = grid;
-  const {first, second, used, lowest, highest} = work;
+  const {cols, cell, origin} = grid;
+  const {first, second, used} = work;
   // Each edge between two neighbouring centres has an id: 2 * (row * cols + col), + 1 for the edge going down.
   const touched: number[] = [];
-  const link = (from: number, toEdge: number) => {
-    if (first[from] < 0) {
-      first[from] = toEdge;
-      touched.push(from);
+  // Written out for both edges, and without a call for each corner: this runs for every square of every line.
+  const join = (a: number, b: number) => {
+    if (first[a] < 0) {
+      first[a] = b;
+      touched.push(a);
     } else {
-      second[from] = toEdge;
+      second[a] = b;
+    }
+    if (first[b] < 0) {
+      first[b] = a;
+      touched.push(b);
+    } else {
+      second[b] = a;
     }
   };
-  const join = (a: number, b: number) => {
-    link(a, b);
-    link(b, a);
-  };
-  const above = (i: number) => value[i] >= level;
-  for (let r = 0; r < rows - 1; r++) {
-    for (let c = 0; c < cols - 1; c++) {
-      const i = r * cols + c;
-      if (highest[i] < level || lowest[i] >= level) {
-        continue; // The level does not cross this square.
-      }
-      const tl = above(i);
-      const tr = above(i + 1);
-      const br = above(i + cols + 1);
-      const bl = above(i + cols);
-      const kind = (tl ? 8 : 0) + (tr ? 4 : 0) + (br ? 2 : 0) + (bl ? 1 : 0);
-      if (kind === 0 || kind === 15) {
-        continue;
-      }
-      const top = 2 * i;
-      const bottom = 2 * (i + cols);
-      const left = 2 * i + 1;
-      const right = 2 * (i + 1) + 1;
-      const middleAbove = (value[i] + value[i + 1] + value[i + cols] + value[i + cols + 1]) / 4 >= level;
-      switch (kind) {
-        case 1:
-        case 14:
-          join(left, bottom);
-          break;
-        case 2:
-        case 13:
-          join(bottom, right);
-          break;
-        case 3:
-        case 12:
-          join(left, right);
-          break;
-        case 4:
-        case 11:
-          join(top, right);
-          break;
-        case 6:
-        case 9:
-          join(top, bottom);
-          break;
-        case 7:
-        case 8:
+  for (let m = 0; m < squares.length; m++) {
+    const i = squares[m];
+    const tl = value[i];
+    const tr = value[i + 1];
+    const br = value[i + cols + 1];
+    const bl = value[i + cols];
+    const kind = (tl >= level ? 8 : 0) + (tr >= level ? 4 : 0) + (br >= level ? 2 : 0) + (bl >= level ? 1 : 0);
+    if (kind === 0 || kind === 15) {
+      continue; // The level does not cross this square.
+    }
+    const top = 2 * i;
+    const bottom = 2 * (i + cols);
+    const left = 2 * i + 1;
+    const right = 2 * (i + 1) + 1;
+    switch (kind) {
+      case 1:
+      case 14:
+        join(left, bottom);
+        break;
+      case 2:
+      case 13:
+        join(bottom, right);
+        break;
+      case 3:
+      case 12:
+        join(left, right);
+        break;
+      case 4:
+      case 11:
+        join(top, right);
+        break;
+      case 6:
+      case 9:
+        join(top, bottom);
+        break;
+      case 7:
+      case 8:
+        join(top, left);
+        break;
+      case 5:
+        // Top right and bottom left above.
+        if ((tl + tr + bl + br) / 4 >= level) {
           join(top, left);
-          break;
-        case 5:
-          // Top right and bottom left above.
-          if (middleAbove) {
-            join(top, left);
-            join(bottom, right);
-          } else {
-            join(top, right);
-            join(left, bottom);
-          }
-          break;
-        case 10:
-          // Top left and bottom right above.
-          if (middleAbove) {
-            join(top, right);
-            join(left, bottom);
-          } else {
-            join(top, left);
-            join(bottom, right);
-          }
-          break;
-      }
+          join(bottom, right);
+        } else {
+          join(top, right);
+          join(left, bottom);
+        }
+        break;
+      case 10:
+        // Top left and bottom right above.
+        if ((tl + tr + bl + br) / 4 >= level) {
+          join(top, right);
+          join(left, bottom);
+        } else {
+          join(top, left);
+          join(bottom, right);
+        }
+        break;
     }
   }
   // Where the level crosses an edge, read in a straight line between its two centres.
@@ -2489,16 +2486,26 @@ function levelPaths(
 }
 
 /**
- * What tracing reuses from level to level: for each edge the one or two edges it joins (-1 for none) and whether a
- * path took it already; for each square the lowest and highest value of its four corners.
+ * What tracing reuses from line to line: for each edge the one or two edges it joins (-1 for none) and whether a path
+ * took it already; and for each line the squares it can cross, in the order of the grid.
  */
-type TracingWork = {first: Int32Array; second: Int32Array; used: Uint8Array; lowest: Float64Array; highest: Float64Array};
+type TracingWork = {first: Int32Array; second: Int32Array; used: Uint8Array; squares: number[][]};
 
-function tracingWork(grid: {cols: number; rows: number}, value: Float64Array): TracingWork {
+/**
+ * Line k lies at the level `gap * (k + 1)`, moved by up to `slack` either way. One pass over the grid gives the squares
+ * of every line: a line crosses few of them, and looking at them all again for each line took 6 to 14 seconds on the
+ * Supernote for a rectangle of 126,000 cells (TASK-0076).
+ */
+function tracingWork(grid: {cols: number; rows: number}, value: Float64Array, levels: {gap: number; lines: number; slack: number}): TracingWork {
   const {cols, rows} = grid;
-  const edges = 2 * cols * rows;
-  const lowest = new Float64Array(cols * rows).fill(Infinity);
-  const highest = new Float64Array(cols * rows).fill(-Infinity);
+  const {gap, lines, slack} = levels;
+  const {ceil, floor, max, min} = Math;
+  const squares: number[][] = [];
+  for (let k = 0; k < lines; k++) {
+    squares.push([]);
+  }
+  // A square too many costs nothing, because levelPaths tests each; one too few would break a line. So round outward.
+  const spare = 1e-6;
   for (let r = 0; r < rows - 1; r++) {
     for (let c = 0; c < cols - 1; c++) {
       const i = r * cols + c;
@@ -2506,11 +2513,24 @@ function tracingWork(grid: {cols: number; rows: number}, value: Float64Array): T
       const b = value[i + 1];
       const d = value[i + cols];
       const e = value[i + cols + 1];
-      lowest[i] = Math.min(a, b, d, e);
-      highest[i] = Math.max(a, b, d, e);
+      const ab = a > b ? a : b;
+      const de = d > e ? d : e;
+      const highest = ab > de ? ab : de;
+      if (highest < gap - slack) {
+        continue; // Outside the area, or between the wall and the first line.
+      }
+      const abLow = a < b ? a : b;
+      const deLow = d < e ? d : e;
+      const lowest = abLow < deLow ? abLow : deLow;
+      const from = max(0, ceil((lowest - slack) / gap - 1 - spare));
+      const to = min(lines - 1, floor((highest + slack) / gap - 1 + spare));
+      for (let k = from; k <= to; k++) {
+        squares[k].push(i);
+      }
     }
   }
-  return {first: new Int32Array(edges).fill(-1), second: new Int32Array(edges).fill(-1), used: new Uint8Array(edges), lowest, highest};
+  const edges = 2 * cols * rows;
+  return {first: new Int32Array(edges).fill(-1), second: new Int32Array(edges).fill(-1), used: new Uint8Array(edges), squares};
 }
 
 /** The distance from p to the straight piece from a to b. */

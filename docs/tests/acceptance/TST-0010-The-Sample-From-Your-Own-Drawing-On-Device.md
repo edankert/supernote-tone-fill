@@ -14,7 +14,7 @@ command: ""
 last_verified: ""
 covers: ["[[FEAT-0012-The-Sample-Shows-Part-Of-Your-Own-Drawing]]"]
 issues: []
-tasks: ["[[TASK-0068-The-Sample-Window-And-The-Cut-In-Plan]]", "[[TASK-0069-The-Screen-Draws-The-Real-Sample-And-A-Drag-Moves-It]]", "[[TASK-0070-README-And-Tablet-Checks-Describe-The-Real-Sample]]"]
+tasks: ["[[TASK-0068-The-Sample-Window-And-The-Cut-In-Plan]]", "[[TASK-0069-The-Screen-Draws-The-Real-Sample-And-A-Drag-Moves-It]]", "[[TASK-0070-README-And-Tablet-Checks-Describe-The-Real-Sample]]", "[[TASK-0076-The-Sample-Answers-Fast-With-Lines-Along-The-Outline]]"]
 artifacts: []
 adequacy: ""
 mutation_score: ""
@@ -52,6 +52,7 @@ The Supernote is on USB, so screenshots can be taken with `adb exec-out screenca
 9. Close the screen. Lasso the curved line and tap "Edge tone". Look at the sample once the first line says "Found …".
 10. Open the Shadow page. Set the light to the opposite side and wait. Then drag along the line and lift.
 11. Read `adb logcat -d | grep "sample:"` for the drags of steps 3 and 10.
+12. Lasso the large outline again and tap "Shape tone". On the Tone page tap the preset "Loose pen", then press "+" at Density three times, waiting for the sample each time. Then read `adb logcat -d | grep "tap to result"`.
 
 ## Expect
 1. Until the outline is found the sample shows the made-up ball and rectangle, without tone. Then it shows a piece of your own outline in black, at the size it has on the page, filled with the tone, and the row's text says it is part of your area at actual size and can be dragged.
@@ -65,6 +66,7 @@ The Supernote is on USB, so screenshots can be taken with `adb exec-out screenca
 9. The sample shows the middle of your line in black with the tone beside it. No ball or bent line shows.
 10. After the light change the sample shows the previous tone for about 2 s, then the tone on the other side of the line. The drag moves along the line and stops at the ends of the line and band.
 11. One line per drag, with where it ended and how many times the sample was drawn during it.
+12. The sample follows each tap in about 2 seconds or less, where build 1.0.8 took 7 to 14. Write the times into the Evidence.
 
 ## Not this check
 - What each pattern, shading or light draws: [[TST-0002-Tone-Fill-On-Device]], [[TST-0004-Edge-Tone-On-Device]] and [[TST-0005-Shadows-And-The-Light-On-Device]].

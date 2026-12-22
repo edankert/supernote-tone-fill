@@ -1752,6 +1752,44 @@ describe('Hand and "Toward the light"', () => {
     }
   });
 
+  /**
+   * What Along drew with Hand and "Toward the light", recorded with the code that looked at the whole area for each line
+   * (before TASK-0076): per shape, the count and fingerprint for each of the styles below. The last two shapes are bands
+   * of Edge tone.
+   */
+  const ALONG_BEFORE_ONE_PASS: Record<string, string> = {
+    ball: '32:804af4f9 468:8408aef5 494:9e1f97ba 49:1f276509',
+    bentPipe: '11:816ad408 162:4d27805a 164:e0b44525 26:7027a66a',
+    cone: '29:b415549f 190:d7dc21a5 199:8ec94694 17:7eabb57b',
+    'edge cast': '20:8c29322c 219:b858f676 276:99a7b45 8:7e134066',
+    'edge form': '18:2f75509d 155:d6807b1b 262:2f11cc20 6:ac58d266',
+    ring: '24:5b0f5f08 148:a2fce4f0 146:a6019f7d 19:be527971',
+    square: '44:c8712987 471:31dca74b 428:cb559d25 55:2441d3a3',
+    thinAndWide: '37:847d8975 242:95101898 250:db6ae97c 19:cfe8665f',
+  };
+
+  it('draws Along mark for mark as before its lines were found in one pass, with Hand and "Toward the light", in both tones', () => {
+    const styles: Partial<ToneOptions>[] = [
+      {hand: 'steady', towardLight: 'stops', density: 60},
+      {hand: 'loose', towardLight: 'breaksUp', density: 60},
+      {hand: 'loose', towardLight: 'stops', density: 100, size: 'fine'},
+      {hand: 'even', towardLight: 'breaksUp', density: 30, size: 'coarse'},
+    ];
+    const got: Record<string, string> = {};
+    for (const [shape, region] of Object.entries(BASELINE_SHAPES)) {
+      got[shape] = styles.map(s => fingerprint(toneLines(region, optionsFor({pattern: 'along', ...s}, BASELINE_FADES.lit)))).join(' ');
+    }
+    for (const shadow of ['form', 'cast'] as const) {
+      const found = findEdgeBand([ringStroke(300, 300, 150)], {width: 1404, height: 1872}, {light: 'upLeft', shadow, width: 'wide', closeGaps: 'off'});
+      if (!found.ok) {
+        throw new Error('no band');
+      }
+      const {band} = found;
+      got['edge ' + shadow] = styles.map(s => fingerprint(edgeLines(band, optionsFor({pattern: 'along', ...s}, NO_FADE)))).join(' ');
+    }
+    expect(got).toEqual(ALONG_BEFORE_ONE_PASS);
+  });
+
   /** Every straight mark, and every piece of a bent line. */
   const piecesAll = (lines: ToneLine[]): ToneMark[] => lines.flatMap(l => (isBentLine(l) ? piecesOf(l) : [l]));
   const lit: Fade = {shape: 'lit', direction: 'upLeft', toward: 'edges', to: 0};

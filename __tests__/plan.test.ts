@@ -158,6 +158,7 @@ import {
   oneTap,
   tapsWaitingCount,
   workKeys,
+  workNeeded,
   workOnPage,
   workOut,
   type ScreenKind,
@@ -2826,8 +2827,8 @@ describe('A tap answers at once (TASK-0028)', () => {
   const ALL_PIECES = Object.keys(WORK_WORDS) as WorkPiece[];
 
   it('works out the sample and, once the selection is read, the area or band and its marks on the main screen and the Tone, Shading and Shadow pages, and nothing on the Layer page', () => {
-    expect(workOnPage('fill', 'main', true)).toEqual(['sample', 'area', 'marks', 'count']);
-    expect(workOnPage('edge', 'main', true)).toEqual(['sampleBand', 'sampleShare', 'sample', 'band', 'bandShare', 'marks', 'count']);
+    expect(workOnPage('fill', 'main', true)).toEqual(['area', 'marks', 'count', 'sample']);
+    expect(workOnPage('edge', 'main', true)).toEqual(['band', 'bandShare', 'marks', 'count', 'sampleBand', 'sampleShare', 'sample']);
     // Before the selection is read there is nothing to fill yet.
     expect(workOnPage('fill', 'main', false)).toEqual(['sample']);
     expect(workOnPage('edge', 'main', false)).toEqual(['sampleBand', 'sampleShare', 'sample']);
@@ -2903,19 +2904,19 @@ describe('A tap answers at once (TASK-0028)', () => {
     // Shape tone: Close gaps and Inner shapes find the area again; the Tone and Shading pages make the marks again.
     expect(fillChanged({closeGaps: 'small'})).toEqual(['area', 'marks', 'count']);
     expect(fillChanged({inner: 'each'})).toEqual(['area', 'marks', 'count']);
-    expect(fillChanged({shade: WHITE_SHADE})).toEqual(['sample', 'area', 'marks', 'count']);
-    expect(fillChanged({pattern: 'dots'})).toEqual(['sample', 'marks', 'count']);
-    expect(fillChanged({shading: 'form'})).toEqual(['sample', 'marks', 'count']);
-    expect(fillChanged({core: true})).toEqual(['sample', 'marks', 'count']);
+    expect(fillChanged({shade: WHITE_SHADE})).toEqual(['area', 'marks', 'count', 'sample']);
+    expect(fillChanged({pattern: 'dots'})).toEqual(['marks', 'count', 'sample']);
+    expect(fillChanged({shading: 'form'})).toEqual(['marks', 'count', 'sample']);
+    expect(fillChanged({core: true})).toEqual(['marks', 'count', 'sample']);
     // Edge tone: the light, Shadow and Width find the lines again; Boundary and Core only the band's share.
-    expect(edgeChanged({light: 'right'})).toEqual(['sampleBand', 'sampleShare', 'sample', 'band', 'bandShare', 'marks', 'count']);
-    expect(edgeChanged({}, {shadow: 'cast'})).toEqual(['sampleBand', 'sampleShare', 'sample', 'band', 'bandShare', 'marks', 'count']);
-    expect(edgeChanged({}, {width: 'wide'})).toEqual(['sampleBand', 'sampleShare', 'sample', 'band', 'bandShare', 'marks', 'count']);
-    expect(edgeChanged({boundary: 'hard'})).toEqual(['sampleShare', 'sample', 'bandShare', 'marks', 'count']);
-    expect(edgeChanged({core: true})).toEqual(['sampleShare', 'sample', 'bandShare', 'marks', 'count']);
+    expect(edgeChanged({light: 'right'})).toEqual(['band', 'bandShare', 'marks', 'count', 'sampleBand', 'sampleShare', 'sample']);
+    expect(edgeChanged({}, {shadow: 'cast'})).toEqual(['band', 'bandShare', 'marks', 'count', 'sampleBand', 'sampleShare', 'sample']);
+    expect(edgeChanged({}, {width: 'wide'})).toEqual(['band', 'bandShare', 'marks', 'count', 'sampleBand', 'sampleShare', 'sample']);
+    expect(edgeChanged({boundary: 'hard'})).toEqual(['bandShare', 'marks', 'count', 'sampleShare', 'sample']);
+    expect(edgeChanged({core: true})).toEqual(['bandShare', 'marks', 'count', 'sampleShare', 'sample']);
     expect(edgeChanged({closeGaps: 'small'})).toEqual(['band', 'bandShare', 'marks', 'count']);
-    expect(edgeChanged({pattern: 'crossed'})).toEqual(['sample', 'marks', 'count']);
-    expect(edgeChanged({}, {strokes: true})).toEqual(['sample', 'marks', 'count']);
+    expect(edgeChanged({pattern: 'crossed'})).toEqual(['marks', 'count', 'sample']);
+    expect(edgeChanged({}, {strokes: true})).toEqual(['marks', 'count', 'sample']);
     // The Shading page is Shape tone's: it changes nothing in Edge tone.
     expect(edgeChanged({shading: 'form', fadeToward: 'middle', fadeTo: 40, reach: 'most'})).toEqual([]);
   });
@@ -2967,27 +2968,63 @@ describe('A tap answers at once (TASK-0028)', () => {
   it('works out again only the pieces a tap changed: Pattern makes the marks again, Boundary the band\'s share, not the lines', () => {
     const store: WorkStore = new Map();
     workAll(store, inputsFor('fill', DEFAULT_SETTINGS, DEFAULT_EDGE_SETTINGS, SQUARE), 'main');
-    expect(workAll(store, inputsFor('fill', {...DEFAULT_SETTINGS, pattern: 'dots'}, DEFAULT_EDGE_SETTINGS, SQUARE), 'main')).toEqual(['screen: sample 0 ms', 'screen: marks 0 ms', 'screen: element count 0 ms']);
+    expect(workAll(store, inputsFor('fill', {...DEFAULT_SETTINGS, pattern: 'dots'}, DEFAULT_EDGE_SETTINGS, SQUARE), 'main')).toEqual(['screen: marks 0 ms', 'screen: element count 0 ms', 'screen: sample 0 ms']);
     expect(workAll(store, inputsFor('fill', {...DEFAULT_SETTINGS, pattern: 'dots', oldTone: 'keep'}, DEFAULT_EDGE_SETTINGS, SQUARE), 'main')).toEqual([]);
     const edgeStore: WorkStore = new Map();
     workAll(edgeStore, inputsFor('edge', DEFAULT_SETTINGS, DEFAULT_EDGE_SETTINGS, EDGE_DRAWING), 'main');
     expect(workAll(edgeStore, inputsFor('edge', {...DEFAULT_SETTINGS, boundary: 'hard'}, DEFAULT_EDGE_SETTINGS, EDGE_DRAWING), 'main')).toEqual([
-      "screen: sample's band share 0 ms",
-      'screen: sample 0 ms',
       "screen: band's share 0 ms",
       'screen: marks 0 ms',
       'screen: element count 0 ms',
+      "screen: sample's band share 0 ms",
+      'screen: sample 0 ms',
     ]);
     // On the Shadow page the sample and the whole fill are worked out, as on the main screen (TASK-0068).
     expect(workAll(edgeStore, inputsFor('edge', {...DEFAULT_SETTINGS, light: 'right'}, DEFAULT_EDGE_SETTINGS, EDGE_DRAWING), 'shadow')).toEqual([
-      "screen: sample's band 0 ms",
-      "screen: sample's band share 0 ms",
-      'screen: sample 0 ms',
       'screen: band 0 ms',
       "screen: band's share 0 ms",
       'screen: marks 0 ms',
       'screen: element count 0 ms',
+      "screen: sample's band 0 ms",
+      "screen: sample's band share 0 ms",
+      'screen: sample 0 ms',
     ]);
+  });
+
+  it('leaves the made-up sample out once there are marks to show, and works it out when there are none (TASK-0076)', () => {
+    /** As the screen does it: each piece is asked about at its own turn. */
+    const workNow = (store: WorkStore, inputs: WorkInputs): string[] => {
+      const keys = workKeys(inputs.kind, inputs.settings, inputs.edge, 1);
+      const done: string[] = [];
+      for (const piece of workOnPage(inputs.kind, 'main', inputs.selection !== null)) {
+        if (workNeeded(store, piece, keys)) {
+          bringUpToDate(store, piece, keys, inputs, () => undefined, () => 0);
+          done.push(piece);
+        }
+      }
+      return done;
+    };
+    const fill = (s: Partial<ToneSettings>, strokes: OutlineStroke[] | null) => inputsFor('fill', {...DEFAULT_SETTINGS, ...s}, DEFAULT_EDGE_SETTINGS, strokes);
+    const store: WorkStore = new Map();
+    // Before the selection is read the made-up sample stands in.
+    expect(workNow(store, fill({}, null))).toEqual(['sample']);
+    expect(workNow(store, fill({}, SQUARE))).toEqual(['area', 'marks', 'count']);
+    // A tap that changes the marks works out no sample, and one that changes only its colour or nothing works out nothing.
+    expect(workNow(store, fill({pattern: 'along'}, SQUARE))).toEqual(['marks', 'count']);
+    expect(workNow(store, fill({pattern: 'along', shade: 157}, SQUARE))).toEqual([]);
+    expect(workNow(store, fill({pattern: 'along', shade: 157, oldTone: 'keep'}, SQUARE))).toEqual([]);
+    // No area: the made-up sample is what the screen shows, so it follows the settings.
+    const open: WorkStore = new Map();
+    const gap = [{...SQUARE[0], points: SQUARE[0].points.slice(0, 3)}];
+    expect(workNow(open, fill({}, null))).toEqual(['sample']);
+    expect(workNow(open, fill({pattern: 'dots'}, gap))).toEqual(['area', 'marks', 'count', 'sample']);
+    expect(latestWork(open, 'marks', 'fill', 1)).toBeNull();
+    expect(workNow(open, fill({pattern: 'dots', shade: 157}, gap))).toEqual(['sample']);
+    // Edge tone's three pieces of the sample are left out in the same way.
+    const edge = (s: Partial<ToneSettings>) => inputsFor('edge', {...DEFAULT_SETTINGS, ...s}, DEFAULT_EDGE_SETTINGS, EDGE_DRAWING);
+    const edgeStore: WorkStore = new Map();
+    expect(workNow(edgeStore, edge({}))).toEqual(['band', 'bandShare', 'marks', 'count']);
+    expect(workNow(edgeStore, edge({light: 'right'}))).toEqual(['band', 'bandShare', 'marks', 'count']);
   });
 
   describe('answers kept for choices already tried (TASK-0058)', () => {
@@ -3692,10 +3729,10 @@ describe('A Background row: a solid colour under the marks of Shape tone (TASK-0
       return workOnPage(kind, 'main', true).filter(p => keys[p] !== before[p]);
     };
     expect(base.marks).toBeDefined();
-    expect(changed({background: 0})).toEqual(['sample', 'marks', 'count']);
-    expect(changed({background: 201})).toEqual(['sample', 'marks', 'count']);
+    expect(changed({background: 0})).toEqual(['marks', 'count', 'sample']);
+    expect(changed({background: 201})).toEqual(['marks', 'count', 'sample']);
     // White under the marks keeps the area off the outline's ink, as White marks do, so the area is found again.
-    expect(changed({background: WHITE_SHADE})).toEqual(['sample', 'area', 'marks', 'count']);
+    expect(changed({background: WHITE_SHADE})).toEqual(['area', 'marks', 'count', 'sample']);
     // With Solid no background is drawn, so a tap on it changes nothing.
     expect(workKeys('fill', settings({pattern: 'solid', background: 0}), DEFAULT_EDGE_SETTINGS, 1)).toEqual(workKeys('fill', settings({pattern: 'solid'}), DEFAULT_EDGE_SETTINGS, 1));
     // Marks worked out with None are not current for Black: Fill waits.
@@ -4068,9 +4105,9 @@ describe('A Background row in Edge tone: a solid colour under the band (TASK-003
       const before = workKeys('edge', DEFAULT_SETTINGS, edgeOf(), 1);
       return workOnPage('edge', 'main', true).filter(p => keys[p] !== before[p]);
     };
-    expect(changed({background: 0})).toEqual(['sample', 'marks', 'count']);
+    expect(changed({background: 0})).toEqual(['marks', 'count', 'sample']);
     // White under black marks stops at the ink, so its own band is found.
-    expect(changed({background: WHITE_SHADE})).toEqual(['sample', 'band', 'bandShare', 'marks', 'count']);
+    expect(changed({background: WHITE_SHADE})).toEqual(['band', 'bandShare', 'marks', 'count', 'sample']);
     expect(workKeys('edge', settings({pattern: 'solid', background: 0}), edgeOf(), 1)).toEqual(workKeys('edge', settings({pattern: 'solid'}), edgeOf(), 1));
     // The sample: the band's Solid marks in the background's colour, the dots over them, on white.
     const s = settings({pattern: 'dots', shade: WHITE_SHADE, background: 0});
@@ -4412,7 +4449,7 @@ describe('A Covers row: the background under the whole shape or under the shaded
       const before = workKeys('fill', settings({...from, covers: 'whole'}), DEFAULT_EDGE_SETTINGS, 1);
       return workOnPage('fill', 'main', true).filter(p => keys[p] !== before[p]);
     };
-    expect(changed({covers: 'shade'}, {shading: 'flat'})).toEqual(['sample', 'marks', 'count']);
+    expect(changed({covers: 'shade'}, {shading: 'flat'})).toEqual(['marks', 'count', 'sample']);
     expect(changed({covers: 'shade'}, {shading: 'none'})).toEqual([]);
     expect(changed({covers: 'shade'}, {shading: 'form', background: null})).toEqual([]);
     // The Shading page's sample draws the same background as the fill, under the shade only; the Tone page's the same.

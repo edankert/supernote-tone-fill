@@ -10,7 +10,7 @@ updated: 2026-12-18
 source: ["Edwin, 2026-12-17: \"Can we close the other features as well?\"", "Edwin, 2026-12-18: \"Implement FEAT-0008, 0009 0010 and all the issues. (do not implement FEAT-0006 mark as larer, not really needed at the moment we will only do if this becomes an issue)\""]
 goal: "Tone Fill 1.0.1 reaches the tablet as one build: Edge tone and Shape tone keep answering taps while they work out the tone and finish sooner, one tap on undo takes a fill away, every mark says which fill it belongs to, a full page is never offered a new layer, and the back button is as big as ✕."
 requirements: []
-tasks: ["[[TASK-0045-A-Tag-That-Names-The-Fill-And-The-Part]]", "[[TASK-0057-One-Pass-For-The-Marks-Band-And-The-Backgrounds-Band]]", "[[TASK-0058-Areas-And-Bands-Kept-For-Choices-Already-Tried]]", "[[TASK-0059-No-New-Layer-On-A-Full-Page]]", "[[TASK-0060-A-Back-Button-As-Big-As-Close]]", "[[TASK-0064-Build-1-0-1-And-Walk-Its-Tablet-Checks]]", "[[TASK-0075-Partly-Erased-Lines-Count-As-Part-Of-The-Outline]]"]
+tasks: ["[[TASK-0045-A-Tag-That-Names-The-Fill-And-The-Part]]", "[[TASK-0057-One-Pass-For-The-Marks-Band-And-The-Backgrounds-Band]]", "[[TASK-0058-Areas-And-Bands-Kept-For-Choices-Already-Tried]]", "[[TASK-0059-No-New-Layer-On-A-Full-Page]]", "[[TASK-0060-A-Back-Button-As-Big-As-Close]]", "[[TASK-0064-Build-1-0-1-And-Walk-Its-Tablet-Checks]]", "[[TASK-0075-Partly-Erased-Lines-Count-As-Part-Of-The-Outline]]", "[[TASK-0076-The-Sample-Answers-Fast-With-Lines-Along-The-Outline]]"]
 fixes: ["[[ISS-0001-Edge-Tone-Slow-On-A-Long-Line]]", "[[ISS-0002-Shape-Tone-Choices-Answer-Late-On-The-Main-Screen]]", "[[ISS-0003-New-Layer-Offered-When-The-Page-Has-No-Room]]", "[[ISS-0004-Back-Button-Smaller-Than-Close-And-System-Back]]"]
 release: ""
 acceptance_exception: ""
@@ -38,6 +38,7 @@ In scope, in this feature's own tasks:
 - **No new layer on a full page:** [[TASK-0059-No-New-Layer-On-A-Full-Page]], the fix for [[ISS-0003-New-Layer-Offered-When-The-Page-Has-No-Room]].
 - **A back button as big as ✕:** [[TASK-0060-A-Back-Button-As-Big-As-Close]], the fix for [[ISS-0004-Back-Button-Smaller-Than-Close-And-System-Back]].
 - **Partly erased lines count as outline:** [[TASK-0075-Partly-Erased-Lines-Count-As-Part-Of-The-Outline]], added on 2026-12-22 after Shape tone told Edwin that a closed rectangle had a gap.
+- **A fast sample with lines that follow the outline:** [[TASK-0076-The-Sample-Answers-Fast-With-Lines-Along-The-Outline]], added on 2026-12-22 after a tap took 7 to 14 seconds on Edwin's rectangle.
 - **The tablet sitting:** [[TASK-0064-Build-1-0-1-And-Walk-Its-Tablet-Checks]], one build with all of the above and the two other features, walked by Edwin.
 
 In scope, as a later step and not a task of this round:

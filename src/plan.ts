@@ -2989,16 +2989,33 @@ export const WORK_MADE_FROM: Record<ScreenKind, Partial<Record<WorkPiece, WorkPi
 };
 
 /**
- * The work a page does. The main screen and the Tone, Shading and Shadow pages work out the made-up sample and, once the
- * selection has been read, the area or band and all of its marks: the sample shows a piece of the user's own drawing,
- * and its tone is cut from those marks (TASK-0068). The made-up sample is worked out too, as the stand-in while the
- * area is read. The Layer page has no sample and works out nothing.
+ * The work a page can do, in the order it is done. The main screen and the Tone, Shading and Shadow pages work out the
+ * made-up sample and, once the selection has been read, the area or band and all of its marks first: the sample shows a
+ * piece of the user's own drawing, and its tone is cut from those marks (TASK-0068). The made-up sample then stands in
+ * only when there are no marks (workNeeded). The Layer page has no sample and works out nothing.
  */
 export function workOnPage(kind: ScreenKind, page: ScreenPage, selectionRead: boolean): WorkPiece[] {
   if (page === 'layer') {
     return [];
   }
-  return selectionRead ? [...SAMPLE_WORK[kind], ...FILL_WORK[kind]] : SAMPLE_WORK[kind];
+  return selectionRead ? [...FILL_WORK[kind], ...SAMPLE_WORK[kind]] : SAMPLE_WORK[kind];
+}
+
+/**
+ * Whether a piece still has to be worked out for these keys: not when it is current, and not when it belongs to the
+ * made-up sample while the marks are current and there are some. The screen then shows the user's own drawing
+ * (realSample), and nobody sees the made-up one; working it out took up to 1.3 s of every tap (TASK-0076).
+ */
+export function workNeeded(store: WorkStore, piece: WorkPiece, keys: Record<WorkPiece, string>): boolean {
+  if (store.get(piece)?.key === keys[piece]) {
+    return false;
+  }
+  if (!SAMPLE_WORK.edge.includes(piece)) {
+    return true;
+  }
+  const kept = store.get('marks');
+  const marks = kept?.key === keys.marks ? (kept.value as WorkValues['marks']) : null;
+  return !marks || 'error' in marks;
 }
 
 /** The settings a piece reads by itself, not counting the piece it is made from. */

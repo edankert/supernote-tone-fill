@@ -150,6 +150,7 @@ import {
   tapLine,
   tapsWaitingCount,
   workKeys,
+  workNeeded,
   workOnPage,
   type FillState,
   type SampleDrawing,
@@ -615,7 +616,7 @@ function App(): React.JSX.Element {
       edgeScene: EDGE_SAMPLE,
     };
     const keysNow = workKeys(kind, settings, edge, opening);
-    const todo = workOnPage(kind, subPage, inputs.selection !== null).filter(piece => work.current.get(piece)?.key !== keysNow[piece]);
+    const todo = workOnPage(kind, subPage, inputs.selection !== null).filter(piece => workNeeded(work.current, piece, keysNow));
     if (todo.length === 0) {
       // Nothing to work out, such as after a tap on Old tone or Layer: those taps have no result to wait for.
       tapsAnswered.current = null;
@@ -625,6 +626,9 @@ function App(): React.JSX.Element {
     // again, and this effect's cleanup stops the pieces not yet worked out; the next run starts from the new settings.
     return runInTurns(
       todo.map(piece => () => {
+        if (!workNeeded(work.current, piece, keysNow)) {
+          return undefined; // The made-up sample, now that the marks before it are ready.
+        }
         if (isNativePiece(kind, piece)) {
           // The module answers later; the screen answers taps meanwhile, and the next piece waits (TASK-0054).
           return bringUpToDateLater(work.current, piece, keysNow, inputs, logLine, Date.now, readNativeGrid).then(count => {
