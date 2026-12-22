@@ -37,12 +37,13 @@ The README describes the new tone, the build goes to the tablet, and Edwin walks
 
 ## Handoff
 - 2026-12-22, 17:10: Edwin installed 1.0.7 and could not fill: it said his outline had a gap, because two of its lines were partly erased. That is fixed in 1.0.8 ([[TASK-0075-Partly-Erased-Lines-Count-As-Part-Of-The-Outline]]), which is in `MyStyle` and not installed yet. No fill has been made with pen strokes on the tablet so far. Next: Edwin installs 1.0.8 and walks [[TST-0011-Tone-Drawn-As-Pen-Strokes-On-Device]], step 1 first, with the log read right after it. Then the measured times go into `MARK_SECONDS` in `src/plan.ts`. After that come the change note, the independent review and the close-out of [[FEAT-0013-Tone-Drawn-As-Pen-Strokes]].
-- **Done:** commits dbfb998 (Replace), 232ff18 (Fill) and 38b8f6a (build 1.0.7 and README), pushed, CI green. `npm test`: 778 passed.
-- **Blocked on:** the tablet run, which only Edwin can do. The four open boxes above all need it.
-- **Edwin's words:** 2026-12-22: "Implement FEAT-0013 fully." He has not yet said anything about how the new tone looks.
+- **Done:** commits dbfb998 (Replace), 232ff18 (Fill), 38b8f6a (build 1.0.7 and README), d95f121 (partly erased lines, TASK-0075) and 4866322 (build 1.0.8), pushed, CI green. `npm test`: 822 passed in 13 suites.
+- **Blocked on:** the tablet run, which only Edwin can do. The four open boxes above all need it. At 17:19 the tablet's log showed no run of 1.0.8 yet.
+- **Edwin's words:** 2026-12-22: "Implement FEAT-0013 fully." Later that day, about 1.0.7: "It tells me the outline I selected has gaps but it hasn't got gaps, did you somehow implemented the 4px rule or something? The > 4px rule should only apply to comic panels ..." Nothing yet about how the new tone looks.
 - **Set aside, with the reason:**
   - Keeping dots and the background as they were: they are straight lines in the code, not polygons, so they take the same route. Dots go back only if they look wrong in step 3.
   - Rounding the points to the nearest pixel: the Supernote cuts both kinds to whole pixels already, so rounding would move the tone from where it lies today.
   - Placing old tone by the box in `recognizeResult`, which needs no device call: the Supernote does not correct that box when a stroke moves, so Replace could take the wrong marks.
   - Asking the size of a new stroke's lists before filling them: a new list is always empty, and it would cost three more device calls a mark.
-  - Removing the pieces the eraser left by their outline: whether they keep the tag is not known. Step 8 shows what happens to them.
+  - Removing the pieces the eraser left by their outline: whether they keep the tag is not known. Step 8 shows what happens to them. Since 1.0.8 a piece that lost its tag also counts as a line of the drawing when it is lassoed, so look at that in step 8 too.
+  - Reading a partly erased line's own points from the note file: the outline of its ink is enough to close an area, and reading the file takes seconds on a big note.
