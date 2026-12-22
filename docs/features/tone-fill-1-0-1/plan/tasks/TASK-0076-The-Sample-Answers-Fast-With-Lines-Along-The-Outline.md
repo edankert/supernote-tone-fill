@@ -56,5 +56,13 @@ From the tablet's log of 2026-12-22, 17:26 to 17:29, a rectangle of 126,170 cell
 
 The tablet took 6 to 14 times as long as the Mac for the same work, so 1 to 2 seconds are expected there. That is a guess until it is measured.
 
+## Handoff
+- 2026-12-22 17:45: built 1.0.9 (versionCode 28) with [[TASK-0076-The-Sample-Answers-Fast-With-Lines-Along-The-Outline]] and the measured times per mark, `COMPARE_NATIVE_WITH_JS` still on. `ToneFill.snplg` is 947,407 bytes, md5 92dae0b2e0aa5559d34fc58015e9f5a3; the same md5 is in /sdcard/MyStyle/ToneFill.snplg.
+- **Done:** the code, its tests and the build. `npm test`: 824 tests in 13 suites.
+- **Next:** Edwin installs 1.0.9 and walks step 12 of [[TST-0010-The-Sample-From-Your-Own-Drawing-On-Device]]. Read `adb logcat -d -v time | rg TFTIME` right after it: the tablet drops the lines after a minute or two. If Along still takes more than about 2 seconds, the next step is to work out its lines in the Kotlin module, as the area already is.
+- **Blocked on:** the tablet, which only Edwin can use. The last box above needs it.
+- **Edwin's words:** 2026-12-22: "I have filled the rectangle, the previews were alsoe very slow. Can we do something about that?"
+- **Set aside:** turning off `COMPARE_NATIVE_WITH_JS`, which adds about 2 seconds to the first opening after the plugin starts. [[TST-0007-Band-And-Area-Worked-Out-Natively-On-Device]] still needs it.
+
 ## Notes
 - Risk scan: no trigger applies. Impact analysis: the project has no `REQ-*` or `ADR-*` notes. [[FEAT-0012-The-Sample-Shows-Part-Of-Your-Own-Drawing]] keeps the made-up scene as the stand-in, and this task keeps that.

@@ -176,7 +176,7 @@ items:
       parent: FEAT-0008
     TASK-0075:
       file: docs/features/tone-fill-1-0-1/plan/tasks/TASK-0075-Partly-Erased-Lines-Count-As-Part-Of-The-Outline.md
-      status: doing
+      status: done
       parent: FEAT-0008
     TASK-0072:
       file: docs/features/tone-as-pen-strokes/plan/tasks/TASK-0072-Replace-Finds-Tone-Drawn-As-Pen-Strokes.md
@@ -581,7 +581,7 @@ metrics:
     phases_total: 1
     phases_done: 0
     tasks_total: 76
-    tasks_done: 52
+    tasks_done: 53
     tests_total: 1
     tests_passing: 0
     tests_failing: 0

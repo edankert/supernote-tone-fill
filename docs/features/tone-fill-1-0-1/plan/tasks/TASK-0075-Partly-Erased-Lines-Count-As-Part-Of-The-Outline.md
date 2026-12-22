@@ -2,7 +2,7 @@
 type: "[[task]]"
 id: TASK-0075
 title: "A line that was partly erased counts as part of the outline"
-status: doing
+status: done
 phase: 
 owner: unassigned
 created: 2026-12-22
@@ -38,7 +38,7 @@ Evidence, from the tablet's log and the open note (`EventProbe-20261222-141125-c
 - [x] A selected line that still cannot be read is counted, and the screen says how many were left out. The log says of each one why.
 - [x] Unit tests with the real outlines of strokes 124 and 126: Edwin's rectangle closes in both states of the table.
 - [x] `npm test`, `npx tsc --noEmit` and `npm run lint` pass.
-- [ ] On the tablet: the same rectangle gives "Found 1 closed area" ([[TST-0002-Tone-Fill-On-Device]], step 58).
+- [x] On the tablet: the same rectangle gives "Found 1 closed area" ([[TST-0002-Tone-Fill-On-Device]], step 58).
 
 ## Outcome
 - `inkStrokes` in `src/outline.ts` turns the outline of a stroke's ink into outline lines. Ink in one ring becomes its middle line. Ink with a hole, or a middle line that does not fit the ink, is read from its edges instead, each moved in by half the pen's width.
@@ -47,6 +47,7 @@ Evidence, from the tablet's log and the open note (`EventProbe-20261222-141125-c
 - Checked on the Mac against all 513 partly erased strokes of the test note, by a script that is not kept. 512 gave a middle line and one, with a hole, was read from its edges. The line's own width missed a corner of the ink by 3.6 px at most, at an end that was cut flat. One stroke took about 5 ms on the Mac; the time on the tablet is not measured yet.
 
 ## Handoff
+- 2026-12-22 17:26:52, build 1.0.8 on the tablet: Edwin lassoed the rectangle again. The log says "5 outline lines, 166 points, on layers 0; 1 partly erased, 0 left out, read in 77 ms", an area of 126,170 cells was found, and the fill was drawn in it. The rest of step 58 of [[TST-0002-Tone-Fill-On-Device]], the rubbed corners and the missing piece, is not walked yet.
 - 2026-12-22 17:10: built 1.0.8 (versionCode 27) with [[TASK-0075-Partly-Erased-Lines-Count-As-Part-Of-The-Outline]], `COMPARE_NATIVE_WITH_JS` still on. `ToneFill.snplg` is 947,220 bytes, md5 031d153526b04e303b15cba7052eb22f; the same md5 is in /sdcard/MyStyle/ToneFill.snplg. Next: Edwin installs it and walks step 58 of [[TST-0002-Tone-Fill-On-Device]], or lassoes the rectangle that failed. The log line "outline lines" then shows how many lines were partly erased, how many were left out and how long the reading took.
 
 ## Notes
