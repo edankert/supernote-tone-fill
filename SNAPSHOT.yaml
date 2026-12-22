@@ -55,15 +55,15 @@ counters:
   REQ: 0
   RISK: 5
   REL: 1
-  TASK: 76
+  TASK: 78
   TST: 11
   WF: 0
 
 # Current focus (set when something is actively being worked).
 focus:
   phase: ""        # Active development phase (PHASE-### note link/ID preferred)
-  feature: "FEAT-0008"
-  task: "TASK-0076"
+  feature: "FEAT-0012"
+  task: "TASK-0077"
   issue: "ISS-0001"
   release: ""
 
@@ -161,15 +161,23 @@ items:
       title: "The sample shows part of your own drawing at actual size, and a drag moves it"
       status: doing
       owner: "user:edwin"
-      tasks: ["TASK-0068", "TASK-0069", "TASK-0070"]
+      tasks: ["TASK-0068", "TASK-0069", "TASK-0070", "TASK-0077", "TASK-0078"]
       tests: ["TST-0001", "TST-0010"]
-      risks: ["RISK-0001"]
+      risks: ["RISK-0001", "RISK-0004"]
     FEAT-0013:
       file: "docs/features/tone-as-pen-strokes/FEAT-0013-Tone-Drawn-As-Pen-Strokes.md"
       title: "Tone is drawn as pen strokes, so a fill takes about half the time"
       status: doing
       owner: "user:edwin"
   tasks:
+    TASK-0077:
+      file: docs/features/sample-from-your-drawing/plan/tasks/TASK-0077-A-Square-Sample-Beside-A-Picture-Of-The-Whole-Area.md
+      status: doing
+      parent: FEAT-0012
+    TASK-0078:
+      file: docs/features/sample-from-your-drawing/plan/tasks/TASK-0078-Kotlin-Draws-The-Tone-In-Both-Pictures.md
+      status: doing
+      parent: FEAT-0012
     TASK-0076:
       file: docs/features/tone-fill-1-0-1/plan/tasks/TASK-0076-The-Sample-Answers-Fast-With-Lines-Along-The-Outline.md
       status: doing
@@ -580,7 +588,7 @@ metrics:
     features_done: 6
     phases_total: 1
     phases_done: 0
-    tasks_total: 76
+    tasks_total: 78
     tasks_done: 53
     tests_total: 1
     tests_passing: 0
