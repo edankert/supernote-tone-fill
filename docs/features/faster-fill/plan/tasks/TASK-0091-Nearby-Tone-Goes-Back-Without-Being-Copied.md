@@ -53,3 +53,6 @@ The nearby pen strokes the lasso hands over now go into the sticker without bein
 ### Checked on the Mac, 2026-12-23
 - `npx jest --silent` ran 17 suites and 991 tests, 0 failed. `npx tsc --noEmit` and `npm run lint` are clean.
 - **The library's own check** passes a lassoed pen stroke with its unused fields null (`__tests__/held-element.test.ts`). It takes the null fields that it names off the object it is given, which is why the sticker gets its own copy of the element and of `stroke`.
+
+## Handoff (2026-12-23)
+Build 1.0.22 (versionCode 41) holds this and is in `MyStyle` on the tablet. Nobody has run it yet. Left to do: on the test note, an edge fill with Replace on the big shape, then a second one. In the log read "nearby tone for the sticker", the total time, and in the second fill "nearby strokes that went back as held". Compare the nearby tone on a screenshot. The library's Java source in `node_modules/sn-plugin-lib` does not show whether a held stroke is accepted: `convertElement2Sticker` only passes the elements on to the Supernote's own app.
