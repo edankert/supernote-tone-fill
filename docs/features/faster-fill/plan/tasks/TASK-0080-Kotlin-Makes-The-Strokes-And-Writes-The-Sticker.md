@@ -28,12 +28,12 @@ Making 2,005 strokes takes 10.6 s today, and writing them to the sticker file 4.
 - [x] When one stroke is refused, the fill waits for the calls still running and then releases every element made. The error still says how many marks were made. Tested in jest.
 
 ### Step 2: the trial, before anything else is built on it
-- [ ] Kotlin gets the library's module from its React context and makes the strokes of fills of at most 100 marks. Larger fills go through JavaScript.
+- [x] Kotlin gets the library's module from its React context and makes the strokes of fills of at most 100 marks. Larger fills go through JavaScript.
 - [x] Every call to the library runs on React's native modules thread. No `Thread` or executor of our own calls it.
-- [ ] In the trial build, the first Replace after the plugin starts also times `getElements` and `getLassoElements` through Kotlin, once each, and releases what they gave. The log has "the call" and "in Kotlin" for each, beside the time the same call took through JavaScript.
-- [ ] A new version is built with `npm run build:plugin` and installed, and Edwin is told its version and what to do: one small fill, undo, redo, then a Replace over it.
-- [ ] On the tablet, the strokes made through Kotlin come back with their `tf1` tag, and the Replace finds and removes them. The log has no "treat as host identity". The whole log is searched for that text, not only the `TFTIME` lines.
-- [ ] The result, and which row of the table in `plan/PLAN.md`, "What the trial decides", applies, is written in Notes. If the trial fails, step 3 is not built and the Kotlin way is taken out.
+- [x] In the trial build, the first Replace after the plugin starts also times `getElements` and `getLassoElements` through Kotlin, once each, and releases what they gave. The log has "the call" and "in Kotlin" for each, beside the time the same call took through JavaScript.
+- [x] A new version is built with `npm run build:plugin` and installed, and Edwin is told its version and what to do: one small fill, undo, redo, then a Replace over it.
+- [x] On the tablet, the strokes made through Kotlin come back with their `tf1` tag, and the Replace finds and removes them. The log has no "treat as host identity". The whole log is searched for that text, not only the `TFTIME` lines.
+- [x] The result, and which row of the table in `plan/PLAN.md`, "What the trial decides", applies, is written in Notes. If the trial fails, step 3 is not built and the Kotlin way is taken out.
 
 ### Step 3: every fill
 - [ ] **Groups.** JavaScript sends the strokes in groups of about 100 and waits for each answer, so the thread is free between groups and the progress bar moves.
@@ -51,9 +51,11 @@ Making 2,005 strokes takes 10.6 s today, and writing them to the sticker file 4.
 Steps 1 and 2 are written and pass on the Mac (2026-12-23). No build was made and nothing has run on the tablet. So whether Kotlin may call the library at all is still unknown. Step 3 is not started.
 
 ## Notes
-- **The trial on the tablet, 1.0.11, 2026-12-23 08:39 to 08:46.** One question is still open: whether the strokes made through Kotlin keep their tag. Edwin made one small fill, but no Replace over it yet.
+- **The trial on the tablet, 1.0.11, 2026-12-23 08:39 to 08:57: passed.** Kotlin may make the strokes. The third and fourth rows of the table in the [plan](../PLAN.md) apply.
+  - **The tag comes back.** At 08:56:18 a Replace found "52 of the 52 marks of fill 0ksr86, made through Kotlin, by their tag" and removed all 52. It removed them through the note's file, because the outline lay on the tone's layer ([[ISS-0005-Replace-Empties-Undo-When-The-Outline-Is-On-The-Tone-Layer]]).
+  - **Not seen:** whether undo and redo work on the small fill. The log does not show it.
   - **Kotlin reaches the library.** It made 52 pen strokes in 137 ms (library calls 49 ms, in Kotlin 73 ms). The sticker took them, and they are on the page.
-  - **No host identity.** The tablet's log was searched for "treat as host identity" and "capture pluginId" every 20 s from 08:41:31, and as a whole from 08:45:21 on, which covers the small fill. Neither text was there.
+  - **No host identity.** The tablet's log was searched for "treat as host identity" and "capture pluginId" every 20 s from 08:41:31 to 08:56:54, and as a whole for both small fills. Neither text was there.
   - **`getElements`:** 3,415 ms through JavaScript, 3,188 ms for the call through Kotlin, for 3,314 items. The gain is under 1 s, so JavaScript keeps calling it.
   - **`getLassoElements`:** 1,776 ms through JavaScript, 1,331 ms for the call through Kotlin, for 1,119 items. The gain is under 1 s, so only the lookup set of [[TASK-0082-The-Lasso-Check-Reads-Through-Kotlin]] is left.
   - **`convertElement2Sticker`:** 286 ms through JavaScript, 236 ms for the call through Kotlin, for 52 strokes. Nearly all of it is the Supernote's own time.
@@ -84,8 +86,8 @@ Steps 1 and 2 are written and pass on the Mac (2026-12-23). No build was made an
 
 - **Built:** 1.0.11 (versionCode 30), 2026-12-23, 08:24, and copied to `MyStyle` on the tablet. Edwin still has to install it there.
 - **Walked, 08:39 to 08:46:** the preview, two large Replaces and one small fill. The results are in Notes, "The trial on the tablet".
-- **Next, Edwin:** undo and redo the small fill, then a Replace over it. The line `trial: Replace finds … of the 52 marks` says whether the tag came back.
-- **Next, here:** [[TASK-0085-Replace-Reads-Only-What-The-Lasso-Holds]] does not depend on that answer and goes first. Step 3 follows when the tag has come back.
+- **The trial has passed** (08:57): the tag came back on all 52 strokes. The last Replace emptied the undo list, which is [[ISS-0005-Replace-Empties-Undo-When-The-Outline-Is-On-The-Tone-Layer]].
+- **Next, here:** [[TASK-0085-Replace-Reads-Only-What-The-Lasso-Holds]] does not depend on that answer and goes first. Step 3 follows after it.
 - **Never commit with this task:** the changed files under `.claude/`, `.project-os-sync`, `tools/adapters/claude-code/ADAPTER.md`, `tools/scripts/generate-adapters.py` and `tools/scripts/test-handover.sh`. They were there before.
 - **Set aside:** see [[FEAT-0014-Fill-Is-Much-Faster]], "Set aside".
 - **Edwin's words, 2026-12-23:** "yes, Fill itself should be faster too ... can we not read the page with kotlin as well?" and "Make sure to consult the common plugin docs for more information which has been gathered over the last couple of days."
