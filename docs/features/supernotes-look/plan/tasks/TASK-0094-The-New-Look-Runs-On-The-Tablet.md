@@ -27,10 +27,12 @@ Edwin gets a build with the new title bar, the message band and the help page, a
 - [ ] It is written down whether Shape tone's main page fits without "▼ More below", which [[TASK-0084-The-Two-Preview-Boxes-Are-A-Little-Smaller]] waits for.
 - [ ] Opening Shape tone and Edge tone takes no longer than on 1.0.22.
 
-## Handoff (2026-12-23, 14:58)
-- **Done:** build 1.0.23 is in `MyStyle`. It has the title bar with Cancel and Fill, the message band, the "?" with "Tone Fill Help" ([[TASK-0092-The-New-Title-Bar-And-The-Message-Band]], [[TASK-0093-The-Question-Mark-And-The-Help-Page]]), and Edge tone without the made-up example ([[TASK-0095-Edge-Tone-Opens-Without-The-Made-Up-Example]]).
-- **Next:** Edwin installs it and walks [[TST-0013-The-New-Look-And-The-Help-Page-On-Device]]. Then read the log for the time Edge tone takes to open with Along, and look at screenshots of both main pages.
-- **To tell Edwin or ask:** "Cancel" is grey during a fill, which changes the choice of 2026-12-13.
+## Handoff (2026-12-23, 15:51)
+- **Done:** build 1.0.23 is on the tablet and Edwin has tried it. He filled the big shape once with Shape tone and once with Edge tone, and said "done, read the log". The times are under "Measured" below.
+- **Next, with Edwin at the tablet:** he lassos the big shape, opens Edge tone and leaves it open; read the opening time with Along from the log and take a screenshot. Then the same with Shape tone, to see whether "▼ More below" shows. No fill is needed.
+- **Asked, not answered yet:** can he read all the text, also on the help page, and does he want to keep the bold row names?
+- **Set aside:** opening the screens from the Mac with made-up pen input, because it would touch his note.
+- **Told to Edwin:** "Cancel" is grey during a fill, which changes the choice of 2026-12-13. He has not objected.
 
 ## Measured on 1.0.23 (2026-12-23, 15:43 to 15:49, the big shape)
 Opening is counted from the "open" line to the "sample picture" line.
