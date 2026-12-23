@@ -25,7 +25,7 @@ related: ["[[ISS-0001-Edge-Tone-Slow-On-A-Long-Line]]", "[[ISS-0002-Shape-Tone-C
 # Edge tone's band and Shape tone's closed area worked out in native code
 
 ## Goal
-On the Supernote, Edge tone should find the tone beside a page-long line in about 1.5 to 5 seconds instead of 29.5. Shape tone's Close gaps and Inner shapes should answer a tap in well under a second instead of 1.6 to 2.7 seconds. A small Kotlin module inside the plugin does the grid work, and JavaScript keeps the rules for the marks and draws them. If the module is missing or fails, the plugin works as today, only slower, and the device log says which way it went.
+On the Supernote, Edge tone should find the tone beside a page-long line in about 1.5 to 5 seconds instead of 29.5. Shape tone's Close gaps and Inner shapes should answer a tap in well under a second instead of 1.6 to 2.7 seconds. A small Kotlin module inside the plugin does the grid work, and JavaScript draws the marks. It also keeps the rules for them as the fall-back ([[TASK-0090-Kotlin-Works-Out-The-Lines-Of-Edge-Tone]]). If the module is missing or fails, the plugin works as today, only slower, and the device log says which way it went.
 
 > [!quote] As requested (Edwin, 2026-12-18)
 > we have done the probe in the persepective project write up the implementation feature instead
@@ -68,7 +68,7 @@ In scope:
 
 Out of scope:
 - **A fill's own time.** Most of a fill is the Supernote writing the marks into the note: for 1929 marks, `insertElements` took 121.6 s of 126.8 s, and making the marks 4.2 s. That work runs in the note app, a separate process, so native code in the plugin cannot speed it up (supernote-plugins-common REF-0013, "What native code cannot speed up"). [[RISK-0001-A-Fill-May-Take-Too-Long]] keeps that hazard.
-- **Making the marks** (`edgeLines`, `toneLines`), and the samples on the Tone, Shading and Shadow pages. They stay in JavaScript. If the tablet run shows the marks step as the next slow step, that is a follow-up.
+- **The samples on the Tone, Shading and Shadow pages.** They stay in JavaScript. Making the marks (`edgeLines`, `toneLines`) was out of scope too until the tablet showed it to be slow; Kotlin now does it as well ([[TASK-0079-Kotlin-Works-Out-The-Lines-Of-Shape-Tone]], [[TASK-0090-Kotlin-Works-Out-The-Lines-Of-Edge-Tone]]).
 - **ISS-0001's fix (3)**, working only on cells near the line, because it changes the band far from the line.
 - **Any change to the rules.** The band, the area and the marks must come out the same as in build 1.0.0.
 

@@ -97,7 +97,31 @@ object ToneFillBand {
     private val cast: Boolean,
     private val pageW: Double,
     private val pageH: Double,
+    /** The lines the band is beside, as usableStrokes keeps them (EdgeBand.lines). */
+    internal val lines: List<ToneFillArea.Stroke>,
+    /** EdgeBand.widthPx. */
+    internal val widthPx: Double,
+    private val pieces: Core,
+    internal val probes: Probes,
   ) {
+    /** edgeToLine: the distance from each cell's centre to its nearest piece, worked out when Along first asks. */
+    internal val toLine: DoubleArray by lazy {
+      val out = DoubleArray(cols * rows) { Double.POSITIVE_INFINITY }
+      for (r in 0 until rows) {
+        for (c in 0 until cols) {
+          val i = r * cols + c
+          if (near[i] >= 0) {
+            out[i] = sqrt(pieces.dist2(near[i], pieces.centreX(c), pieces.centreY(r)))
+          }
+        }
+      }
+      out
+    }
+
+    /** The band for one rule at the ink, Boundary and Core, with what the lines of Edge tone ask of it. */
+    fun band(underInk: Boolean, hard: Boolean, core: Boolean): Band =
+      Band(this, cellsOf(underInk, hard, core), hard, core && !cast, Profile(cast, hard, core))
+
     /**
      * The band for one rule at the ink, Boundary and Core: the cells of Soft without Core, and, when the tone reaches under
      * the ink, the ink cells next to them (src/tone.ts cellsOf in findEdgeGround).
@@ -170,8 +194,63 @@ object ToneFillBand {
     fun shareAt(s: Double, hard: Boolean, core: Boolean): Double = Profile(cast, hard, core).share(s)
   }
 
+  /** The line (its index in the band's lines) whose shadow a point lies in, and where the ray toward the light crosses it. */
+  class CastBy(val line: Int, val x: Double, val y: Double)
+
+  /**
+   * src/tone.ts EdgeBand with its EdgeInside, as edgeGroundFrom builds them. `share`, `distance`, `rawShare` and `castBy`
+   * keep the nearest point they found in the ground's probes, so one thread at a time may ask one ground.
+   */
+  class Band internal constructor(
+    private val ground: Ground,
+    val cells: Cells,
+    val hard: Boolean,
+    /** EdgeBand.core: Core does nothing in a Cast band. */
+    val core: Boolean,
+    private val profile: Profile,
+  ) {
+    private val under = DoubleArray(ground.cols * ground.rows).also {
+      for (k in cells.underAt.indices) {
+        it[cells.underAt[k]] = cells.underShare[k]
+      }
+    }
+
+    val widthPx: Double get() = ground.widthPx
+    val lines: List<ToneFillArea.Stroke> get() = ground.lines
+    val toLine: DoubleArray get() = ground.toLine
+    val castShadow: Boolean get() = ground.probes.cast
+
+    /** The band as the line patterns of ToneFillLines read a region. */
+    fun region(): ToneFillArea.Region = ToneFillArea.Region(
+      ground.cols, ground.rows, ground.originX, ground.originY, cells.cells,
+      cells.left, cells.top, cells.right, cells.bottom, cells.count, ground.areas, null,
+    )
+
+    fun share(x: Double, y: Double): Double {
+      val probes = ground.probes
+      val i = probes.cellAt(x, y)
+      if (i < 0 || cells.cells[i].toInt() == 0) {
+        return 0.0
+      }
+      if (under[i] > 0) {
+        return under[i]
+      }
+      if (probes.cast) {
+        return profile.share(probes.castS(x, y))
+      }
+      return if (probes.nearestAt(x, y)) profile.share(probes.ruleS(x, y)) else 0.0
+    }
+
+    fun distance(x: Double, y: Double): Double = ground.probes.distance(x, y)
+    fun rawShare(x: Double, y: Double): Double = ground.probes.rawShare(x, y)
+    fun open(x: Double, y: Double): Boolean = ground.probes.open(x, y)
+
+    /** Only for a Cast band (castShadow); null where no line within the Width shades the point. */
+    fun castBy(x: Double, y: Double): CastBy? = ground.probes.castBy(x, y)
+  }
+
   /** src/tone.ts edgeProfiled: the share at s for a Boundary and Core (reach 1). */
-  private class Profile(val cast: Boolean, val hard: Boolean, val core: Boolean) {
+  internal class Profile(val cast: Boolean, val hard: Boolean, val core: Boolean) {
     fun share(s: Double): Double {
       if (cast) {
         return if (hard) profileShare(s, true, false) else plainShare(s)
@@ -437,12 +516,12 @@ object ToneFillBand {
     }
     return Ground(
       cols, rows, originX, originY, areas, near, enclosed, ink, startFree, endFree, borderGrids, borderOf, wallGrids, wallOf,
-      centreS, plainUnder, plainOff, cast, pageW, pageH,
+      centreS, plainUnder, plainOff, cast, pageW, pageH, used, w, core, probes,
     )
   }
 
   /** The nearest piece of line to each cell centre (the first half of findEdgeGround). */
-  private class Core(
+  internal class Core(
     val sx: DoubleArray,
     val sy: DoubleArray,
     val svx: DoubleArray,
@@ -557,7 +636,7 @@ object ToneFillBand {
   }
 
   /** The closures of edgeProbes that the cell centres need: the Cast ray, the share rule at the nearest point, the wall tests. */
-  private class Probes(
+  internal class Probes(
     val core: Core,
     val w: Double,
     val axis: DoubleArray?,
@@ -662,14 +741,14 @@ object ToneFillBand {
       castC = first
     }
 
-    private fun cellAt(x: Double, y: Double): Int {
+    fun cellAt(x: Double, y: Double): Int {
       val c = floor((x - originX) / CELL_D).toInt()
       val r = floor((y - originY) / CELL_D).toInt()
       return if (c >= 0 && r >= 0 && c < cols && r < rows) r * cols + c else -1
     }
 
     /** Cast: s = c / W for the spot (x, y), or Infinity where it gets no cast tone. */
-    private fun castS(x: Double, y: Double): Double {
+    fun castS(x: Double, y: Double): Double {
       castHit(x, y)
       val crossed = castPiece
       val first = castC
@@ -712,7 +791,7 @@ object ToneFillBand {
     }
 
     /** s for the nearest point found last: d / (W × f^0.8), or Infinity where the spot gets no tone. */
-    private fun ruleS(x: Double, y: Double): Double {
+    fun ruleS(x: Double, y: Double): Double {
       val s = hitSeg
       val k = lineOf[s]
       if ((hitT <= 0 && s == lineFirst[k] && startFree[k].toInt() == 1) || (hitT >= 1 && s == lineLast[k] && endFree[k].toInt() == 1)) {
@@ -741,6 +820,48 @@ object ToneFillBand {
       val x = (originX + c * CELL).toDouble()
       val y = (originY + r * CELL).toDouble()
       return x >= 0 && x < pageW && y >= 0 && y < pageH
+    }
+
+    /** nearestAt: finds the nearest point to (x, y) among the pieces of its cell and the eight round it; false off the grid. */
+    fun nearestAt(x: Double, y: Double): Boolean {
+      hitSeg = -1
+      hitD2 = Double.POSITIVE_INFINITY
+      val c = floor((x - originX) / CELL_D).toInt()
+      val r = floor((y - originY) / CELL_D).toInt()
+      if (c < 0 || r < 0 || c >= cols || r >= rows) {
+        return false
+      }
+      for (rr in max(0, r - 1)..min(rows - 1, r + 1)) {
+        for (cc in max(0, c - 1)..min(cols - 1, c + 1)) {
+          val s = core.near[rr * cols + cc]
+          if (s >= 0 && s != hitSeg) {
+            take(s, x, y)
+          }
+        }
+      }
+      return hitSeg >= 0
+    }
+
+    fun distance(x: Double, y: Double): Double = if (nearestAt(x, y)) sqrt(hitD2) else Double.POSITIVE_INFINITY
+
+    /** EdgeInside.rawShare: the share by the rule of Soft without Core, also outside the band's cells. */
+    fun rawShare(x: Double, y: Double): Double =
+      if (cast) plainShare(castS(x, y)) else if (nearestAt(x, y)) plainShare(ruleS(x, y)) else 0.0
+
+    /** EdgeInside.open: the point lies on the page in a cell with no ink. */
+    fun open(x: Double, y: Double): Boolean {
+      val at = cellAt(x, y)
+      return at >= 0 && ink[at].toInt() == 0 && onPage(at % cols, at / cols)
+    }
+
+    /** EdgeInside.castBy. */
+    fun castBy(x: Double, y: Double): CastBy? {
+      castHit(x, y)
+      val crossed = castPiece
+      if (crossed < 0 || axis == null) {
+        return null
+      }
+      return CastBy(lineOf[crossed], x + castC * axis[0], y + castC * axis[1])
     }
 
     /** s at the centre of cell i. */

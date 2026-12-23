@@ -374,6 +374,23 @@ export type NativeToneRequest = {
  */
 export type NativePackedLines = {kinds: string; widths: string; points: string};
 
+/**
+ * What the screen asks of the module's edgeLines: the lines of Edge tone in the band of one rule at the ink, Boundary and
+ * Core, from the grids findEdge kept; the background's Solid lines if one is drawn, in the band of its own rule at the ink;
+ * and the user's own lines, as NativeToneRequest has them.
+ */
+export type NativeEdgeLinesRequest = {
+  underInk: boolean;
+  boundary: Boundary;
+  core: boolean;
+  options: EdgeToneOptions;
+  background: boolean;
+  backgroundUnderInk: boolean;
+  penUnitsPerPx: number;
+  penMin: number;
+  own: NativeToneRequest['own'];
+};
+
 /** What the module's toneLines resolves. `marksId` is the number drawPart takes these lines and the user's by. */
 export type NativeToneAnswer = {ms: number; marksId: number; tone: NativePackedLines; background: NativePackedLines};
 
@@ -3148,7 +3165,7 @@ export function findEdgeGround(strokes: OutlineStroke[], page: Size, opts: EdgeG
     const bounds = count > 0 ? {left: origin.x + minC * cell, top: origin.y + minR * cell, right: origin.x + (maxC + 1) * cell, bottom: origin.y + (maxR + 1) * cell} : null;
     return {cells, count, bounds, underAt, underShare};
   };
-  return edgeGroundFrom(data, probes, ownInk, cellsOf, centreS);
+  return edgeGroundFrom(data, () => probes, ownInk, cellsOf, centreS);
 }
 
 /** What a test reads of a ground beyond its bands: the grids, s at each cell centre (null when the ground came from the module) and the cells of any band. */
@@ -3467,29 +3484,44 @@ function edgeProbes(ground: EdgeGroundData) {
  */
 function edgeGroundFrom(
   d: EdgeGroundData,
-  probes: ReturnType<typeof edgeProbes>,
+  probesOf: () => ReturnType<typeof edgeProbes>,
   ownInk: boolean,
   cellsOf: (underInk: boolean, boundary: Boundary, core: boolean) => EdgeBandCells,
   centreS: Float64Array | null,
 ): EdgeGround {
   const {cast, cols, rows, cell, origin, W, areas, light, shadow, used} = d;
   const total = cols * rows;
-  const {ruleS, castS, nearestAt, cellAt, distance, solidAndStrokes} = probes;
-  let toLineCache = d.toLine;
+  // What Solid and Strokes need beyond the cells. The probes are asked for only when a share or a distance is: with the
+  // module's answer they unpack the grids they read, and with the module's lines nothing asks (TASK-0090).
+  const solidAndStrokes: EdgeInside = {
+    rawShare: (x, y) => probesOf().solidAndStrokes.rawShare(x, y),
+    open: (x, y) => probesOf().solidAndStrokes.open(x, y),
+    castBy: cast ? (x, y) => probesOf().solidAndStrokes.castBy!(x, y) : undefined,
+  };
+  const distance = (x: number, y: number): number => probesOf().distance(x, y);
+  // `toLine` of the ground is not read here: reading it would be the first use of the grids.
+  let toLineCache: Float64Array | null = null;
   const groundFor = (underInk: boolean): EdgeGround => {
     const bandFor = (boundary: Boundary, core: boolean): EdgeBand => {
       const profiled = edgeProfiled(cast, boundary, core);
-      const ruleShare = (x: number, y: number): number => profiled(ruleS(x, y));
       const found = cellsOf(underInk, boundary, core);
-      const cells = found.cells;
-      const under = new Float64Array(total);
-      for (let k = 0; k < found.underAt.length; k++) {
-        under[found.underAt[k]] = found.underShare[k];
-      }
+      // The cells and the share of each cell under the ink, when a share is first asked: the module's answer is then unpacked.
+      let shared: {cells: Uint8Array; under: Float64Array; probes: ReturnType<typeof edgeProbes>} | null = null;
+      const sharing = () => {
+        if (!shared) {
+          const under = new Float64Array(total);
+          for (let k = 0; k < found.underAt.length; k++) {
+            under[found.underAt[k]] = found.underShare[k];
+          }
+          shared = {cells: found.cells, under, probes: probesOf()};
+        }
+        return shared;
+      };
       // An empty band (a level line with the light along it) has bounds of no size at the first point of the lines.
       const bounds = found.bounds ?? {left: d.minX, top: d.minY, right: d.minX, bottom: d.minY};
       const share = (x: number, y: number): number => {
-        const i = cellAt(x, y);
+        const {cells, under, probes} = sharing();
+        const i = probes.cellAt(x, y);
         if (i < 0 || cells[i] === 0) {
           return 0;
         }
@@ -3497,14 +3529,26 @@ function edgeGroundFrom(
           return under[i];
         }
         if (cast) {
-          return profiled(castS(x, y));
+          return profiled(probes.castS(x, y));
         }
-        return nearestAt(x, y) ? ruleShare(x, y) : 0;
+        return probes.nearestAt(x, y) ? profiled(probes.ruleS(x, y)) : 0;
       };
-      const band = {cols, rows, cell, origin, cells, bounds, areaPx: found.count * cell * cell, areas, light, shadow, boundary, core: core && !cast, widthPx: W, lines: used, share, distance} as EdgeBand;
-      if (toLineCache) {
-        band.toLine = toLineCache;
+      const band = {cols, rows, cell, origin, bounds, areaPx: found.count * cell * cell, areas, light, shadow, boundary, core: core && !cast, widthPx: W, lines: used, share, distance} as EdgeBand;
+      if (Object.getOwnPropertyDescriptor(found, 'cells')?.get) {
+        // The module's cells are unpacked when first read, and then held as a plain field.
+        Object.defineProperty(band, 'cells', {
+          configurable: true,
+          enumerable: true,
+          get: () => {
+            const value = found.cells;
+            Object.defineProperty(band, 'cells', {configurable: true, enumerable: true, value});
+            return value;
+          },
+        });
       } else {
+        band.cells = found.cells;
+      }
+      if (Object.getOwnPropertyDescriptor(d, 'near')?.get) {
         Object.defineProperty(band, 'toLine', {
           enumerable: true,
           get: () => {
@@ -3512,6 +3556,8 @@ function edgeGroundFrom(
             return toLineCache;
           },
         });
+      } else {
+        band.toLine = d.toLine ?? (toLineCache = toLineCache ?? edgeToLine(d));
       }
       edgeInsides.set(band, solidAndStrokes);
       return band;
@@ -3577,6 +3623,8 @@ export type NativeGrid = {
   toneLines(areaId: number, request: NativeToneRequest): Promise<NativeToneAnswer>;
   findEdge(strokes: OutlineStroke[], page: Size, opts: Pick<EdgeOptions, 'light' | 'shadow' | 'width' | 'closeGaps'>): Promise<NativeEdgeAnswer>;
   bandCells(id: number, underInk: boolean, boundary: Boundary, core: boolean): Promise<NativeEdgeBandAnswer>;
+  /** Answers as toneLines does; rejects with E_TONE_BAND_GONE when the grids of that id are no longer kept. */
+  edgeLines(bandId: number, request: NativeEdgeLinesRequest): Promise<NativeToneAnswer>;
 };
 
 /** The code the module rejects bandCells with when it no longer holds the grids of that id (it keeps only the last few). */
@@ -3719,11 +3767,26 @@ export function edgeGroundFromNative(
       minY = Math.min(minY, p.y);
     }
   }
-  const near = nearFromRuns(found.near, total);
-  const grids = (texts: string[], of: number[]): (Uint8Array | null)[] => {
-    const unpacked = texts.map(t => unpackBits(t, total));
-    return of.map(k => (k >= 0 ? unpacked[k] : null));
+  // The large grids are unpacked when first read, each once: with the module's lines nothing reads them (TASK-0090).
+  const lazy = <T>(make: () => T): (() => T) => {
+    let value: T | undefined;
+    return () => {
+      if (value === undefined) {
+        value = make();
+      }
+      return value;
+    };
   };
+  const near = lazy(() => nearFromRuns(found.near, total));
+  const enclosed = lazy(() => unpackBits(found.enclosed, total));
+  const ink = lazy(() => unpackBits(found.ink, total));
+  const grids = (texts: string[], of: number[]) =>
+    lazy((): (Uint8Array | null)[] => {
+      const unpacked = texts.map(t => unpackBits(t, total));
+      return of.map(k => (k >= 0 ? unpacked[k] : null));
+    });
+  const borders = grids(found.borderGrids, found.borderOf);
+  const walls = grids(found.wallGrids, found.wallOf);
   const data: EdgeGroundData = {
     used,
     W,
@@ -3747,24 +3810,43 @@ export function edgeGroundFromNative(
     lineOf: pieces.lineOf,
     lineFirst: pieces.lineFirst,
     lineLast: pieces.lineLast,
-    near,
+    get near() {
+      return near();
+    },
     toLine: null,
     startFree: Uint8Array.from(found.startFree),
     endFree: Uint8Array.from(found.endFree),
-    enclosed: unpackBits(found.enclosed, total),
-    ink: unpackBits(found.ink, total),
-    borders: grids(found.borderGrids, found.borderOf),
-    walls: grids(found.wallGrids, found.wallOf),
+    get enclosed() {
+      return enclosed();
+    },
+    get ink() {
+      return ink();
+    },
+    get borders() {
+      return borders();
+    },
+    get walls() {
+      return walls();
+    },
   };
-  const probes = edgeProbes(data);
+  const probes = lazy(() => edgeProbes(data));
   const cellsOf = (underInk: boolean, boundary: Boundary, core: boolean): EdgeBandCells => {
     const n = bandOf(underInk, boundary, core);
+    const cells = lazy(() => unpackBits(n.cells, total));
+    const underAt = lazy(() => int32sFromBase64(n.underAt));
+    const underShare = lazy(() => float64sFromBase64(n.underShare));
     return {
-      cells: unpackBits(n.cells, total),
+      get cells() {
+        return cells();
+      },
       count: n.count,
       bounds: n.count > 0 ? {left: n.left, top: n.top, right: n.right, bottom: n.bottom} : null,
-      underAt: int32sFromBase64(n.underAt),
-      underShare: float64sFromBase64(n.underShare),
+      get underAt() {
+        return underAt();
+      },
+      get underShare() {
+        return underShare();
+      },
     };
   };
   return edgeGroundFrom(data, probes, ownInk, cellsOf, null);

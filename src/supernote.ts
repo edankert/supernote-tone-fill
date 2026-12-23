@@ -74,7 +74,7 @@ import {
   fallbackKinds,
 } from './plan';
 import {newFillId, readTag, writeTag} from './tag';
-import {usableStrokes, type NativeEdgeAnswer, type NativeEdgeBandAnswer, type NativeGrid, type NativeInside, type NativeToneAnswer, type NativeToneRequest, type OutlineStroke, type Region} from './tone';
+import {usableStrokes, type NativeEdgeAnswer, type NativeEdgeBandAnswer, type NativeEdgeLinesRequest, type NativeGrid, type NativeInside, type NativeToneAnswer, type NativeToneRequest, type OutlineStroke, type Region} from './tone';
 import type {NativePictures, PictureAnswer, PictureMarks, PicturePart} from './plan';
 
 /** 10 is the technical pen (fineliner). */
@@ -102,7 +102,7 @@ export function logLine(text: string): void {
 }
 
 /** The version of the Kotlin module (android .../ToneFillNative.kt, VERSION) this plugin's code reads the answers of. */
-export const NATIVE_VERSION = 8;
+export const NATIVE_VERSION = 9;
 
 /** The module whose version was read, so the version is asked once. */
 let nativeChecked: unknown = null;
@@ -186,6 +186,12 @@ export async function readNativeGrid(): Promise<NativeGrid> {
       return mod.findEdge(s.points, s.counts, s.widths, page.width, page.height, opts.light, opts.shadow, opts.width, opts.closeGaps);
     },
     bandCells: (id, underInk, boundary, core): Promise<NativeEdgeBandAnswer> => mod.bandCells(id, underInk, boundary, core),
+    edgeLines: (bandId: number, request: NativeEdgeLinesRequest): Promise<NativeToneAnswer> => {
+      // The module takes one flat map, as for toneLines.
+      const {options, ...rest} = request;
+      const {pattern, angle, density, size, hand, towardLight} = options;
+      return mod.edgeLines(bandId, {...rest, pattern, angle, density, size, hand: hand ?? 'even', towardLight: towardLight ?? 'stops'});
+    },
   };
 }
 

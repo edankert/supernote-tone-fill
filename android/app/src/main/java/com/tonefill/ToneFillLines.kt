@@ -13,7 +13,7 @@ import kotlin.math.sqrt
 import kotlin.math.tan
 
 /**
- * The lines of Shape tone, in plain Kotlin with no Android classes so JUnit can run it on a computer. It copies
+ * The lines of Shape tone, and the patterns Edge tone shares with it (ToneFillEdgeLines has the rest), in plain Kotlin with no Android classes so JUnit can run it on a computer. It copies
  * toneLines of src/tone.ts and everything it calls, step by step, and the background's lines of src/plan.ts
  * (backgroundLines, shadeBackgroundLines). Each part names the JavaScript function it copies. The order of the
  * arithmetic and of the random numbers is kept, so the same area and settings give the same lines. A change to a rule
@@ -87,12 +87,12 @@ object ToneFillLines {
   private const val BREAKING: Byte = 1
   private const val SOLID: Byte = 2
 
-  private fun lineWidth(size: String): Double = when (size) { "medium" -> 2.0; "coarse" -> 4.0; else -> 1.0 }
+  internal fun lineWidth(size: String): Double = when (size) { "medium" -> 2.0; "coarse" -> 4.0; else -> 1.0 }
   private fun dotPitch(size: String): Double = when (size) { "medium" -> 16.0; "coarse" -> 24.0; else -> 10.0 }
   private fun dashLongest(width: Double): Double = 3 * width + 6
 
   /** HandAmounts and HAND_AMOUNTS. */
-  private class Hand(
+  internal class Hand(
     val shift: Double,
     val turnDegrees: Double,
     val turnShare: Double,
@@ -106,7 +106,7 @@ object ToneFillLines {
   private val LOOSE = Hand(0.35, 3.5, 0.6, 12.0, true, 0.25, 0.3, 0.1)
 
   /** Math.round of JavaScript: halves go up, also for negative numbers. */
-  private fun jsRound(x: Double): Double {
+  internal fun jsRound(x: Double): Double {
     val f = floor(x)
     return if (x - f >= 0.5) f + 1 else f
   }
@@ -173,7 +173,11 @@ object ToneFillLines {
     val coverage = min(1.0, max(0.1, density / 100))
     val field = fadeField(region, options, measures)
     val to = if (field != null) min(1.0, max(0.0, if (options.to.isFinite()) options.to / 100 else 0.0)) else coverage
-    val style = styleOf(region, options, field)
+    drawStraight(region, options, coverage, to, field, styleOf(region, options, field), out)
+  }
+
+  /** The patterns of straightMarks once the fade, its end and the Hand are known; Solid is not among them. */
+  private fun drawStraight(region: ToneFillArea.Region, options: Options, coverage: Double, to: Double, field: Field?, style: Style?, out: ArrayList<Line>) {
     if (options.pattern == "dots") {
       addDots(region, options.angle, coverage, to, dotPitch(options.size), field, out, style)
       return
@@ -189,6 +193,43 @@ object ToneFillLines {
     } else {
       addLineSet(region, options.angle, coverage, to, width, field, out, style)
     }
+  }
+
+  // ---- Edge tone: what edgeLines takes from straightMarks and traceAlong --------------------------------------------
+
+  /** A share of a page point, without boxing the numbers. */
+  internal fun interface Share {
+    fun at(x: Double, y: Double): Double
+  }
+
+  /** edgeLines' profile and fade field: the band's share is the fade. */
+  private fun edgeField(share: Share, hard: Boolean, core: Boolean): Field {
+    val profile = Profile(1.0, hard, core)
+    return if (!hard && !core) Field(share) else Field(share, hard = hard, flatShares = flatSharesOf(profile))
+  }
+
+  /**
+   * straightMarks with `edge`: Lines, Crossed, Dots and Layered of Edge tone. The tone fades to paper, and a whole run
+   * shorter than minMark is left out where Hand or Breaks up walks it. Returns whether the field is Hard.
+   */
+  internal fun edgeStraight(region: ToneFillArea.Region, options: Options, share: Share, hard: Boolean, core: Boolean, minMark: Double, out: ArrayList<Line>) {
+    val density = if (options.density.isFinite()) options.density else 0.0
+    val coverage = min(1.0, max(0.1, density / 100))
+    val field = edgeField(share, hard, core)
+    val style = styleOf(region, options, field)
+    style?.minMark = minMark
+    drawStraight(region, options, coverage, 0.0, field, style, out)
+  }
+
+  /**
+   * edgeLines' Along: the level lines of the distance to the lines (value, on the band's own grid), fading to paper.
+   */
+  internal fun edgeAlong(region: ToneFillArea.Region, options: Options, share: Share, hard: Boolean, core: Boolean, value: DoubleArray, deepest: Double, out: ArrayList<Line>) {
+    val density = if (options.density.isFinite()) options.density else 0.0
+    val coverage = min(1.0, max(0.1, density / 100))
+    val field = edgeField(share, hard, core)
+    val grid = Grid(region.cols, region.rows, region.originX.toDouble(), region.originY.toDouble())
+    traceAlong(grid, value, deepest, coverage, 0.0, lineWidth(options.size), field, out, styleOf(region, options, field))
   }
 
   // ---- Hand: handSeed, seededRandom, styleOf ------------------------------------------------------------------------
@@ -215,21 +256,20 @@ object ToneFillLines {
     }
   }
 
-  private class Style(val hand: Hand?, val breaks: Boolean, val random: Random, val flat: Test?)
+  /** minMark: only Edge tone sets it (straightMarks); 0 leaves every run in. */
+  private class Style(val hand: Hand?, val breaks: Boolean, val random: Random, val flat: Test?, var minMark: Double = 0.0)
 
   /** A yes-or-no about a page point, without boxing the numbers. */
   private fun interface Test {
     fun at(x: Double, y: Double): Boolean
   }
 
-  /** A share of a page point, without boxing the numbers. */
-  private fun interface Share {
-    fun at(x: Double, y: Double): Double
-  }
+  /** handAmounts of a Hand, or null for Even. */
+  internal fun handOf(name: String): Hand? = when (name) { "steady" -> STEADY; "loose" -> LOOSE; else -> null }
 
   /** styleOf: null when Hand is Even and "Toward the light" changes nothing. */
   private fun styleOf(region: ToneFillArea.Region, options: Options, field: Field?): Style? {
-    val hand = when (options.hand) { "steady" -> STEADY; "loose" -> LOOSE; else -> null }
+    val hand = handOf(options.hand)
     val breaks = options.towardLight == "breaksUp" && field != null && !field.hard
     if (hand == null && !breaks) {
       return null
@@ -922,10 +962,14 @@ object ToneFillLines {
         if (kind == SOLID && j - i >= MIN_RUN_PX && j - i - width >= MIN_LEFT_PX) {
           val t0 = lo + (i - extra) + width / 2
           val t1 = lo + (j - extra) - width / 2
+          val before = out.size
           if (hand != null) {
             handLine(region, ray, t0, t1, width, hand, random, out)
           } else {
             pushInside(region, ray, t0, t1, width, out)
+          }
+          if (style.minMark > 0) {
+            dropShortMarks(out, before, style.minMark)
           }
         } else if (kind == BREAKING) {
           // Walked from its darker end, which is where the line it breaks off from lies.
@@ -949,6 +993,20 @@ object ToneFillLines {
         }
         i = j + 1
       }
+    }
+  }
+
+  /** dropShortMarks: leaves out the straight marks shorter than minLength from out, from index start on. */
+  internal fun dropShortMarks(out: ArrayList<Line>, start: Int, minLength: Double) {
+    var kept = start
+    for (i in start until out.size) {
+      val l = out[i]
+      if (l.bent || jsHypot(l.xy[2] - l.xy[0], l.xy[3] - l.xy[1]) >= minLength) {
+        out[kept++] = l
+      }
+    }
+    while (out.size > kept) {
+      out.removeAt(out.size - 1)
     }
   }
 
@@ -1151,7 +1209,11 @@ object ToneFillLines {
       }
     }
 
-    // From here on: traceAlong.
+    traceAlong(grid, value, deepest, coverage, to, width, field, out, style)
+  }
+
+  /** traceAlong: the lines 1, 2, 3 ... gaps deep in a grid of depths, each ending where the fade says so. */
+  private fun traceAlong(grid: Grid, value: DoubleArray, deepest: Double, coverage: Double, to: Double, width: Double, field: Field?, out: ArrayList<Line>, style: Style?) {
     val darkest = max(coverage, to)
     if (!(darkest > 0)) {
       return

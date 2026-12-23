@@ -203,29 +203,7 @@ class ToneFillGridModule(context: ReactApplicationContext) : ReactContextBaseJav
             ToneFillLines.backgroundLines(area.region(request.getBoolean("backgroundUnderInk")), options, which, area.measures)
           }
         }
-        val unitsPerPx = request.getDouble("penUnitsPerPx")
-        val penMin = request.getDouble("penMin")
-        val own = request.getMap("own")!!
-        val points = own.getArray("points")!!
-        val counts = own.getArray("counts")!!
-        val widths = own.getArray("widths")!!
-        val layers = own.getArray("layers")!!
-        val marksId = rememberMarks(
-          ToneFillLines.pictureLines(background, ToneFillPicture.BACKGROUND, unitsPerPx, penMin) +
-            ToneFillLines.pictureLines(tone, ToneFillPicture.TONE, unitsPerPx, penMin) +
-            ToneFillPicture.unpack(
-              DoubleArray(points.size()) { points.getDouble(it) },
-              IntArray(counts.size()) { counts.getInt(it) },
-              DoubleArray(widths.size()) { widths.getDouble(it) },
-              IntArray(layers.size()) { layers.getInt(it) },
-            ),
-        )
-        val answer = Arguments.createMap()
-        answer.putInt("marksId", marksId)
-        answer.putMap("tone", packedMap(tone))
-        answer.putMap("background", packedMap(background))
-        answer.putDouble("ms", (System.nanoTime() - started) / 1_000_000.0)
-        promise.resolve(answer)
+        promise.resolve(linesAnswer(request, tone, background, started))
       } catch (t: Throwable) {
         promise.reject("E_TONE_LINES", t.message ?: t.toString(), t)
       }
@@ -309,6 +287,84 @@ class ToneFillGridModule(context: ReactApplicationContext) : ReactContextBaseJav
         promise.reject("E_TONE_BAND", t.message ?: t.toString(), t)
       }
     }.start()
+  }
+
+  /**
+   * The lines of Edge tone in the band of the grids findEdge kept under bandId, as src/tone.ts edgeLines makes them, and
+   * the background's Solid lines, worked out on a thread of its own (ToneFillEdgeLines).
+   * request: underInk, boundary (soft or hard) and core (the band the tone's lines fill, as for bandCells), pattern,
+   * angle, density, size, hand, towardLight, background (whether the Solid lines under the tone are drawn),
+   * backgroundUnderInk (their band's underInk), penUnitsPerPx, penMin and own (as for toneLines).
+   * Resolves as toneLines does. Rejects with E_TONE_BAND_GONE when bandId is no longer kept.
+   */
+  @ReactMethod
+  fun edgeLines(bandId: Int, request: ReadableMap, promise: Promise) {
+    Thread {
+      try {
+        val started = System.nanoTime()
+        val ground = kept(bandId)
+        if (ground == null) {
+          promise.reject(ToneFillBand.GONE, "the band $bandId is no longer kept")
+          return@Thread
+        }
+        val hard = request.getString("boundary") == "hard"
+        val core = request.getBoolean("core")
+        val options = ToneFillEdgeLines.Options(
+          pattern = request.getString("pattern")!!,
+          angle = request.getInt("angle"),
+          density = request.getDouble("density"),
+          size = request.getString("size")!!,
+          hand = request.getString("hand")!!,
+          towardLight = request.getString("towardLight")!!,
+        )
+        val underInk = request.getBoolean("underInk")
+        val backgroundUnderInk = request.getBoolean("backgroundUnderInk")
+        val withBackground = request.getBoolean("background")
+        val tone: List<ToneFillLines.Line>
+        val background: List<ToneFillLines.Line>
+        // The ground keeps the nearest point found last, so two calls take turns.
+        synchronized(ground) {
+          val band = ground.band(underInk, hard, core)
+          tone = ToneFillEdgeLines.edgeLines(band, options)
+          background = if (withBackground) {
+            val under = if (backgroundUnderInk == underInk) band else ground.band(backgroundUnderInk, hard, core)
+            ToneFillEdgeLines.backgroundLines(under)
+          } else {
+            emptyList()
+          }
+        }
+        promise.resolve(linesAnswer(request, tone, background, started))
+      } catch (t: Throwable) {
+        promise.reject("E_TONE_LINES", t.message ?: t.toString(), t)
+      }
+    }.start()
+  }
+
+  /** What toneLines and edgeLines resolve: the lines packed, and kept with the user's own under marksId for the pictures. */
+  private fun linesAnswer(request: ReadableMap, tone: List<ToneFillLines.Line>, background: List<ToneFillLines.Line>, started: Long): WritableMap {
+    val unitsPerPx = request.getDouble("penUnitsPerPx")
+    val penMin = request.getDouble("penMin")
+    val own = request.getMap("own")!!
+    val points = own.getArray("points")!!
+    val counts = own.getArray("counts")!!
+    val widths = own.getArray("widths")!!
+    val layers = own.getArray("layers")!!
+    val marksId = rememberMarks(
+      ToneFillLines.pictureLines(background, ToneFillPicture.BACKGROUND, unitsPerPx, penMin) +
+        ToneFillLines.pictureLines(tone, ToneFillPicture.TONE, unitsPerPx, penMin) +
+        ToneFillPicture.unpack(
+          DoubleArray(points.size()) { points.getDouble(it) },
+          IntArray(counts.size()) { counts.getInt(it) },
+          DoubleArray(widths.size()) { widths.getDouble(it) },
+          IntArray(layers.size()) { layers.getInt(it) },
+        ),
+    )
+    val answer = Arguments.createMap()
+    answer.putInt("marksId", marksId)
+    answer.putMap("tone", packedMap(tone))
+    answer.putMap("background", packedMap(background))
+    answer.putDouble("ms", (System.nanoTime() - started) / 1_000_000.0)
+    return answer
   }
 
   /**

@@ -12,6 +12,7 @@ import {
   DEFAULT_EDGE_SETTINGS,
   DEFAULT_SETTINGS,
   backgroundLines,
+  edgeBackgroundLines,
   compareLinesOnScreen,
   createPictureMaker,
   keptPictureOf,
@@ -44,6 +45,7 @@ import {
   edgeBandFrom,
   edgeGridOf,
   edgeGroundDetails,
+  edgeLines,
   findEdgeGround,
   findInsideBoth,
   isBentLine,
@@ -58,6 +60,7 @@ import {
   type EdgeGround,
   type NativeEdgeAnswer,
   type NativeEdgeBandAnswer,
+  type NativeEdgeLinesRequest,
   type NativeGrid,
   type NativeInsideSide,
   type NativeRegion,
@@ -175,9 +178,13 @@ function regionOf(region: Region, areas: number): NativeRegion {
 const NATIVE_AREAS = 99;
 
 type Fake = NativeGrid & {
-  calls: {findInside: number; findEdge: number; bandCells: number; toneLines: number};
+  calls: {findInside: number; findEdge: number; bandCells: number; toneLines: number; edgeLines: number};
   /** The requests toneLines was given. */
   requests: NativeToneRequest[];
+  /** The requests edgeLines was given. */
+  edgeRequests: NativeEdgeLinesRequest[];
+  /** How often the screen read each large part of findEdge's and bandCells' answers. */
+  unpacked: Record<string, number>;
   /** The module forgets every area it holds. */
   dropAreas: () => void;
   /** Holds the next toneLines answer until release() is called. */
@@ -196,8 +203,25 @@ type Fake = NativeGrid & {
 };
 
 function fakeModule(): Fake {
-  const calls = {findInside: 0, findEdge: 0, bandCells: 0, toneLines: 0};
+  const calls = {findInside: 0, findEdge: 0, bandCells: 0, toneLines: 0, edgeLines: 0};
   const requests: NativeToneRequest[] = [];
+  const edgeRequests: NativeEdgeLinesRequest[] = [];
+  const unpacked: Record<string, number> = {};
+  /** The answer with a count of the reads of each named part. */
+  const counting = <T extends object>(answer: T, parts: (keyof T & string)[]): T => {
+    for (const part of parts) {
+      const value = answer[part];
+      unpacked[part] = 0;
+      Object.defineProperty(answer, part, {
+        enumerable: true,
+        get: () => {
+          unpacked[part]++;
+          return value;
+        },
+      });
+    }
+    return answer;
+  };
   const areas = new Map<number, (underInk: boolean) => Region>();
   let linesGate: Promise<void> | null = null;
   let linesChange: ((answer: NativeToneAnswer) => void) | null = null;
@@ -211,6 +235,33 @@ function fakeModule(): Fake {
   return {
     calls,
     requests,
+    edgeRequests,
+    unpacked,
+    async edgeLines(bandId, request): Promise<NativeToneAnswer> {
+      calls.edgeLines++;
+      edgeRequests.push(request);
+      if (failure || linesFailure) {
+        throw new Error(failure ?? linesFailure!);
+      }
+      const ground = kept.get(bandId);
+      if (!ground) {
+        throw Object.assign(new Error('the band is no longer kept'), {code: 'E_TONE_BAND_GONE'});
+      }
+      const waiting = linesGate;
+      linesGate = null;
+      if (waiting) {
+        await waiting;
+      }
+      const bandFor = (underInk: boolean) => edgeBandFrom(underInk ? ground : ground.forInk(false), {boundary: request.boundary, core: request.core});
+      const tone = edgeLines(bandFor(request.underInk), request.options);
+      const background = request.background ? edgeBackgroundLines(bandFor(request.backgroundUnderInk), {pattern: 'lines', background: 0}) : [];
+      const answer = {ms: 13, marksId: nextId++, tone: packLines(tone), background: packLines(background)};
+      if (linesChange) {
+        linesChange(answer);
+        linesChange = null;
+      }
+      return answer;
+    },
     dropAreas: () => areas.clear(),
     holdLines: () => {
       let release: () => void = () => undefined;
@@ -308,7 +359,7 @@ function fakeModule(): Fake {
       const walls = distinct(d.walls);
       const id = nextId++;
       kept.set(id, ground);
-      return {
+      const answer: NativeEdgeAnswer = {
         status: 'ok',
         id,
         ms: 11,
@@ -327,6 +378,7 @@ function fakeModule(): Fake {
         wallGrids: walls.list.map(g => packBits(g).toString('base64')),
         wallOf: walls.of,
       };
+      return counting(answer, ['near', 'enclosed', 'ink']);
     },
     async bandCells(id, underInk, boundary, core): Promise<NativeEdgeBandAnswer> {
       calls.bandCells++;
@@ -336,7 +388,7 @@ function fakeModule(): Fake {
       }
       const found: EdgeBandCells = edgeGroundDetails(ground)!.cellsOf(underInk, boundary, core);
       const b = found.bounds ?? {left: 0, top: 0, right: 0, bottom: 0};
-      return {
+      const answer: NativeEdgeBandAnswer = {
         ms: 2,
         count: found.count,
         left: b.left,
@@ -347,6 +399,7 @@ function fakeModule(): Fake {
         underAt: packInts(found.underAt).toString('base64'),
         underShare: packDoubles(found.underShare).toString('base64'),
       };
+      return counting(answer, ['cells', 'underAt', 'underShare']);
     },
   };
 }
@@ -809,6 +862,153 @@ describe('the lines of Shape tone from the module (TASK-0079)', () => {
   });
 });
 
+describe('the lines of Edge tone from the module (TASK-0090)', () => {
+  /** Band, share, marks and count as the screen's steps run them, with the module's pieces through bringUpToDateLater. */
+  const run = async (store: WorkStore, inputs: WorkInputs, module: Fake | null, log: string[], compare = false) => {
+    const keys = workKeys('edge', inputs.settings, inputs.edge, 1);
+    const source = module ? sourceOf(module) : missing;
+    for (const piece of ['band', 'bandShare', 'marks'] as const) {
+      await bringUpToDateLater(store, piece, keys, inputs, t => log.push(t), () => 0, source, compare);
+    }
+    bringUpToDate(store, 'count', keys, inputs, t => log.push(t), () => 0);
+    return currentWork(store, keys);
+  };
+  const withSettings = (patch: Partial<ToneSettings>, edge: Partial<EdgeSettings> = {}): WorkInputs =>
+    inputsFor('edge', {...DEFAULT_SETTINGS, ...patch}, {...DEFAULT_EDGE_SETTINGS, ...edge}, EDGE_DRAWING);
+  const inJs = async (inputs: WorkInputs) => (await run(new Map(), inputs, null, [])).marks;
+
+  const CASES: [string, Partial<ToneSettings>, Partial<EdgeSettings>?][] = [
+    ['the default settings', {}],
+    ['Along with Hand Loose and a Hard boundary with Core', {pattern: 'along', hand: 'loose', boundary: 'hard', core: true}],
+    ['Strokes', {hand: 'steady'}, {strokes: true}],
+    ['Dots on a background', {pattern: 'dots', background: 0}],
+    ['a White tone on a background with its own band', {shade: 254, background: 0}],
+  ];
+  for (const [name, patch, edge] of CASES) {
+    it('gives the lines the JavaScript gives, and unpacks no large grid: ' + name, async () => {
+      const inputs = withSettings(patch, edge);
+      const module = fakeModule();
+      const log: string[] = [];
+      const native = await run(new Map(), inputs, module, log);
+      expect(module.unpacked).toEqual({near: 0, enclosed: 0, ink: 0, cells: 0, underAt: 0, underShare: 0});
+      expect(module.calls.edgeLines).toBe(1);
+      const js = await run(new Map(), inputs, null, []);
+      expect(native.marks).toEqual(js.marks);
+      expect(native.count).toEqual(js.count);
+      expect(log).toContain('screen: marks native 0 ms (in Kotlin 13 ms)');
+      expect(log.some(t => t.includes('native unavailable'))).toBe(false);
+      expect(keptPictureOf(native.marks!)).toEqual(expect.any(Number));
+      expect(keptPictureOf(js.marks!)).toBeUndefined();
+      expect(module.edgeRequests[0].own.layers).toEqual(EDGE_DRAWING.map(() => 2));
+      if (patch.shade === 254) {
+        expect(module.edgeRequests[0].underInk).not.toBe(module.edgeRequests[0].backgroundUnderInk);
+      }
+    });
+  }
+
+  it("unpacks the band when Replace reads its cells, and they are the JavaScript's", async () => {
+    const inputs = withSettings({});
+    const module = fakeModule();
+    const native = await run(new Map(), inputs, module, []);
+    const js = await run(new Map(), inputs, null, []);
+    type Read = {result: {band: {cells: Uint8Array; toLine: Float64Array}}};
+    const a = (native.bandShare as Read).result.band;
+    const b = (js.bandShare as Read).result.band;
+    expect(Array.from(a.cells)).toEqual(Array.from(b.cells));
+    expect(module.unpacked.cells).toBe(1);
+    expect(module.unpacked.near).toBe(0);
+    expect(Array.from(a.toLine)).toEqual(Array.from(b.toLine));
+    expect(module.unpacked.near).toBe(1);
+  });
+
+  it('does not send the band again for a tap that changes only the lines', async () => {
+    const module = fakeModule();
+    const store: WorkStore = new Map();
+    await run(store, withSettings({}), module, []);
+    await run(store, withSettings({density: 60}), module, []);
+    expect(module.calls).toMatchObject({findEdge: 1, bandCells: 1, edgeLines: 2});
+  });
+
+  it('has the band found again, once, when the module has dropped it', async () => {
+    const module = fakeModule();
+    const store: WorkStore = new Map();
+    await run(store, withSettings({}), module, []);
+    module.dropAll();
+    const log: string[] = [];
+    const inputs = withSettings({density: 60});
+    const got = await run(store, inputs, module, log);
+    expect(log).toContain('screen: band native gone from the module, asked again');
+    expect(module.calls).toMatchObject({findEdge: 2, edgeLines: 3});
+    expect(got.marks).toEqual(await inJs(inputs));
+  });
+
+  it('works the lines out in JavaScript, and says why, when the module answers an error or lines that do not fit', async () => {
+    const inputs = withSettings({});
+    const js = await inJs(inputs);
+    const module = fakeModule();
+    module.failLinesWith('out of memory');
+    const log: string[] = [];
+    expect((await run(new Map(), inputs, module, log)).marks).toEqual(js);
+    expect(log).toContain('screen: native unavailable: out of memory');
+    expect(log).toContain('screen: marks 0 ms');
+
+    const broken = fakeModule();
+    broken.changeLines(answer => {
+      answer.tone.points = answer.tone.points.slice(0, 8);
+    });
+    const second: string[] = [];
+    expect((await run(new Map(), inputs, broken, second)).marks).toEqual(js);
+    expect(second.some(t => t.startsWith('screen: native unavailable: the module'))).toBe(true);
+  });
+
+  it('does not ask the module for lines when the band was worked out in JavaScript', async () => {
+    const module = fakeModule();
+    module.failWith('no band today');
+    const log: string[] = [];
+    await run(new Map(), withSettings({}), module, log);
+    expect(module.calls.edgeLines).toBe(0);
+    expect(log.filter(t => t.startsWith('screen: native unavailable'))).toHaveLength(1);
+  });
+
+  it('keeps a late answer under its own settings and does not show it', async () => {
+    const module = fakeModule();
+    const store: WorkStore = new Map();
+    const first = withSettings({});
+    await run(store, first, module, []);
+    const keys = workKeys('edge', first.settings, first.edge, 1);
+    const next = withSettings({density: 60});
+    const nextKeys = workKeys('edge', next.settings, next.edge, 1);
+    noteWanted(store, nextKeys);
+    const held = module.holdLines();
+    const late = bringUpToDateLater(store, 'marks', nextKeys, next, () => undefined, () => 0, sourceOf(module), false);
+    await new Promise(resolve => setTimeout(resolve, 0));
+    noteWanted(store, keys);
+    held.release();
+    await late;
+    expect(currentWork(store, keys).marks).toBeDefined();
+    expect(currentWork(store, nextKeys).marks).toBeUndefined();
+  });
+
+  it("compares Edge tone's lines once, after the pictures, also when Shape tone's were compared", async () => {
+    resetNativeComparison();
+    const module = fakeModule();
+    const shape = inputsFor('fill', DEFAULT_SETTINGS, DEFAULT_EDGE_SETTINGS, SQUARE);
+    const shapeKeys = workKeys('fill', shape.settings, shape.edge, 1);
+    const log: string[] = [];
+    const store: WorkStore = new Map();
+    await bringUpToDateLater(store, 'area', shapeKeys, shape, t => log.push(t), () => 0, sourceOf(module), true);
+    await bringUpToDateLater(store, 'marks', shapeKeys, shape, t => log.push(t), () => 0, sourceOf(module), true);
+    compareLinesOnScreen(shapeKeys.marks);
+    const inputs = withSettings({});
+    const keys = workKeys('edge', inputs.settings, inputs.edge, 1);
+    await run(new Map(), inputs, module, log, true);
+    expect(log.filter(t => t.includes('compare lines'))).toHaveLength(1);
+    compareLinesOnScreen(keys.marks);
+    compareLinesOnScreen(keys.marks);
+    expect(log.filter(t => /^screen: marks compare lines native (\d+), js \1, differ 0$/.test(t))).toHaveLength(2);
+  });
+});
+
 describe('the comparison with the JavaScript (COMPARE_NATIVE_WITH_JS)', () => {
   const run = async (kind: ScreenKind, strokes: OutlineStroke[], module: NativeGrid, compare: boolean) => {
     resetNativeComparison();
@@ -913,6 +1113,23 @@ describe('the module as src/supernote.ts reads it (TASK-0054)', () => {
       options: {pattern: 'dots', angle: 45, density: 30, size: 'fine', hand: 'loose', towardLight: 'breaksUp', fade: {shape: 'lit', direction: 'up', toward: 'middle', to: 10, profile}},
     });
     expect(toneLinesCall).toHaveBeenLastCalledWith(3, {...flat, hand: 'loose', towardLight: 'breaksUp', shape: 'lit', direction: 'up', toward: 'middle', to: 10, profile});
+  });
+});
+
+describe("the module's edgeLines as src/supernote.ts calls it (TASK-0090)", () => {
+  const modules = NativeModules as unknown as Record<string, unknown>;
+  afterEach(() => {
+    delete modules.ToneFillGrid;
+  });
+
+  it('passes the request flat, as ToneFillGridModule reads it', async () => {
+    const call = jest.fn(() => Promise.resolve({ms: 1}));
+    modules.ToneFillGrid = {version: () => Promise.resolve(NATIVE_VERSION), edgeLines: call};
+    const grid = await readNativeGrid();
+    const own = {points: [1, 2, 3, 4], counts: [2], widths: [5], layers: [2]};
+    const rest = {underInk: true, boundary: 'hard' as const, core: true, background: true, backgroundUnderInk: false, penUnitsPerPx: 90, penMin: 100, own};
+    await grid.edgeLines(4, {...rest, options: {pattern: 'strokes', angle: 45, density: 30, size: 'fine', fade: {shape: 'none', direction: 'down', toward: 'edges', to: 0}}});
+    expect(call).toHaveBeenLastCalledWith(4, {...rest, pattern: 'strokes', angle: 45, density: 30, size: 'fine', hand: 'even', towardLight: 'stops'});
   });
 });
 

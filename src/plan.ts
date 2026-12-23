@@ -26,6 +26,7 @@ import {
   insideFromNative,
   isNativeAreaGone,
   linesFromNative,
+  type NativeEdgeLinesRequest,
   isBentLine,
   isNativeBandGone,
   piecesOf,
@@ -3909,7 +3910,7 @@ export const COMPARE_NATIVE_WITH_JS = false;
 export type NativeSource = () => Promise<NativeGrid>;
 
 /** The pieces of each screen that the module can work out. The others are always worked out in JavaScript. */
-export const NATIVE_PIECES: Record<ScreenKind, WorkPiece[]> = {fill: ['area', 'marks'], edge: ['band', 'bandShare']};
+export const NATIVE_PIECES: Record<ScreenKind, WorkPiece[]> = {fill: ['area', 'marks'], edge: ['band', 'bandShare', 'marks']};
 
 /** True when bringUpToDateLater, not bringUpToDate, works out this piece. */
 export function isNativePiece(kind: ScreenKind, piece: WorkPiece): boolean {
@@ -3945,6 +3946,9 @@ type NativeKeep = {
 
 /** The band's grounds that came from the module, by ground: the marks' and, when there is one, the background's. */
 const nativeKeeps = new WeakMap<EdgeGround, NativeKeep>();
+
+/** The bands the module's answers gave, with what edgeLines takes to draw their lines. */
+const bandKeeps = new WeakMap<EdgeBand, {keep: NativeKeep; underInk: boolean; boundary: Boundary; core: boolean}>();
 
 const sameShape = (a: GridShape, b: GridShape): boolean => a.cols === b.cols && a.rows === b.rows && a.originX === b.originX && a.originY === b.originY;
 const shapeText = (g: GridShape): string => g.cols + ' x ' + g.rows + ' at ' + g.originX + ',' + g.originY;
@@ -4055,6 +4059,17 @@ async function nativeBand(grid: NativeGrid, inputs: WorkInputs, log: (text: stri
   return own === null ? {ground} : {ground, background};
 }
 
+/** Finds the band again after the module dropped its grids: the answer is the same, so only the number changes. */
+async function findBandAgain(grid: NativeGrid, keep: NativeKeep, log: (text: string) => void): Promise<void> {
+  // The module keeps only the last few bands. The unpacked grids stay in use; only the id changes.
+  log('screen: band native gone from the module, asked again');
+  const again = await grid.findEdge(keep.strokes, keep.page, keep.opts);
+  if (again.status !== 'ok' || !sameShape(again, keep.shape)) {
+    throw new Error('the module could not find the band again');
+  }
+  keep.id = again.id;
+}
+
 /** The band for one rule at the ink, Boundary and Core, from the module; when it has dropped the grids, they are asked for again first. */
 async function fetchBand(grid: NativeGrid, keep: NativeKeep, underInk: boolean, boundary: Boundary, core: boolean, log: (text: string) => void): Promise<NativeEdgeBandAnswer> {
   try {
@@ -4064,13 +4079,7 @@ async function fetchBand(grid: NativeGrid, keep: NativeKeep, underInk: boolean, 
       throw err;
     }
   }
-  // The module keeps only the last few bands. The answer is the same as before, so the unpacked grids stay in use; only the id changes.
-  log('screen: band native gone from the module, asked again');
-  const again = await grid.findEdge(keep.strokes, keep.page, keep.opts);
-  if (again.status !== 'ok' || !sameShape(again, keep.shape)) {
-    throw new Error('the module could not find the band again');
-  }
-  keep.id = again.id;
+  await findBandAgain(grid, keep, log);
   return grid.bandCells(keep.id, underInk, boundary, core);
 }
 
@@ -4107,6 +4116,16 @@ async function nativeBandShare(grid: NativeGrid, inputs: WorkInputs, from: WorkV
   }
   if ('error' in value) {
     throw new Error(value.error);
+  }
+  // Which band each result is, for the lines: the marks' band follows the shade's rule at the ink, the background's its own.
+  const noteBand = (result: EdgeResult | undefined, underInk: boolean) => {
+    if (result?.ok) {
+      bandKeeps.set(result.band, {keep, underInk, boundary: s.boundary, core: s.core});
+    }
+  };
+  noteBand(value.result, inks[0]);
+  if (own !== null) {
+    noteBand(value.background, own);
   }
   const t2 = clock();
   logNative(log, 'bandShare', t2 - t0, kotlin, t1 - t0 - kotlin, t2 - t1);
@@ -4156,6 +4175,58 @@ async function nativeMarks(grid: NativeGrid, inputs: WorkInputs, from: WorkValue
   };
   const t0 = clock();
   const answer = await fetchLines(grid, tone.area, request, log);
+  return linesValue(answer, t0, log, clock);
+}
+
+/** The module's lines in the band, asked again once after finding the band again when it has dropped it. */
+async function fetchEdgeLines(grid: NativeGrid, keep: NativeKeep, request: NativeEdgeLinesRequest, log: (text: string) => void): Promise<NativeToneAnswer> {
+  try {
+    return await grid.edgeLines(keep.id, request);
+  } catch (err) {
+    if (!isNativeBandGone(err)) {
+      throw err;
+    }
+  }
+  await findBandAgain(grid, keep, log);
+  return grid.edgeLines(keep.id, request);
+}
+
+/**
+ * Edge tone's lines from the module (TASK-0090): the lines the JavaScript's `marks` step gives, the background's
+ * included. Undefined when the step is to be done in JavaScript without a word: nothing was found to fill, or the band
+ * was worked out in JavaScript (and said why).
+ */
+async function nativeEdgeMarks(grid: NativeGrid, inputs: WorkInputs, from: WorkValues['bandShare'], log: (text: string) => void, clock: () => number): Promise<WorkValues['marks'] | undefined> {
+  const {settings: s, edge: e, selection} = inputs;
+  if (!selection || 'error' in from || !from.result.ok) {
+    return undefined;
+  }
+  // As in the `marks` step of workOut: the background lies in its own band when it has one.
+  const ground = from.background ?? from.result;
+  const tone = bandKeeps.get(from.result.band);
+  const under = ground.ok ? bandKeeps.get(ground.band) : tone;
+  if (!tone || !under) {
+    return undefined;
+  }
+  const {angle, density, size, hand, towardLight} = s;
+  const request: NativeEdgeLinesRequest = {
+    underInk: tone.underInk,
+    boundary: tone.boundary,
+    core: tone.core,
+    options: edgeToneOptionsOf({pattern: edgePatternOf(s.pattern, e.strokes), angle, density, size, hand, towardLight}),
+    background: ground.ok && backgroundOf(edgeBackgroundSettings(s, e.strokes)) !== null,
+    backgroundUnderInk: under.underInk,
+    penUnitsPerPx: PEN_UNITS_PER_PX,
+    penMin: PEN_WIDTH_MIN,
+    own: pictureMarks([], [], selection.strokes),
+  };
+  const t0 = clock();
+  const answer = await fetchEdgeLines(grid, tone.keep, request, log);
+  return linesValue(answer, t0, log, clock);
+}
+
+/** The `marks` value from the module's packed lines, with the number the module holds them under for the pictures. */
+function linesValue(answer: NativeToneAnswer, t0: number, log: (text: string) => void, clock: () => number): WorkValues['marks'] {
   const t1 = clock();
   if (!answer || typeof answer !== 'object' || !answer.tone || !answer.background) {
     throw new Error('the module gave no answer');
@@ -4179,15 +4250,15 @@ async function nativeWork(piece: WorkPiece, inputs: WorkInputs, from: unknown, s
     }
   }
   if (piece === 'marks') {
-    const found = from as WorkValues['area'];
-    if ('error' in found || !found.result.ok || !areaKeeps.has(found.result.region)) {
+    const found = from as InsideRead | EdgeRead;
+    if ('error' in found || !found.result.ok || !('band' in found.result ? bandKeeps.has(found.result.band) : areaKeeps.has(found.result.region))) {
       return undefined;
     }
   }
   const grid = await source();
   switch (piece) {
     case 'marks':
-      return nativeMarks(grid, inputs, from as WorkValues['area'], log, clock);
+      return inputs.kind === 'edge' ? nativeEdgeMarks(grid, inputs, from as WorkValues['bandShare'], log, clock) : nativeMarks(grid, inputs, from as WorkValues['area'], log, clock);
     case 'area':
       return nativeArea(grid, inputs, log, clock);
     case 'band':
@@ -4245,16 +4316,17 @@ function workValueFor(store: WorkStore, piece: WorkPiece, key: string): {value: 
   return kept ? {value: kept.value} : undefined;
 }
 
-const comparedWithJs = {area: false, band: false, lines: false};
+const comparedWithJs = {area: false, band: false, lines: false, edgeLines: false};
 
-/** The comparison of the lines that waits for the pictures, with the key of the marks it compares. */
-let linesToCompare: {key: string; run: () => void} | null = null;
+/** The comparison of the lines that waits for the pictures, with the key of the marks it compares and which tone's they are. */
+let linesToCompare: {key: string; done: 'lines' | 'edgeLines'; run: () => void} | null = null;
 
 /** Lets the comparison of COMPARE_NATIVE_WITH_JS run again (jest tests). */
 export function resetNativeComparison(): void {
   comparedWithJs.area = false;
   comparedWithJs.band = false;
   comparedWithJs.lines = false;
+  comparedWithJs.edgeLines = false;
   linesToCompare = null;
 }
 
@@ -4308,12 +4380,12 @@ function compareLines(inputs: WorkInputs, native: WorkValues['marks'], from: unk
  * for those marks.
  */
 export function compareLinesOnScreen(marksKey: string): void {
-  if (linesToCompare?.key !== marksKey || comparedWithJs.lines) {
+  if (linesToCompare?.key !== marksKey || comparedWithJs[linesToCompare.done]) {
     return;
   }
-  const {run} = linesToCompare;
+  const {run, done} = linesToCompare;
   linesToCompare = null;
-  comparedWithJs.lines = true;
+  comparedWithJs[done] = true;
   run();
 }
 
@@ -4478,8 +4550,12 @@ export async function bringUpToDateLater(
     if (nativeUsed && compare) {
       if (piece !== 'marks') {
         compareWithJs(piece, inputs, value, fromValue?.value, log, clock);
-      } else if (!comparedWithJs.lines) {
-        linesToCompare = {key: keys.marks, run: () => compareLines(inputs, value as WorkValues['marks'], fromValue?.value, log, clock)};
+      } else {
+        // Shape tone's lines and Edge tone's are each compared once.
+        const done = inputs.kind === 'edge' ? 'edgeLines' : 'lines';
+        if (!comparedWithJs[done]) {
+          linesToCompare = {key: keys.marks, done, run: () => compareLines(inputs, value as WorkValues['marks'], fromValue?.value, log, clock)};
+        }
       }
     }
     return before + 1;

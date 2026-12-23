@@ -62,6 +62,14 @@ No new dependency, permission or setting. The module version is 8. Three hazards
 - **The sticker could be written by two at once.** When Kotlin stops waiting for the sticker, JavaScript writes the same file while the Supernote may still be writing it. The limit is about ten times the measured time.
 - **All strokes of a fill are kept at once** in the library's cache, as they were in JavaScript. A fill Kotlin cannot finish releases them before JavaScript makes its own.
 
+## Scan for Edge tone's lines (2026-12-23, TASK-0090)
+No new dependency, permission or setting. The module version is 9. Two hazards are new.
+
+- **Two copies of Edge tone's line rules.** A change to `edgeLines` in `src/tone.ts` must be made in `ToneFillEdgeLines.kt` or `ToneFillLines.kt` too. The fixture `edge-lines-fixture.txt` fails a test on whichever side changes alone, for the settings it holds.
+- **A run exactly 4 px long can differ between the two.** The last bit of `pow`, `hypot` or a sine decides whether it is drawn. The Mac showed one such line with Layered. The tablet has not been compared.
+
+If the module fails, JavaScript works out the lines as before and the log says `screen: native unavailable: <reason>`.
+
 ## Triggers
 - The log says "treat as host identity" after a fill, or Replace leaves tone that Tone Fill drew.
 - The log says "TFTIME screen: pictures unavailable".
