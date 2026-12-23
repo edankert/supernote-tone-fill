@@ -63,7 +63,7 @@ counters:
 focus:
   phase: ""        # Active development phase (PHASE-### note link/ID preferred)
   feature: "FEAT-0014"
-  task: "TASK-0088"
+  task: "TASK-0080"
   issue: ""
   release: ""
 

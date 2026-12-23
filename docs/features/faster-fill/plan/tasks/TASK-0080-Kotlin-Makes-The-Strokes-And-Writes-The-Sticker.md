@@ -36,6 +36,8 @@ Making 2,005 strokes takes 10.6 s today, and writing them to the sticker file 4.
 - [x] The result, and which row of the table in `plan/PLAN.md`, "What the trial decides", applies, is written in Notes. If the trial fails, step 3 is not built and the Kotlin way is taken out.
 
 ### Step 3: every fill
+The trial's numbers settle how this is built. See Notes, "How step 3 is built".
+
 - [ ] **Groups.** JavaScript sends the strokes in groups of about 100 and waits for each answer, so the thread is free between groups and the progress bar moves.
 - [ ] **The same strokes as JavaScript makes:** points, order, tag, pen, colour, width, layer, page, pressures, `flagDraw` and the box in `recognizeResult`. A jest test gives the same fill to both ways and compares what each asks for. It includes a background, a bent line and a dot.
 - [ ] **Kotlin writes the sticker** with `convertElement2Sticker` from the elements it keeps, in the order of the marks. Copies of nearby tone ([[TASK-0067-Neighbouring-Tone-Caught-By-The-Lasso-Goes-Back-In-The-Sticker]]) go in after them. A copy that is a shape is made by JavaScript and handed over with the call, or the whole sticker is made by JavaScript.
@@ -48,9 +50,18 @@ Making 2,005 strokes takes 10.6 s today, and writing them to the sticker file 4.
 - [ ] `npm test`, `npx tsc --noEmit`, `npm run lint` and `cd android && sh ./gradlew :app:testDebugUnitTest` pass, and [[TST-0001-Unit-Tests]] has the run.
 
 ## Outcome
-Steps 1 and 2 are written and pass on the Mac (2026-12-23). No build was made and nothing has run on the tablet. So whether Kotlin may call the library at all is still unknown. Step 3 is not started.
+Steps 1 and 2 are done, and the trial passed on the tablet with 1.0.11 (2026-12-23). Step 3 is being built. Until it lands, only fills of at most 100 strokes go through Kotlin.
 
 ## Notes
+### How step 3 is built (2026-12-23, after the trial)
+- **What there is to gain, 1.0.16, 09:57, 1,904 strokes:** making took 5.7 s (3.0 ms a stroke) and the sticker 6.2 s (3.2 ms a stroke). Through Kotlin a small fill of 58 strokes took 177 ms: 63 ms in the library, 84 ms in our Kotlin and the rest in the bridge. So making 1,904 strokes should take about 3 s (estimate). What the sticker gains is not known, because most of it may be the Supernote's own time.
+- **Kotlin goes on in the same task when the library has answered at once.** Today each call is a task of its own on the thread, and that is most of the 84 ms. It has to be a loop and not a call inside a call: 100 strokes are 400 calls deep. When an answer comes later or on another thread, Kotlin goes back to the native modules thread first, as now.
+- **Kotlin keeps the elements of the fill it is making** and gives JavaScript only a count and the times. So the elements do not cross the bridge twice, once back and once for the sticker.
+- **`strokeSpec` stays the one place that says what a stroke is.** The pressures and the `flagDraw` list are the same value for every point. Kotlin may fill them in from one value and the number of points, when a JUnit test shows that the lists come out the same.
+- **Copies of nearby tone are made by JavaScript,** as now, and handed over with the call that writes the sticker. There are few of them.
+- **The count of the trial stays:** a Replace still logs how many strokes of the last fill made through Kotlin it finds by their tag. For a large fill that is the proof that the tags come back.
+
+### The trial and before
 - **The trial on the tablet, 1.0.11, 2026-12-23 08:39 to 08:57: passed.** Kotlin may make the strokes. The third and fourth rows of the table in the [plan](../PLAN.md) apply.
   - **The tag comes back.** At 08:56:18 a Replace found "52 of the 52 marks of fill 0ksr86, made through Kotlin, by their tag" and removed all 52. It removed them through the note's file, because the outline lay on the tone's layer ([[ISS-0005-Replace-Empties-Undo-When-The-Outline-Is-On-The-Tone-Layer]]).
   - **Not seen:** whether undo and redo work on the small fill. The log does not show it.
@@ -82,12 +93,10 @@ Steps 1 and 2 are written and pass on the Mac (2026-12-23). No build was made an
 
 ## Handoff
 
-**2026-12-23, 08:25. Steps 1 and 2 are written, read by the main session and checked on the Mac.** 885 jest tests, 34 JUnit tests, tsc and lint all pass. Step 3 waits for the trial on the tablet.
+**2026-12-23, 10:15. Steps 1 and 2 are done; step 3 is being built.**
 
-- **Built:** 1.0.11 (versionCode 30), 2026-12-23, 08:24, and copied to `MyStyle` on the tablet. Edwin still has to install it there.
-- **Walked, 08:39 to 08:46:** the preview, two large Replaces and one small fill. The results are in Notes, "The trial on the tablet".
-- **The trial has passed** (08:57): the tag came back on all 52 strokes. The last Replace emptied the undo list, which is [[ISS-0005-Replace-Empties-Undo-When-The-Outline-Is-On-The-Tone-Layer]].
-- **Next, here:** [[TASK-0085-Replace-Reads-Only-What-The-Lasso-Holds]] does not depend on that answer and goes first. Step 3 follows after it.
+- **Next, here:** build step 3 as in Notes, "How step 3 is built", and check it on the Mac. Make a build only after Edwin has tried 1.0.17 ([[TASK-0088-Refilling-A-Shape-On-The-Tone-Layer-Is-Faster]]), so that the times of the two changes can be told apart.
+- **Then, on the tablet:** one large fill and a Replace over it. The log has to show the times of the making and the sticker, and that Replace finds every stroke by its tag.
 - **Never commit with this task:** the changed files under `.claude/`, `.project-os-sync`, `tools/adapters/claude-code/ADAPTER.md`, `tools/scripts/generate-adapters.py` and `tools/scripts/test-handover.sh`. They were there before.
 - **Set aside:** see [[FEAT-0014-Fill-Is-Much-Faster]], "Set aside".
 - **Edwin's words, 2026-12-23:** "yes, Fill itself should be faster too ... can we not read the page with kotlin as well?" and "Make sure to consult the common plugin docs for more information which has been gathered over the last couple of days."
