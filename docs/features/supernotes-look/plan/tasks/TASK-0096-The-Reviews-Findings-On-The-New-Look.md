@@ -31,5 +31,6 @@ A tap on "Cancel" in the same moment as a tap on "Fill" can no longer close the 
 
 ## Handoff (2026-12-23)
 - **Done:** every fix, and build 1.0.24 in `MyStyle`.
-- **Next:** round two of the review; then Edwin installs 1.0.24 and walks step 6 of [[TST-0013-The-New-Look-And-The-Help-Page-On-Device]]: a bent line, "Edge tone", "?", ‹, "Fill". Then FEAT-0015 can close.
+- **Review:** round two is done; its one remaining gap, in a test, is fixed (FEAT-0015, "Review").
+- **Next:** Edwin installs 1.0.24 and walks step 6 of [[TST-0013-The-New-Look-And-The-Help-Page-On-Device]]: a bent line, "Edge tone", "?", ‹, "Fill". Then FEAT-0015 can close.
 - **Asked, not answered yet:** a white patch behind the small sun in Shape tone's sample.

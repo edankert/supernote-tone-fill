@@ -15,10 +15,12 @@ release: ""
 acceptance_exception: ""
 acceptance: ""
 design: ""
-reviewed_by: ""
-review_date: ""
-review_verdict: ""
-review_round: ""
+reviewed_by: "round 1: two independent-reviewer sessions (claude-opus-5-6), clean context; round 2: one independent-reviewer session (claude-opus-5-6), clean context; each in its own git worktree"
+review_date: "2026-12-23"
+review_verdict: "changes-requested"
+review_round: "2"
+review_response: "Round 2 left one gap, in a test: it did not see the help page being worked out while App.tsx loads. Fixed the same day, after the review; the test fails when that is tried. There is no third round, so Edwin decides whether the feature closes with it."
+review_response_date: "2026-12-23"
 tests: ["[[TST-0013-The-New-Look-And-The-Help-Page-On-Device]]", "[[TST-0001-Unit-Tests]]"]
 related: ["[[ISS-0004-Back-Button-Smaller-Than-Close-And-System-Back]]", "[[FEAT-0008-Tone-Fill-1-0-1]]", "[[FEAT-0011-Drop-Downs-And-A-Line-Over-More-Below]]"]
 ---
@@ -80,3 +82,5 @@ Observations left as they are:
 - "Close gaps", "Inner shapes" and "Old tone" take taps during a fill. The fill has its marks and its Old tone choice from the start, so a tap changes only the next fill.
 - If the screen is opened again during a fill that then fails, it shows "Close". That is right: something may be on the page.
 - `shared-files.test.ts` can't see that a shared file has changed in the other repo. That is for the common docs, not this feature.
+
+**Round 2, 2026-12-23, on aec556b, one reviewer: changes-requested, for one gap in a test.** Findings 1, 2, 4 and 5 are fixed, and so is "Cancel". Finding 3 was fixed only for the time the main screen is drawn: a call of `helpTopics` while `App.tsx` loads still passed, because the count was set to 0 after that. The plugin itself is right. Fixed after the round: `screens.test.tsx` now also keeps the count from the moment `App.tsx` is loaded. With such a call put in, 2 of its 21 tests fail; without it all pass. No reviewer has looked at this last change.
