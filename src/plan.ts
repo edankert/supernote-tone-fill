@@ -3123,6 +3123,60 @@ export function markCopyOf(el: unknown): MarkCopy | null {
   return {type, points: (points as Point[]).map(p => ({x: p.x, y: p.y})), penColor, penType, penWidth, userData: e.userData};
 }
 
+/** How far a point of a nearby stroke may have moved, in pixels, and the stroke still counts as unchanged. */
+export const UNCHANGED_PX = 2;
+
+/**
+ * How the pen strokes a fill put back as held look to the next Replace. `sent` are their copies as they went to the
+ * sticker; `items` are the elements that Replace read, with the points of Tone Fill's strokes on them (`strokePoints`).
+ * A stroke is 'unchanged' when an item has its tag, pen, colour, width and every point, within UNCHANGED_PX. It 'differs'
+ * when an item with its tag starts at the same place and is not the same. Else it is 'missing'. Each item counts once.
+ */
+export function compareStrokes(sent: MarkCopy[], items: unknown[]): {unchanged: number; differ: number; missing: number} {
+  const near = (a: Point, b: Point) => Math.abs(a.x - b.x) <= UNCHANGED_PX && Math.abs(a.y - b.y) <= UNCHANGED_PX;
+  // Kept by tag and place, so a large fill is not compared stroke by stroke with every item.
+  const cell = (v: number) => Math.floor(v / UNCHANGED_PX);
+  const keyOf = (userData: string, col: number, row: number) => userData + ' ' + col + ' ' + row;
+  const found = new Map<string, MarkCopy[]>();
+  for (const item of items) {
+    const copy = markCopyOf(item);
+    if (copy?.type === PEN_STROKE_COPY) {
+      const key = keyOf(copy.userData, cell(copy.points[0].x), cell(copy.points[0].y));
+      const at = found.get(key);
+      if (at) {
+        at.push(copy);
+      } else {
+        found.set(key, [copy]);
+      }
+    }
+  }
+  /** Takes out the first item of the stroke's tag that starts at its place and passes `same`. */
+  const take = (stroke: MarkCopy, same: (item: MarkCopy) => boolean): boolean => {
+    const start = stroke.points[0];
+    for (let col = cell(start.x) - 1; col <= cell(start.x) + 1; col++) {
+      for (let row = cell(start.y) - 1; row <= cell(start.y) + 1; row++) {
+        const at = found.get(keyOf(stroke.userData, col, row));
+        const i = at ? at.findIndex(item => near(item.points[0], start) && same(item)) : -1;
+        if (at && i >= 0) {
+          at.splice(i, 1);
+          return true;
+        }
+      }
+    }
+    return false;
+  };
+  const equal = (stroke: MarkCopy) => (item: MarkCopy) =>
+    item.penType === stroke.penType &&
+    item.penColor === stroke.penColor &&
+    item.penWidth === stroke.penWidth &&
+    item.points.length === stroke.points.length &&
+    item.points.every((p, i) => near(p, stroke.points[i]));
+  // The unchanged ones are taken first, so a changed stroke cannot take the item of an unchanged one.
+  const rest = sent.filter(stroke => !take(stroke, equal(stroke)));
+  const differ = rest.filter(stroke => take(stroke, () => true)).length;
+  return {unchanged: sent.length - rest.length, differ, missing: rest.length - differ};
+}
+
 /** Tone Fill's own pen strokes of a listing by their page number, so one is found without going through the list. */
 export function strokesByNumber(listed: PageElement[]): Map<number, PageElement> {
   const found = new Map<number, PageElement>();

@@ -2032,3 +2032,257 @@ describe('making the strokes (TASK-0080)', () => {
     });
   });
 });
+
+describe('nearby tone goes back without being copied (TASK-0091)', () => {
+  let log: jest.SpyInstance;
+  const logged = () => log.mock.calls.map(c => String(c[0]));
+  const line_ = (start: string) => logged().filter(l => l.startsWith('TFTIME ' + start));
+  beforeEach(() => {
+    log = jest.spyOn(console, 'log').mockImplementation(() => undefined);
+    jest.spyOn(Vibration, 'vibrate').mockImplementation(() => undefined);
+    jest.spyOn(Vibration, 'cancel').mockImplementation(() => undefined);
+    jest.spyOn(global, 'setTimeout').mockImplementation(((fn: () => void) => {
+      Promise.resolve().then(fn);
+      return 0;
+    }) as never);
+    resetNote();
+    held.length = 0;
+    change = e => e;
+    const api = commApi();
+    const real = api.getLassoElements;
+    let reads = 0;
+    // As the library hands them out: with a uuid, one for each element of each read.
+    jest.spyOn(api, 'getLassoElements').mockImplementation(async () => {
+      const res: any = await real();
+      if (!res.success) {
+        return res;
+      }
+      const read = ++reads;
+      held.splice(0, held.length, ...res.result.map((e: El) => change({...e, uuid: `held${read}-${e.numInPage}`} as El)));
+      return {...res, result: [...held]};
+    });
+  });
+  afterEach(() => jest.restoreAllMocks());
+
+  const commApi = () => jest.requireMock('sn-plugin-lib').PluginCommAPI;
+  /** What the lasso handed over last, the very objects. */
+  const held: any[] = [];
+  let change: (e: El) => El;
+  const nearStroke = (numInPage = 3, x = 370): El => {
+    const e = penMark(numInPage, x, 395, 'tf1|far222|shape');
+    e.stroke!.points.data = [{x, y: 375}, {x: 385, y: 390}, {x: 395, y: 395}];
+    return e;
+  };
+  const nearLine = (): El => ({
+    numInPage: 4,
+    layerNum: TONE,
+    userData: 'tf1|line22|shape',
+    type: 700,
+    geometry: {type: 'straightLine', points: [{x: 395, y: 395}, {x: 900, y: 900}], penColor: 157, penType: 10, penWidth: 300},
+  });
+  const setPage = (...near: El[]) => {
+    note.page = [stroke(1, MAIN), penMark(2, 120), ...near];
+  };
+  // A triangle: the nearby marks lie in the far corner of the lasso's rectangle, outside the area.
+  const triangle: OutlineStroke[] = [{points: [{x: 100, y: 100}, {x: 400, y: 100}, {x: 100, y: 400}, {x: 100, y: 100}], widthPx: 3}];
+  const replace = () => drawTone([group(some(3))], FILE, {layer: {kind: 'existing', layerId: TONE}, oldTone: 'replace', region: regionOf(triangle), outlineLayers: [MAIN]});
+  const releases = (uuid: string) => note.releasedIds.filter(id => id === uuid).length;
+  const writes = () => note.calls.filter(c => c === 'convertElement2Sticker').length;
+  const fromHeld = (els: El[]) => els.filter((e: any) => String(e.uuid).startsWith('held'));
+  /** What was released when each sticker was written. */
+  const releasedAtWrite = () => {
+    const seen: string[][] = [];
+    const api = commApi();
+    const real = api.convertElement2Sticker;
+    jest.spyOn(api, 'convertElement2Sticker').mockImplementation(async (p: unknown) => {
+      seen.push([...note.releasedIds]);
+      return real(p);
+    });
+    return seen;
+  };
+
+  it('puts the held stroke in the sticker, on layer 0, makes none for it, and releases it after the write', async () => {
+    setPage(nearStroke());
+    const seen = releasedAtWrite();
+    expect(await replace()).toMatchObject({undo: 'works', removed: 1, removeFailed: null, drawn: 3});
+    expect(note.asked).toEqual({stroke: 3, shape: 0});
+    const [sent] = fromHeld(note.converted[0]) as any[];
+    expect(sent).toMatchObject({uuid: 'held1-3', layerNum: 0, pageNum: 0, userData: 'tf1|far222|shape', thickness: 300});
+    expect(sent).not.toHaveProperty('strokePoints');
+    // The element the plugin read its own checks from is as it was, with its points.
+    const own = held.find(e => e.numInPage === 3);
+    expect(own).toMatchObject({layerNum: TONE, strokePoints: [{x: 370, y: 375}, {x: 385, y: 390}, {x: 395, y: 395}]});
+    expect(sent).not.toBe(own);
+    expect(sent.stroke).not.toBe(own.stroke);
+    expect(seen).toHaveLength(1);
+    expect(seen[0]).not.toContain('held1-3');
+    expect(releases('held1-3')).toBe(1);
+    expect(releases('held1-2')).toBe(1);
+    expect(note.calls.indexOf('convertElement2Sticker')).toBeLessThan(note.calls.indexOf('deleteLassoElements'));
+    expect(tagged()).toHaveLength(4);
+    expect(line_('fill: nearby tone for the sticker: 1 strokes as held, 0 marks copied, in ')).toHaveLength(1);
+  });
+
+  it('copies a nearby straight line as before, and keeps the order of the nearby marks', async () => {
+    setPage(nearStroke(), nearLine());
+    expect(await replace()).toMatchObject({undo: 'works', removed: 1, removeFailed: null});
+    expect(note.asked).toEqual({stroke: 3, shape: 1});
+    expect(note.converted[0].slice(3).map(e => e.userData)).toEqual(['tf1|far222|shape', 'tf1|line22|shape']);
+    expect(line_('fill: nearby tone for the sticker: 1 strokes as held, 1 marks copied, in ')).toHaveLength(1);
+  });
+
+  it('copies a stroke the lasso handed over without a uuid', async () => {
+    change = e => {
+      const rest = {...e} as any;
+      delete rest.uuid;
+      return rest;
+    };
+    setPage(nearStroke());
+    expect(await replace()).toMatchObject({undo: 'works', removed: 1});
+    expect(note.asked).toEqual({stroke: 4, shape: 0});
+  });
+
+  it('sends the held stroke also after the page was read', async () => {
+    setPage(nearStroke());
+    note.refuseTimes = {lassoElements: 1};
+    expect(await replace()).toMatchObject({undo: 'works', removed: 1, removeFailed: null});
+    expect(note.calls).toContain('getElements');
+    expect(note.asked).toEqual({stroke: 3, shape: 0});
+    expect(fromHeld(note.converted[0])).toHaveLength(1);
+    expect(releases('held1-3')).toBe(1);
+  });
+
+  it('hands Kotlin the held stroke with the extra elements', async () => {
+    const kotlin = kotlinModule();
+    setPage(nearStroke());
+    expect(await replace()).toMatchObject({undo: 'works', removed: 1});
+    expect(note.asked).toEqual({stroke: 0, shape: 0});
+    expect(kotlin.state.extras).toEqual([1]);
+    expect(kotlin.writeSticker.mock.calls[0][0].extra[0]).toMatchObject({uuid: 'held1-3', layerNum: 0});
+    expect(releases('held1-3')).toBe(1);
+  });
+
+  it('copies the stroke and writes once more when the sticker with it is refused, before anything is deleted', async () => {
+    setPage(nearStroke());
+    note.refuseTimes = {convertElement2Sticker: 1};
+    const seen = releasedAtWrite();
+    expect(await replace()).toMatchObject({undo: 'works', removed: 1, removeFailed: null, drawn: 3});
+    expect(writes()).toBe(2);
+    expect(note.asked).toEqual({stroke: 4, shape: 0});
+    expect(fromHeld(note.converted[0])).toEqual([]);
+    // Held until it was refused, released before the copy was written.
+    expect(seen.map(ids => ids.includes('held1-3'))).toEqual([false, true]);
+    expect(releases('held1-3')).toBe(1);
+    expect(note.calls.lastIndexOf('convertElement2Sticker')).toBeLessThan(note.calls.indexOf('deleteLassoElements'));
+    expect(line_('fill: the sticker with 1 nearby strokes as held was not written (convertElement2Sticker: ')).toHaveLength(1);
+    expect(tagged()).toHaveLength(4);
+  });
+
+  it('copies the stroke and keeps the strokes from Kotlin when Kotlin answers that the sticker is refused', async () => {
+    const kotlin = kotlinModule();
+    setPage(nearStroke());
+    note.refuseTimes = {convertElement2Sticker: 1};
+    expect(await replace()).toMatchObject({undo: 'works', removed: 1});
+    expect(kotlin.makeStrokes).toHaveBeenCalledTimes(1);
+    expect(kotlin.writeSticker).toHaveBeenCalledTimes(2);
+    expect(note.asked).toEqual({stroke: 1, shape: 0});
+    expect(releases('held1-3')).toBe(1);
+  });
+
+  it('adds one write, not more, when every sticker is refused', async () => {
+    const count = async (uuid: boolean) => {
+      resetNote();
+      change = e => (uuid ? e : ({...e, uuid: undefined} as El));
+      setPage(nearStroke());
+      note.refuse = ['convertElement2Sticker'];
+      expect(await replace()).toMatchObject({undo: 'refused', removed: 1});
+      expect(note.calls).not.toContain('deleteLassoElements');
+      return writes();
+    };
+    const copiesOnly = await count(false);
+    expect(await count(true)).toBe(copiesOnly + 1);
+  });
+
+  it('copies the marks when the sticker is written again after the delete', async () => {
+    setPage(nearStroke());
+    note.refuseTimes = {insertSticker: 1};
+    expect(await replace()).toMatchObject({undo: 'works', removed: 1, removeFailed: null});
+    expect(writes()).toBe(2);
+    expect(fromHeld(note.converted[0])).toHaveLength(1);
+    expect(fromHeld(note.converted[1])).toEqual([]);
+    expect(releases('held1-3')).toBe(1);
+    expect(tagged()).toHaveLength(4);
+  });
+
+  it('releases the held stroke once when the delete is refused', async () => {
+    setPage(nearStroke());
+    note.refuse = ['deleteLassoElements'];
+    expect(await replace()).toMatchObject({undo: 'refused', removed: 1});
+    expect(releases('held1-3')).toBe(1);
+  });
+
+  it('releases the held stroke once when the fill stops with an error', async () => {
+    setPage(nearStroke());
+    note.noStrokes = true;
+    note.noShapes = true;
+    await expect(replace()).rejects.toThrow('createElement failed');
+    expect(releases('held1-3')).toBe(1);
+    expect(note.page.map(e => e.numInPage)).toEqual([1, 2, 3]);
+  });
+
+  it('releases the held stroke once when a nearby line cannot be copied', async () => {
+    setPage(nearStroke(), nearLine());
+    note.noShapes = true;
+    expect(await replace()).toMatchObject({undo: 'refused'});
+    expect(releases('held1-3')).toBe(1);
+  });
+
+  describe('the next Replace', () => {
+    const checked = () => line_('replace: of the ');
+    const second = async (edit: () => void = () => undefined) => {
+      setPage(nearStroke(), nearStroke(5, 372));
+      expect(await replace()).toMatchObject({undo: 'works', removed: 1});
+      edit();
+      note.calls.length = 0;
+      log.mockClear();
+      expect(await replace()).toMatchObject({undo: 'works'});
+      return [...note.calls];
+    };
+    const sentBack = () => note.page.filter(e => e.userData === 'tf1|far222|shape');
+
+    it('finds them unchanged', async () => {
+      await second();
+      expect(checked()).toEqual(['TFTIME replace: of the 2 nearby strokes that went back as held, 2 unchanged, 0 missing, 0 different, among what the lasso held']);
+    });
+
+    it('counts one that is gone and one that looks different', async () => {
+      await second(() => {
+        const [first, other] = sentBack();
+        note.page = note.page.filter(e => e !== first);
+        other.stroke = {...other.stroke!, penColor: 0};
+      });
+      expect(checked()[0]).toContain('0 unchanged, 1 missing, 1 different');
+    });
+
+    it('counts them on the whole page when it has to read it', async () => {
+      await second(() => {
+        note.refuseTimes = {lassoElements: 1};
+      });
+      expect(checked()[0]).toContain('2 unchanged, 0 missing, 0 different, on the whole page');
+    });
+
+    it('makes no device call of its own', async () => {
+      const withCheck = await second();
+      expect(checked()).toHaveLength(1);
+      resetNote();
+      setPage(nearStroke(), nearStroke(5, 372));
+      await replace();
+      forgetKotlinFill();
+      note.calls.length = 0;
+      log.mockClear();
+      await replace();
+      expect(checked()).toEqual([]);
+      expect(note.calls).toEqual(withCheck);
+    });
+  });
+});

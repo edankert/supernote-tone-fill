@@ -202,7 +202,7 @@ import {
   sampleLimits,
   sampleStart,
 } from '../src/plan';
-import {KEPT_WORK, forgetWork, heldVerdict, lassoRectForArea, lassoVerdict, markCopyOf, markPrintOf, numberRuns, sameMark, withListedPoints, type PageElement} from '../src/plan';
+import {KEPT_WORK, forgetWork, heldVerdict, lassoRectForArea, lassoVerdict, markCopyOf, compareStrokes, markPrintOf, numberRuns, sameMark, withListedPoints, type PageElement} from '../src/plan';
 import {BUTTON_EDGE_TONE, BUTTON_TONE_FILL, REMOVED_BUTTON_ID} from '../src/buttons';
 import {
   DEFAULT_EDGE_SETTINGS,
@@ -5119,5 +5119,32 @@ describe('The two boxes of the Sample row and the overview (TASK-0077)', () => {
     expect(SAMPLE_REAL_DESCRIPTION.fill).toBe('Left: your whole area. Right: the framed part, actual size. Drag in either to move.');
     expect(SAMPLE_REAL_DESCRIPTION.edge).toContain('your whole line');
     expect(overviewLine({x: 411.6, y: 830.2}, 2)).toBe('overview: at 412, 830, moved 2 times');
+  });
+});
+
+describe('compareStrokes (TASK-0091)', () => {
+  const item = (x: number, over: Partial<Record<'userData' | 'penColor', unknown>> = {}, end = x + 40) => ({
+    type: 0,
+    userData: over.userData ?? 'tf1|abc123|shape',
+    thickness: 300,
+    stroke: {penType: 10, penColor: over.penColor ?? 157},
+    strokePoints: [{x, y: 100}, {x: end, y: 140}],
+  });
+  const sent = [item(100), item(200)].map(e => markCopyOf(e)!);
+
+  it('takes a point up to 2 px away as the same', () => {
+    expect(compareStrokes(sent, [item(102), item(198)])).toEqual({unchanged: 2, differ: 0, missing: 0});
+  });
+
+  it('tells a stroke with another end or colour from one that is gone', () => {
+    expect(compareStrokes(sent, [item(100, {}, 190), item(200, {penColor: 0})])).toEqual({unchanged: 0, differ: 2, missing: 0});
+    expect(compareStrokes(sent, [item(103), item(200, {userData: 'tf1|zzzzzz|shape'})])).toEqual({unchanged: 0, differ: 0, missing: 2});
+  });
+
+  it('counts each item once, and leaves the unchanged item to the unchanged stroke', () => {
+    const twice = [sent[0], sent[0]];
+    expect(compareStrokes(twice, [item(100)])).toEqual({unchanged: 1, differ: 0, missing: 1});
+    const changed = {...sent[0], penColor: 0};
+    expect(compareStrokes([changed, sent[0]], [item(100)])).toEqual({unchanged: 1, differ: 0, missing: 1});
   });
 });

@@ -39,6 +39,7 @@ import {
   lassoRectForArea,
   lassoVerdict,
   markCopyOf,
+  compareStrokes,
   strokesByNumber,
   withListedPoints,
   PEN_STROKE_COPY,
@@ -66,6 +67,7 @@ import {
   type Layer,
   type LayerChoice,
   type MarkCopy,
+  type LassoVerdict,
   type OldTone,
   type PageElement,
   type ReplaceRule,
@@ -703,6 +705,43 @@ let lastKotlinFill: {fillId: string; marks: number; filePath: string; page: numb
 /** As after a start of the plugin, for the tests. */
 export function forgetKotlinFill(): void {
   lastKotlinFill = null;
+  lastHeldStrokes = null;
+}
+
+/**
+ * The nearby pen strokes that the last fill put back as the lasso held them (TASK-0091), until a Replace on their page
+ * has looked for them. Kept since the plugin started.
+ */
+let lastHeldStrokes: {strokes: MarkCopy[]; filePath: string; page: number} | null = null;
+
+/**
+ * How many of those strokes Replace finds unchanged among the items it has read. It makes no device call, and it never
+ * stops a fill. A stroke outside the lasso is not held, so it counts as missing there.
+ */
+function checkHeldStrokes(items: unknown[], from: 'lasso' | 'page', page: {filePath: string; page: number}): void {
+  const last = lastHeldStrokes;
+  if (!last || last.filePath !== page.filePath || last.page !== page.page) {
+    return;
+  }
+  lastHeldStrokes = null;
+  try {
+    const {unchanged, missing, differ} = compareStrokes(last.strokes, items);
+    const where = from === 'lasso' ? 'among what the lasso held' : 'on the whole page';
+    logLine(`replace: of the ${last.strokes.length} nearby strokes that went back as held, ${unchanged} unchanged, ${missing} missing, ${differ} different, ${where}`);
+  } catch (e) {
+    logLine('replace: the nearby strokes that went back as held could not be checked: ' + messageOf(e));
+  }
+}
+
+/**
+ * A held pen stroke as it goes into the sticker: the same element and `uuid`, so the same lists, on the sticker's layer
+ * and page. The points the plugin put on it (`strokePoints`) are no field of the library's and are left off. The element
+ * itself is not changed, also not by the library's check, which deletes null fields from what it is given.
+ */
+function asStickerStroke(held: Record<string, unknown>, pageNum: number): Record<string, unknown> {
+  const element = {...held};
+  delete element.strokePoints;
+  return {...element, stroke: {...(held.stroke as object)}, pageNum, layerNum: STICKER_LAYER};
 }
 
 /** Releases what Kotlin keeps for a fill. Never throws: without the module there is nothing kept. */
@@ -981,7 +1020,8 @@ function startFillClock(holdForMs: number) {
  *    On the sticker way it is looked at first, before any stroke is made: the tone's layer is opened, then lassoElements
  *    on the area's rectangle, the selection's box and getLassoElements. The page is not read. The lasso takes the old tone
  *    only when it holds old tone and nothing but Tone Fill's own tone (heldVerdict). The selection then stays open while
- *    the sticker file is written (step 4), with copies of any neighbouring tone in it. After that the selection's box is
+ *    the sticker file is written (step 4), with any neighbouring tone in it: its pen strokes as the lasso handed them
+ *    over (TASK-0091), and copies of its other marks. After that the selection's box is
  *    asked again, and deleteLassoElements runs only when it is the same, before the new sticker goes in. Then undo takes
  *    two taps: the new tone, then the old.
  *    When the lasso holds old tone among other marks, such as the outline, no sticker is made: the old numbers are checked
@@ -1094,6 +1134,7 @@ async function drawToneTimed(
         // The points of Tone Fill's own pen strokes are behind device calls, so they are read before the rules below.
         await readStrokePoints(listed.result, target.layerId);
         countKotlinFill(listed.result, 'page', page);
+        checkHeldStrokes(listed.result, 'page', page);
         const nums = toneElementsToRemove(listed.result, target.layerId, opts.region, rule);
         if (nums.length > 0) {
           oldTone = {listed: listed.result, nums};
@@ -1133,6 +1174,13 @@ async function drawToneTimed(
   let marks: ColouredElement[] = [];
   /** Marks of neighbouring fills the lasso caught: they go back in the sticker, and the lasso's delete takes the originals. */
   let neighbours: MarkCopy[] = [];
+  /**
+   * The lasso's own elements of the neighbours' pen strokes, by their copy in `neighbours`. They go into the sticker as
+   * they are (TASK-0091) and are released by releaseHeld, once.
+   */
+  let heldNeighbours = new Map<MarkCopy, Record<string, unknown>>();
+  /** The neighbours' pen strokes that are in the sticker file as the lasso held them. */
+  let heldInSticker: MarkCopy[] = [];
   /** True once the lasso's delete took the old tone and the neighbours' marks away. */
   let neighboursGone = false;
   /** The elements of the fill's own marks that the sticker file is written from: held here, or kept by Kotlin. */
@@ -1163,19 +1211,85 @@ async function drawToneTimed(
     }
   };
 
-  /** Writes the sticker file: the fill's own elements and a copy of each neighbouring mark the lasso took. */
-  const writeStickerWith = async () => {
-    const extra = neighbours.length > 0 ? await makeCopies(neighbours, page.page, STICKER_LAYER) : [];
-    try {
-      if (kept) {
-        return await writeSticker(kept.count + extra.length, convertThroughKotlin(kept, extra));
+  /** Releases the held strokes of the neighbours, after their last use. */
+  const releaseHeld = async () => {
+    const held = [...heldNeighbours.values()];
+    heldNeighbours = new Map();
+    await recycleAll(held);
+  };
+
+  /**
+   * Keeps the lasso's elements of the neighbours' pen strokes for the sticker, when the selection will be kept
+   * (keepSelected): `extras` are their places in `held`, and `copies` their copies in the same order.
+   */
+  const holdStrokes = (held: LassoElement[], extras: number[], copies: (MarkCopy | null)[], box: Rect | null) => {
+    if (box === null || copies.some(c => c === null)) {
+      return;
+    }
+    copies.forEach((copy, k) => {
+      const element = held[extras[k]] as unknown as Record<string, unknown>;
+      // Without a uuid the device cannot find the stroke's lists, so it is copied.
+      if (copy!.type === PEN_STROKE_COPY && typeof element.uuid === 'string' && element.uuid) {
+        heldNeighbours.set(copy!, element);
       }
-      const elements = [...ownElements, ...extra];
-      return await writeSticker(elements.length, (machineType, stickerPath) => PluginCommAPI.convertElement2Sticker({machineType, elements, stickerPath}));
+    });
+  };
+
+  /** Releases what the lasso handed over, apart from the strokes holdStrokes kept. */
+  const releaseLassoed = async (held: LassoElement[]) => {
+    const keptStrokes = new Set<unknown>(heldNeighbours.values());
+    await recycleAll(held.filter(el => !keptStrokes.has(el)));
+  };
+
+  /**
+   * Writes the sticker file once: the fill's own elements, and each neighbouring mark the lasso took, a held pen stroke
+   * as it is and any other mark as a new copy.
+   */
+  const writeWithNearby = async () => {
+    const start = Date.now();
+    const copied = await makeCopies(
+      neighbours.filter(c => !heldNeighbours.has(c)),
+      page.page,
+      STICKER_LAYER,
+    );
+    let next = 0;
+    const extra = neighbours.map(c => {
+      const held = heldNeighbours.get(c);
+      return held ? asStickerStroke(held, page.page) : copied[next++];
+    });
+    if (neighbours.length > 0) {
+      logLine(`fill: nearby tone for the sticker: ${heldNeighbours.size} strokes as held, ${copied.length} marks copied, in ${Date.now() - start} ms`);
+    }
+    try {
+      let written;
+      if (kept) {
+        written = await writeSticker(kept.count + extra.length, convertThroughKotlin(kept, extra));
+      } else {
+        const elements = [...ownElements, ...extra];
+        written = await writeSticker(elements.length, (machineType, stickerPath) => PluginCommAPI.convertElement2Sticker({machineType, elements, stickerPath}));
+      }
+      if (written.path !== null) {
+        heldInSticker = [...heldNeighbours.keys()];
+      }
+      return written;
     } finally {
       // The copies are made again for each write, so they are done with here.
-      await recycleAll(extra);
+      await recycleAll(copied);
     }
+  };
+
+  /**
+   * Writes the sticker file. When it is refused with held strokes in it, they are copied instead and it is written once
+   * more; every later write of this fill copies them too. Held strokes are only there while nothing has been deleted.
+   */
+  const writeStickerWith = async () => {
+    const written = await writeWithNearby();
+    if (written.path !== null || heldNeighbours.size === 0) {
+      return written;
+    }
+    logLine(`fill: the sticker with ${heldNeighbours.size} nearby strokes as held was not written (${written.why ?? 'unknown'}); they are copied and it is written once more`);
+    await releaseHeld();
+    return writeWithNearby();
   };
 
   /** After the lasso took the neighbours' marks and the sticker was refused: inserts their copies through the note's file. Null when they are back. */
@@ -1315,13 +1429,15 @@ async function drawToneTimed(
     try {
       await readStrokePoints(held as PageElement[], target.layerId);
       countKotlinFill(held, 'lasso', page);
+      checkHeldStrokes(held, 'lasso', page);
       verdict = heldVerdict(held, target.layerId, opts.region, rule);
-      // The copies are read now: the held elements are recycled next, and the device's copy of their points goes with that.
+      // The copies are read now: the held elements are recycled next, apart from the pen strokes that go into the sticker.
       if (verdict.kind === 'with-neighbours') {
         copies = verdict.extras.map(i => markCopyOf(held[i]));
+        holdStrokes(held, verdict.extras, copies, box);
       }
     } finally {
-      await recycleAll(held);
+      await releaseLassoed(held);
     }
     if (verdict.kind === 'unsure') {
       await closeLasso();
@@ -1350,19 +1466,27 @@ async function drawToneTimed(
       return selected;
     }
     const {held, box} = selected;
-    const verdict = lassoVerdict(held, plan.listed, target.layerId, opts.region, rule);
-    // The copies are read now: the held elements are recycled next, and the device's copy of their points goes with that.
-    const strokes = strokesByNumber(plan.listed);
-    const copies = verdict.kind === 'with-neighbours' ? verdict.extras.map(i => markCopyOf(withListedPoints(held[i], strokes))) : [];
-    logLine(
-      `fill: lasso holds ${verdict.held} items, ${verdict.tagged} carry Tone Fill's tag, Replace expected ${verdict.expected}, compared by ${verdict.by}: ` +
-        (verdict.kind === 'exact'
-          ? 'exactly the old tone, so it goes with the lasso'
-          : verdict.kind === 'with-neighbours'
-            ? `the old tone and ${copies.length} ${copies.length === 1 ? 'mark' : 'marks'} of nearby tone, which go back in the sticker`
-            : 'not exactly the old tone, so nothing is deleted (' + verdict.reason + ')'),
-    );
-    await recycleAll(held);
+    let verdict: LassoVerdict;
+    let copies: (MarkCopy | null)[] = [];
+    try {
+      verdict = lassoVerdict(held, plan.listed, target.layerId, opts.region, rule);
+      // The copies are read now: the held elements are recycled next, apart from the pen strokes that go into the sticker.
+      if (verdict.kind === 'with-neighbours') {
+        const strokes = strokesByNumber(plan.listed);
+        copies = verdict.extras.map(i => markCopyOf(withListedPoints(held[i], strokes)));
+        holdStrokes(held, verdict.extras, copies, box);
+      }
+      logLine(
+        `fill: lasso holds ${verdict.held} items, ${verdict.tagged} carry Tone Fill's tag, Replace expected ${verdict.expected}, compared by ${verdict.by}: ` +
+          (verdict.kind === 'exact'
+            ? 'exactly the old tone, so it goes with the lasso'
+            : verdict.kind === 'with-neighbours'
+              ? `the old tone and ${copies.length} ${copies.length === 1 ? 'mark' : 'marks'} of nearby tone, which go back in the sticker`
+              : 'not exactly the old tone, so nothing is deleted (' + verdict.reason + ')'),
+      );
+    } finally {
+      await releaseLassoed(held);
+    }
     if (!verdict.ok) {
       await closeLasso();
       return {why: 'the lasso held more or less than the old tone: ' + verdict.reason};
@@ -1390,6 +1514,8 @@ async function drawToneTimed(
    * has. Gives null when it went, else why not; nothing is deleted then, and no selection is left open.
    */
   const deleteOld = async ({box, count}: Removal): Promise<string | null> => {
+    // The sticker file is written, so the held strokes have had their last use: a later write copies the marks.
+    await releaseHeld();
     clock.step('remove');
     // The selection stayed open while the strokes were made. Only the one that was judged may be deleted.
     const now = await selectedBox(1);
@@ -1532,6 +1658,7 @@ async function drawToneTimed(
       if (removal && attempt?.path === null) {
         // Nothing is deleted without a written sticker. The way through the note's file needs the selection closed.
         await clearSelection();
+        await releaseHeld();
         neighbours = [];
         removal = null;
       }
@@ -1581,10 +1708,14 @@ async function drawToneTimed(
         if (kept && (way === 'works' || way === 'lost')) {
           lastKotlinFill = {fillId, marks: marks.length, filePath: page.filePath, page: page.page};
         }
+        if (way === 'works' && heldInSticker.length > 0) {
+          lastHeldStrokes = {strokes: heldInSticker, filePath: page.filePath, page: page.page};
+        }
       }
     }
     // The sticker file is written for the last time, so its elements are released.
     await releaseOwn();
+    await releaseHeld();
 
     if (way === 'works' || way === 'lost') {
       // The page holds marks that the file does not, so the note is saved before the layer changes in the file.
@@ -1612,6 +1743,7 @@ async function drawToneTimed(
       await clearSelection();
     }
     await releaseOwn();
+    await releaseHeld();
     if (switched) {
       await leave();
     }
