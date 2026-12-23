@@ -33,7 +33,7 @@ related: ["[[ISS-0004-Back-Button-Smaller-Than-Close-And-System-Back]]", "[[FEAT
 ## The rules and the shared file
 - The rules for all plugins are in `../supernote-plugins-common/docs/reference/REF-0008-Screens-Shared-By-The-Plugins.md`, the first lists and "Matching Supernote's own plugin". What was measured on Supernote's screens is in REF-0018 there.
 - Drawing Guides (`../supernote-perspective-guides`) builds it first, in its FEAT-0021. It makes one shared file, `src/Look.tsx`, with the sizes, the title bar, the band for messages and the ticks, and its test `__tests__/look.test.tsx`. Both exist since 2026-12-23. Copy them unchanged once its TASK-0132 is done (Edwin has then seen the look on the tablet), and keep them byte-identical.
-- Edwin asked for this before the look was judged in Drawing Guides. Whether the names of rows stay bold is still open there. If the answer is no, it changes one style here.
+- Edwin asked for this before the look was judged in Drawing Guides. Whether the names of rows stay bold is still open there; for this plugin Edwin has said yes (decision 6).
 
 ## Findings
 - The code of 1.0.17 has ✕ at the left, one wide "Fill" button at the bottom, titles of 26, lines of 2 and margins of 28. All of it is in `App.tsx`: `TitleBar`, `footer`, `SettingRow` and the styles at the end.
@@ -46,6 +46,7 @@ related: ["[[ISS-0004-Back-Button-Smaller-Than-Close-And-System-Back]]", "[[FEAT
 3. **One help page for both screens**, "Tone Fill Help". Shape tone and Edge tone share the Tone page, the layer and undo, so two pages would repeat each other.
 4. **The two preview boxes keep their size.** Edwin, 2026-12-23: "The boxes are great size".
 5. **`src/ListWindow.tsx` differs from the shared file in its opening comment.** The shared one names another plugin, and this repo names other plugins only under `docs/` (Edwin, 2026-12-12).
+6. **The row names stay bold.** Edwin, 2026-12-23, after seeing 1.0.23: "I like the bold row names".
 
 ## Tasks
 1. [[TASK-0092-The-New-Title-Bar-And-The-Message-Band]]

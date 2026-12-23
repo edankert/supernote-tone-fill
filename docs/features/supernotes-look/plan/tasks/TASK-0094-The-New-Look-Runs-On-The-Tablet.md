@@ -29,8 +29,9 @@ Edwin gets a build with the new title bar, the message band and the help page, a
 
 ## Handoff (2026-12-23, 15:51)
 - **Done:** build 1.0.23 is on the tablet and Edwin has tried it. He filled the big shape once with Shape tone and once with Edge tone, and said "done, read the log". The times are under "Measured" below.
-- **Next:** both main pages and the help page have been seen in screenshots (15:56 to 15:59). What is left is Edwin's own judgement in TST-0013: the questions in the next line.
-- **Asked, not answered yet:** can he read all the text, also on the help page, and does he want to keep the bold row names?
+- **Next:** both main pages and the help page have been seen in screenshots (15:56 to 15:59). Two steps of TST-0013 are left, named below.
+- **Edwin, 2026-12-23:** "I like the bold row names and yes, I can see the help info no problem, looks good as well."
+- **Not confirmed from TST-0013:** a tap on "Cancel" while a fill runs (step 5), and an open line with Shape tone (step 7). Both have unit tests in `screens.test.tsx`.
 - **Set aside:** making the lasso from the Mac with made-up pen input, because it would touch his note. Opening the help page from the open screen, scrolling it and going back was done from the Mac.
 - **Told to Edwin:** "Cancel" is grey during a fill, which changes the choice of 2026-12-13. He has not objected.
 
