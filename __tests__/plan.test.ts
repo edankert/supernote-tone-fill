@@ -70,6 +70,7 @@ import {
   fadeRowApplies,
   fadeSummary,
   fillMessage,
+  barShare,
   fillProgress,
   fillSeconds,
   undoNotice,
@@ -847,21 +848,21 @@ describe('the steps of a fill', () => {
     expect(progressBar(2)).toBe('■'.repeat(PROGRESS_BLOCKS));
   });
   it('gives each step its share of the one bar, and drawing most of it', () => {
-    expect(STAGE_SHARES).toEqual({save: [0, 0.05], make: [0.05, 0.4], remove: [0.4, 0.5], draw: [0.5, 1]});
+    expect(STAGE_SHARES).toEqual({save: [0, 0.05], remove: [0.05, 0.2], make: [0.2, 0.5], draw: [0.5, 1]});
     // A step that does not say how far it is stands at the start of its share.
     expect(fillProgress('save')).toBe(0);
-    expect(fillProgress('make')).toBeCloseTo(0.05, 9);
-    expect(fillProgress('remove')).toBeCloseTo(0.4, 9);
+    expect(fillProgress('make')).toBeCloseTo(0.2, 9);
+    expect(fillProgress('remove')).toBeCloseTo(0.05, 9);
     expect(fillProgress('draw')).toBeCloseTo(0.5, 9);
     // A step that does fills its share bit by bit.
-    expect(fillProgress('make', 0.5)).toBeCloseTo(0.225, 9);
-    expect(fillProgress('make', 1)).toBeCloseTo(0.4, 9);
+    expect(fillProgress('make', 0.5)).toBeCloseTo(0.35, 9);
+    expect(fillProgress('make', 1)).toBeCloseTo(0.5, 9);
     expect(fillProgress('draw', 0.5)).toBeCloseTo(0.75, 9);
     expect(fillProgress('draw', 1)).toBe(1);
     // A share outside 0 to 1, or not a number, never moves the bar out of the step's part.
     expect(fillProgress('draw', 7)).toBe(1);
-    expect(fillProgress('make', -1)).toBeCloseTo(0.05, 9);
-    expect(fillProgress('make', NaN)).toBeCloseTo(0.05, 9);
+    expect(fillProgress('make', -1)).toBeCloseTo(0.2, 9);
+    expect(fillProgress('make', NaN)).toBeCloseTo(0.2, 9);
   });
   it('only moves forward through a whole fill, also when removing is skipped', () => {
     const steps: [Parameters<typeof fillProgress>[0], number | undefined][] = [
@@ -879,6 +880,12 @@ describe('the steps of a fill', () => {
     }
     expect(progressBar(shares[0])).toBe('□'.repeat(20));
     expect(progressBar(shares[shares.length - 1])).toBe('■'.repeat(19) + '□');
+  });
+  it('keeps the bar where it was when a fill goes back to an earlier step', () => {
+    expect(barShare(0, 'save')).toBe(0);
+    expect(barShare(0.5, 'make', 0)).toBe(0.5);
+    expect(barShare(0.5, 'remove')).toBe(0.5);
+    expect(barShare(0.5, 'draw', 0.5)).toBeCloseTo(0.75, 9);
   });
   it('moves the drawing step by the clock, and holds short of the end until the device answers', () => {
     expect(DRAW_SHARE_HOLD).toBe(0.95);

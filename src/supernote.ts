@@ -972,19 +972,21 @@ function startFillClock(holdForMs: number) {
  * 1. Saves the note, reads the layers and resolves the layer choice.
  * 2. With "Old tone: Replace" on a layer that exists, the old tone on it inside the region goes: every straight line
  *    when the layer holds none of the outline, and only the marks the plugin tagged when it does (replaceRule).
- *    On the sticker way it is taken away with a lasso, after the sticker file is written and the tone's layer is open,
- *    and before the new sticker goes in: lassoElements on the area's rectangle, getLassoElements, and
- *    deleteLassoElements only when the lasso holds old tone and nothing but Tone Fill's own tone (heldVerdict). The page
- *    is not read. Then undo takes two taps: the new tone, then the old.
- *    When the lasso holds old tone among other marks, such as the outline, the old numbers are checked in the file
- *    (getElement) and go with deleteElements, also without reading the page.
- *    When the lasso cannot decide, the page is read (getElements) and the lasso is judged against it (lassoVerdict).
+ *    On the sticker way it is looked at first, before any stroke is made: the tone's layer is opened, then lassoElements
+ *    on the area's rectangle, the selection's box and getLassoElements. The page is not read. The lasso takes the old tone
+ *    only when it holds old tone and nothing but Tone Fill's own tone (heldVerdict). The selection then stays open while
+ *    the sticker file is written (step 4), with copies of any neighbouring tone in it. After that the selection's box is
+ *    asked again, and deleteLassoElements runs only when it is the same, before the new sticker goes in. Then undo takes
+ *    two taps: the new tone, then the old.
+ *    When the lasso holds old tone among other marks, such as the outline, no sticker is made: the old numbers are checked
+ *    in the file (getElement) and go with deleteElements, also without reading the page.
+ *    When the lasso cannot decide, the page is read (getElements) and a new lasso is judged against it (lassoVerdict).
  *    When the lasso then holds anything else, or a step is refused, the selection is closed and the fill takes the old
  *    way, which reads the page if it has not been read and removes the old tone with deleteElements. A failure to remove
  *    is reported and does not stop the fill.
  * 3. Makes the layer when it is new.
  * 4. Draws the marks as one sticker, so one tap on the Supernote's undo takes the fill away: makes one element per mark,
- *    writes them to the plugin's sticker file (convertElement2Sticker), opens the tone's layer when it is not the open one
+ *    writes them to the plugin's sticker file (convertElement2Sticker), opens the tone's layer when it is not open yet
  *    (a sticker lands on the open layer; its marks name the main layer, because the device refuses others), puts the sticker
  *    on the page (insertSticker), moves its selection box to the marks' place, closes the selection (which adds the undo
  *    step) and opens the user's layer again. The note is never reloaded on this way, because a reload empties the undo
@@ -1130,11 +1132,11 @@ async function drawToneTimed(
   /** The elements of the fill's own marks that the sticker file is written from: held here, or kept by Kotlin. */
   let ownElements: Record<string, unknown>[] = [];
   let kept: KeptStrokes | null = null;
-  /** The marks those elements were made from. */
-  let ownMarks: ColouredElement[] = [];
   /** False once something went wrong with elements made through Kotlin, so JavaScript makes them. */
   let kotlinMayMake = true;
   let pass: {count: number; drawn: number; made: number; inserted: number; failed: string | null} | null = null;
+  /** The old tone in the standing selection, to be deleted once the sticker file is written. */
+  let removal: {box: Rect; count: number} | null = null;
 
   /** Opens the layer the user was on again. Gives true when they are left on the tone's layer. */
   const leave = async (): Promise<boolean> => {
@@ -1217,10 +1219,10 @@ async function drawToneTimed(
   };
 
   /**
-   * Selects the area with a lasso on the open layer and reads what it holds. The selection stands when this gives
-   * `held`; when a step is refused it is closed and `why` says which.
+   * Selects the area with a lasso on the open layer and reads what it holds, and the selection's box. The selection stands
+   * when this gives `held`; when a step is refused it is closed and `why` says which. `box` is null when the device gives none.
    */
-  const selectArea = async (): Promise<{held: LassoElement[]} | {why: string}> => {
+  const selectArea = async (): Promise<{held: LassoElement[]; box: Rect | null} | {why: string}> => {
     const rect = lassoRectForArea(opts.region, page.size);
     if (!rect) {
       return {why: 'the area has no cell to lasso'};
@@ -1234,11 +1236,13 @@ async function drawToneTimed(
       await closeLasso();
       return {why: 'lassoElements: ' + caught};
     }
+    // Read before anything else is done with the selection: deleteOld compares it right before the delete.
+    const box = await selectedBox();
     let failed: string;
     try {
       const res = (await timed('fill: getLassoElements', () => PluginCommAPI.getLassoElements())) as ApiResponse<LassoElement[]>;
       if (res?.success && Array.isArray(res.result)) {
-        return {held: res.result};
+        return {held: res.result, box};
       }
       failed = describeError(res);
     } catch (e) {
@@ -1248,54 +1252,23 @@ async function drawToneTimed(
     return {why: 'getLassoElements: ' + failed};
   };
 
+  /** The old tone the standing selection holds: how many old marks, and the selection's box when it was made. */
+  type Removal = {box: Rect; count: number};
+  /** What looking at the old tone came to. `why`: the lasso cannot take it, and no selection is open. */
+  type Look = {removal: Removal | null} | {why: string};
+
   /**
-   * Deletes what the standing selection holds: `count` old marks and the neighbours' marks in `copies`. Gives null when
-   * it went, else why not; nothing is deleted then, and no selection is left open.
+   * Keeps the selection for deleteOld, and the copies of the neighbours' marks for the sticker. Closes it instead when a
+   * neighbour's mark cannot be copied or the selection gave no box to compare with.
    */
-  const deleteSelected = async (copies: (MarkCopy | null)[], count: number): Promise<string | null> => {
-    if (copies.length > 0) {
-      if (copies.some(c => c === null)) {
-        await closeLasso();
-        return 'a nearby mark cannot be copied';
-      }
-      // The sticker file is written again with the copies before anything is deleted, so a refusal costs nothing.
-      neighbours = copies as MarkCopy[];
-      // A copy the device will not make counts as a sticker not written: the lasso is closed and nothing is deleted.
-      const write = () => writeStickerWith().catch(e => ({path: null, why: messageOf(e)}));
-      let again = await write();
-      if (again.path === null && kept) {
-        logLine(`fill: the sticker with the nearby marks was not written through Kotlin (${again.why}); JavaScript makes the strokes`);
-        kotlinMayMake = false;
-        await releaseOwn();
-        again = await makeElements(ownMarks, page.page, STICKER_LAYER, fillId).then(
-          made => {
-            ownElements = made;
-            return write();
-          },
-          e => ({path: null, why: messageOf(e)}),
-        );
-      }
-      if (again.path === null) {
-        neighbours = [];
-        await closeLasso();
-        return 'the sticker with the nearby marks could not be written: ' + again.why;
-      }
-    }
-    const gone = await refusal('deleteLassoElements, the old tone', () => PluginCommAPI.deleteLassoElements());
-    if (gone !== null) {
-      neighbours = [];
+  const keepSelected = async (copies: (MarkCopy | null)[], count: number, box: Rect | null): Promise<Look> => {
+    const uncopied = copies.some(c => c === null);
+    if (uncopied || box === null) {
       await closeLasso();
-      return 'deleteLassoElements: ' + gone;
+      return {why: uncopied ? 'a nearby mark cannot be copied' : 'the selection gave no box'};
     }
-    // The delete leaves no selection; closing is for a device that keeps one.
-    await closeLasso();
-    removed = count;
-    neighboursGone = neighbours.length > 0;
-    logLine(
-      `fill: ${removed} old marks taken away with a lasso, so undo can bring them back` +
-        (neighbours.length > 0 ? `; ${neighbours.length} ${neighbours.length === 1 ? 'mark' : 'marks'} of nearby tone went with them and go back in the sticker` : ''),
-    );
-    return null;
+    neighbours = copies as MarkCopy[];
+    return {removal: {box, count}};
   };
 
   /**
@@ -1322,16 +1295,15 @@ async function drawToneTimed(
   };
 
   /**
-   * Takes the old tone away by what the lasso holds alone, without reading the page. `unsure` says the page has to be
-   * read to decide. `why` says why old tone that was found could not be taken away; it is null when it went and when
-   * there is none.
+   * Looks at the old tone by what the lasso holds alone, without reading the page. `unsure` says the page has to be read
+   * to decide; no selection is open then.
    */
-  const takeByLasso = async (): Promise<{unsure: string} | {why: string | null}> => {
+  const lookByLasso = async (): Promise<{unsure: string} | Look> => {
     const selected = await selectArea();
     if ('why' in selected) {
       return {unsure: selected.why};
     }
-    const {held} = selected;
+    const {held, box} = selected;
     let verdict: HeldVerdict;
     let copies: (MarkCopy | null)[] = [];
     try {
@@ -1353,28 +1325,25 @@ async function drawToneTimed(
       return takeByNumber(verdict.old, verdict.reason);
     }
     logLine(`replace: from the lasso, ${verdict.held} items held, ${verdict.tagged} tagged, ${verdict.expected} to remove, ${verdict.extras.length} nearby (rule ${rule})`);
-    let why: string | null = null;
     if (verdict.kind === 'none') {
       await closeLasso();
-    } else {
-      why = await deleteSelected(copies, verdict.expected);
+      replacing = false;
+      return {removal: null};
     }
-    // After a failure the old tone is still to be looked up, on the page, for the way through the note's file.
-    replacing = why !== null;
-    return {why};
+    return keepSelected(copies, verdict.expected, box);
   };
 
-  /** Takes away with a lasso the old tone that readPage found. Gives null when it went or there is none, else why not. */
-  const takeListedAway = async (): Promise<string | null> => {
+  /** Selects the old tone that readPage found, and judges the selection against the page. */
+  const lookAtListed = async (): Promise<Look> => {
     const plan = oldTone;
     if (!plan) {
-      return null;
+      return {removal: null};
     }
     const selected = await selectArea();
     if ('why' in selected) {
-      return selected.why;
+      return selected;
     }
-    const {held} = selected;
+    const {held, box} = selected;
     const verdict = lassoVerdict(held, plan.listed, target.layerId, opts.region, rule);
     // The copies are read now: the held elements are recycled next, and the device's copy of their points goes with that.
     const strokes = strokesByNumber(plan.listed);
@@ -1390,31 +1359,57 @@ async function drawToneTimed(
     await recycleAll(held);
     if (!verdict.ok) {
       await closeLasso();
-      return 'the lasso held more or less than the old tone: ' + verdict.reason;
+      return {why: 'the lasso held more or less than the old tone: ' + verdict.reason};
     }
-    const why = await deleteSelected(copies, plan.nums.length);
-    if (why === null) {
-      oldTone = null;
-    }
-    return why;
+    return keepSelected(copies, plan.nums.length, box);
   };
 
   /**
-   * Takes the old tone away with a lasso, so undo can bring it back. The tone's layer is open. Gives null when it went
-   * or there is none, else why not; nothing is deleted then, and no selection is left open.
+   * Looks at the old tone on the open layer, which is the tone's, before any stroke is made. Gives the selection to delete
+   * once the sticker is written, or no removal when there is no old tone, or why the lasso cannot take it.
    */
-  const takeOldToneAway = async (): Promise<string | null> => {
-    if (!replacing) {
-      return null;
-    }
+  const lookForOldTone = async (): Promise<Look> => {
     clock.step('remove');
     say('remove', expected);
-    const lasso = await takeByLasso();
-    if (!('unsure' in lasso)) {
-      return lasso.why;
+    const found = await lookByLasso();
+    if (!('unsure' in found)) {
+      return found;
     }
-    await readPage(lasso.unsure);
-    return takeListedAway();
+    await readPage(found.unsure);
+    return lookAtListed();
+  };
+
+  /**
+   * Deletes what the standing selection holds: the old marks and the neighbours' marks whose copies the sticker file now
+   * has. Gives null when it went, else why not; nothing is deleted then, and no selection is left open.
+   */
+  const deleteOld = async ({box, count}: Removal): Promise<string | null> => {
+    clock.step('remove');
+    // The selection stayed open while the strokes were made. Only the one that was judged may be deleted.
+    const now = await selectedBox(1);
+    let why: string | null = null;
+    if (now === null || !sameBox(now, box)) {
+      why = now === null ? 'the selection is gone' : 'the selection changed';
+      logLine(`fill: ${why} before the delete: ${JSON.stringify(box)} was selected, ${JSON.stringify(now)} is reported`);
+    } else {
+      const refused = await refusal('deleteLassoElements, the old tone', () => PluginCommAPI.deleteLassoElements());
+      why = refused === null ? null : 'deleteLassoElements: ' + refused;
+    }
+    // The delete leaves no selection; closing is for a device that keeps one.
+    await closeLasso();
+    if (why !== null) {
+      neighbours = [];
+      return why;
+    }
+    removed = count;
+    neighboursGone = neighbours.length > 0;
+    replacing = false;
+    oldTone = null;
+    logLine(
+      `fill: ${removed} old marks taken away with a lasso, so undo can bring them back` +
+        (neighbours.length > 0 ? `; ${neighbours.length} ${neighbours.length === 1 ? 'mark' : 'marks'} of nearby tone went with them and go back in the sticker` : ''),
+    );
+    return null;
   };
 
   try {
@@ -1444,7 +1439,6 @@ async function drawToneTimed(
           say('make', drawn.length, 0);
           // The elements of the kind tried before are not written again.
           await releaseOwn();
-          ownMarks = drawn;
           const t0 = Date.now();
           try {
             await timed('fill: makeElements ' + drawn.length, async () => {
@@ -1468,8 +1462,8 @@ async function drawToneTimed(
           const made = Date.now() - t0;
           makeMs += made;
           logLine(`fill: made ${words} in ${made} ms, ${perElement(made, drawn.length)} ms per element`);
-          // Before old tone is looked for, the bar stays in the making step, so it never goes back from drawing.
-          if (!replacing) {
+          // While old tone waits to be deleted, the bar stays in the making step, so it never goes back from drawing.
+          if (!removal) {
             clock.step('draw', drawn.length, MARK_SECONDS[as].write);
             say('draw', drawn.length);
           }
@@ -1499,25 +1493,51 @@ async function drawToneTimed(
         }
       };
 
-      let attempt = await writeNext();
-      undoWhy = attempt.why;
-      if (attempt.path !== null) {
-        // A sticker lands on the open layer, so the tone's layer is opened first unless it already is.
-        if (home !== target.layerId) {
-          const why = await openLayerForPage(page, layers, target.layerId);
-          if (why === null) {
-            switched = true;
+      /** Opens the tone's layer unless it is the open one. False when the device refuses; `undoWhy` then says why. */
+      const openTone = async (): Promise<boolean> => {
+        if (home === target.layerId || switched) {
+          return true;
+        }
+        const why = await openLayerForPage(page, layers, target.layerId);
+        if (why !== null) {
+          undoWhy = 'modifyLayers: ' + why;
+          return false;
+        }
+        switched = true;
+        return true;
+      };
+
+      // With old tone to replace, it is looked at first: when the lasso cannot take it, no sticker is made or written.
+      let lookFailed: string | null = null;
+      if (replacing) {
+        if (!(await openTone())) {
+          lookFailed = undoWhy;
+        } else {
+          const found = await lookForOldTone();
+          if ('why' in found) {
+            lookFailed = 'old tone: ' + found.why;
           } else {
-            undoWhy = 'modifyLayers: ' + why;
+            removal = found.removal;
           }
         }
       }
+      let attempt = lookFailed === null ? await writeNext() : null;
+      undoWhy = attempt ? attempt.why : lookFailed;
+      if (removal && attempt?.path === null) {
+        // Nothing is deleted without a written sticker. The way through the note's file needs the selection closed.
+        await clearSelection();
+        neighbours = [];
+        removal = null;
+      }
+      // A sticker lands on the open layer, so the tone's layer is opened first unless it already is.
+      const ready = attempt !== null && attempt.path !== null && (await openTone());
       // Old tone goes before the sticker, and only now: the file is written and the tone's layer is open.
-      const lassoWhy = attempt.path !== null && (home === target.layerId || switched) ? await takeOldToneAway() : null;
+      const lassoWhy = ready && removal ? await deleteOld(removal) : null;
       if (lassoWhy !== null) {
         undoWhy = 'old tone: ' + lassoWhy;
-      } else if (attempt.path !== null && (home === target.layerId || switched)) {
-        if (replaceAsked) {
+      } else if (ready && attempt?.path != null) {
+        if (removal) {
+          removal = null;
           clock.step('draw', attempt.drawn.length, MARK_SECONDS[kinds[tried - 1]].write);
           say('draw', attempt.drawn.length);
         }
@@ -1581,6 +1601,10 @@ async function drawToneTimed(
       insertMs += pass.inserted;
     }
   } catch (e) {
+    // A selection left from looking at the old tone is closed before the layer changes in the note's file.
+    if (replaceAsked) {
+      await clearSelection();
+    }
     await releaseOwn();
     if (switched) {
       await leave();
@@ -1709,16 +1733,35 @@ function closeLasso(): Promise<string | null> {
   return refusal('setLassoBoxState', () => PluginCommAPI.setLassoBoxState(LASSO_GONE));
 }
 
+/** The box of the selection the device reports, or null when it reports none with a size. */
+async function reportedBox(): Promise<Rect | null> {
+  const res = (await PluginCommAPI.getLassoRect()) as unknown as ApiResponse<Record<string, unknown>>;
+  const box = res?.success ? lassoBox(res.result) : null;
+  return box !== null && (box.right > box.left || box.bottom > box.top) ? box : null;
+}
+
 /** True while the device reports a selection with a size. */
 async function selectionReported(): Promise<boolean> {
   try {
-    const res = (await PluginCommAPI.getLassoRect()) as unknown as ApiResponse<Record<string, unknown>>;
-    const box = res?.success ? lassoBox(res.result) : null;
-    return box !== null && (box.right > box.left || box.bottom > box.top);
+    return (await reportedBox()) !== null;
   } catch {
     // Not known, so it is asked again.
     return true;
   }
+}
+
+/** The box of the standing selection, asked up to `tries` times, LASSO_WAIT_MS apart. Null when none comes. */
+async function selectedBox(tries: number = LASSO_TRIES): Promise<Rect | null> {
+  for (let i = 1; i <= tries; i++) {
+    const box = await reportedBox().catch(() => null);
+    if (box !== null) {
+      return box;
+    }
+    if (i < tries) {
+      await wait(LASSO_WAIT_MS);
+    }
+  }
+  return null;
 }
 
 /**

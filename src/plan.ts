@@ -2232,7 +2232,7 @@ export function stepLabel(stage: FillStage, count: number): string {
  * The share of the progress bar each step of a fill has, from where it starts to where it ends. Making the marks and
  * drawing them take most of a fill (MARK_SECONDS), so they have large shares.
  */
-export const STAGE_SHARES: Record<FillStage, [number, number]> = {save: [0, 0.05], make: [0.05, 0.4], remove: [0.4, 0.5], draw: [0.5, 1]};
+export const STAGE_SHARES: Record<FillStage, [number, number]> = {save: [0, 0.05], remove: [0.05, 0.2], make: [0.2, 0.5], draw: [0.5, 1]};
 
 /**
  * How far the whole fill is, from 0 to 1, for the one progress bar. `fraction` is the share of the step done, when the
@@ -2243,6 +2243,14 @@ export function fillProgress(stage: FillStage, fraction?: number): number {
   const [from, to] = STAGE_SHARES[stage];
   const done = fraction === undefined || !Number.isFinite(fraction) ? 0 : Math.max(0, Math.min(1, fraction));
   return from + (to - from) * done;
+}
+
+/**
+ * How full the bar is after a step's news. It keeps what it already showed: when a step fails, the fill goes back to
+ * an earlier step, such as making the marks again for the note's file, and the bar stands still until it is passed.
+ */
+export function barShare(shown: number, stage: FillStage, fraction?: number): number {
+  return Math.max(shown, fillProgress(stage, fraction));
 }
 
 /** The most of the drawing step the bar shows before the device says the marks are in. */

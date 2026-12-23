@@ -718,9 +718,9 @@ describe('a fill on the Supernote', () => {
     expect(fileCalls()).toEqual([]);
     expect(marksOf(tagged())).toEqual(lines.map(l => [l.a, l.b]));
     const at = (name: string) => note.calls.indexOf(name);
-    // The sticker file first, then the lasso, then the delete, then the sticker.
-    expect(at('convertElement2Sticker')).toBeLessThan(at('lassoElements'));
-    expect(at('lassoElements')).toBeLessThan(at('deleteLassoElements'));
+    // The lasso first, to look at the old tone, then the sticker file, then the delete, then the sticker.
+    expect(at('lassoElements')).toBeLessThan(at('convertElement2Sticker'));
+    expect(at('convertElement2Sticker')).toBeLessThan(at('deleteLassoElements'));
     expect(at('deleteLassoElements')).toBeLessThan(at('insertSticker'));
     expect(note.undo).toHaveLength(3);
     undoOnce();
@@ -802,8 +802,8 @@ describe('a fill on the Supernote', () => {
     expect(tagged()).toHaveLength(5 + 1);
     const at = (name: string) => note.calls.indexOf(name);
     expect(at('lassoElements')).toBeLessThan(at('deleteLassoElements'));
-    // The sticker file is written again with the copy before the delete.
-    expect(note.calls.filter(c => c === 'convertElement2Sticker')).toHaveLength(2);
+    // The sticker file is written once, with the copy, before the delete.
+    expect(note.calls.filter(c => c === 'convertElement2Sticker')).toHaveLength(1);
     expect(note.calls.lastIndexOf('convertElement2Sticker')).toBeLessThan(at('deleteLassoElements'));
     expect(note.undo).toHaveLength(3);
     undoOnce();
@@ -840,8 +840,8 @@ describe('a fill on the Supernote', () => {
     expect(note.page.some(e => e.numInPage === 6 || e.numInPage === 9)).toBe(true);
   });
 
-  it('deletes nothing when the sticker cannot be written again with the nearby marks', async () => {
-    note.convertFrom = 2;
+  it('deletes nothing when the sticker with the nearby marks cannot be written', async () => {
+    note.convertFrom = 1;
     note.page = [oldMark(7, 200), neighbourMark(6)];
     const report = await draw([group(some(4))], {oldTone: 'replace'});
     expect(report).toMatchObject({undo: 'refused', removed: 1, drawn: 4});
@@ -934,8 +934,8 @@ describe('a fill on the Supernote', () => {
     note.refuse = ['convertElement2Sticker'];
     note.page = [oldMark(7, 200), oldMark(8, 220)];
     const report = await draw([group(some(3))], {oldTone: 'replace'});
-    expect(note.calls).not.toContain('lassoElements');
     expect(note.calls).not.toContain('deleteLassoElements');
+    expect(note.held).toBeNull();
     // The old way takes the old tone away through the note's file, as it did before.
     expect(report).toMatchObject({undo: 'refused', removed: 2, drawn: 3});
     expect(note.calls.indexOf('deleteElements')).toBeLessThan(note.calls.indexOf('insertElements'));
@@ -1103,8 +1103,8 @@ describe('every mark as a pen stroke, and what follows when the device refuses i
     const triangle: OutlineStroke[] = [{points: [{x: 100, y: 100}, {x: 400, y: 100}, {x: 100, y: 400}, {x: 100, y: 100}], widthPx: 3}];
     note.page = [penMark(7, 120), penMark(6, 370, 395, 'tf1|zzzzzz|shape')];
     const report = await drawTone([group(some(3))], FILE, {layer: {kind: 'existing', layerId: TONE}, oldTone: 'replace', region: regionOf(triangle), outlineLayers: [MAIN]});
-    // The sticker is written twice with the same three strokes, the second time with a copy of the neighbour's.
-    expect(note.converted.map(c => c.length)).toEqual([3, 4]);
+    // The sticker is written once: the three strokes and a copy of the neighbour's.
+    expect(note.converted.map(c => c.length)).toEqual([4]);
     expect(report).toMatchObject({undo: 'works', removed: 1, drawn: 3});
     expect(note.made).toHaveLength(4);
     allReleased();
@@ -1189,8 +1189,9 @@ describe('Replace reads what the lasso holds, not the page (TASK-0085)', () => {
     expect(note.calls).not.toContain('getElements');
     expect(note.releasedIds).toEqual(['held-7', 'held-8']);
     const at = (name: string) => note.calls.indexOf(name);
-    expect(at('convertElement2Sticker')).toBeLessThan(at('modifyLayers'));
     expect(at('modifyLayers')).toBeLessThan(at('lassoElements'));
+    expect(at('getLassoElements')).toBeLessThan(at('convertElement2Sticker'));
+    expect(at('convertElement2Sticker')).toBeLessThan(at('deleteLassoElements'));
     expect(at('getLassoElements')).toBeLessThan(at('deleteLassoElements'));
   });
 
@@ -1365,7 +1366,7 @@ describe('Replace reads what the lasso holds, not the page (TASK-0085)', () => {
         note.page = mixed(untagged);
         note.refuseTimes = fromPage ? {lassoElements: 1} : {};
         const report = await replace(layers, 3, regionOf(TRIANGLE));
-        return {removed: report.removed, undo: report.undo, page: seen(note.page), sticker: seen(note.converted.at(-1)!)};
+        return {removed: report.removed, undo: report.undo, page: seen(note.page), sticker: note.converted.length ? seen(note.converted.at(-1)!) : null};
       };
       const fromLasso = await run(false);
       const fromPage = await run(true);
@@ -1388,7 +1389,7 @@ describe('Replace reads what the lasso holds, not the page (TASK-0085)', () => {
       }
     });
     await replace();
-    expect(steps).toEqual(['save', 'make', 'remove', 'draw']);
+    expect(steps).toEqual(['save', 'remove', 'make', 'draw']);
     expect(shares).toEqual([...shares].sort((a, b) => a - b));
   });
 });
@@ -1544,6 +1545,189 @@ describe('Refilling a shape on the layer of its tone does not read the page (TAS
     expect(note.calls).not.toContain('getElement');
     expect(calls('getElements')).toBe(1);
     expect(numbers()).toContain(5);
+  });
+});
+
+describe('Replace looks at the old tone before it makes the new tone (TASK-0089)', () => {
+  let log: jest.SpyInstance;
+  const logged = () => log.mock.calls.map(c => String(c[0]));
+  beforeEach(() => {
+    log = jest.spyOn(console, 'log').mockImplementation(() => undefined);
+    jest.spyOn(Vibration, 'vibrate').mockImplementation(() => undefined);
+    jest.spyOn(Vibration, 'cancel').mockImplementation(() => undefined);
+    jest.spyOn(global, 'setTimeout').mockImplementation(((fn: () => void) => {
+      Promise.resolve().then(fn);
+      return 0;
+    }) as never);
+    resetNote();
+  });
+  afterEach(() => {
+    setProgressListener(null);
+    jest.restoreAllMocks();
+  });
+
+  const commApi = () => jest.requireMock('sn-plugin-lib').PluginCommAPI;
+  /** Old tone inside the area, on the tone's layer. */
+  const old = (numInPage: number, at: number): El => ({
+    numInPage,
+    layerNum: TONE,
+    userData: 'tf1|abc123|shape',
+    type: 700,
+    geometry: {type: 'straightLine', points: [{x: at, y: at}, {x: at + 50, y: at + 50}], penColor: 157, penType: 10, penWidth: 300},
+  });
+  /** A neighbouring fill's mark that reaches into the area's rectangle from outside it. */
+  const nearby = (): El => ({...old(6, 395), userData: 'tf1|zzzzzz|shape', geometry: {type: 'straightLine', points: [{x: 395, y: 395}, {x: 900, y: 900}], penColor: 157, penType: 10, penWidth: 300}});
+  /** A stroke of the user's on the tone layer, inside the area. */
+  const theirs = () => penMark(9, 300, 320, '');
+  const replace = () => draw([group(some(3))], {oldTone: 'replace'});
+  const at = (name: string) => note.calls.indexOf(name);
+  const calls = (name: string) => note.calls.filter(c => c === name).length;
+  const numbers = () => note.page.map(e => e.numInPage);
+  /** Does something to the selection while the sticker file is being written. */
+  const whileWriting = (change: () => void) => {
+    const api = commApi();
+    const real = api.convertElement2Sticker;
+    jest.spyOn(api, 'convertElement2Sticker').mockImplementation(async (p: unknown) => {
+      change();
+      return real(p);
+    });
+  };
+
+  it.each<[string, El[], Record<string, number>]>([
+    ['with nearby tone', [old(7, 200), nearby()], {}],
+    ['without nearby tone', [old(7, 200)], {}],
+    ['after the page was read', [old(7, 200), nearby()], {lassoElements: 1}],
+  ])('writes the sticker once, and deletes nothing before it, %s', async (_what, page, refused) => {
+    note.page = page;
+    note.refuseTimes = {...refused};
+    const api = commApi();
+    const real = api.convertElement2Sticker;
+    let pageAtWrite: number[] = [];
+    jest.spyOn(api, 'convertElement2Sticker').mockImplementation(async (p: unknown) => {
+      pageAtWrite = numbers();
+      return real(p);
+    });
+    expect(await replace()).toMatchObject({undo: 'works', removed: 1, removeFailed: null});
+    expect(pageAtWrite).toEqual(page.map(e => e.numInPage));
+    expect(calls('convertElement2Sticker')).toBe(1);
+    expect(at('getLassoElements')).toBeLessThan(at('convertElement2Sticker'));
+    expect(at('convertElement2Sticker')).toBeLessThan(at('deleteLassoElements'));
+    expect(numbers()).not.toContain(7);
+    expect(openLayerId()).toBe(MAIN);
+  });
+
+  it.each<[string, Record<string, number>]>([
+    ['the lasso alone says so', {}],
+    ['the page was read', {lassoElements: 1}],
+  ])("writes no sticker and makes no strokes for one when the user's marks are in the lasso, and %s", async (_what, refused) => {
+    note.page = [old(7, 200), theirs()];
+    note.refuseTimes = {...refused};
+    const kotlin = kotlinModule();
+    expect(await replace()).toMatchObject({undo: 'refused', removed: 1, removeFailed: null, drawn: 3});
+    expect(kotlin.makeStrokes).not.toHaveBeenCalled();
+    expect(note.calls).not.toContain('convertElement2Sticker');
+    expect(note.calls).not.toContain('deleteLassoElements');
+    // Only the strokes of the way through the note's file.
+    expect(note.asked).toEqual({stroke: 3, shape: 0});
+    expect(numbers()).toContain(9);
+    delete NativeModules.ToneFillGrid;
+  });
+
+  it('closes the selection before the note file is used when no sticker can be written', async () => {
+    note.page = [old(7, 200), nearby()];
+    note.refuse = ['convertElement2Sticker'];
+    const api = jest.requireMock('sn-plugin-lib').PluginFileAPI;
+    const real = api.getElements;
+    let open: unknown = 'not asked';
+    jest.spyOn(api, 'getElements').mockImplementation(async () => {
+      open = note.held;
+      return real();
+    });
+    expect(await replace()).toMatchObject({undo: 'refused', removed: 1, removeFailed: null});
+    expect(open).toBeNull();
+    expect(note.calls).not.toContain('deleteLassoElements');
+    expect(numbers()).toContain(6);
+  });
+
+  it('leaves the page as it was, closes the selection and opens the layer again when no stroke can be made', async () => {
+    const before = [old(7, 200), nearby()];
+    note.page = before;
+    note.noStrokes = true;
+    note.noShapes = true;
+    await expect(replace()).rejects.toThrow('createElement failed');
+    expect(note.page).toEqual(before);
+    expect(note.held).toBeNull();
+    expect(openLayerId()).toBe(MAIN);
+    expect(note.calls).not.toContain('deleteLassoElements');
+    expect(note.calls.lastIndexOf('setLassoBoxState')).toBeLessThan(note.calls.lastIndexOf('modifyLayers'));
+  });
+
+  it.each<[string, () => void]>([
+    ['the selection is gone', () => Object.assign(note, {held: null, box: null, lassoBefore: null})],
+    ['the selection changed', () => (note.box = {...note.box!, right: note.box!.right + 2})],
+  ])('deletes nothing with the lasso when %s before the delete', async (why, change) => {
+    note.page = [old(7, 200), nearby()];
+    whileWriting(change);
+    expect(await replace()).toMatchObject({undo: 'refused', removed: 1, removeFailed: null, drawn: 3});
+    expect(note.calls).not.toContain('deleteLassoElements');
+    expect(note.calls).not.toContain('insertSticker');
+    expect(note.held).toBeNull();
+    expect(numbers()).toContain(6);
+    expect(numbers()).not.toContain(7);
+    expect(openLayerId()).toBe(MAIN);
+    expect(logged().some(l => l.startsWith(`TFTIME fill: ${why} before the delete`))).toBe(true);
+  });
+
+  it('takes a box that moved by one pixel for the same selection', async () => {
+    note.page = [old(7, 200)];
+    whileWriting(() => (note.box = {...note.box!, right: note.box!.right + 1}));
+    expect(await replace()).toMatchObject({undo: 'works', removed: 1});
+    expect(note.calls).toContain('deleteLassoElements');
+  });
+
+  it('waits for the box of the selection when it does not come at once', async () => {
+    note.page = [old(7, 200)];
+    const api = commApi();
+    const real = api.lassoElements;
+    jest.spyOn(api, 'lassoElements').mockImplementation(async (rect: unknown) => {
+      const res = await real(rect);
+      note.refuseTimes = {getLassoRect: 2};
+      return res;
+    });
+    expect(await replace()).toMatchObject({undo: 'works', removed: 1});
+  });
+
+  it('takes the way through the note file, and makes no sticker, when the selection gives no box', async () => {
+    note.page = [old(7, 200)];
+    const api = commApi();
+    const real = api.lassoElements;
+    jest.spyOn(api, 'lassoElements').mockImplementation(async (rect: unknown) => {
+      const res = await real(rect);
+      note.box = null;
+      return res;
+    });
+    expect(await replace()).toMatchObject({undo: 'refused', removed: 1, removeFailed: null});
+    expect(note.calls).not.toContain('convertElement2Sticker');
+    expect(note.calls).not.toContain('deleteLassoElements');
+  });
+
+  it('makes no sticker when the layer of the tone cannot be opened', async () => {
+    note.page = [old(7, 200)];
+    note.refuse = ['modifyLayers'];
+    expect(await replace()).toMatchObject({undo: 'refused', removed: 1, removeFailed: null});
+    expect(note.calls).not.toContain('lassoElements');
+    expect(note.calls).not.toContain('convertElement2Sticker');
+  });
+
+  it.each<[string, El[]]>([
+    ["the user's marks are in the lasso", [old(7, 200), theirs()]],
+    ['there is no old tone', []],
+  ])('never moves the bar back when %s', async (_what, page) => {
+    note.page = page;
+    const shares: number[] = [];
+    setProgressListener((stage, _label, fraction) => shares.push(fillProgress(stage, fraction)));
+    await replace();
+    expect(shares).toEqual([...shares].sort((a, b) => a - b));
   });
 });
 
@@ -1788,25 +1972,26 @@ describe('making the strokes (TASK-0080)', () => {
       nothingKept(kotlin);
     });
 
-    it('writes the sticker again from the same elements, with the copies of nearby tone after them', async () => {
+    it('writes the sticker once, with the copies of nearby tone after the strokes', async () => {
       const kotlin = kotlinModule();
       const report = await replaceBesideNeighbour();
       expect(report).toMatchObject({undo: 'works', drawn: 6, removed: 1, removeFailed: null});
       expect(kotlin.makeStrokes).toHaveBeenCalledTimes(1);
-      expect(kotlin.state.extras).toEqual([0, 1]);
-      expect(note.converted[1].slice(0, 6)).toEqual(note.converted[0]);
-      expect(readTag(note.converted[1][6].userData)!.fillId).toBe('far222');
+      expect(kotlin.state.extras).toEqual([1]);
+      expect(note.converted).toHaveLength(1);
+      expect(note.converted[0]).toHaveLength(7);
+      expect(readTag(note.converted[0][6].userData)!.fillId).toBe('far222');
       expect(tagged()).toHaveLength(7);
       // Released once, after the last write.
       expect(kotlin.releaseStrokes).toHaveBeenCalledTimes(1);
       nothingKept(kotlin);
     });
 
-    it('makes the strokes in JavaScript when the second write is refused, and still writes the sticker before anything goes', async () => {
+    it('makes the strokes in JavaScript when the write with nearby tone is refused, and still writes the sticker before anything goes', async () => {
       const kotlin = kotlinModule();
       const write = kotlin.writeSticker.getMockImplementation()!;
       let writes = 0;
-      kotlin.writeSticker.mockImplementation(async request => (++writes === 2 ? {success: false, error: {code: 1, message: 'refused'}, libraryMs: 0, kotlinMs: 0} : write(request)) as never);
+      kotlin.writeSticker.mockImplementation(async request => (++writes === 1 ? {success: false, error: {code: 1, message: 'refused'}, libraryMs: 0, kotlinMs: 0} : write(request)) as never);
       const report = await replaceBesideNeighbour();
       expect(report).toMatchObject({undo: 'works', drawn: 6, removed: 1, removeFailed: null});
       // The copy, then the fill's six strokes, then the copy again for the new write.
@@ -1814,7 +1999,7 @@ describe('making the strokes (TASK-0080)', () => {
       expect(note.calls.lastIndexOf('convertElement2Sticker')).toBeLessThan(note.calls.indexOf('deleteLassoElements'));
       expect(tagged()).toHaveLength(7);
       expect(fileCalls()).toEqual([]);
-      expect(line_('fill: the sticker with the nearby marks was not written through Kotlin')).toHaveLength(1);
+      expect(line_('fill: the elements made through Kotlin were refused')).toHaveLength(1);
       nothingKept(kotlin);
     });
 

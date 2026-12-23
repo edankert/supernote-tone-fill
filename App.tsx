@@ -67,7 +67,7 @@ import {
   fadeRowApplies,
   fadeSummary,
   fillMessage,
-  fillProgress,
+  barShare,
   foundLine,
   freshLayerName,
   canMakeLayer,
@@ -558,6 +558,8 @@ function App(): React.JSX.Element {
     stage: FillStage;
     label: string;
     fraction?: number;
+    /** How full the bar is; it never goes back during a fill. */
+    share: number;
   } | null>(null);
   /**
    * Whether the running fill could ask the tablet to stay awake, and whether the tablet slept all the same since the
@@ -613,7 +615,7 @@ function App(): React.JSX.Element {
   }, []);
 
   useEffect(() => {
-    setProgressListener((stage, label, fraction) => setStep({stage, label, fraction}));
+    setProgressListener((stage, label, fraction) => setStep(before => ({stage, label, fraction, share: barShare(before?.share ?? 0, stage, fraction)})));
     return () => setProgressListener(null);
   }, []);
 
@@ -1244,7 +1246,7 @@ function App(): React.JSX.Element {
    * How far the whole fill is, for the one bar of squares: each step has its share of the bar. While the marks are drawn,
    * the fill's clock in `drawTone` sends the share of the drawing step by the time the tablet was awake.
    */
-  const fillShare = step ? fillProgress(step.stage, step.fraction) : 0;
+  const fillShare = step ? step.share : 0;
 
   /**
    * The step in words and the one bar of squares while a fill runs. Under them, that the tablet's sleep holds the fill

@@ -33,19 +33,40 @@ For a fill with Old tone on Replace on a layer that exists, the order becomes:
 A fill without Replace, or on a new layer, keeps its order.
 
 ## Definition of Done
-- [ ] **Nothing is deleted before the sticker file is written.** This is the rule the present order stands for, and it stays. A jest test for each case: with nearby tone, without it, and after the page was read.
-- [ ] A Replace writes the sticker file once, also with nearby tone in the lasso. Tested in jest.
-- [ ] A Replace with the user's own marks in the lasso makes no strokes for a sticker and writes none. Tested in jest.
-- [ ] When the strokes or the sticker are refused, the fall-backs are the same as now: from Kotlin to JavaScript, then shapes, then the way through the note's file. The selection is closed before the note's file is used, and nothing has been deleted. Tested in jest.
-- [ ] **The selection is still the same one when it is deleted.** It now stays open while the strokes are made, up to about 10 s. Right before the delete the plugin asks for the selection's box and compares it with the box right after selecting. When it is gone or differs, nothing is deleted and the fill goes through the note's file. Tested in jest. Taking the check out makes a test fail; tried once and put back.
-- [ ] The rules that name old tone and nearby tone are unchanged, and the tests of [[TASK-0085-Replace-Reads-Only-What-The-Lasso-Holds]] and [[TASK-0088-Refilling-A-Shape-On-The-Tone-Layer-Is-Faster]] about what is deleted pass unchanged.
-- [ ] The user's layer is opened again after every ending, a failure included.
-- [ ] The progress bar never goes back, and the step names on the screen fit the new order.
-- [ ] The code that writes the sticker a second time is gone.
-- [ ] `npm test`, `npx tsc --noEmit` and `npm run lint` pass, and [[TST-0001-Unit-Tests]] has the run.
+- [x] **Nothing is deleted before the sticker file is written.** This is the rule the present order stands for, and it stays. A jest test for each case: with nearby tone, without it, and after the page was read.
+- [x] A Replace writes the sticker file once, also with nearby tone in the lasso. Tested in jest.
+- [x] A Replace with the user's own marks in the lasso makes no strokes for a sticker and writes none. Tested in jest.
+- [x] When the strokes or the sticker are refused, the fall-backs are the same as now: from Kotlin to JavaScript, then shapes, then the way through the note's file. The selection is closed before the note's file is used, and nothing has been deleted. Tested in jest.
+- [x] **The selection is still the same one when it is deleted.** It now stays open while the strokes are made, up to about 10 s. Right before the delete the plugin asks for the selection's box and compares it with the box right after selecting. When it is gone or differs, nothing is deleted and the fill goes through the note's file. Tested in jest. Taking the check out makes a test fail; tried once and put back.
+- [x] The rules that name old tone and nearby tone are unchanged, and the tests of [[TASK-0085-Replace-Reads-Only-What-The-Lasso-Holds]] and [[TASK-0088-Refilling-A-Shape-On-The-Tone-Layer-Is-Faster]] about what is deleted pass unchanged.
+- [x] The user's layer is opened again after every ending, a failure included.
+- [x] The progress bar never goes back, and the step names on the screen fit the new order.
+- [x] The code that writes the sticker a second time is gone.
+- [x] `npm test`, `npx tsc --noEmit` and `npm run lint` pass, and [[TST-0001-Unit-Tests]] has the run.
 - [ ] On the tablet: a large Replace with nearby tone, with its time in Notes, the nearby tone still there, and undo bringing the old tone back.
 
 ## Notes
 - **What it should save (estimate):** the fill of 26.0 s would take about 21.6 s, and the one of 20.2 s about 17.8 s.
 - **Nearby tone in the lasso is common.** The lasso takes a rectangle, so the tone of a shape beside or inside the curve of another one is in it.
 - **Working while the selection is open is not new.** The second write did so, with the copies of nearby tone being made, and the delete after it worked (1.0.18, twice).
+
+### Decisions where this note said nothing
+- **The selection's box is read right after `lassoElements`**, before `getLassoElements`, so a change during the reading of the held items shows too. When it does not come at once, it is asked for up to 10 times, 0.2 s apart. Right before the delete it is asked once.
+- **A selection that gives no box** cannot be checked, so the lasso does not take the old tone. No stroke is made for a sticker, and the fill goes through the note's file.
+- **The layer of the tone is refused** in a Replace: no sticker is made. The fill goes through the note's file at once.
+- **The sticker with nearby tone now falls back like any other sticker.** Before, a refused second write went from Kotlin to JavaScript and then to the note's file. Now it also tries shapes before the note's file.
+- **The step names on the screen did not change.** "Removing the old tone" now shows while the plugin looks at the old tone, before "Making". The shares of the bar follow the new order: looking 5 to 20 percent, making 20 to 50 percent.
+- **The bar is held where it was** when a failed step makes the fill go back to an earlier one (`barShare` in `src/plan.ts`, used by `App.tsx`). Before this task it moved back there.
+
+### Checked on the Mac, 2026-12-23
+- `npx jest --silent` ran 15 suites and 956 tests, 0 failed. `npx tsc --noEmit` and `npm run lint` are clean. No Kotlin changed.
+- **Tried once and put back:** taking the comparison of the two boxes out of `deleteOld` made 2 tests fail (`deletes nothing with the lasso when the selection is gone / changed before the delete`).
+- **Tests changed because the order changed:** in `__tests__/draw.test.ts`, the lasso now comes before the sticker write (two tests); the sticker with nearby tone is written once, not twice (four tests); a refused write is now the first write, not the second (two tests); a failed sticker write now comes after a lasso that only looked (one test); the step order is save, remove, make, draw (one test); a fill through the note's file has no sticker to compare (one test). In `__tests__/plan.test.ts`, the shares of the bar.
+
+## Outcome
+A Replace now looks at the old tone first and writes the sticker file once. When the user's own marks are in the lasso, no sticker is made. All in `drawToneTimed` (`src/supernote.ts`): `lookForOldTone` judges the selection, `writeNext` makes and writes, `deleteOld` checks the box and deletes. The code that wrote the sticker a second time is gone. The tablet line stays open.
+
+### What only the tablet can show
+- Whether `getLassoRect` gives a box right after `lassoElements`, and the same box after up to 10 s of work. When it does not, the log says `the selection is gone` or `the selection changed before the delete`, or the screen's fill goes the old way with `the selection gave no box`.
+- Whether the delete still works on a selection that stayed open that long, and undo brings the old tone back.
+- The times.
