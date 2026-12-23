@@ -10,7 +10,7 @@ updated: 2026-12-23
 source: ["Edwin, 2026-12-23, asked whether Fill, and not only the preview, should be faster: \"yes, Fill itself should be faster too ... can we not read the page with kotlin as well?\"", "Edwin, 2026-12-23, handwritten on the test page: \"The only thing outstanding is making more of the shape visible on the page and allowing scrolling. But this needs to be made significantly faster.\""]
 goal: "A fill with Replace that takes 35 seconds today is on the page in about 15 seconds or less (an estimate), looks the same, never removes handwriting, and still goes with one tap on undo."
 requirements: []
-tasks: ["[[TASK-0080-Kotlin-Makes-The-Strokes-And-Writes-The-Sticker]]", "[[TASK-0081-Kotlin-Reads-The-Page-And-The-Old-Tone]]", "[[TASK-0082-The-Lasso-Check-Reads-Through-Kotlin]]", "[[TASK-0083-Time-The-Faster-Fill-On-The-Tablet]]"]
+tasks: ["[[TASK-0080-Kotlin-Makes-The-Strokes-And-Writes-The-Sticker]]", "[[TASK-0081-Kotlin-Reads-The-Page-And-The-Old-Tone]]", "[[TASK-0082-The-Lasso-Check-Reads-Through-Kotlin]]", "[[TASK-0083-Time-The-Faster-Fill-On-The-Tablet]]", "[[TASK-0085-Replace-Reads-Only-What-The-Lasso-Holds]]"]
 release: ""
 acceptance_exception: ""
 acceptance: ""
@@ -50,6 +50,8 @@ One fill on build 1.0.10, 2026-12-23 07:47: Dots with Replace, 2,005 new strokes
 | Saving | 0.6 s | 0.6 s |
 | Sum of the steps (the whole fill took 35.0 s) | 34.4 s | 14.6 s |
 
+**The trial of 1.0.11 (2026-12-23) gave the answer for two rows:** `getElements` and `getLassoElements` are almost wholly the Supernote's own time. So the first two rows can only shrink by not reading the page.
+
 If the Supernote itself turns out to need all of the time of `getElements`, `convertElement2Sticker` and `getLassoElements`, the same fill takes about 20 s. The goal is then out of reach this way, and the tablet run says so.
 
 ## Scope
@@ -58,6 +60,7 @@ In scope:
 2. **Kotlin reads the page and the points of the old tone** ([[TASK-0081-Kotlin-Reads-The-Page-And-The-Old-Tone]]). JavaScript gets only what Replace needs.
 3. **Kotlin reads what the lasso holds** ([[TASK-0082-The-Lasso-Check-Reads-Through-Kotlin]]). The rule that decides whether it may be deleted stays in JavaScript, unchanged.
 4. **A tablet run with times** ([[TASK-0083-Time-The-Faster-Fill-On-The-Tablet]], check [[TST-0012-Faster-Fill-On-Device]]), which also corrects the seconds the screen shows before a fill.
+5. **Replace no longer reads the whole page** ([[TASK-0085-Replace-Reads-Only-What-The-Lasso-Holds]]). Added on 2026-12-23, after the trial showed that reading the page takes as long through Kotlin as through JavaScript.
 
 Out of scope:
 - Any change to how the tone looks, to what Replace removes, or to the way onto the page (sticker, then the old way as fall-back).

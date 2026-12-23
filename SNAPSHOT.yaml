@@ -55,7 +55,7 @@ counters:
   REQ: 0
   RISK: 5
   REL: 1
-  TASK: 84
+  TASK: 85
   TST: 12
   WF: 0
 
@@ -63,7 +63,7 @@ counters:
 focus:
   phase: ""        # Active development phase (PHASE-### note link/ID preferred)
   feature: "FEAT-0014"
-  task: "TASK-0080"
+  task: "TASK-0085"
   issue: ""
   release: ""
 
@@ -174,10 +174,14 @@ items:
       title: "Fill is much faster: Kotlin makes the strokes and reads the page"
       status: doing
       owner: "user:edwin"
-      tasks: ["TASK-0080", "TASK-0081", "TASK-0082", "TASK-0083"]
+      tasks: ["TASK-0080", "TASK-0081", "TASK-0082", "TASK-0083", "TASK-0085"]
       tests: ["TST-0001", "TST-0012"]
       risks: ["RISK-0001", "RISK-0004", "RISK-0005"]
   tasks:
+    TASK-0085:
+      file: docs/features/faster-fill/plan/tasks/TASK-0085-Replace-Reads-Only-What-The-Lasso-Holds.md
+      status: doing
+      parent: FEAT-0014
     TASK-0084:
       file: docs/features/sample-from-your-drawing/plan/tasks/TASK-0084-The-Two-Preview-Boxes-Are-A-Little-Smaller.md
       status: doing
@@ -624,7 +628,7 @@ metrics:
     features_done: 6
     phases_total: 1
     phases_done: 0
-    tasks_total: 84
+    tasks_total: 85
     tasks_done: 53
     tests_total: 1
     tests_passing: 0

@@ -51,6 +51,15 @@ Making 2,005 strokes takes 10.6 s today, and writing them to the sticker file 4.
 Steps 1 and 2 are written and pass on the Mac (2026-12-23). No build was made and nothing has run on the tablet. So whether Kotlin may call the library at all is still unknown. Step 3 is not started.
 
 ## Notes
+- **The trial on the tablet, 1.0.11, 2026-12-23 08:39 to 08:46.** One question is still open: whether the strokes made through Kotlin keep their tag. Edwin made one small fill, but no Replace over it yet.
+  - **Kotlin reaches the library.** It made 52 pen strokes in 137 ms (library calls 49 ms, in Kotlin 73 ms). The sticker took them, and they are on the page.
+  - **No host identity.** The tablet's log was searched for "treat as host identity" and "capture pluginId" every 20 s from 08:41:31, and as a whole from 08:45:21 on, which covers the small fill. Neither text was there.
+  - **`getElements`:** 3,415 ms through JavaScript, 3,188 ms for the call through Kotlin, for 3,314 items. The gain is under 1 s, so JavaScript keeps calling it.
+  - **`getLassoElements`:** 1,776 ms through JavaScript, 1,331 ms for the call through Kotlin, for 1,119 items. The gain is under 1 s, so only the lookup set of [[TASK-0082-The-Lasso-Check-Reads-Through-Kotlin]] is left.
+  - **`convertElement2Sticker`:** 286 ms through JavaScript, 236 ms for the call through Kotlin, for 52 strokes. Nearly all of it is the Supernote's own time.
+  - **The tag check right after the fill read the wrong item.** It got a pen stroke without a tag. The page read 8 s earlier has Edwin's outline as its last item, also a pen stroke without a tag, and the note's file was last saved before the fill. So `getLastElement` most likely reads the saved file and gave the outline. The check says nothing about the tag.
+- **Strokes side by side, on the tablet:** 1,642 strokes in 5,196 ms and 1,537 in 4,753 ms, about 3.1 ms each in place of 5.3 ms. For the 2,005 strokes of the fill of 35.0 s that saves about 4.4 s.
+- **Kotlin makes strokes one call at a time now,** each call a task of its own on the thread. That costs 1.4 ms a stroke in Kotlin, more than the library's 0.9 ms. Step 3 only pays when Kotlin goes on in the same task when the library has answered at once, in groups of about 100.
 - **Trial: where the code is.** `ToneFillHostLibrary.kt` holds every call from Kotlin into the library. `ToneFillPromise.kt` holds the plugin's own Promise, which takes one answer only. The module's version is 6.
 - **Trial: what goes through Kotlin.** Only the elements of a fill of at most 100 pen strokes (`KOTLIN_TRIAL_MAX_MARKS`). The sticker, the copies of nearby tone and the old way stay in JavaScript.
 - **One function says what a stroke is.** `strokeSpec` in `src/supernote.ts` gives the fields and the three lists for both ways. Kotlin copies them and passes the lists to the library as they came. So Kotlin works out no box and unpacks no numbers, and step 3's Kotlin object for that may have nothing to hold.
@@ -74,9 +83,9 @@ Steps 1 and 2 are written and pass on the Mac (2026-12-23). No build was made an
 **2026-12-23, 08:25. Steps 1 and 2 are written, read by the main session and checked on the Mac.** 885 jest tests, 34 JUnit tests, tsc and lint all pass. Step 3 waits for the trial on the tablet.
 
 - **Built:** 1.0.11 (versionCode 30), 2026-12-23, 08:24, and copied to `MyStyle` on the tablet. Edwin still has to install it there.
-- **Next:** Edwin walks one session on 1.0.11: "Loose pen" on two shapes, whether the main page fits, a small fill of at most 100 marks, undo, redo, a Replace over it, and one large fill.
-- **Then read the log:** the `TFTIME trial:` lines and `made … through Kotlin`, and search the whole log for "treat as host identity". The table "What the trial decides" in the [plan](../PLAN.md) says what follows.
-- **Watch the undo.** The trial reads the page's last element right after the small fill (`getLastElement`). If undo fails on that fill and works on the large one, that reading is the first suspect.
+- **Walked, 08:39 to 08:46:** the preview, two large Replaces and one small fill. The results are in Notes, "The trial on the tablet".
+- **Next, Edwin:** undo and redo the small fill, then a Replace over it. The line `trial: Replace finds … of the 52 marks` says whether the tag came back.
+- **Next, here:** [[TASK-0085-Replace-Reads-Only-What-The-Lasso-Holds]] does not depend on that answer and goes first. Step 3 follows when the tag has come back.
 - **Never commit with this task:** the changed files under `.claude/`, `.project-os-sync`, `tools/adapters/claude-code/ADAPTER.md`, `tools/scripts/generate-adapters.py` and `tools/scripts/test-handover.sh`. They were there before.
 - **Set aside:** see [[FEAT-0014-Fill-Is-Much-Faster]], "Set aside".
 - **Edwin's words, 2026-12-23:** "yes, Fill itself should be faster too ... can we not read the page with kotlin as well?" and "Make sure to consult the common plugin docs for more information which has been gathered over the last couple of days."

@@ -19,7 +19,7 @@ tests: ["[[TST-0001-Unit-Tests]]", "[[TST-0012-Faster-Fill-On-Device]]", "[[TST-
 
 # The lasso check reads through Kotlin, with the same rule
 
-Before Replace deletes old tone, the plugin reads what the lasso holds and compares it with the old tone. That took 3.6 s and 0.9 s for 2,713 marks. After this task it takes an estimated 2.2 s. The check protects the user's handwriting, so it stays exactly as strict as [[TASK-0062-Replace-Takes-Old-Tone-Away-With-A-Lasso]] and [[TASK-0067-Neighbouring-Tone-Caught-By-The-Lasso-Goes-Back-In-The-Sticker]] made it.
+Before Replace deletes old tone, the plugin reads what the lasso holds and compares it with the old tone. That took 3.6 s and 0.9 s for 2,713 marks. After this task it takes an estimated 2.2 s. **After the trial of 1.0.11** the boxes about Kotlin fall away (`getLassoElements` gains under 1 s), and [[TASK-0085-Replace-Reads-Only-What-The-Lasso-Holds]] takes over the lookup set. The check protects the user's handwriting, so it stays exactly as strict as [[TASK-0062-Replace-Takes-Old-Tone-Away-With-A-Lasso]] and [[TASK-0067-Neighbouring-Tone-Caught-By-The-Lasso-Goes-Back-In-The-Sticker]] made it.
 
 ## Definition of Done
 - [ ] **The comparison uses a lookup set** in place of searching a list for each number (`lassoVerdict` in `src/plan.ts`), and the old tone's numbers are not worked out a second time. Its answers do not change: every existing test of it passes unchanged. The time for 3,000 marks under Hermes on the Mac, before and after, is in Notes.

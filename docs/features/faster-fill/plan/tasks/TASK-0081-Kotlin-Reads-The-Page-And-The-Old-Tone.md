@@ -19,7 +19,7 @@ tests: ["[[TST-0001-Unit-Tests]]", "[[TST-0012-Faster-Fill-On-Device]]"]
 
 # Kotlin reads the page and the old tone
 
-Before a Replace, the plugin reads the whole page and then the points of every stroke of tone. That took 5.6 s and 3.8 s on a page of 4,022 items. After this task Kotlin does both, in an estimated 3.3 s, and hands JavaScript only what Replace needs. Start it only when the trial in [[TASK-0080-Kotlin-Makes-The-Strokes-And-Writes-The-Sticker]] has passed. That trial also says whether `getElements` itself goes through Kotlin or only the points do (`plan/PLAN.md`, "What the trial decides").
+Before a Replace, the plugin reads the whole page and then the points of every stroke of tone. That took 5.6 s and 3.8 s on a page of 4,022 items. After this task Kotlin does both, in an estimated 3.3 s, and hands JavaScript only what Replace needs. Start it only when the trial in [[TASK-0080-Kotlin-Makes-The-Strokes-And-Writes-The-Sticker]] has passed. **After the trial of 1.0.11 this task is smaller:** `getElements` stays in JavaScript, and with [[TASK-0085-Replace-Reads-Only-What-The-Lasso-Holds]] a Replace reads only what the lasso holds. What is left for Kotlin is the points of those strokes. The boxes below are rewritten when TASK-0085 is in. That trial also says whether `getElements` itself goes through Kotlin or only the points do (`plan/PLAN.md`, "What the trial decides").
 
 ## Definition of Done
 - [ ] Kotlin calls `getElements` once and reads the points of the pen strokes on the tone's layer whose tag starts with `tf1|`. No other stroke's points are read. All calls to the library run on React's native modules thread, the points in groups of about 100 strokes.

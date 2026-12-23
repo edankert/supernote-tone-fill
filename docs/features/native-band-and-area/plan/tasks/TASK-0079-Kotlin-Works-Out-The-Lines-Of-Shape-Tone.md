@@ -53,9 +53,10 @@ Constraints:
 - [x] The module's version goes up on both sides (`ToneFillNative.VERSION`, `NATIVE_VERSION`).
 - [x] Changing one rule in Kotlin makes a JUnit test fail. This is tried once, restored, and written in Notes.
 - [x] `npm test`, `npx tsc --noEmit`, `npm run lint` and `cd android && sh ./gradlew :app:testDebugUnitTest` pass, and [[TST-0001-Unit-Tests]] has the run.
-- [ ] On the tablet: "Loose pen" on Edwin's rectangle shows its result in about 2 seconds or less ("tap to result"), and the comparison says that no line differs.
+- [x] On the tablet: "Loose pen" on Edwin's rectangle shows its result in about 2 seconds or less ("tap to result"), and the comparison says that no line differs.
 
 ## Notes
+- **On the tablet, 1.0.11, 2026-12-23:** "Loose pen" showed its result in 1,377 ms with Size Medium and 1,627 ms with Size Fine ("tap to result"), in place of 4 to 5 s. Going back to a setting already tried took 513 ms, and Dots 0.6 to 1.1 s. The one comparison after the start had 247 lines on both sides and none differed. It ran on the plain Lines pattern, so the lines of "Loose pen" themselves are compared on the Mac only.
 - JavaScript numbers are 64-bit floats: use `Double` for coordinates. `Math.sin`, `cos`, `exp` and `pow` may differ in the last bit between Hermes, Node and Android. Where such a difference could change a choice (a tie, a rounding), say so here.
 - Set aside: only porting the pattern Along. It is the slowest one, but the fades cost time with every pattern (on the Mac, Lines takes 22 ms without shading and 49 ms with Form, [[TASK-0076-The-Sample-Answers-Fast-With-Lines-Along-The-Outline]]), and one route for all patterns is easier to check than two.
 - **Times on the Mac** (2026-12-23), for a rectangle of 119,798 cells, Size Fine. JavaScript is the median of 3 runs of `toneLines` under Hermes (`hermes -O`, the source compiled with React Native's Babel preset). Unpacking is the median of 5 runs of `linesFromNative` under Hermes. Kotlin is `toneLines` plus `pack` on the Mac's JVM, first run and best of 15.
@@ -86,10 +87,8 @@ The module works out the lines of Shape tone and of its background, and the scre
 
 ## Handoff
 
-**2026-12-23, 08:10. The code is finished and checked on the Mac. Only the tablet box is open.** The main session read the changes and ran every check again: 866 jest tests, 30 JUnit tests, tsc and lint, all without a failure or a warning.
+**2026-12-23, 08:48. Every box is ticked. It stays open for the walk of [[TST-0010-The-Sample-From-Your-Own-Drawing-On-Device]], which covers it.** Edwin used 1.0.11 on the tablet, and "Loose pen" answered in 1.4 to 1.6 s. The numbers are in Notes.
 
-- **Next:** build 1.0.11 with `npm run build:plugin`, once [[TASK-0084-The-Two-Preview-Boxes-Are-A-Little-Smaller]] and steps 1 and 2 of [[TASK-0080-Kotlin-Makes-The-Strokes-And-Writes-The-Sticker]] are in. Edwin then opens "Loose pen" on the rectangle and on the big curved outline. The log's "tap to result" and "marks compare lines" decide the open box.
-- **Never commit with this task:** the changed files under `.claude/`, `.project-os-sync`, `tools/adapters/claude-code/ADAPTER.md`, `tools/scripts/generate-adapters.py` and `tools/scripts/test-handover.sh`. They were there before.
 - **After this task:** Fill itself becomes faster, planned in [[FEAT-0014-Fill-Is-Much-Faster]] (commit c3debcf). Edwin, 2026-12-23: "yes, Fill itself should be faster too ... can we not read the page with kotlin as well?" It starts after this task, because both change `src/supernote.ts` and `ToneFillGridModule.kt`. Steps 1 and 2 of [[TASK-0080-Kotlin-Makes-The-Strokes-And-Writes-The-Sticker]] should go into the same build as this task, 1.0.11, so that Edwin needs one tablet session.
 - **Answered by Edwin, 2026-12-23:** the picture of the whole area with its movable frame (1.0.10) is what he meant by "making more of the shape visible on the page and allowing scrolling": "the picture with the movable frame covers exactly that, the text was for a previous version". He also wants both boxes a little smaller: [[TASK-0084-The-Two-Preview-Boxes-Are-A-Little-Smaller]], for the same build.
 - **Set aside:** smaller preview boxes to win time. Edwin asked for them only "if this makes it faster", and they would win hardly anything, because the lines are worked out for the whole area.
