@@ -23,13 +23,13 @@ Making 2,005 strokes takes 10.6 s today, and writing them to the sticker file 4.
 
 ## Definition of Done
 ### Step 1: JavaScript makes strokes side by side
-- [ ] `makeElements` works on about 25 strokes at the same time, as `readStrokePoints` does, and the three `setRange` calls of one stroke do not wait for each other. `makeCopies` does the same for pen strokes.
-- [ ] The elements come out in the order of the marks, also when a later stroke is ready first. A jest test answers the calls out of order.
-- [ ] When one stroke is refused, the fill waits for the calls still running and then releases every element made. The error still says how many marks were made. Tested in jest.
+- [x] `makeElements` works on about 25 strokes at the same time, as `readStrokePoints` does, and the three `setRange` calls of one stroke do not wait for each other. `makeCopies` does the same for pen strokes.
+- [x] The elements come out in the order of the marks, also when a later stroke is ready first. A jest test answers the calls out of order.
+- [x] When one stroke is refused, the fill waits for the calls still running and then releases every element made. The error still says how many marks were made. Tested in jest.
 
 ### Step 2: the trial, before anything else is built on it
 - [ ] Kotlin gets the library's module from its React context and makes the strokes of fills of at most 100 marks. Larger fills go through JavaScript.
-- [ ] Every call to the library runs on React's native modules thread. No `Thread` or executor of our own calls it.
+- [x] Every call to the library runs on React's native modules thread. No `Thread` or executor of our own calls it.
 - [ ] In the trial build, the first Replace after the plugin starts also times `getElements` and `getLassoElements` through Kotlin, once each, and releases what they gave. The log has "the call" and "in Kotlin" for each, beside the time the same call took through JavaScript.
 - [ ] A new version is built with `npm run build:plugin` and installed, and Edwin is told its version and what to do: one small fill, undo, redo, then a Replace over it.
 - [ ] On the tablet, the strokes made through Kotlin come back with their `tf1` tag, and the Replace finds and removes them. The log has no "treat as host identity". The whole log is searched for that text, not only the `TFTIME` lines.
@@ -47,7 +47,20 @@ Making 2,005 strokes takes 10.6 s today, and writing them to the sticker file 4.
 - [ ] The module's version goes up on both sides (`ToneFillNative.VERSION`, `NATIVE_VERSION`), and `docs/ARCHITECTURE.md` says that one Kotlin file calls the library.
 - [ ] `npm test`, `npx tsc --noEmit`, `npm run lint` and `cd android && sh ./gradlew :app:testDebugUnitTest` pass, and [[TST-0001-Unit-Tests]] has the run.
 
+## Outcome
+Steps 1 and 2 are written and pass on the Mac (2026-12-23). No build was made and nothing has run on the tablet. So whether Kotlin may call the library at all is still unknown. Step 3 is not started.
+
 ## Notes
+- **Trial: where the code is.** `ToneFillHostLibrary.kt` holds every call from Kotlin into the library. `ToneFillPromise.kt` holds the plugin's own Promise, which takes one answer only. The module's version is 6.
+- **Trial: what goes through Kotlin.** Only the elements of a fill of at most 100 pen strokes (`KOTLIN_TRIAL_MAX_MARKS`). The sticker, the copies of nearby tone and the old way stay in JavaScript.
+- **One function says what a stroke is.** `strokeSpec` in `src/supernote.ts` gives the fields and the three lists for both ways. Kotlin copies them and passes the lists to the library as they came. So Kotlin works out no box and unpacks no numbers, and step 3's Kotlin object for that may have nothing to hold.
+- **Time limits.** A call for a new element or one of its lists may take 3 s. A read or a sticker may take 30 s. After that JavaScript does the work, and a late answer is released.
+- **A refusal of Kotlin's elements.** When the sticker file or `insertSticker` refuses them, JavaScript makes the same pen strokes again before shapes are tried.
+- **The sticker's own time is measured too.** After the sticker is on the page, Kotlin converts the same elements into `tone-trial.sticker`, a second file that is never put on the page. The fill's `tone.sticker` is not touched. This makes the trial fill a little slower.
+- **The tag right after the fill.** The plugin reads one element, the page's last (`getLastElement`), which changes and saves nothing. That this leaves undo alone, and that the last element is one of the fill's strokes, is not known before the tablet run. The count at the next Replace is the sure check.
+- **The two timed reads favour Kotlin a little.** Each runs right after the same read through JavaScript, so the note app may answer faster the second time.
+- **Releasing did nothing on the tablet before this task.** The elements that `createElement` and the lasso give are plain objects with no `recycle` of their own, so `recycleAll` skipped them all. It now releases them by uuid (`recycleElement`). This was found by reading the library's code, not on the tablet. The page read by Replace is still not released.
+- **Refusals now ask for more strokes.** When pen strokes are refused, up to 25 have been asked for, not one.
 - **The module.** Its name is `NativePluginAPI`. Ask for it by name and use it as the generated class `com.ratta.supernote.pluginlib.NativePluginAPISpec`, not `CommAPIModule`, so the build needs none of the library's inner classes. `slimNpk` ships only `com.tonefill` classes, so the host has to provide this one. The host's copy may be another version than ours: catch `Throwable`, since a missing method is an `Error`.
 - **Points.** The library cuts them to whole pixels itself (`readIntXyFromReadable`). Send them as JavaScript does and do not round, or the tone moves from where it lies today ([[TASK-0074-Build-Time-And-Look-At-Pen-Stroke-Tone-On-The-Tablet]]).
 - **A new list** is filled with places 0 to -1 and operation 5 (`REPLACE_POINT_AT_INDEX`), as `setRange(0, -1, …)` does.
@@ -58,10 +71,11 @@ Making 2,005 strokes takes 10.6 s today, and writing them to the sticker file 4.
 
 ## Handoff
 
-**2026-12-23, 08:11. Steps 1 and 2 are being built and are not committed.** An `implementer` subagent works on them in this working tree. Step 3 waits for the trial on the tablet.
+**2026-12-23, 08:25. Steps 1 and 2 are written, read by the main session and checked on the Mac.** 885 jest tests, 34 JUnit tests, tsc and lint all pass. Step 3 waits for the trial on the tablet.
 
-- **Done before it:** the faster preview ([[TASK-0079-Kotlin-Works-Out-The-Lines-Of-Shape-Tone]], commit 7dc20e1) and the smaller boxes ([[TASK-0084-The-Two-Preview-Boxes-Are-A-Little-Smaller]], commit a0a10bf). Both wait for the tablet only.
-- **Next:** the main session reads the changes, runs jest, tsc, lint and JUnit itself, commits, builds 1.0.11 with `npm run build:plugin` and pushes. Then Edwin installs it for one session: "Loose pen" on two shapes, whether the main page fits, a small fill of at most 100 marks, undo, redo, a Replace over it, and one large fill.
+- **Next:** build 1.0.11 with `npm run build:plugin`, copy it to the tablet, and let Edwin walk one session: "Loose pen" on two shapes, whether the main page fits, a small fill of at most 100 marks, undo, redo, a Replace over it, and one large fill.
+- **Then read the log:** the `TFTIME trial:` lines and `made … through Kotlin`, and search the whole log for "treat as host identity". The table "What the trial decides" in the [plan](../PLAN.md) says what follows.
+- **Watch the undo.** The trial reads the page's last element right after the small fill (`getLastElement`). If undo fails on that fill and works on the large one, that reading is the first suspect.
 - **Never commit with this task:** the changed files under `.claude/`, `.project-os-sync`, `tools/adapters/claude-code/ADAPTER.md`, `tools/scripts/generate-adapters.py` and `tools/scripts/test-handover.sh`. They were there before.
 - **Set aside:** see [[FEAT-0014-Fill-Is-Much-Faster]], "Set aside".
 - **Edwin's words, 2026-12-23:** "yes, Fill itself should be faster too ... can we not read the page with kotlin as well?" and "Make sure to consult the common plugin docs for more information which has been gathered over the last couple of days."

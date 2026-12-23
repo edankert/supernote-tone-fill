@@ -3,7 +3,7 @@
  * None of these calls can run on the Mac, so each checks the success flag the device gives and says what failed.
  */
 import {NativeModules, Vibration} from 'react-native';
-import {PluginCommAPI, PluginFileAPI, PluginManager, PluginNoteAPI} from 'sn-plugin-lib';
+import {ElementDataAccessor, ElementPointDataType, PluginCommAPI, PluginFileAPI, PluginManager, PluginNoteAPI} from 'sn-plugin-lib';
 import type {Point, Rect, Size} from './geometry';
 import {ELEMENT_STROKE, elementKind, freehandStroke, inkStrokes, shapeStroke, type ShapeGeometry} from './outline';
 import {
@@ -65,7 +65,7 @@ import {
   MARK_SECONDS,
   fallbackKinds,
 } from './plan';
-import {newFillId, writeTag} from './tag';
+import {newFillId, readTag, writeTag} from './tag';
 import {usableStrokes, type NativeEdgeAnswer, type NativeEdgeBandAnswer, type NativeGrid, type NativeInside, type NativeToneAnswer, type NativeToneRequest, type OutlineStroke, type Region} from './tone';
 import type {NativePictures, PictureAnswer, PictureMarks, PicturePart} from './plan';
 
@@ -94,7 +94,7 @@ export function logLine(text: string): void {
 }
 
 /** The version of the Kotlin module (android .../ToneFillNative.kt, VERSION) this plugin's code reads the answers of. */
-export const NATIVE_VERSION = 5;
+export const NATIVE_VERSION = 6;
 
 /** The module whose version was read, so the version is asked once. */
 let nativeChecked: unknown = null;
@@ -312,15 +312,20 @@ async function elementLines(el: LassoElement): Promise<ElementLines> {
   return {strokes, from: 'ink', why: strokes.length > 0 ? null : `a stroke without points and with ${Math.max(0, rings)} ink outlines`};
 }
 
-/** Releases the device's copy of each element's points, where the element offers a way to. It never throws. */
+/**
+ * Releases the device's copy of each element's points. An element with a recycle of its own is asked; the elements the
+ * library's createElement and reads give are plain objects without one, so they are released by their uuid. It never throws.
+ */
 async function recycleAll(elements: unknown[]): Promise<void> {
-  for (const el of elements as ({recycle?: unknown} | null | undefined)[]) {
-    if (typeof el?.recycle === 'function') {
-      try {
+  for (const el of elements as ({recycle?: unknown; uuid?: unknown} | null | undefined)[]) {
+    try {
+      if (typeof el?.recycle === 'function') {
         await el.recycle.call(el);
-      } catch {
-        // nothing more to free
+      } else if (typeof el?.uuid === 'string' && el.uuid) {
+        PluginCommAPI.recycleElement(el.uuid);
       }
+    } catch {
+      // nothing more to free
     }
   }
 }
@@ -489,45 +494,108 @@ function markGeometry(mark: DrawnElement, penColor: number) {
   };
 }
 
+/** How many pen strokes are made at the same time. Each is four device calls. */
+const STROKES_MADE_AT_ONCE = 25;
+
+/** What a call came to, once it has ended. */
+const settle = <T>(call: Promise<T>) =>
+  call.then(
+    value => ({ok: true as const, value}),
+    (error: unknown) => ({ok: false as const, error}),
+  );
+
+/**
+ * Makes one element per item, and gives them in the order of the items. Items `sideBySide` says yes to are made up to
+ * STROKES_MADE_AT_ONCE at the same time; any other item is made by itself. When one fails, the calls still running are
+ * waited for, every element made is released, and `failure` names the error from the first item that failed.
+ */
+async function makeInOrder<T>(
+  items: T[],
+  sideBySide: (item: T) => boolean,
+  make: (item: T) => Promise<Record<string, unknown>>,
+  failure: (at: number, error: unknown) => unknown,
+  onMade: () => void = () => {},
+): Promise<Record<string, unknown>[]> {
+  const elements: Record<string, unknown>[] = [];
+  for (let at = 0; at < items.length; ) {
+    let end = at + 1;
+    if (sideBySide(items[at])) {
+      while (end < items.length && end - at < STROKES_MADE_AT_ONCE && sideBySide(items[end])) {
+        end++;
+      }
+    }
+    const made = await Promise.all(
+      items.slice(at, end).map(item =>
+        settle(
+          (async () => {
+            const el = await make(item);
+            elements.push(el);
+            onMade();
+            return el;
+          })(),
+        ),
+      ),
+    );
+    const bad = made.findIndex(m => !m.ok);
+    const first = made[bad];
+    if (first && !first.ok) {
+      await recycleAll(elements);
+      throw failure(at + bad, first.error);
+    }
+    // They were pushed as they became ready; put them back in the order of the items.
+    elements.splice(at, end - at, ...made.map(m => (m as {value: Record<string, unknown>}).value));
+    at = end;
+  }
+  return elements;
+}
+
+/** What one pen-stroke mark is made from. */
+function strokeOf(mark: ColouredElement & {element: {kind: 'stroke'}}, fillId: string): PenStroke {
+  const {points, widthPx} = mark.element;
+  return {points, penWidth: penWidthFor(widthPx), penColor: mark.penColor, penType: PEN_TYPE_TECHNICAL, userData: writeTag({fillId, part: mark.part})};
+}
+
+const isStrokeMark = (mark: ColouredElement): mark is ColouredElement & {element: {kind: 'stroke'}} => mark.element.kind === 'stroke';
+
 /**
  * Builds one element per mark, in the mark's own pen colour and with the tag: a pen stroke (makePenStroke), or a shape
  * element (700) that is a straight line or a polygon. `createElement` answers {success, result: Element}; the element is
- * the result. When the device refuses a mark, the elements already made are released and it throws at once.
+ * the result. Pen strokes are made side by side (makeInOrder). When the device refuses a mark, the elements made are
+ * released and it throws, saying how many marks were made before the refused one.
  */
 async function makeElements(marks: ColouredElement[], pageNum: number, layerId: number, fillId: string): Promise<Record<string, unknown>[]> {
-  const elements: Record<string, unknown>[] = [];
+  let done = 0;
   let shown = -1;
-  for (const [i, mark] of marks.entries()) {
-    const userData = writeTag({fillId, part: mark.part});
-    const drawn = mark.element;
-    try {
-      if (drawn.kind === 'stroke') {
-        const look = {points: drawn.points, penWidth: penWidthFor(drawn.widthPx), penColor: mark.penColor, penType: PEN_TYPE_TECHNICAL, userData};
-        elements.push(await makePenStroke(look, pageNum, layerId));
-      } else {
-        const created = (await PluginCommAPI.createElement(700)) as ApiResponse<Record<string, unknown>>;
-        if (!created?.success || !created.result) {
-          throw new Error('createElement failed: ' + describeError(created));
-        }
-        const el = created.result;
-        el.pageNum = pageNum;
-        el.layerNum = layerId;
-        el.geometry = markGeometry(drawn, mark.penColor);
-        el.userData = userData;
-        elements.push(el);
+  return makeInOrder(
+    marks,
+    isStrokeMark,
+    async mark => {
+      if (isStrokeMark(mark)) {
+        return makePenStroke(strokeOf(mark, fillId), pageNum, layerId);
       }
-    } catch (e) {
-      await recycleAll(elements);
-      throw new Error(`making the marks failed after ${i} of ${marks.length}: ${messageOf(e)}`);
-    }
-    // The screen hears about every twentieth of the work, so it does not redraw for every mark.
-    const share = (i + 1) / marks.length;
-    if (Math.floor(share * 20) !== shown) {
-      shown = Math.floor(share * 20);
-      say('make', marks.length, share);
-    }
-  }
-  return elements;
+      const drawn = mark.element as DrawnElement;
+      const userData = writeTag({fillId, part: mark.part});
+      const created = (await PluginCommAPI.createElement(700)) as ApiResponse<Record<string, unknown>>;
+      if (!created?.success || !created.result) {
+        throw new Error('createElement failed: ' + describeError(created));
+      }
+      const el = created.result;
+      el.pageNum = pageNum;
+      el.layerNum = layerId;
+      el.geometry = markGeometry(drawn, mark.penColor);
+      el.userData = userData;
+      return el;
+    },
+    (at, e) => new Error(`making the marks failed after ${at} of ${marks.length}: ${messageOf(e)}`),
+    () => {
+      // The screen hears about every twentieth of the work, so it does not redraw for every mark.
+      const share = ++done / marks.length;
+      if (Math.floor(share * 20) !== shown) {
+        shown = Math.floor(share * 20);
+        say('make', marks.length, share);
+      }
+    },
+  );
 }
 
 /** The pressure every point of a pen stroke the plugin makes is given. */
@@ -537,9 +605,37 @@ const STROKE_PRESSURE = 1500;
 type PenStroke = {points: Point[]; penWidth: number; penColor: number; penType: number; userData: string};
 
 /**
- * Builds one pen stroke (element type 0, the kind the pen writes) on the given page and layer. The box of its points goes
- * into `recognizeResult`, which the Supernote keeps as sent. A new stroke's lists are empty, so each setRange takes the
- * places 0 to -1. Throws when the element or one of its lists is refused; the element is released then.
+ * Everything that is set on a new pen stroke, the same for both ways of making it: this file sets it (makePenStroke), or
+ * the plugin's Kotlin does (ToneFillHostLibrary.makeStrokes). The box of the points goes into `recognizeResult`, which
+ * the Supernote keeps as sent. The points are not rounded: the library cuts them to whole pixels itself.
+ */
+function strokeSpec(look: PenStroke, pageNum: number, layerId: number) {
+  const xs = look.points.map(p => p.x);
+  const ys = look.points.map(p => p.y);
+  return {
+    pageNum,
+    layerNum: layerId,
+    thickness: look.penWidth,
+    penType: look.penType,
+    penColor: look.penColor,
+    userData: look.userData,
+    recognizeResult: {
+      predict_name: 'others',
+      up_left_point_x: Math.min(...xs),
+      up_left_point_y: Math.min(...ys),
+      down_right_point_x: Math.max(...xs),
+      down_right_point_y: Math.max(...ys),
+    },
+    points: look.points.map(p => ({x: p.x, y: p.y})),
+    pressures: look.points.map(() => STROKE_PRESSURE),
+    flagDraw: look.points.map(() => true),
+  };
+}
+
+/**
+ * Builds one pen stroke (element type 0, the kind the pen writes) on the given page and layer (strokeSpec). A new
+ * stroke's lists are empty, so each setRange takes the places 0 to -1; the three do not wait for each other. Throws when
+ * the element or one of its lists is refused; the element is released then, after all three calls have ended.
  */
 async function makePenStroke(look: PenStroke, pageNum: number, layerId: number): Promise<Record<string, unknown>> {
   const created = (await PluginCommAPI.createElement(ELEMENT_STROKE)) as ApiResponse<Record<string, any>>;
@@ -547,38 +643,168 @@ async function makePenStroke(look: PenStroke, pageNum: number, layerId: number):
     throw new Error('createElement failed for a pen stroke: ' + describeError(created));
   }
   const el = created.result;
-  el.pageNum = pageNum;
-  el.layerNum = layerId;
-  el.thickness = look.penWidth;
-  el.stroke.penType = look.penType;
-  el.stroke.penColor = look.penColor;
-  el.userData = look.userData;
-  const xs = look.points.map(p => p.x);
-  const ys = look.points.map(p => p.y);
-  el.recognizeResult = {
-    ...el.recognizeResult,
-    predict_name: 'others',
-    up_left_point_x: Math.min(...xs),
-    up_left_point_y: Math.min(...ys),
-    down_right_point_x: Math.max(...xs),
-    down_right_point_y: Math.max(...ys),
-  };
-  const lists: [string, unknown[]][] = [
-    ['points', look.points.map(p => ({x: p.x, y: p.y}))],
-    ['pressures', look.points.map(() => STROKE_PRESSURE)],
-    ['flagDraw', look.points.map(() => true)],
-  ];
   try {
-    for (const [name, values] of lists) {
-      if ((await el.stroke[name].setRange(0, -1, values)) !== true) {
-        throw new Error('setRange of ' + name + ' failed for a pen stroke');
+    const spec = strokeSpec(look, pageNum, layerId);
+    el.pageNum = spec.pageNum;
+    el.layerNum = spec.layerNum;
+    el.thickness = spec.thickness;
+    el.stroke.penType = spec.penType;
+    el.stroke.penColor = spec.penColor;
+    el.userData = spec.userData;
+    el.recognizeResult = {...el.recognizeResult, ...spec.recognizeResult};
+    const names = ['points', 'pressures', 'flagDraw'] as const;
+    const written = await Promise.all(names.map(name => settle((async () => el.stroke[name].setRange(0, -1, spec[name]))())));
+    written.forEach((w, i) => {
+      if (!w.ok) {
+        throw w.error;
       }
-    }
+      if (w.value !== true) {
+        throw new Error('setRange of ' + names[i] + ' failed for a pen stroke');
+      }
+    });
   } catch (e) {
     await recycleAll([el]);
     throw e;
   }
   return el;
+}
+
+// ---- TRIAL (TASK-0080 step 2): the plugin's Kotlin calls the library ----------------------------------------------------
+
+/**
+ * THE TRIAL. A fill of at most this many marks, all of them pen strokes, is made through the plugin's Kotlin; any other
+ * through JavaScript. It shows on the tablet whether Kotlin may call the Supernote's library at all, and what the calls
+ * take by themselves. Step 3 of TASK-0080 sends every fill through Kotlin, or takes the Kotlin way out again.
+ */
+export const KOTLIN_TRIAL_MAX_MARKS = 100;
+
+/** The file the trial's conversion through Kotlin writes. Never the fill's own sticker (STICKER_FILE). */
+const TRIAL_STICKER_FILE = 'tone-trial.sticker';
+
+/** What the trial has already done since the plugin started, and the last fill made through Kotlin. */
+let timedElementsRead = false;
+let timedLassoRead = false;
+let lastKotlinFill: {fillId: string; marks: number; filePath: string; page: number} | null = null;
+
+/** As after a start of the plugin, for the tests. */
+export function forgetKotlinTrial(): void {
+  timedElementsRead = false;
+  timedLassoRead = false;
+  lastKotlinFill = null;
+}
+
+/** An element as createElement of the library's JavaScript hands it out: the lists of a stroke are reached through these. */
+function asLibraryStroke(el: Record<string, any>): Record<string, unknown> {
+  if (el.numInPage < 1) {
+    el.numInPage = 1;
+  }
+  const list = (type: ElementPointDataType, kind: 'point' | 'number' | 'boolean' | 'pointArray') => new ElementDataAccessor<any>(el.uuid, type, kind);
+  el.angles ||= list(ElementPointDataType.ANGLE_POINT, 'point');
+  el.contoursSrc ||= list(ElementPointDataType.CONTOUR_POINT, 'pointArray');
+  const stroke = (el.stroke ||= {});
+  stroke.points ||= list(ElementPointDataType.STROKE_SAMPLE_POINT, 'point');
+  stroke.pressures ||= list(ElementPointDataType.STROKE_PRESSURE_POINT, 'number');
+  stroke.eraseLineTrailNums ||= list(ElementPointDataType.ERASE_LINE_DATA, 'number');
+  stroke.flagDraw ||= list(ElementPointDataType.WRITE_FLAG, 'boolean');
+  stroke.markPenDirection ||= list(ElementPointDataType.MARK_PEN_DIRECTION, 'point');
+  stroke.recognPoints ||= list(ElementPointDataType.RECOGNITION_DATA_POINT, 'point');
+  return el;
+}
+
+/**
+ * The elements of the marks, made through Kotlin, or null when this fill is not one for the trial or Kotlin could not
+ * make them; the device log then says why, and nothing is left behind.
+ */
+async function makeThroughKotlin(marks: ColouredElement[], pageNum: number, layerId: number, fillId: string): Promise<Record<string, unknown>[] | null> {
+  if (marks.length === 0 || marks.length > KOTLIN_TRIAL_MAX_MARKS || !marks.every(isStrokeMark)) {
+    return null;
+  }
+  try {
+    const mod = await readNativeModule();
+    const started = Date.now();
+    const strokes = marks.filter(isStrokeMark).map(mark => strokeSpec(strokeOf(mark, fillId), pageNum, layerId));
+    const answer = (await mod.makeStrokes({strokes})) as {elements: Record<string, any>[]; libraryMs: number; kotlinMs: number};
+    const took = Date.now() - started;
+    if (answer.elements.length !== marks.length) {
+      await recycleAll(answer.elements);
+      throw new Error(`Kotlin gave ${answer.elements.length} elements for ${marks.length} marks`);
+    }
+    const elements = answer.elements.map(asLibraryStroke);
+    logLine(`made ${marks.length} pen strokes through Kotlin in ${took} ms (library calls ${Math.round(answer.libraryMs)} ms, in Kotlin ${Math.round(answer.kotlinMs)} ms)`);
+    say('make', marks.length, 1);
+    return elements;
+  } catch (e) {
+    logLine(`trial: the strokes are not made through Kotlin (${messageOf(e)}); JavaScript makes them`);
+    return null;
+  }
+}
+
+/** One line for a call timed through Kotlin, beside the time the same call took through JavaScript. */
+function trialTimes(what: string, answer: {libraryMs: number; kotlinMs: number}, about: string, javaScript: string): void {
+  logLine(`trial: ${what} through Kotlin: the call ${Math.round(answer.libraryMs)} ms, in Kotlin ${Math.round(answer.kotlinMs)} ms${about}; through JavaScript ${javaScript}`);
+}
+
+/** Runs one of the trial's readings. Whatever goes wrong changes nothing but the log. */
+async function trial(what: string, run: () => Promise<void>): Promise<void> {
+  try {
+    await run();
+  } catch (e) {
+    logLine(`trial: ${what} failed: ${messageOf(e)}`);
+  }
+}
+
+/** Times one read of elements through Kotlin, which releases what it gave. */
+function timeReadThroughKotlin(what: string, javaScriptMs: number, read: (mod: any) => Promise<{count: number; libraryMs: number; kotlinMs: number}>): Promise<void> {
+  return trial(what + ' through Kotlin', async () => {
+    const answer = await read(await readNativeModule());
+    trialTimes(what, answer, `, ${answer.count} elements`, javaScriptMs + ' ms');
+  });
+}
+
+/** Times convertElement2Sticker through Kotlin with the fill's elements, into a file of the trial's own. */
+function timeStickerThroughKotlin(elements: Record<string, unknown>[], javaScriptMs: number): Promise<void> {
+  return trial('convertElement2Sticker through Kotlin', async () => {
+    const mod = await readNativeModule();
+    const machineType = (await PluginManager.getDeviceType()) as number;
+    const dir = (await PluginManager.getPluginDirPath()) as string;
+    if (typeof machineType !== 'number' || !dir) {
+      throw new Error('the device type or the plugin folder is not known');
+    }
+    const stickerPath = (dir.endsWith('/') ? dir : dir + '/') + TRIAL_STICKER_FILE;
+    const answer = await mod.timeSticker({machineType, elements, stickerPath});
+    trialTimes('convertElement2Sticker', answer, `, ${elements.length} marks`, javaScriptMs + ' ms');
+  });
+}
+
+/**
+ * Right after a fill made through Kotlin: does the page's last element carry the fill's tag? One element is read, and
+ * nothing is changed or saved. An element without the tag may be no mark of the fill; the next Replace counts them all.
+ */
+function readLastElementTag(fillId: string): Promise<void> {
+  return trial('reading the last element after the fill', async () => {
+    const res = (await timed('trial: getLastElement', () => PluginFileAPI.getLastElement())) as ApiResponse<PageElement & {userData?: unknown}>;
+    if (!res?.success || !res.result) {
+      throw new Error(describeError(res));
+    }
+    const el = res.result;
+    logLine(
+      readTag(el.userData)?.fillId === fillId
+        ? `trial: the page's last element carries the tf1 tag of fill ${fillId}`
+        : `trial: the page's last element does not carry the tag of fill ${fillId}: type ${el.type}, userData "${String(el.userData ?? '')}"`,
+    );
+    await recycleAll([el]);
+  });
+}
+
+/** When Replace reads the page: how many marks of the last fill made through Kotlin it finds by their tag. */
+function countKotlinFill(listed: PageElement[], page: {filePath: string; page: number}): void {
+  const last = lastKotlinFill;
+  if (!last || last.filePath !== page.filePath || last.page !== page.page) {
+    return;
+  }
+  lastKotlinFill = null;
+  const found = listed.filter(el => readTag((el as {userData?: unknown})?.userData)?.fillId === last.fillId).length;
+  logLine(`trial: Replace finds ${found} of the ${last.marks} marks of fill ${last.fillId}, made through Kotlin, by their tag`);
 }
 
 /** How many pen strokes are read at the same time. Each is two device calls. */
@@ -621,16 +847,16 @@ async function readStrokePoints(listed: PageElement[], layerId: number): Promise
  * pen, colour, width and tag, on the given layer (the sticker's marks name the main layer, STICKER_LAYER; marks inserted through the file name the tone's layer).
  */
 async function makeCopies(copies: MarkCopy[], pageNum: number, layerId: number): Promise<Record<string, unknown>[]> {
-  const elements: Record<string, unknown>[] = [];
-  try {
-    for (const [i, copy] of copies.entries()) {
+  return makeInOrder(
+    copies,
+    copy => copy.type === PEN_STROKE_COPY,
+    async copy => {
       if (copy.type === PEN_STROKE_COPY) {
-        elements.push(await makePenStroke(copy, pageNum, layerId));
-        continue;
+        return makePenStroke(copy, pageNum, layerId);
       }
       const created = (await PluginCommAPI.createElement(700)) as ApiResponse<Record<string, unknown>>;
       if (!created?.success || !created.result) {
-        throw new Error(`createElement failed after ${i} of ${copies.length} copied marks: ` + describeError(created));
+        throw new Error('createElement failed for a copied mark: ' + describeError(created));
       }
       const el = created.result;
       el.pageNum = pageNum;
@@ -648,13 +874,10 @@ async function makeCopies(copies: MarkCopy[], pageNum: number, layerId: number):
         ellipseAngle: 0,
       };
       el.userData = copy.userData;
-      elements.push(el);
-    }
-  } catch (e) {
-    await recycleAll(elements);
-    throw e;
-  }
-  return elements;
+      return el;
+    },
+    (_at, e) => e,
+  );
 }
 
 /** The steps a sleep line in the device log names: the steps of the progress bar, making the layer, and the reload at the end. */
@@ -776,6 +999,8 @@ function startFillClock(holdForMs: number) {
  * same marks are made and drawn the next way of fallbackKinds: shapes (straight lines and polygons), then, when a line is
  * bent, straight pieces. Both ways, sticker and file, go down that list. The elements a fill makes are released after
  * their last write.
+ * TRIAL (TASK-0080): a fill of at most KOTLIN_TRIAL_MAX_MARKS pen strokes has its elements made through the plugin's
+ * Kotlin (makeThroughKotlin). When that fails, or the sticker of those elements is refused, JavaScript makes them again.
  * From start to end the fill's clock watches for the tablet's sleep (startFillClock); the report and the last log line
  * give the time asleep. Before its first device call the fill asks the tablet's vibration service to hold the tablet
  * awake for holdMs of the expected count, and it gives the hold back in every ending.
@@ -844,12 +1069,20 @@ async function drawToneTimed(
     clock.step('remove');
     say('remove', expected);
     try {
+      const readingFrom = Date.now();
       const listed = (await timed('fill: getElements', () => PluginFileAPI.getElements(page.page, page.filePath))) as ApiResponse<PageElement[]>;
+      const readingMs = Date.now() - readingFrom;
       if (!listed?.success || !Array.isArray(listed.result)) {
         removeFailed = 'getElements failed: ' + describeError(listed);
       } else {
         // The points of Tone Fill's own pen strokes are behind device calls, so they are read before the rules below.
         await readStrokePoints(listed.result, target.layerId);
+        countKotlinFill(listed.result, page);
+        // TRIAL: once. The points are read, so releasing what Kotlin reads cannot take anything from this list.
+        if (!timedElementsRead) {
+          timedElementsRead = true;
+          await timeReadThroughKotlin('getElements', readingMs, mod => mod.timeElements(page.page, page.filePath));
+        }
         // Every straight line and every bent line (polygon) on the tone layer in the area goes when that layer holds none of the outline (TONE_GEOMETRIES); else only tagged marks.
         const rule = replaceRule(opts.outlineLayers, target.layerId);
         const nums = toneElementsToRemove(listed.result, target.layerId, opts.region, rule);
@@ -977,8 +1210,11 @@ async function drawToneTimed(
     }
     let held: unknown[] | null = null;
     let heldFailed = '';
+    const readingFrom = Date.now();
+    let readingMs = 0;
     try {
       const res = (await timed('fill: getLassoElements', () => PluginCommAPI.getLassoElements())) as ApiResponse<LassoElement[]>;
+      readingMs = Date.now() - readingFrom;
       if (res?.success && Array.isArray(res.result)) {
         held = res.result;
       } else {
@@ -1003,6 +1239,11 @@ async function drawToneTimed(
             : 'not exactly the old tone, so nothing is deleted (' + verdict.reason + ')'),
     );
     await recycleAll(held as LassoElement[]);
+    // TRIAL: once, while the selection stands and before the delete. JavaScript's elements are copied and released.
+    if (!timedLassoRead) {
+      timedLassoRead = true;
+      await timeReadThroughKotlin('getLassoElements', readingMs, mod => mod.timeLassoElements());
+    }
     if (!verdict.ok) {
       await closeLasso();
       return 'the lasso held more or less than the old tone: ' + verdict.reason;
@@ -1046,6 +1287,16 @@ async function drawToneTimed(
       const kinds = fallbackKinds(groups);
       /** How many of the kinds have been tried. */
       let tried = 0;
+      /** TRIAL: false once something went wrong with elements made through Kotlin, so JavaScript makes them again. */
+      let kotlinMayMake = true;
+      /** True when the elements of the last writeNext were made through Kotlin, and how long their sticker took to write. */
+      let fromKotlin = false;
+      let stickerMs = 0;
+      const backToJavaScript = (why: string) => {
+        logLine(`trial: the elements made through Kotlin were refused (${why}); JavaScript makes them`);
+        kotlinMayMake = false;
+        tried--;
+      };
       const nextKind = (why: string) => logLine(`fill: the device refused ${KIND_WORDS[kinds[tried - 1]]} (${why}); trying ${KIND_WORDS[kinds[tried]]}`);
 
       /**
@@ -1064,8 +1315,13 @@ async function drawToneTimed(
           await recycleAll(ownElements);
           ownElements = [];
           const t0 = Date.now();
+          fromKotlin = false;
           try {
-            ownElements = await timed('fill: makeElements ' + drawn.length, () => makeElements(drawn, page.page, STICKER_LAYER, fillId));
+            ownElements = await timed('fill: makeElements ' + drawn.length, async () => {
+              const through = kotlinMayMake ? await makeThroughKotlin(drawn, page.page, STICKER_LAYER, fillId) : null;
+              fromKotlin = through !== null;
+              return through ?? makeElements(drawn, page.page, STICKER_LAYER, fillId);
+            });
           } catch (e) {
             makeMs += Date.now() - t0;
             if (!last) {
@@ -1096,8 +1352,12 @@ async function drawToneTimed(
           }
           const wrote = Date.now() - t1;
           insertMs += wrote;
+          stickerMs = wrote;
           if (written.path !== null) {
             logLine(`fill: wrote ${words} to the sticker in ${wrote} ms, ${perElement(wrote, drawn.length)} ms per element`);
+          } else if (fromKotlin) {
+            backToJavaScript(written.why ?? 'unknown');
+            continue;
           } else if (written.refused && !last) {
             nextKind(written.why ?? 'unknown');
             continue;
@@ -1136,8 +1396,12 @@ async function drawToneTimed(
         };
         let placed = await place(attempt.path, attempt.drawn);
         // A sticker the device refused outright left the page as it was, so the next kind can be tried.
-        while (placed.way === 'refused' && placed.notOnPage && tried < kinds.length) {
-          nextKind(placed.why ?? 'unknown');
+        while (placed.way === 'refused' && placed.notOnPage && (fromKotlin || tried < kinds.length)) {
+          if (fromKotlin) {
+            backToJavaScript(placed.why ?? 'unknown');
+          } else {
+            nextKind(placed.why ?? 'unknown');
+          }
           const again = await writeNext();
           if (again.path === null) {
             placed = {way: 'refused', why: again.why, notOnPage: true};
@@ -1151,6 +1415,12 @@ async function drawToneTimed(
         marks = attempt.drawn;
         pass = {count: marks.length, drawn: marks.length, made: makeMs, inserted: 0, failed: null};
         logLine(`fill: placed ${marks.length} marks in ${Date.now() - t2} ms, undo ${way}${undoWhy ? ' (' + undoWhy + ')' : ''}`);
+        // TRIAL: after the sticker is on the page, so nothing here can change what went there.
+        if (fromKotlin && (way === 'works' || way === 'lost')) {
+          lastKotlinFill = {fillId, marks: marks.length, filePath: page.filePath, page: page.page};
+          await timeStickerThroughKotlin(ownElements, stickerMs);
+          await readLastElementTag(fillId);
+        }
       }
     }
     // The sticker file is written for the last time, so its elements are released.
