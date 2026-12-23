@@ -62,8 +62,8 @@ counters:
 # Current focus (set when something is actively being worked).
 focus:
   phase: ""        # Active development phase (PHASE-### note link/ID preferred)
-  feature: "FEAT-0009"
-  task: "TASK-0086"
+  feature: "FEAT-0014"
+  task: "TASK-0085"
   issue: ""
   release: ""
 

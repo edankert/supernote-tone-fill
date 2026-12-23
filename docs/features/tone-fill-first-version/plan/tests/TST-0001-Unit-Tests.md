@@ -69,3 +69,4 @@ Nothing here runs on a Supernote. What the device does is [[TST-0002-Tone-Fill-O
 - 2026-12-23, on the Mac, after TASK-0086 and step 1 of TASK-0087: `npm test` (`npx jest --silent`) ran 15 suites and 921 tests, 0 failed. `npx tsc --noEmit` and `npm run lint` are clean. No Kotlin changed.
 - 2026-12-23, on the Mac, after TASK-0086 as in 1.0.14, without TASK-0087: `npm test` (`npx jest --silent`) ran 15 suites and 918 tests, 0 failed. `npx tsc --noEmit` and `npm run lint` are clean.
 - 2026-12-23, on the Mac, with the short sentence of 1.0.15: `npm test` (`npx jest --silent`) ran 15 suites and 918 tests, 0 failed. `npx tsc --noEmit` and `npm run lint` are clean.
+- 2026-12-23, on the Mac, after the wait for a closed selection (TASK-0085, 1.0.16): `npm test` (`npx jest --silent`) ran 15 suites and 920 tests, 0 failed. `npx tsc --noEmit` and `npm run lint` are clean.

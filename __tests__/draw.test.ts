@@ -79,6 +79,10 @@ const note = {
   box: null as Box | null,
   /** The page as it was when a lasso took elements, which a delete of that lasso makes an undo step of. */
   lassoBefore: null as El[] | null,
+  /** For how many asks getLassoRect goes on giving the box of a selection that was closed, as the device does for up to 0.7 s. */
+  linger: 0,
+  oldBox: null as Box | null,
+  oldAsks: 0,
   /** True when getLassoElements leaves out the page numbers, as it may on the device. */
   plain: false,
   /** What the page held before each step that undo can take back. */
@@ -256,7 +260,7 @@ jest.mock('sn-plugin-lib', () => ({
         return true;
       }),
     getLassoElements: async () => answer('getLassoElements', () => (note.held ?? []).map(handOut).map(e => (note.plain ? (({numInPage: _n, ...rest}) => rest)(e) : e))),
-    getLassoRect: async () => answer('getLassoRect', () => note.box ?? undefined),
+    getLassoRect: async () => answer('getLassoRect', () => (note.oldAsks > 0 && note.oldAsks-- ? note.oldBox : note.box) ?? undefined),
     resizeLassoRect: async (to: Box) =>
       answer('resizeLassoRect', () => {
         const dx = to.left - note.box!.left;
@@ -275,6 +279,7 @@ jest.mock('sn-plugin-lib', () => ({
         if (note.before) {
           note.undo.push(note.before);
         }
+        Object.assign(note, {oldBox: note.box, oldAsks: note.linger});
         Object.assign(note, {held: null, box: null, before: null, lassoBefore: null});
         return true;
       }),
@@ -377,6 +382,9 @@ const marksOf = (els: El[]) => els.map(pathOf);
 /** The stand-in as each test finds it: two layers, the user's on top, and one stroke of theirs. */
 function resetNote() {
   Object.assign(note, {
+    linger: 0,
+    oldBox: null,
+    oldAsks: 0,
     layers: [
       {layerId: TONE, name: 'Tone', isCurrentLayer: false, isVisible: true},
       {layerId: MAIN, name: 'Main Layer', isCurrentLayer: true, isVisible: true},
@@ -1239,6 +1247,29 @@ describe('Replace reads what the lasso holds, not the page (TASK-0085)', () => {
   it('keeps undo for the first fill of a shape drawn on the layer of the tone, and leaves the shape there', async () => {
     note.page = [penMark(5, 100, 400, '')];
     expect(await replace([TONE])).toMatchObject({undo: 'works', removed: 0, removeFailed: null, drawn: 3});
+    expect(note.calls).not.toContain('deleteLassoElements');
+    expect(note.page.some(e => e.numInPage === 5)).toBe(true);
+  });
+
+  it('puts the tone in its place while the device still reports the selection that was closed', async () => {
+    const where = async (linger: number) => {
+      Object.assign(note, {linger, page: [penMark(5, 100, 400, '')], next: 100, calls: []});
+      expect(await replace([TONE])).toMatchObject({undo: 'works', removed: 0, removeFailed: null, drawn: 3});
+      expect(note.held).toBeNull();
+      expect(note.calls).not.toContain('deleteLassoElements');
+      expect(note.calls.filter(c => c === 'insertSticker')).toHaveLength(1);
+      return boundsOf(note.page.filter(e => e.numInPage !== 5));
+    };
+    const place = await where(0);
+    // Not in the middle of the page, where a sticker arrives.
+    expect((place.left + place.right) / 2).not.toBeCloseTo(960, 0);
+    expect(await where(4)).toEqual(place);
+  });
+
+  it("draws through the note's file, and sends no sticker, when a closed selection does not go away", async () => {
+    Object.assign(note, {linger: 1000, page: [penMark(5, 100, 400, '')]});
+    expect(await replace([TONE])).toMatchObject({undo: 'refused', removed: 0, removeFailed: null, drawn: 3});
+    expect(note.calls).not.toContain('insertSticker');
     expect(note.calls).not.toContain('deleteLassoElements');
     expect(note.page.some(e => e.numInPage === 5)).toBe(true);
   });

@@ -40,6 +40,7 @@ A fill with Replace reads every item on the page before it does anything else, a
 - [x] The progress bar and the step names on the screen still fit the order of the work.
 - [x] The log says `replace: from the lasso, …` with the items held, tagged, to remove and nearby, or `replace: from the page, because …`.
 - [x] `npm test`, `npx tsc --noEmit` and `npm run lint` pass, and [[TST-0001-Unit-Tests]] has the run.
+- [x] **The new tone never takes the place of an old selection.** Before the sticker goes on the page, the plugin waits until the tablet no longer reports the selection it closed. When that selection does not go away, the sticker is not sent and the fill goes through the note's file. The stand-in for the tablet in the jest tests keeps reporting a closed selection for a while, as the tablet does.
 - [ ] On the tablet: a Replace over a large fill, a Replace with nearby tone, a Replace with the outline on the tone's layer and a fill without old tone all give the right page, undo brings the old tone back, and the times are in Notes.
 
 ## Notes
@@ -58,6 +59,14 @@ A fill with Replace reads every item on the page before it does anything else, a
 - `npx jest --silent` ran 15 suites and 915 tests, 0 failed. `npx tsc --noEmit` and `npm run lint` are clean. `cd android && sh ./gradlew :app:testDebugUnitTest` ran 34 tests, 0 failed.
 - **Tried once and put back:** taking the line that refuses an untagged pen stroke out of `lassoVerdict` made 2 tests fail (`says other for an untagged pen stroke …`, both rules). Reading the points of every pen stroke and dropping the tag test in `toneElementsToRemove` made 5 tests fail, among them `never removes an untagged pen stroke` under the rule that takes untagged lines.
 
+### The tone in the middle of the page, 2026-12-23, 09:39
+- **What Edwin saw:** a first fill of a shape on the layer "Tone" landed in the middle of the page, still selected, and not in the shape. He asked: "Huh, what happened there?"
+- **The cause:** Replace selected the area, found only the outline, and closed that selection. The note app answers the close at once but needs up to 0.7 s to do it (closed at 38.79, ended between 39.35 and 39.51). `getLassoRect` was asked at 39.15 and still gave the outline's box (1194,1178 to 1602,1516). The plugin took that for the box of the new tone, saw it was already in its place, and did not move it. Its close came before the tone was on the page (39.90), so the tone also stayed selected, without an undo step.
+- **Since 1.0.12.** Before this task the area was selected only when there was old tone, and the delete then ended the selection. In all those fills the log says `closed the selection that was open: no`.
+- **The fix, in 1.0.16:** `clearSelection` in `src/supernote.ts` closes the selection and then asks `getLassoRect` every 0.2 s until it reports none, at most 25 times. It asks whatever the close answered. Two new jest tests cover it: the tone lands in the shape while the old selection is still reported, and no sticker is sent when that selection never goes away. Without the wait both fail (tried once, put back).
+- **Why the tests missed it:** their stand-in for the tablet let go of a closed selection at once.
+- **For supernote-plugins-common REF-0004:** `setLassoBoxState(2)` answers before the selection is gone. Wait until `getLassoRect` gives 904 before `insertSticker`.
+
 ### What only the tablet can show
 - What `lassoElements` answers when the rectangle holds nothing. If it refuses, a fill without old tone on an empty spot still reads the whole page and is no faster. The log line `replace: from the page, because lassoElements: …` shows it.
 - That the held items carry `numInPage`, `layerNum`, `userData` and the points of the tone strokes. When one is missing, the log says `replace: from the page, because …` and the fill takes longer.
@@ -68,14 +77,14 @@ A fill with Replace reads every item on the page before it does anything else, a
 
 ## Outcome
 
-Built on the Mac, not run on the tablet yet. A Replace on the sticker way now judges the old tone from what the lasso holds (`heldVerdict` in `src/plan.ts`) and reads the page only when that cannot decide or the fill goes through the note's file.
+Built on the Mac. The first run on the tablet, on 2026-12-23, put the tone in the middle of the page; that is mended in 1.0.16 and not run on the tablet yet. A Replace on the sticker way now judges the old tone from what the lasso holds (`heldVerdict` in `src/plan.ts`) and reads the page only when that cannot decide or the fill goes through the note's file.
 
 ## Handoff
 
-**2026-12-23, 09:05. Built and checked on the Mac; the tablet box is open.** The main session read every path that deletes and ran jest, tsc, lint and JUnit again.
+**2026-12-23, 09:50. The tone in the middle of the page is mended in 1.0.16; the tablet box is open.**
 
-- **Next, here:** build 1.0.12 with `npm run build:plugin` and copy it to the tablet.
-- **Next, Edwin, on 1.0.12:** a Replace over the large fill with the outline on Main Layer, then undo twice; and a new fill where there is no tone yet. Then the log is read for `replace: from the lasso` or `replace: from the page, because`.
+- **Next, Edwin, on 1.0.16:** the same fill again, a new shape on the layer "Tone" with Old tone on Replace: the tone has to land in the shape, and undo has to take it away. Then a second fill of that shape, and a Replace over a large fill with the outline on Main Layer, then undo.
+- **Next, here:** read the log for `no selection is reported any more, after N asks`, the sticker box (it starts at 0,0), and `replace: from the lasso` or `replace: from the page, because`.
 - **Done on 1.0.11:** Edwin's Replace over the small fill at 08:56. All 52 strokes made through Kotlin came back with their tag, so the trial has passed ([[TASK-0080-Kotlin-Makes-The-Strokes-And-Writes-The-Sticker]]).
 - **Found by that Replace:** it emptied the undo list, because the outline lay on the tone's own layer. That is [[ISS-0005-Replace-Empties-Undo-When-The-Outline-Is-On-The-Tone-Layer]]. This task does not change it: old tone together with the outline in the lasso still goes through the note's file.
 - **Waiting for Edwin:** whether the lost undo is the problem he meant, and whether he opened the layer "Tone" himself or undoing a fill opened it. Also still open: whether undo worked on the large fill, and whether the smaller boxes are big enough ([[TASK-0084-The-Two-Preview-Boxes-Are-A-Little-Smaller]]).

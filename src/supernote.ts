@@ -1153,7 +1153,9 @@ async function drawToneTimed(
       return {why: 'the area has no cell to lasso'};
     }
     // The user's own selection, left from the lasso button, would be taken for this one.
-    await closeLasso();
+    if (!(await clearSelection()).gone) {
+      return {why: SELECTION_STAYS};
+    }
     const caught = await refusal('lassoElements ' + JSON.stringify(rect), () => PluginCommAPI.lassoElements(rect));
     if (caught !== null) {
       await closeLasso();
@@ -1412,18 +1414,18 @@ async function drawToneTimed(
           say('draw', attempt.drawn.length);
         }
         const t2 = Date.now();
-        // A selection left from the lasso button would be taken for the sticker's box.
-        const closed = await closeLasso();
-        logLine('fill: closed the selection that was open: ' + (closed === null ? 'yes' : 'no, ' + closed));
+        // A selection left from the lasso button, or from looking for old tone, would be taken for the sticker's box.
+        const cleared = await clearSelection();
+        logLine('fill: closed the selection that was open: ' + (cleared.closed === null ? 'yes' : 'no, ' + cleared.closed));
         const place = async (path: string, drawn: ColouredElement[]) => {
           const t = Date.now();
           const answer = await placeSticker(path, boundsWithCopies(boundsOfMarks(drawn), neighbours), drawn.length + neighbours.length);
           insertMs += Date.now() - t;
           return answer;
         };
-        let placed = await place(attempt.path, attempt.drawn);
+        let placed: Placed = cleared.gone ? await place(attempt.path, attempt.drawn) : {way: 'refused', why: SELECTION_STAYS, notOnPage: true};
         // A sticker the device refused outright left the page as it was, so the next kind can be tried.
-        while (placed.way === 'refused' && placed.notOnPage && (fromKotlin || tried < kinds.length)) {
+        while (cleared.gone && placed.way === 'refused' && placed.notOnPage && (fromKotlin || tried < kinds.length)) {
           if (fromKotlin) {
             backToJavaScript(placed.why ?? 'unknown');
           } else {
@@ -1543,6 +1545,8 @@ const LASSO_GONE = 2;
 /** How often the plugin asks for the box of a newly placed sticker, and how long it waits in between (about 0.4 s was enough). */
 const LASSO_TRIES = 10;
 const LASSO_WAIT_MS = 200;
+/** How often the device is asked whether a closed selection is gone, LASSO_WAIT_MS apart. */
+const GONE_TRIES = 25;
 /** How long the Supernote gets to add a step to its undo list. It took up to 0.55 s after the last call. */
 const SETTLE_MS = 1500;
 
@@ -1599,6 +1603,38 @@ function closeLasso(): Promise<string | null> {
   return refusal('setLassoBoxState', () => PluginCommAPI.setLassoBoxState(LASSO_GONE));
 }
 
+/** True while the device reports a selection with a size. */
+async function selectionReported(): Promise<boolean> {
+  try {
+    const res = (await PluginCommAPI.getLassoRect()) as unknown as ApiResponse<Record<string, unknown>>;
+    const box = res?.success ? lassoBox(res.result) : null;
+    return box !== null && (box.right > box.left || box.bottom > box.top);
+  } catch {
+    // Not known, so it is asked again.
+    return true;
+  }
+}
+
+/**
+ * Closes the selection that is open, if there is one, and waits until the device no longer reports it. The device answers
+ * the close at once, but goes on reporting the old selection for up to 0.7 s; its box was then taken for the box of a new
+ * sticker, and the tone stayed in the middle of the page (TASK-0085). `closed` is null when there was one to close, else
+ * the device's answer. `gone` is false when it is still reported after GONE_TRIES asks.
+ */
+async function clearSelection(): Promise<{closed: string | null; gone: boolean}> {
+  const closed = await closeLasso();
+  // Asked whatever the close answered: a selection closed a moment ago gives "no lasso" and can still be reported.
+  for (let i = 1; i <= GONE_TRIES; i++) {
+    if (!(await selectionReported())) {
+      logLine('fill: no selection is reported any more, after ' + i + (i === 1 ? ' ask' : ' asks'));
+      return {closed, gone: true};
+    }
+    await wait(LASSO_WAIT_MS);
+  }
+  logLine('fill: the closed selection is still there after ' + GONE_TRIES + ' asks');
+  return {closed, gone: false};
+}
+
 /**
  * Writes the elements to the plugin's sticker file. `path` is null when the device does not write it; `refused` is true
  * when the device refused the conversion itself, which another way of drawing the marks may mend, and false when the plugin
@@ -1639,6 +1675,9 @@ async function placedBox(): Promise<Rect | null> {
   }
   return null;
 }
+
+/** Why no sticker is sent while an old selection is still reported. */
+const SELECTION_STAYS = 'the selection that was open did not go away';
 
 /** What placing a sticker came to: how it ended, why, and whether the sticker never reached the page. */
 type Placed = {way: UndoWay; why: string | null; notOnPage: boolean};
