@@ -49,10 +49,12 @@ A fill with Replace reads every item on the page before it does anything else, a
 
 ## Handoff
 
-**2026-12-23, 08:50. Being built, not committed.** An `implementer` subagent works on it in this working tree.
+**2026-12-23, 09:00. Being built, not committed.** An `implementer` subagent works on it in this working tree.
 
 - **Next, here:** the main session reads the changes, runs jest, tsc, lint and JUnit itself, and commits. Then it builds the next version with `npm run build:plugin` for the tablet boxes.
-- **Next, Edwin, on 1.0.11:** undo and redo the small fill, then a Replace over it with another angle. That says whether strokes made through Kotlin keep their tag ([[TASK-0080-Kotlin-Makes-The-Strokes-And-Writes-The-Sticker]]). He was also asked whether undo worked on the large fill, and whether the smaller boxes are big enough ([[TASK-0084-The-Two-Preview-Boxes-Are-A-Little-Smaller]]).
+- **Done on 1.0.11:** Edwin's Replace over the small fill at 08:56. All 52 strokes made through Kotlin came back with their tag, so the trial has passed ([[TASK-0080-Kotlin-Makes-The-Strokes-And-Writes-The-Sticker]]).
+- **Found by that Replace:** it emptied the undo list, because the outline lay on the tone's own layer. That is [[ISS-0005-Replace-Empties-Undo-When-The-Outline-Is-On-The-Tone-Layer]]. This task does not change it: old tone together with the outline in the lasso still goes through the note's file.
+- **Waiting for Edwin:** whether the lost undo is the problem he meant, and whether he opened the layer "Tone" himself or undoing a fill opened it. Also still open: whether undo worked on the large fill, and whether the smaller boxes are big enough ([[TASK-0084-The-Two-Preview-Boxes-Are-A-Little-Smaller]]).
 - **Set aside:** reading the page through Kotlin, because it takes as long as through JavaScript. The rest is in [[FEAT-0014-Fill-Is-Much-Faster]], "Set aside".
 - **Never commit with this task:** the changed files under `.claude/`, `.project-os-sync`, `tools/adapters/claude-code/ADAPTER.md`, `tools/scripts/generate-adapters.py` and `tools/scripts/test-handover.sh`. They were there before.
-- **Edwin's words, 2026-12-23:** "yes, Fill itself should be faster too ... can we not read the page with kotlin as well?"
+- **Edwin's words, 2026-12-23:** "yes, Fill itself should be faster too ... can we not read the page with kotlin as well?" And after the small Replace: "there was an issue with the latest draw, please check".
