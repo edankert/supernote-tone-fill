@@ -2,7 +2,7 @@
 type: "[[task]]"
 id: TASK-0096
 title: "The findings of the review of the new look are fixed"
-status: doing
+status: done
 phase:
 owner: unassigned
 created: 2026-12-23
@@ -29,8 +29,5 @@ A tap on "Cancel" in the same moment as a tap on "Fill" can no longer close the 
 - [x] The record of TST-0013 says that step 6 was not walked as written.
 - [x] A build with these fixes and the new help picture is in `MyStyle`. Evidence: 1.0.24 (versionCode 43), md5 `bcd28b65b87961f83c9be3f6e311c314` on both, 2026-12-23.
 
-## Handoff (2026-12-23)
-- **Done:** every fix, and build 1.0.24 in `MyStyle`.
-- **Review:** round two is done; its one remaining gap, in a test, is fixed (FEAT-0015, "Review").
-- **Next:** Edwin installs 1.0.24 and walks step 6 of [[TST-0013-The-New-Look-And-The-Help-Page-On-Device]]: a bent line, "Edge tone", "?", ‹, "Fill". Then FEAT-0015 can close.
-- **Asked, not answered yet:** a white patch behind the small sun in Shape tone's sample.
+## Outcome
+Every fix is in build 1.0.24, except the last change to a test, which came after it. What still waits is on [[FEAT-0015-The-Screens-Look-Like-Supernotes-Own-Plugin]], "What is left".

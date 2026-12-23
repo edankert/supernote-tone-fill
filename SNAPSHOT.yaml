@@ -63,7 +63,7 @@ counters:
 focus:
   phase: ""        # Active development phase (PHASE-### note link/ID preferred)
   feature: "FEAT-0015"
-  task: "TASK-0096"
+  task: ""
   issue: ""
   release: ""
 
@@ -185,7 +185,7 @@ items:
   tasks:
     TASK-0096:
       file: docs/features/supernotes-look/plan/tasks/TASK-0096-The-Reviews-Findings-On-The-New-Look.md
-      status: doing
+      status: done
       parent: FEAT-0015
     TASK-0095:
       file: docs/features/sample-from-your-drawing/plan/tasks/TASK-0095-Edge-Tone-Opens-Without-The-Made-Up-Example.md
@@ -678,7 +678,7 @@ metrics:
     phases_total: 1
     phases_done: 0
     tasks_total: 96
-    tasks_done: 56
+    tasks_done: 57
     tests_total: 1
     tests_passing: 0
     tests_failing: 0
