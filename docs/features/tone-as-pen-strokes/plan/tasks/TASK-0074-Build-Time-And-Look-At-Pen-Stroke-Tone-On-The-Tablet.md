@@ -49,3 +49,4 @@ The README describes the new tone, the build goes to the tablet, and Edwin walks
   - Asking the size of a new stroke's lists before filling them: a new list is always empty, and it would cost three more device calls a mark.
   - Removing the pieces the eraser left by their outline: whether they keep the tag is not known. Step 8 shows what happens to them. Since 1.0.8 a piece that lost its tag also counts as a line of the drawing when it is lassoed, so look at that in step 8 too.
   - Reading a partly erased line's own points from the note file: the outline of its ink is enough to close an area, and reading the file takes seconds on a big note.
+- 2026-12-23, 06:25, build 1.0.9, Edwin's own fill, read from the tablet's log afterwards: 616 pen strokes (2,848 points) on a new layer "Tone" in 11,539 ms. Making the strokes took 5,269 ms and putting them on the page 4,224 ms. No old tone was removed, so Replace is still not timed. The log says "undo works".
