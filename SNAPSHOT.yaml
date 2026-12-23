@@ -55,7 +55,7 @@ counters:
   REQ: 0
   RISK: 5
   REL: 1
-  TASK: 94
+  TASK: 95
   TST: 13
   WF: 0
 
@@ -166,7 +166,7 @@ items:
       title: "The sample shows part of your own drawing at actual size, and a drag moves it"
       status: doing
       owner: "user:edwin"
-      tasks: ["TASK-0068", "TASK-0069", "TASK-0070", "TASK-0077", "TASK-0078", "TASK-0084"]
+      tasks: ["TASK-0068", "TASK-0069", "TASK-0070", "TASK-0077", "TASK-0078", "TASK-0084", "TASK-0095"]
       tests: ["TST-0001", "TST-0010"]
       risks: ["RISK-0001", "RISK-0004"]
     FEAT-0013:
@@ -183,13 +183,17 @@ items:
       tests: ["TST-0001", "TST-0012"]
       risks: ["RISK-0001", "RISK-0004", "RISK-0005"]
   tasks:
+    TASK-0095:
+      file: docs/features/sample-from-your-drawing/plan/tasks/TASK-0095-Edge-Tone-Opens-Without-The-Made-Up-Example.md
+      status: backlog
+      parent: FEAT-0012
     TASK-0092:
       file: docs/features/supernotes-look/plan/tasks/TASK-0092-The-New-Title-Bar-And-The-Message-Band.md
       status: doing
       parent: FEAT-0015
     TASK-0093:
       file: docs/features/supernotes-look/plan/tasks/TASK-0093-The-Question-Mark-And-The-Help-Page.md
-      status: backlog
+      status: doing
       parent: FEAT-0015
     TASK-0094:
       file: docs/features/supernotes-look/plan/tasks/TASK-0094-The-New-Look-Runs-On-The-Tablet.md
@@ -669,7 +673,7 @@ metrics:
     features_done: 6
     phases_total: 1
     phases_done: 0
-    tasks_total: 94
+    tasks_total: 95
     tasks_done: 53
     tests_total: 1
     tests_passing: 0
