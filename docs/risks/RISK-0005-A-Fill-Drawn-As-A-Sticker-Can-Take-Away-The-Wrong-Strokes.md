@@ -32,8 +32,11 @@ The plugin also writes one new file on the tablet: `tone.sticker` in its own fol
 - A sticker that is refused, for size or for polygons, falls back to the old way ([[TASK-0061-A-Fill-Goes-On-The-Page-As-One-Sticker]]).
 - [[TST-0008-Undo-A-Fill-On-Device]] puts a stroke of the user's and a neighbouring fill next to old tone, and tries a fill of over 2000 marks ([[TASK-0063-Run-Undo-Of-A-Fill-On-The-Tablet]]).
 - Planned: Kotlin will read what the lasso holds ([[TASK-0082-The-Lasso-Check-Reads-Through-Kotlin]]). The rule that allows the delete stays in JavaScript and as strict as now. Kotlin hands over every item, and a list that is not whole deletes nothing.
+- Since [[TASK-0085-Replace-Reads-Only-What-The-Lasso-Holds]], Replace judges what the lasso holds without reading the page. It deletes only when every held item is old tone or Tone Fill's own tone on the same layer. In every doubt it reads the page and works as before.
+- **Given up there:** without the page listing, the plugin cannot see that the lasso missed an old mark. Such a mark would stay under the new tone, with no message. Nothing of the user's is at risk from this. It was not seen on the tablet: in the Replaces logged so far the lasso held all the marks expected. Risk scan, 2026-12-23: no new dependency, permission, variable or file, and the plugin writes one file less (`tone-trial.sticker`).
 
 ## Triggers
+- Old tone is still visible under the new tone after Replace, and the screen says nothing.
 - A stroke of the user's, an outline or another plugin's line is gone after Replace.
 - Old tone is gone and new tone is not there.
 - The log shows the sticker refused or taking much longer per mark than `insertElements` for large fills.

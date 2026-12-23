@@ -35,9 +35,11 @@ import {
   isNoteFile,
   isToneElement,
   isToneStroke,
+  heldVerdict,
   lassoRectForArea,
   lassoVerdict,
   markCopyOf,
+  strokesByNumber,
   withListedPoints,
   PEN_STROKE_COPY,
   outlineLayersOf,
@@ -55,6 +57,7 @@ import {
   type FillGroup,
   type FillReport,
   type FillStage,
+  type HeldVerdict,
   type Layer,
   type LayerChoice,
   type MarkCopy,
@@ -94,7 +97,7 @@ export function logLine(text: string): void {
 }
 
 /** The version of the Kotlin module (android .../ToneFillNative.kt, VERSION) this plugin's code reads the answers of. */
-export const NATIVE_VERSION = 6;
+export const NATIVE_VERSION = 7;
 
 /** The module whose version was read, so the version is asked once. */
 let nativeChecked: unknown = null;
@@ -678,18 +681,11 @@ async function makePenStroke(look: PenStroke, pageNum: number, layerId: number):
  */
 export const KOTLIN_TRIAL_MAX_MARKS = 100;
 
-/** The file the trial's conversion through Kotlin writes. Never the fill's own sticker (STICKER_FILE). */
-const TRIAL_STICKER_FILE = 'tone-trial.sticker';
-
-/** What the trial has already done since the plugin started, and the last fill made through Kotlin. */
-let timedElementsRead = false;
-let timedLassoRead = false;
+/** The last fill made through Kotlin since the plugin started, until a Replace has counted its marks. */
 let lastKotlinFill: {fillId: string; marks: number; filePath: string; page: number} | null = null;
 
 /** As after a start of the plugin, for the tests. */
 export function forgetKotlinTrial(): void {
-  timedElementsRead = false;
-  timedLassoRead = false;
   lastKotlinFill = null;
 }
 
@@ -739,79 +735,27 @@ async function makeThroughKotlin(marks: ColouredElement[], pageNum: number, laye
   }
 }
 
-/** One line for a call timed through Kotlin, beside the time the same call took through JavaScript. */
-function trialTimes(what: string, answer: {libraryMs: number; kotlinMs: number}, about: string, javaScript: string): void {
-  logLine(`trial: ${what} through Kotlin: the call ${Math.round(answer.libraryMs)} ms, in Kotlin ${Math.round(answer.kotlinMs)} ms${about}; through JavaScript ${javaScript}`);
-}
-
-/** Runs one of the trial's readings. Whatever goes wrong changes nothing but the log. */
-async function trial(what: string, run: () => Promise<void>): Promise<void> {
-  try {
-    await run();
-  } catch (e) {
-    logLine(`trial: ${what} failed: ${messageOf(e)}`);
-  }
-}
-
-/** Times one read of elements through Kotlin, which releases what it gave. */
-function timeReadThroughKotlin(what: string, javaScriptMs: number, read: (mod: any) => Promise<{count: number; libraryMs: number; kotlinMs: number}>): Promise<void> {
-  return trial(what + ' through Kotlin', async () => {
-    const answer = await read(await readNativeModule());
-    trialTimes(what, answer, `, ${answer.count} elements`, javaScriptMs + ' ms');
-  });
-}
-
-/** Times convertElement2Sticker through Kotlin with the fill's elements, into a file of the trial's own. */
-function timeStickerThroughKotlin(elements: Record<string, unknown>[], javaScriptMs: number): Promise<void> {
-  return trial('convertElement2Sticker through Kotlin', async () => {
-    const mod = await readNativeModule();
-    const machineType = (await PluginManager.getDeviceType()) as number;
-    const dir = (await PluginManager.getPluginDirPath()) as string;
-    if (typeof machineType !== 'number' || !dir) {
-      throw new Error('the device type or the plugin folder is not known');
-    }
-    const stickerPath = (dir.endsWith('/') ? dir : dir + '/') + TRIAL_STICKER_FILE;
-    const answer = await mod.timeSticker({machineType, elements, stickerPath});
-    trialTimes('convertElement2Sticker', answer, `, ${elements.length} marks`, javaScriptMs + ' ms');
-  });
-}
-
 /**
- * Right after a fill made through Kotlin: does the page's last element carry the fill's tag? One element is read, and
- * nothing is changed or saved. An element without the tag may be no mark of the fill; the next Replace counts them all.
+ * How many marks of the last fill made through Kotlin Replace finds by their tag, among the items it has at hand: what
+ * the lasso held, or the whole page. Marks outside the lasso are not held, so a low count there says nothing by itself.
  */
-function readLastElementTag(fillId: string): Promise<void> {
-  return trial('reading the last element after the fill', async () => {
-    const res = (await timed('trial: getLastElement', () => PluginFileAPI.getLastElement())) as ApiResponse<PageElement & {userData?: unknown}>;
-    if (!res?.success || !res.result) {
-      throw new Error(describeError(res));
-    }
-    const el = res.result;
-    logLine(
-      readTag(el.userData)?.fillId === fillId
-        ? `trial: the page's last element carries the tf1 tag of fill ${fillId}`
-        : `trial: the page's last element does not carry the tag of fill ${fillId}: type ${el.type}, userData "${String(el.userData ?? '')}"`,
-    );
-    await recycleAll([el]);
-  });
-}
-
-/** When Replace reads the page: how many marks of the last fill made through Kotlin it finds by their tag. */
-function countKotlinFill(listed: PageElement[], page: {filePath: string; page: number}): void {
+function countKotlinFill(items: unknown[], from: 'lasso' | 'page', page: {filePath: string; page: number}): void {
   const last = lastKotlinFill;
   if (!last || last.filePath !== page.filePath || last.page !== page.page) {
     return;
   }
   lastKotlinFill = null;
-  const found = listed.filter(el => readTag((el as {userData?: unknown})?.userData)?.fillId === last.fillId).length;
-  logLine(`trial: Replace finds ${found} of the ${last.marks} marks of fill ${last.fillId}, made through Kotlin, by their tag`);
+  const found = items.filter(el => readTag((el as {userData?: unknown} | null)?.userData)?.fillId === last.fillId).length;
+  const where = from === 'lasso' ? 'among what the lasso held (marks of that fill outside the lasso are not counted)' : 'on the whole page';
+  logLine(`trial: Replace finds ${found} of the ${last.marks} marks of fill ${last.fillId}, made through Kotlin, by their tag, ${where}`);
 }
 
 /** How many pen strokes are read at the same time. Each is two device calls. */
 const STROKE_READS_AT_ONCE = 25;
 
 /**
- * Reads the points of each pen stroke of Tone Fill's tone on the layer, and puts them on the listed element as plain data
+ * Reads the points of each pen stroke of Tone Fill's tone on the layer, and puts them on the element (from the page
+ * listing or from the lasso) as plain data
  * (`strokePoints`). No other stroke is read, so handwriting costs nothing. A stroke whose points cannot be read whole, or
  * that has none, stays without them.
  */
@@ -974,14 +918,16 @@ function startFillClock(holdForMs: number) {
  * (fillGroups): a fill with a background sends the background's group first, so its marks go in before the pattern's
  * and the pattern's lie over them. A fill without a background is one group.
  * 1. Saves the note, reads the layers and resolves the layer choice.
- * 2. With "Old tone: Replace" on a layer that exists, finds the old tone on it inside the region: every straight line
+ * 2. With "Old tone: Replace" on a layer that exists, the old tone on it inside the region goes: every straight line
  *    when the layer holds none of the outline, and only the marks the plugin tagged when it does (replaceRule).
- *    The device log gets one line with the page's element count, how many carry the tag, and how many are to go.
- *    On the sticker way the old tone is taken away with a lasso, after the sticker file is written and the tone's layer
- *    is open, and before the new sticker goes in: lassoElements on the area's rectangle, getLassoElements, and
- *    deleteLassoElements only when the lasso holds exactly the old tone (lassoVerdict). Then undo takes two taps: the new
- *    tone, then the old. When the lasso holds anything else, or a step is refused, the selection is closed and the fill
- *    takes the old way, which removes the old tone with deleteElements. A failure to remove is reported and does not stop the fill.
+ *    On the sticker way it is taken away with a lasso, after the sticker file is written and the tone's layer is open,
+ *    and before the new sticker goes in: lassoElements on the area's rectangle, getLassoElements, and
+ *    deleteLassoElements only when the lasso holds old tone and nothing but Tone Fill's own tone (heldVerdict). The page
+ *    is not read. Then undo takes two taps: the new tone, then the old.
+ *    When the lasso cannot decide, the page is read (getElements) and the lasso is judged against it (lassoVerdict).
+ *    When the lasso then holds anything else, or a step is refused, the selection is closed and the fill takes the old
+ *    way, which reads the page if it has not been read and removes the old tone with deleteElements. A failure to remove
+ *    is reported and does not stop the fill.
  * 3. Makes the layer when it is new.
  * 4. Draws the marks as one sticker, so one tap on the Supernote's undo takes the fill away: makes one element per mark,
  *    writes them to the plugin's sticker file (convertElement2Sticker), opens the tone's layer when it is not the open one
@@ -1063,41 +1009,44 @@ async function drawToneTimed(
 
   let removed = 0;
   let removeFailed: string | null = null;
-  /** The old tone Replace has found and not yet taken away: the page as listed, the numbers to remove and the rule. */
-  let oldTone: {listed: PageElement[]; nums: number[]; rule: ReplaceRule} | null = null;
-  if (opts.oldTone === 'replace' && target.exists) {
-    clock.step('remove');
-    say('remove', expected);
+  /** True when this fill is to take old tone away. A layer that is new holds none. */
+  const replaceAsked = opts.oldTone === 'replace' && target.exists;
+  /** True until the old tone has been taken away with the lasso, found not to be there, or looked up on the page. */
+  let replacing = replaceAsked;
+  // Every straight line and every bent line (polygon) on the tone layer in the area goes when that layer holds none of the outline (TONE_GEOMETRIES); else only tagged marks.
+  const rule: ReplaceRule = replaceRule(opts.outlineLayers, target.layerId);
+  /** The old tone found on the page and not yet taken away: the page as listed, and the numbers to remove. */
+  let oldTone: {listed: PageElement[]; nums: number[]} | null = null;
+
+  /** Looks the old tone up on the whole page: when the lasso cannot decide, or the note's file has to take it away. */
+  const readPage = async (why: string): Promise<void> => {
+    replacing = false;
+    logLine('replace: from the page, because ' + why);
     try {
-      const readingFrom = Date.now();
       const listed = (await timed('fill: getElements', () => PluginFileAPI.getElements(page.page, page.filePath))) as ApiResponse<PageElement[]>;
-      const readingMs = Date.now() - readingFrom;
       if (!listed?.success || !Array.isArray(listed.result)) {
         removeFailed = 'getElements failed: ' + describeError(listed);
-      } else {
+        return;
+      }
+      try {
         // The points of Tone Fill's own pen strokes are behind device calls, so they are read before the rules below.
         await readStrokePoints(listed.result, target.layerId);
-        countKotlinFill(listed.result, page);
-        // TRIAL: once. The points are read, so releasing what Kotlin reads cannot take anything from this list.
-        if (!timedElementsRead) {
-          timedElementsRead = true;
-          await timeReadThroughKotlin('getElements', readingMs, mod => mod.timeElements(page.page, page.filePath));
-        }
-        // Every straight line and every bent line (polygon) on the tone layer in the area goes when that layer holds none of the outline (TONE_GEOMETRIES); else only tagged marks.
-        const rule = replaceRule(opts.outlineLayers, target.layerId);
+        countKotlinFill(listed.result, 'page', page);
         const nums = toneElementsToRemove(listed.result, target.layerId, opts.region, rule);
         if (nums.length > 0) {
-          // The old tone goes with a lasso on the sticker way, after the sticker file is written; else through the note's file.
-          oldTone = {listed: listed.result, nums, rule};
+          oldTone = {listed: listed.result, nums};
         }
         // Shows on the device whether the tag survives in the note: 0 tagged after a tagged fill means it does not.
         const tags = countToneTags(listed.result);
         logLine(`replace: rule ${rule}, page has ${listed.result.length} elements, ${tags.tagged} tagged tf1, ${tags.old} tagged tone-fill, ${nums.length} to remove`);
+      } finally {
+        // What is used from here on is plain data.
+        await recycleAll(listed.result);
       }
     } catch (e) {
       removeFailed = (e as Error).message;
     }
-  }
+  };
 
   if (!target.exists) {
     clock.step('layer');
@@ -1170,6 +1119,12 @@ async function drawToneTimed(
 
   /** The old way to take old tone away: through the note's file. That empties the undo list. */
   const removeThroughFile = async (why: string) => {
+    // It deletes by page number, so the page is read just before.
+    if (replacing) {
+      clock.step('remove');
+      say('remove', expected);
+      await readPage(why);
+    }
     const plan = oldTone;
     if (!plan) {
       return;
@@ -1189,65 +1144,40 @@ async function drawToneTimed(
   };
 
   /**
-   * Takes the old tone away with a lasso, so undo can bring it back. The tone's layer is open. Gives null when it went,
-   * else why not; nothing is deleted then, and no selection is left open.
+   * Selects the area with a lasso on the open layer and reads what it holds. The selection stands when this gives
+   * `held`; when a step is refused it is closed and `why` says which.
    */
-  const takeOldToneAway = async (): Promise<string | null> => {
-    const plan = oldTone;
-    if (!plan) {
-      return null;
-    }
+  const selectArea = async (): Promise<{held: LassoElement[]} | {why: string}> => {
     const rect = lassoRectForArea(opts.region, page.size);
     if (!rect) {
-      return 'the area has no cell to lasso';
+      return {why: 'the area has no cell to lasso'};
     }
     // The user's own selection, left from the lasso button, would be taken for this one.
     await closeLasso();
     const caught = await refusal('lassoElements ' + JSON.stringify(rect), () => PluginCommAPI.lassoElements(rect));
     if (caught !== null) {
       await closeLasso();
-      return 'lassoElements: ' + caught;
+      return {why: 'lassoElements: ' + caught};
     }
-    let held: unknown[] | null = null;
-    let heldFailed = '';
-    const readingFrom = Date.now();
-    let readingMs = 0;
+    let failed: string;
     try {
       const res = (await timed('fill: getLassoElements', () => PluginCommAPI.getLassoElements())) as ApiResponse<LassoElement[]>;
-      readingMs = Date.now() - readingFrom;
       if (res?.success && Array.isArray(res.result)) {
-        held = res.result;
-      } else {
-        heldFailed = describeError(res);
+        return {held: res.result};
       }
+      failed = describeError(res);
     } catch (e) {
-      heldFailed = messageOf(e);
+      failed = messageOf(e);
     }
-    if (held === null) {
-      await closeLasso();
-      return 'getLassoElements: ' + heldFailed;
-    }
-    const verdict = lassoVerdict(held, plan.listed, target.layerId, opts.region, plan.rule);
-    // The copies are read now: the held elements are recycled next, and the device's copy of their points goes with that.
-    const copies = verdict.kind === 'with-neighbours' ? verdict.extras.map(i => markCopyOf(withListedPoints(held![i], plan.listed))) : [];
-    logLine(
-      `fill: lasso holds ${verdict.held} items, ${verdict.tagged} carry Tone Fill's tag, Replace expected ${verdict.expected}, compared by ${verdict.by}: ` +
-        (verdict.kind === 'exact'
-          ? 'exactly the old tone, so it goes with the lasso'
-          : verdict.kind === 'with-neighbours'
-            ? `the old tone and ${copies.length} ${copies.length === 1 ? 'mark' : 'marks'} of nearby tone, which go back in the sticker`
-            : 'not exactly the old tone, so nothing is deleted (' + verdict.reason + ')'),
-    );
-    await recycleAll(held as LassoElement[]);
-    // TRIAL: once, while the selection stands and before the delete. JavaScript's elements are copied and released.
-    if (!timedLassoRead) {
-      timedLassoRead = true;
-      await timeReadThroughKotlin('getLassoElements', readingMs, mod => mod.timeLassoElements());
-    }
-    if (!verdict.ok) {
-      await closeLasso();
-      return 'the lasso held more or less than the old tone: ' + verdict.reason;
-    }
+    await closeLasso();
+    return {why: 'getLassoElements: ' + failed};
+  };
+
+  /**
+   * Deletes what the standing selection holds: `count` old marks and the neighbours' marks in `copies`. Gives null when
+   * it went, else why not; nothing is deleted then, and no selection is left open.
+   */
+  const deleteSelected = async (copies: (MarkCopy | null)[], count: number): Promise<string | null> => {
     if (copies.length > 0) {
       if (copies.some(c => c === null)) {
         await closeLasso();
@@ -1271,14 +1201,106 @@ async function drawToneTimed(
     }
     // The delete leaves no selection; closing is for a device that keeps one.
     await closeLasso();
-    removed = plan.nums.length;
+    removed = count;
     neighboursGone = neighbours.length > 0;
-    oldTone = null;
     logLine(
       `fill: ${removed} old marks taken away with a lasso, so undo can bring them back` +
         (neighbours.length > 0 ? `; ${neighbours.length} ${neighbours.length === 1 ? 'mark' : 'marks'} of nearby tone went with them and go back in the sticker` : ''),
     );
     return null;
+  };
+
+  /**
+   * Takes the old tone away by what the lasso holds alone, without reading the page. `unsure` says the page has to be
+   * read to decide. `why` says why old tone that was found could not be taken away; it is null when it went and when
+   * there is none.
+   */
+  const takeByLasso = async (): Promise<{unsure: string} | {why: string | null}> => {
+    const selected = await selectArea();
+    if ('why' in selected) {
+      return {unsure: selected.why};
+    }
+    const {held} = selected;
+    let verdict: HeldVerdict;
+    let copies: (MarkCopy | null)[] = [];
+    try {
+      await readStrokePoints(held as PageElement[], target.layerId);
+      countKotlinFill(held, 'lasso', page);
+      verdict = heldVerdict(held, target.layerId, opts.region, rule);
+      // The copies are read now: the held elements are recycled next, and the device's copy of their points goes with that.
+      if (verdict.kind === 'with-neighbours') {
+        copies = verdict.extras.map(i => markCopyOf(held[i]));
+      }
+    } finally {
+      await recycleAll(held);
+    }
+    if (verdict.kind === 'unsure') {
+      await closeLasso();
+      return {unsure: verdict.reason};
+    }
+    logLine(`replace: from the lasso, ${verdict.held} items held, ${verdict.tagged} tagged, ${verdict.expected} to remove, ${verdict.extras.length} nearby (rule ${rule})`);
+    let why: string | null = null;
+    if (verdict.kind === 'none') {
+      await closeLasso();
+    } else {
+      why = await deleteSelected(copies, verdict.expected);
+    }
+    // After a failure the old tone is still to be looked up, on the page, for the way through the note's file.
+    replacing = why !== null;
+    return {why};
+  };
+
+  /** Takes away with a lasso the old tone that readPage found. Gives null when it went or there is none, else why not. */
+  const takeListedAway = async (): Promise<string | null> => {
+    const plan = oldTone;
+    if (!plan) {
+      return null;
+    }
+    const selected = await selectArea();
+    if ('why' in selected) {
+      return selected.why;
+    }
+    const {held} = selected;
+    const verdict = lassoVerdict(held, plan.listed, target.layerId, opts.region, rule);
+    // The copies are read now: the held elements are recycled next, and the device's copy of their points goes with that.
+    const strokes = strokesByNumber(plan.listed);
+    const copies = verdict.kind === 'with-neighbours' ? verdict.extras.map(i => markCopyOf(withListedPoints(held[i], strokes))) : [];
+    logLine(
+      `fill: lasso holds ${verdict.held} items, ${verdict.tagged} carry Tone Fill's tag, Replace expected ${verdict.expected}, compared by ${verdict.by}: ` +
+        (verdict.kind === 'exact'
+          ? 'exactly the old tone, so it goes with the lasso'
+          : verdict.kind === 'with-neighbours'
+            ? `the old tone and ${copies.length} ${copies.length === 1 ? 'mark' : 'marks'} of nearby tone, which go back in the sticker`
+            : 'not exactly the old tone, so nothing is deleted (' + verdict.reason + ')'),
+    );
+    await recycleAll(held);
+    if (!verdict.ok) {
+      await closeLasso();
+      return 'the lasso held more or less than the old tone: ' + verdict.reason;
+    }
+    const why = await deleteSelected(copies, plan.nums.length);
+    if (why === null) {
+      oldTone = null;
+    }
+    return why;
+  };
+
+  /**
+   * Takes the old tone away with a lasso, so undo can bring it back. The tone's layer is open. Gives null when it went
+   * or there is none, else why not; nothing is deleted then, and no selection is left open.
+   */
+  const takeOldToneAway = async (): Promise<string | null> => {
+    if (!replacing) {
+      return null;
+    }
+    clock.step('remove');
+    say('remove', expected);
+    const lasso = await takeByLasso();
+    if (!('unsure' in lasso)) {
+      return lasso.why;
+    }
+    await readPage(lasso.unsure);
+    return takeListedAway();
   };
 
   try {
@@ -1289,9 +1311,8 @@ async function drawToneTimed(
       let tried = 0;
       /** TRIAL: false once something went wrong with elements made through Kotlin, so JavaScript makes them again. */
       let kotlinMayMake = true;
-      /** True when the elements of the last writeNext were made through Kotlin, and how long their sticker took to write. */
+      /** True when the elements of the last writeNext were made through Kotlin. */
       let fromKotlin = false;
-      let stickerMs = 0;
       const backToJavaScript = (why: string) => {
         logLine(`trial: the elements made through Kotlin were refused (${why}); JavaScript makes them`);
         kotlinMayMake = false;
@@ -1337,8 +1358,11 @@ async function drawToneTimed(
           const made = Date.now() - t0;
           makeMs += made;
           logLine(`fill: made ${words} in ${made} ms, ${perElement(made, drawn.length)} ms per element`);
-          clock.step('draw', drawn.length, MARK_SECONDS[as].write);
-          say('draw', drawn.length);
+          // Before old tone is looked for, the bar stays in the making step, so it never goes back from drawing.
+          if (!replacing) {
+            clock.step('draw', drawn.length, MARK_SECONDS[as].write);
+            say('draw', drawn.length);
+          }
           const t1 = Date.now();
           let written: {path: string | null; why: string | null; refused: boolean};
           try {
@@ -1352,7 +1376,6 @@ async function drawToneTimed(
           }
           const wrote = Date.now() - t1;
           insertMs += wrote;
-          stickerMs = wrote;
           if (written.path !== null) {
             logLine(`fill: wrote ${words} to the sticker in ${wrote} ms, ${perElement(wrote, drawn.length)} ms per element`);
           } else if (fromKotlin) {
@@ -1384,6 +1407,10 @@ async function drawToneTimed(
       if (lassoWhy !== null) {
         undoWhy = 'old tone: ' + lassoWhy;
       } else if (attempt.path !== null && (home === target.layerId || switched)) {
+        if (replaceAsked) {
+          clock.step('draw', attempt.drawn.length, MARK_SECONDS[kinds[tried - 1]].write);
+          say('draw', attempt.drawn.length);
+        }
         const t2 = Date.now();
         // A selection left from the lasso button would be taken for the sticker's box.
         const closed = await closeLasso();
@@ -1418,8 +1445,6 @@ async function drawToneTimed(
         // TRIAL: after the sticker is on the page, so nothing here can change what went there.
         if (fromKotlin && (way === 'works' || way === 'lost')) {
           lastKotlinFill = {fillId, marks: marks.length, filePath: page.filePath, page: page.page};
-          await timeStickerThroughKotlin(ownElements, stickerMs);
-          await readLastElementTag(fillId);
         }
       }
     }

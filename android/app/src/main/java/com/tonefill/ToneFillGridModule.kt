@@ -118,16 +118,6 @@ class ToneFillGridModule(context: ReactApplicationContext) : ReactContextBaseJav
   @ReactMethod
   fun makeStrokes(request: ReadableMap, promise: Promise) = hosted(promise) { it.makeStrokes(request, promise) }
 
-  /** The trial's three timings of calls through Kotlin (ToneFillHostLibrary). */
-  @ReactMethod
-  fun timeElements(page: Double, notePath: String, promise: Promise) = hosted(promise) { it.timeElements(page, notePath, promise) }
-
-  @ReactMethod
-  fun timeLassoElements(promise: Promise) = hosted(promise) { it.timeLassoElements(promise) }
-
-  @ReactMethod
-  fun timeSticker(params: ReadableMap, promise: Promise) = hosted(promise) { it.timeSticker(params, promise) }
-
   /** Resolves the module's version number (ToneFillNative.VERSION). */
   @ReactMethod
   fun version(promise: Promise) {

@@ -9,7 +9,10 @@ import {
   closesAfterFill,
   fillMarks,
   fillMessage,
+  fillProgress,
   penWidthFor,
+  type FillStage,
+  type ReplaceRule,
   type FillGroup,
   type LayerChoice,
   type OldTone,
@@ -322,7 +325,7 @@ jest.mock('sn-plugin-lib', () => ({
   },
 }));
 
-import {KOTLIN_TRIAL_MAX_MARKS, LAYER_LOAD_MS, NATIVE_VERSION, drawTone, forgetKotlinTrial} from '../src/supernote';
+import {KOTLIN_TRIAL_MAX_MARKS, LAYER_LOAD_MS, NATIVE_VERSION, drawTone, forgetKotlinTrial, setProgressListener} from '../src/supernote';
 
 const FILE = {filePath: '/note/test.note', page: 0};
 const MAIN = 0;
@@ -809,7 +812,7 @@ describe('a fill on the Supernote', () => {
     note.page = [oldMark(7, 200), oldMark(8, 220), neighbourMark(6)];
     await draw([group(some(3))], {oldTone: 'replace'});
     const lines = log.mock.calls.map(c => String(c[0]));
-    expect(lines.some(l => /lasso holds 3 items, 3 carry Tone Fill's tag, Replace expected 2, compared by numInPage: the old tone and 1 mark of nearby tone, which go back in the sticker/.test(l))).toBe(true);
+    expect(lines).toContain('TFTIME replace: from the lasso, 3 items held, 3 tagged, 2 to remove, 1 nearby (rule all)');
     expect(lines.some(l => /2 old marks taken away with a lasso, so undo can bring them back; 1 mark of nearby tone went with them/.test(l))).toBe(true);
   });
 
@@ -868,7 +871,8 @@ describe('a fill on the Supernote', () => {
     expect(report).toMatchObject({undo, removed: 2, removeFailed: null, drawn: 3});
     expect(note.page.some(e => e.numInPage === 7 || e.numInPage === 8)).toBe(false);
     expect(note.page.some(e => e.numInPage === 9)).toBe(true);
-    expect(note.pointsAsked).toEqual([8]);
+    // No points of the handwriting are asked for. Through the file, the tone's are read twice: from the lasso, then from the page.
+    expect(note.pointsAsked).toEqual(undo === 'works' ? [8] : [8, 8]);
   });
 
   it('with a neighbour\'s pen stroke in the lasso, puts it back as a pen stroke, and two undos bring the page back', async () => {
@@ -953,7 +957,7 @@ describe('a fill on the Supernote', () => {
     note.page = [oldMark(7, 200), oldMark(8, 220)];
     await draw([group(some(3))], {oldTone: 'replace'});
     const good = log.mock.calls.map(c => String(c[0]));
-    expect(good.some(l => /lasso holds 2 items, 2 carry Tone Fill's tag, Replace expected 2, compared by numInPage: exactly the old tone/.test(l))).toBe(true);
+    expect(good).toContain('TFTIME replace: from the lasso, 2 items held, 2 tagged, 2 to remove, 0 nearby (rule all)');
     expect(good.some(l => /2 old marks taken away with a lasso/.test(l))).toBe(true);
   });
 
@@ -1129,15 +1133,235 @@ describe('every mark as a pen stroke, and what follows when the device refuses i
   });
 });
 
+describe('Replace reads what the lasso holds, not the page (TASK-0085)', () => {
+  let log: jest.SpyInstance;
+  const logged = () => log.mock.calls.map(c => String(c[0]));
+  beforeEach(() => {
+    log = jest.spyOn(console, 'log').mockImplementation(() => undefined);
+    jest.spyOn(Vibration, 'vibrate').mockImplementation(() => undefined);
+    jest.spyOn(Vibration, 'cancel').mockImplementation(() => undefined);
+    jest.spyOn(global, 'setTimeout').mockImplementation(((fn: () => void) => {
+      Promise.resolve().then(fn);
+      return 0;
+    }) as never);
+    resetNote();
+  });
+  afterEach(() => {
+    setProgressListener(null);
+    jest.restoreAllMocks();
+  });
+
+  const RULES: [ReplaceRule, number[]][] = [
+    ['all', [MAIN]],
+    ['tagged', [TONE]],
+  ];
+  const replace = (outlineLayers: number[] = [MAIN], count = 3, region: Region = REGION) =>
+    drawTone([group(some(count))], FILE, {layer: {kind: 'existing', layerId: TONE}, oldTone: 'replace', region, outlineLayers});
+  const shape = (numInPage: number, at: number, userData = 'tf1|abc123|shape', type = 'straightLine'): El => ({
+    numInPage,
+    layerNum: TONE,
+    userData,
+    type: 700,
+    geometry: {type, points: [{x: at, y: at}, {x: at + 30, y: at + 40}, {x: at + 50, y: at + 50}], penColor: 157, penType: 10, penWidth: 300},
+  });
+  /** getLassoElements gives what `change` makes of the items the stand-in would give. */
+  const lassoGives = (change: (items: any[]) => unknown[]) => {
+    const api = jest.requireMock('sn-plugin-lib').PluginCommAPI;
+    const real = api.getLassoElements;
+    jest.spyOn(api, 'getLassoElements').mockImplementation(async () => {
+      const res: any = await real();
+      return res.success ? {...res, result: change(res.result)} : res;
+    });
+  };
+
+  it('takes the old tone away without reading the page, and releases what the lasso held', async () => {
+    note.page = [stroke(1, MAIN), shape(7, 200), penMark(8, 220)];
+    lassoGives(items => items.map(e => ({...e, uuid: 'held-' + e.numInPage})));
+    expect(await replace()).toMatchObject({undo: 'works', removed: 2, removeFailed: null, drawn: 3});
+    expect(note.calls).not.toContain('getElements');
+    expect(note.releasedIds).toEqual(['held-7', 'held-8']);
+    const at = (name: string) => note.calls.indexOf(name);
+    expect(at('convertElement2Sticker')).toBeLessThan(at('modifyLayers'));
+    expect(at('modifyLayers')).toBeLessThan(at('lassoElements'));
+    expect(at('getLassoElements')).toBeLessThan(at('deleteLassoElements'));
+  });
+
+  it.each(RULES)('deletes nothing and reads no page when there is no old tone, also with the outline on the tone layer (rule %s)', async (_rule, layers) => {
+    // An untagged pen stroke as the outline, and a neighbour's mark that reaches in from outside the area.
+    const outline = penMark(5, 100, 400, '');
+    const far = shape(6, 395);
+    far.geometry.points = [{x: 395, y: 395}, {x: 900, y: 900}];
+    note.page = [outline, far];
+    expect(await replace(layers)).toMatchObject({undo: 'works', removed: 0, removeFailed: null});
+    expect(note.calls).not.toContain('getElements');
+    expect(note.calls).not.toContain('deleteLassoElements');
+    expect(note.held).toBeNull();
+    expect(note.page.map(e => e.numInPage)).toEqual(expect.arrayContaining([5, 6]));
+    expect(tagged()).toHaveLength(1 + 3);
+  });
+
+  it('counts an empty list from the lasso as no old tone', async () => {
+    note.page = [shape(6, 900)];
+    const api = jest.requireMock('sn-plugin-lib').PluginCommAPI;
+    jest.spyOn(api, 'lassoElements').mockResolvedValue({success: true, result: true});
+    expect(await replace()).toMatchObject({undo: 'works', removed: 0, removeFailed: null});
+    expect(note.calls).not.toContain('getElements');
+    expect(logged().some(l => l.startsWith('TFTIME replace: from the lasso, 0 items held'))).toBe(true);
+  });
+
+  it.each(['lassoElements', 'getLassoElements'])('reads the page when %s is refused once, then takes the old tone with the lasso', async name => {
+    note.page = [shape(7, 200), shape(8, 220)];
+    note.refuseTimes = {[name]: 1};
+    expect(await replace()).toMatchObject({undo: 'works', removed: 2, removeFailed: null});
+    expect(note.calls.indexOf(name)).toBeLessThan(note.calls.indexOf('getElements'));
+    expect(fileCalls()).toEqual([]);
+    expect(logged().some(l => l.startsWith(`TFTIME replace: from the page, because ${name}: refused`))).toBe(true);
+  });
+
+  it.each([
+    ['a held item has no page number', (items: any[]) => items.map(({numInPage: _n, ...rest}) => rest)],
+    ['a held item has no layer', (items: any[]) => items.map(({layerNum: _n, ...rest}) => rest)],
+    [
+      'the points of a mark that may be old tone cannot be read',
+      (items: any[]) => items.map(e => (e.stroke ? {...e, stroke: {...e.stroke, points: {size: async () => Promise.reject(new Error('gone'))}}} : e)),
+    ],
+    ['the points of a mark that may be old tone cannot be read', (items: any[]) => items.map(e => (e.stroke ? e : {...e, geometry: undefined}))],
+  ])('reads the page because %s', async (why, change) => {
+    note.page = [shape(7, 200), penMark(8, 220)];
+    lassoGives(change);
+    await replace();
+    expect(logged()).toContain('TFTIME replace: from the page, because ' + why);
+    expect(note.calls).toContain('getElements');
+    // Today's way did the rest: the old tone is off the page.
+    expect(note.page.some(e => e.numInPage === 7 || e.numInPage === 8)).toBe(false);
+  });
+
+  it('reads the page before the delete through the file, also when the delete of the lasso is refused', async () => {
+    note.page = [shape(7, 200), shape(8, 220)];
+    note.refuse = ['deleteLassoElements'];
+    expect(await replace()).toMatchObject({undo: 'refused', removed: 2, removeFailed: null});
+    expect(note.calls.filter(c => c === 'getElements')).toHaveLength(1);
+    expect(note.calls.indexOf('deleteLassoElements')).toBeLessThan(note.calls.indexOf('getElements'));
+    expect(note.calls.indexOf('getElements')).toBeLessThan(note.calls.indexOf('deleteElements'));
+  });
+
+  it('says so when the page cannot be read for the way through the file', async () => {
+    note.page = [shape(7, 200)];
+    note.refuse = ['convertElement2Sticker', 'getElements'];
+    const report = await replace();
+    expect(report).toMatchObject({removed: 0, removeFailed: 'getElements failed: refused (code 1)'});
+    expect(note.calls).not.toContain('deleteElements');
+  });
+
+  it('releases the elements of the page when it reads it', async () => {
+    note.page = [shape(7, 200)];
+    note.refuse = ['convertElement2Sticker'];
+    const api = jest.requireMock('sn-plugin-lib').PluginFileAPI;
+    const real = api.getElements;
+    jest.spyOn(api, 'getElements').mockImplementation(async () => {
+      const res: any = await real();
+      return {...res, result: res.result.map((e: El) => ({...e, uuid: 'listed-' + e.numInPage}))};
+    });
+    expect(await replace()).toMatchObject({removed: 1});
+    expect(note.releasedIds).toContain('listed-7');
+  });
+
+  describe.each(RULES)('handwriting and other marks in the lasso, rule %s', (_rule, layers) => {
+    it.each<[string, El]>([
+      ['an untagged pen stroke', penMark(9, 300, 320, '')],
+      ['another plugin\'s line', shape(9, 300, 'fg1|k3x9a2|ball')],
+    ])('never removes %s', async (_what, theirs) => {
+      note.page = [shape(7, 200), theirs];
+      await replace(layers);
+      expect(note.calls).not.toContain('deleteLassoElements');
+      expect(note.page.some(e => e.numInPage === 9)).toBe(true);
+      expect(note.page.some(e => e.numInPage === 7)).toBe(false);
+    });
+
+    it('deletes nothing with the lasso when it holds a mark of another layer', async () => {
+      note.page = [shape(7, 200)];
+      const elsewhere = {...shape(9, 300), layerNum: MAIN};
+      note.page.push(elsewhere);
+      lassoGives(items => [...items, {...elsewhere}]);
+      await replace(layers);
+      expect(note.calls).not.toContain('deleteLassoElements');
+      expect(note.page).toContain(elsewhere);
+    });
+  });
+
+  it('never removes a line of the user\'s drawn with Smart Straight Line on the tone layer, under the rule tagged', async () => {
+    note.page = [shape(7, 200), shape(9, 300, '')];
+    await replace([TONE]);
+    expect(note.calls).not.toContain('deleteLassoElements');
+    expect(note.page.some(e => e.numInPage === 9)).toBe(true);
+    expect(note.page.some(e => e.numInPage === 7)).toBe(false);
+  });
+
+  /** The page both ways are run on: every kind of old tone, a neighbour's marks of both kinds, and marks that stay. */
+  const mixed = (untagged: boolean): El[] => {
+    const nearShape = shape(20, 370, 'tf1|zzzzzz|shape');
+    nearShape.geometry.points = [{x: 370, y: 370}, {x: 395, y: 395}];
+    const nearStroke = penMark(21, 380, 395, 'tf1|yyyyyy|shape');
+    nearStroke.stroke!.points.data = [{x: 375, y: 385}, {x: 390, y: 397}];
+    return [
+      stroke(1, MAIN),
+      penMark(10, 120),
+      shape(11, 160),
+      shape(12, 200, 'tf1|abc123|shape', 'GEO_polygon'),
+      shape(13, 130, 'tone-fill'),
+      nearShape,
+      nearStroke,
+      ...(untagged ? [shape(30, 140, ''), shape(31, 150, '', 'GEO_polygon')] : []),
+    ];
+  };
+  const TRIANGLE: OutlineStroke[] = [{points: [{x: 100, y: 100}, {x: 400, y: 100}, {x: 100, y: 400}, {x: 100, y: 100}], widthPx: 3}];
+  const seen = (els: El[]) => els.map(e => JSON.stringify([e.userData, e.layerNum, e.type, pathOf(e)])).sort();
+
+  it.each(RULES.flatMap(([rule, layers]) => [false, true].map(untagged => [rule, untagged, layers] as const)))(
+    'removes and puts back the same marks from the lasso as from the page (rule %s, untagged shapes: %s)',
+    async (_rule, untagged, layers) => {
+      jest.spyOn(Date, 'now').mockReturnValue(1_700_000_000_000);
+      jest.spyOn(Math, 'random').mockReturnValue(0.5);
+      const run = async (fromPage: boolean) => {
+        resetNote();
+        note.page = mixed(untagged);
+        note.refuseTimes = fromPage ? {lassoElements: 1} : {};
+        const report = await replace(layers, 3, regionOf(TRIANGLE));
+        return {removed: report.removed, undo: report.undo, page: seen(note.page), sticker: seen(note.converted.at(-1)!)};
+      };
+      const fromLasso = await run(false);
+      const fromPage = await run(true);
+      expect(note.calls).toContain('getElements');
+      expect(fromLasso).toEqual(fromPage);
+      // Untagged shapes go under the rule all; under tagged they make the fill take the way through the file.
+      expect(fromLasso.removed).toBe(untagged && layers[0] === MAIN ? 6 : 4);
+    },
+  );
+
+  it.each([[[] as string[]], [['lassoElements']]])('never moves the bar back, and names the steps in the order of the work (refused once: %s)', async once => {
+    note.page = [shape(7, 200)];
+    note.refuseTimes = Object.fromEntries(once.map(name => [name, 1]));
+    const steps: FillStage[] = [];
+    const shares: number[] = [];
+    setProgressListener((stage, _label, fraction) => {
+      shares.push(fillProgress(stage, fraction));
+      if (steps.at(-1) !== stage) {
+        steps.push(stage);
+      }
+    });
+    await replace();
+    expect(steps).toEqual(['save', 'make', 'remove', 'draw']);
+    expect(shares).toEqual([...shares].sort((a, b) => a - b));
+  });
+});
+
 /** The stand-in for the plugin's Kotlin: it makes elements as the library's createElement does, with the fields it is sent. */
 type Spec = Record<string, any>;
 function kotlinModule(over: Record<string, unknown> = {}) {
   const sent: Spec[] = [];
-  const stickers: {stickerPath: string; elements: unknown[]}[] = [];
   let made = 0;
   const module = {
     sent,
-    stickers,
     version: async () => NATIVE_VERSION,
     makeStrokes: jest.fn(async ({strokes}: {strokes: Spec[]}) => {
       const elements = strokes.map(spec => {
@@ -1149,32 +1373,11 @@ function kotlinModule(over: Record<string, unknown> = {}) {
       });
       return {elements, libraryMs: 3, kotlinMs: 1};
     }),
-    timeElements: jest.fn(async () => {
-      note.calls.push('kotlin getElements');
-      return {count: note.page.length, libraryMs: 5, kotlinMs: 2};
-    }),
-    timeLassoElements: jest.fn(async () => {
-      note.calls.push('kotlin getLassoElements');
-      return {count: note.held?.length ?? 0, libraryMs: 4, kotlinMs: 1};
-    }),
-    timeSticker: jest.fn(async (params: {stickerPath: string; elements: unknown[]}) => {
-      stickers.push(params);
-      return {libraryMs: 6, kotlinMs: 1};
-    }),
     ...over,
   };
   NativeModules.ToneFillGrid = module;
   return module;
 }
-
-/** Old tone on the tone layer, as a straight line. */
-const oldLine = (numInPage: number, at: number): El => ({
-  numInPage,
-  layerNum: TONE,
-  userData: 'tf1|abc123|shape',
-  type: 700,
-  geometry: {type: 'straightLine', points: [{x: at, y: at}, {x: at + 50, y: at + 50}]},
-});
 
 describe('making the strokes (TASK-0080)', () => {
   let log: jest.SpyInstance;
@@ -1251,15 +1454,9 @@ describe('making the strokes (TASK-0080)', () => {
       expect(kotlin.sent).toHaveLength(40);
       expect(marksOf(tagged())).toEqual(lines.map(l => [l.a, l.b]));
       expect(logged().some(l => /^TFTIME made 40 pen strokes through Kotlin in \d+ ms \(library calls 3 ms, in Kotlin 1 ms\)$/.test(l))).toBe(true);
-      // The trial's own conversion goes to a file of its own.
       expect(note.stickerPath).toBe('/plugin/tone.sticker');
-      expect(kotlin.stickers.map(s => s.stickerPath)).toEqual(['/plugin/tone-trial.sticker']);
-      expect(kotlin.stickers[0].elements).toHaveLength(40);
-      expect(logged().some(l => l.startsWith('TFTIME trial: convertElement2Sticker through Kotlin: the call 6 ms, in Kotlin 1 ms, 40 marks; through JavaScript '))).toBe(true);
       // Elements without a recycle of their own are released by uuid, each once.
       expect(new Set(note.releasedIds.filter(id => id.startsWith('kotlin-'))).size).toBe(40);
-      const fillId = readTag(tagged()[0].userData)!.fillId;
-      expect(logged()).toContain(`TFTIME trial: the page's last element carries the tf1 tag of fill ${fillId}`);
     });
 
     it('takes fills of at most 100 marks', async () => {
@@ -1312,41 +1509,14 @@ describe('making the strokes (TASK-0080)', () => {
     });
 
     it.each(['convertElement2Sticker', 'insertSticker'])('makes the strokes again in JavaScript when %s refuses the ones from Kotlin, and keeps undo', async name => {
-      const kotlin = kotlinModule();
+      kotlinModule();
       note.refuseTimes = {[name]: 1};
       const report = await draw([group(some(6))]);
       expect(report).toMatchObject({undo: 'works', drawn: 6});
       expect(note.asked).toEqual({stroke: 6, shape: 0});
       expect(tagged()).toHaveLength(6);
       expect(note.releasedIds.filter(id => id.startsWith('kotlin-'))).toHaveLength(6);
-      expect(kotlin.timeSticker).not.toHaveBeenCalled();
       expect(logged().some(l => l.startsWith('TFTIME trial: the elements made through Kotlin were refused'))).toBe(true);
-    });
-
-    it('times each read through Kotlin once, the lasso while it stands and before the delete', async () => {
-      const kotlin = kotlinModule();
-      note.page = [oldLine(7, 200), oldLine(8, 220)];
-      const report = await draw([group(some(3))], {oldTone: 'replace'});
-      expect(report).toMatchObject({undo: 'works', removed: 2});
-      const at = (name: string) => note.calls.indexOf(name);
-      expect(at('kotlin getElements')).toBeGreaterThan(at('getElements'));
-      expect(at('kotlin getLassoElements')).toBeGreaterThan(at('getLassoElements'));
-      expect(at('kotlin getLassoElements')).toBeLessThan(at('deleteLassoElements'));
-      expect(logged().some(l => /^TFTIME trial: getElements through Kotlin: the call 5 ms, in Kotlin 2 ms, 2 elements; through JavaScript \d+ ms$/.test(l))).toBe(true);
-      expect(logged().some(l => /^TFTIME trial: getLassoElements through Kotlin: the call 4 ms, in Kotlin 1 ms, 2 elements; through JavaScript \d+ ms$/.test(l))).toBe(true);
-      await draw([group(some(3))], {oldTone: 'replace'});
-      expect(kotlin.timeElements).toHaveBeenCalledTimes(1);
-      expect(kotlin.timeLassoElements).toHaveBeenCalledTimes(1);
-    });
-
-    it('removes the same when the timed reads fail', async () => {
-      const failed = async () => Promise.reject(new Error('no answer'));
-      kotlinModule({timeElements: failed, timeLassoElements: failed});
-      note.page = [oldLine(7, 200), oldLine(8, 220)];
-      const report = await draw([group(some(3))], {oldTone: 'replace'});
-      expect(report).toMatchObject({undo: 'works', removed: 2, removeFailed: null, drawn: 3});
-      expect(logged()).toContain('TFTIME trial: getElements through Kotlin failed: no answer');
-      expect(logged()).toContain('TFTIME trial: getLassoElements through Kotlin failed: no answer');
     });
 
     it('counts at the next Replace how many marks of the last fill made through Kotlin carry its tag', async () => {
@@ -1354,7 +1524,20 @@ describe('making the strokes (TASK-0080)', () => {
       await draw([group(some(6))]);
       const fillId = readTag(tagged()[0].userData)!.fillId;
       await draw([group(some(3))], {oldTone: 'replace'});
-      expect(logged()).toContain(`TFTIME trial: Replace finds 6 of the 6 marks of fill ${fillId}, made through Kotlin, by their tag`);
+      // Nothing but that fill is in the rectangle, and the lasso gives it, so the line says it counted the lasso's items.
+      expect(logged()).toContain(
+        `TFTIME trial: Replace finds 6 of the 6 marks of fill ${fillId}, made through Kotlin, by their tag, among what the lasso held (marks of that fill outside the lasso are not counted)`,
+      );
+      expect(note.calls).not.toContain('getElements');
+    });
+
+    it('counts them on the whole page when Replace has to read it', async () => {
+      kotlinModule();
+      await draw([group(some(6))]);
+      const fillId = readTag(tagged()[0].userData)!.fillId;
+      note.refuseTimes = {lassoElements: 1};
+      await draw([group(some(3))], {oldTone: 'replace'});
+      expect(logged()).toContain(`TFTIME trial: Replace finds 6 of the 6 marks of fill ${fillId}, made through Kotlin, by their tag, on the whole page`);
     });
   });
 });

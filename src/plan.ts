@@ -2232,7 +2232,7 @@ export function stepLabel(stage: FillStage, count: number): string {
  * The share of the progress bar each step of a fill has, from where it starts to where it ends. Making the marks and
  * drawing them take most of a fill (MARK_SECONDS), so they have large shares.
  */
-export const STAGE_SHARES: Record<FillStage, [number, number]> = {save: [0, 0.05], remove: [0.05, 0.1], make: [0.1, 0.5], draw: [0.5, 1]};
+export const STAGE_SHARES: Record<FillStage, [number, number]> = {save: [0, 0.05], make: [0.05, 0.4], remove: [0.4, 0.5], draw: [0.5, 1]};
 
 /**
  * How far the whole fill is, from 0 to 1, for the one progress bar. `fraction` is the share of the step done, when the
@@ -3096,16 +3096,28 @@ export function markCopyOf(el: unknown): MarkCopy | null {
   return {type, points: (points as Point[]).map(p => ({x: p.x, y: p.y})), penColor, penType, penWidth, userData: e.userData};
 }
 
+/** Tone Fill's own pen strokes of a listing by their page number, so one is found without going through the list. */
+export function strokesByNumber(listed: PageElement[]): Map<number, PageElement> {
+  const found = new Map<number, PageElement>();
+  for (const el of listed) {
+    if (isToneStroke(el) && typeof el.numInPage === 'number' && !found.has(el.numInPage)) {
+      found.set(el.numInPage, el);
+    }
+  }
+  return found;
+}
+
 /**
  * A held pen stroke with the points the page listing read for it, found by page number and the same tag, so they are not
  * read twice. Any other held item is given back as it is. The result is for reading only: it is not the device's element.
  */
-export function withListedPoints(held: unknown, listed: PageElement[]): unknown {
+export function withListedPoints(held: unknown, listed: PageElement[] | Map<number, PageElement>): unknown {
   const e = held as PageElement | null | undefined;
   if (!e || !isToneStroke(e) || typeof e.numInPage !== 'number') {
     return held;
   }
-  const same = listed.find(l => l?.numInPage === e.numInPage && isToneStroke(l) && l.userData === e.userData);
+  const at = (listed instanceof Map ? listed : strokesByNumber(listed)).get(e.numInPage);
+  const same = at && at.userData === e.userData ? at : undefined;
   const {type, layerNum, numInPage, userData, thickness, stroke} = e;
   return {type, layerNum, numInPage, userData, thickness, stroke, strokePoints: same?.strokePoints};
 }
@@ -3155,22 +3167,25 @@ export function lassoVerdict(held: unknown[], listed: PageElement[], layerId: nu
     return other('it holds a pen stroke that is not Tone Fill\'s own tone');
   }
   if (byNumber) {
-    if (new Set(nums as number[]).size !== nums.length) {
+    const heldNums = new Set(nums as number[]);
+    if (heldNums.size !== nums.length) {
       return other('it holds the same mark twice');
     }
-    if (!expectedNums.every(n => nums.includes(n))) {
+    if (!expectedNums.every(n => heldNums.has(n))) {
       return other(items.length < expectedNums.length ? `it holds ${items.length} items and Replace expects ${expectedNums.length}` : 'an old mark is missing from the lasso');
     }
-    const extras = items.map((_, i) => i).filter(i => !expectedNums.includes(nums[i] as number));
+    const old = new Set(expectedNums);
+    const extras = items.map((_, i) => i).filter(i => !old.has(nums[i] as number));
     if (extras.length === 0) {
       return {...base, by, ok: true, kind: 'exact', reason: 'the same marks'};
     }
+    const strokes = strokesByNumber(listed);
     for (const i of extras) {
       const el = items[i] as PageElement | null;
       if (!el || isOtherPluginElement(el) || !isToneElement(el) || el.layerNum !== layerId) {
         return other('it holds an item that is not Tone Fill\'s own tone on this layer');
       }
-      if ((el.type !== ELEMENT_SHAPE && el.type !== ELEMENT_STROKE) || markCopyOf(withListedPoints(el, listed)) === null) {
+      if ((el.type !== ELEMENT_SHAPE && el.type !== ELEMENT_STROKE) || markCopyOf(withListedPoints(el, strokes)) === null) {
         return other('it holds a mark that cannot be drawn again');
       }
     }
@@ -3189,6 +3204,56 @@ export function lassoVerdict(held: unknown[], listed: PageElement[], layerId: nu
     }
   }
   return {...base, by, ok: true, kind: 'exact', reason: 'the same count, layer, kind and tag'};
+}
+
+/**
+ * What the lasso holds, judged without a listing of the page ("Old tone: Replace" on the sticker way). 'none': there is
+ * no old tone among the held items, so nothing is deleted. 'exact' and 'with-neighbours': as for LassoVerdict. 'unsure':
+ * the held items cannot settle it, so the page is read.
+ */
+export type HeldVerdict =
+  | {kind: 'unsure'; reason: string}
+  | {kind: 'none' | 'exact' | 'with-neighbours'; held: number; tagged: number; expected: number; extras: number[]};
+
+/** True when a held item on the tone's layer may be old tone but does not hand over the points Replace goes by. */
+function cannotBeJudged(el: PageElement, rule: ReplaceRule): boolean {
+  if (el.type === ELEMENT_STROKE) {
+    return isToneStroke(el) && !(el.strokePoints && el.strokePoints.length > 0);
+  }
+  if ((el.type !== undefined && el.type !== ELEMENT_SHAPE) || (rule === 'tagged' && !isToneElement(el))) {
+    return false;
+  }
+  const g = el.geometry;
+  return !g || (TONE_GEOMETRIES.includes(g.type ?? '') && !(Array.isArray(g.points) && g.points.length > 0));
+}
+
+/**
+ * Judges what `getLassoElements` gave by itself: toneElementsToRemove names the old tone among the held items, and
+ * lassoVerdict judges the rest, with the held items in the place of the page listing. The points of Tone Fill's own pen
+ * strokes must be on the items already (`strokePoints`).
+ */
+export function heldVerdict(held: unknown[], layerId: number, region: Region, rule: ReplaceRule): HeldVerdict {
+  const items = held as (PageElement | null | undefined)[];
+  const unsure = (reason: string): HeldVerdict => ({kind: 'unsure', reason});
+  if (items.some(el => typeof el?.numInPage !== 'number')) {
+    return unsure('a held item has no page number');
+  }
+  const marks = items as PageElement[];
+  if (marks.some(el => typeof el.layerNum !== 'number')) {
+    return unsure('a held item has no layer');
+  }
+  if (new Set(marks.map(el => el.numInPage)).size !== marks.length) {
+    return unsure('it holds the same mark twice');
+  }
+  if (marks.some(el => el.layerNum === layerId && !isOtherPluginElement(el) && cannotBeJudged(el, rule))) {
+    return unsure('the points of a mark that may be old tone cannot be read');
+  }
+  const v = lassoVerdict(marks, marks, layerId, region, rule);
+  const {held: count, tagged, expected, extras} = v;
+  if (expected === 0) {
+    return {kind: 'none', held: count, tagged, expected, extras};
+  }
+  return v.kind === 'other' ? unsure(v.reason) : {kind: v.kind, held: count, tagged, expected, extras};
 }
 
 // ---- Layers -----------------------------------------------------------------------------------------------------------

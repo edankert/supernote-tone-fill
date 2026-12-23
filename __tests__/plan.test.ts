@@ -200,7 +200,7 @@ import {
   sampleLimits,
   sampleStart,
 } from '../src/plan';
-import {KEPT_WORK, forgetWork, lassoRectForArea, lassoVerdict, markCopyOf, withListedPoints, type PageElement} from '../src/plan';
+import {KEPT_WORK, forgetWork, heldVerdict, lassoRectForArea, lassoVerdict, markCopyOf, withListedPoints, type PageElement} from '../src/plan';
 import {BUTTON_EDGE_TONE, BUTTON_TONE_FILL, REMOVED_BUTTON_ID} from '../src/buttons';
 import {
   DEFAULT_EDGE_SETTINGS,
@@ -846,21 +846,21 @@ describe('the steps of a fill', () => {
     expect(progressBar(2)).toBe('■'.repeat(PROGRESS_BLOCKS));
   });
   it('gives each step its share of the one bar, and drawing most of it', () => {
-    expect(STAGE_SHARES).toEqual({save: [0, 0.05], remove: [0.05, 0.1], make: [0.1, 0.5], draw: [0.5, 1]});
+    expect(STAGE_SHARES).toEqual({save: [0, 0.05], make: [0.05, 0.4], remove: [0.4, 0.5], draw: [0.5, 1]});
     // A step that does not say how far it is stands at the start of its share.
     expect(fillProgress('save')).toBe(0);
-    expect(fillProgress('remove')).toBeCloseTo(0.05, 9);
-    expect(fillProgress('make')).toBeCloseTo(0.1, 9);
+    expect(fillProgress('make')).toBeCloseTo(0.05, 9);
+    expect(fillProgress('remove')).toBeCloseTo(0.4, 9);
     expect(fillProgress('draw')).toBeCloseTo(0.5, 9);
     // A step that does fills its share bit by bit.
-    expect(fillProgress('make', 0.5)).toBeCloseTo(0.3, 9);
-    expect(fillProgress('make', 1)).toBeCloseTo(0.5, 9);
+    expect(fillProgress('make', 0.5)).toBeCloseTo(0.225, 9);
+    expect(fillProgress('make', 1)).toBeCloseTo(0.4, 9);
     expect(fillProgress('draw', 0.5)).toBeCloseTo(0.75, 9);
     expect(fillProgress('draw', 1)).toBe(1);
     // A share outside 0 to 1, or not a number, never moves the bar out of the step's part.
     expect(fillProgress('draw', 7)).toBe(1);
-    expect(fillProgress('make', -1)).toBeCloseTo(0.1, 9);
-    expect(fillProgress('make', NaN)).toBeCloseTo(0.1, 9);
+    expect(fillProgress('make', -1)).toBeCloseTo(0.05, 9);
+    expect(fillProgress('make', NaN)).toBeCloseTo(0.05, 9);
   });
   it('only moves forward through a whole fill, also when removing is skipped', () => {
     const steps: [Parameters<typeof fillProgress>[0], number | undefined][] = [
@@ -4717,6 +4717,45 @@ describe('the lasso for Replace', () => {
     expect(lassoVerdict([a, heldPen(c), hand], [a, c, hand], TONE, region, rule)).toMatchObject({ok: false, kind: 'other'});
     expect(lassoVerdict([a, {...hand, numInPage: 11}], [a, c], TONE, region, rule)).toMatchObject({ok: false, kind: 'other'});
     expect(lassoVerdict([a, noNumber(hand)], [a, c], TONE, region, rule)).toMatchObject({ok: false, kind: 'other'});
+  });
+
+  describe('judging what the lasso holds without a listing of the page (heldVerdict)', () => {
+    const c = pen(11, inside);
+
+    it.each(['tagged', 'all'] as const)('names the old tone and the neighbours, with the rule %s', rule => {
+      expect(heldVerdict([a, c], TONE, region, rule)).toMatchObject({kind: 'exact', expected: 2, extras: []});
+      expect(heldVerdict([a, neighbour, c], TONE, region, rule)).toMatchObject({kind: 'with-neighbours', expected: 2, extras: [1]});
+      expect(heldVerdict([], TONE, region, rule)).toMatchObject({kind: 'none', held: 0});
+      // Nothing of the old tone: whatever else is held, nothing is to be deleted.
+      const hand = pen(30, inside, {userData: ''});
+      expect(heldVerdict([neighbour, {...hand, strokePoints: undefined}], TONE, region, rule)).toMatchObject({kind: 'none'});
+    });
+
+    it.each(['tagged', 'all'] as const)('is unsure about old tone held with something that is not Tone Fill\'s, with the rule %s', rule => {
+      for (const theirs of [
+        pen(30, inside, {userData: ''}),
+        pen(30, inside, {userData: 'tone-fill'}),
+        mark(30, [{x: 115, y: 115}, {x: 140, y: 140}], {userData: 'fg1|k3x9a2|ball'}),
+        penned(mark(30, [{x: 115, y: 115}, {x: 140, y: 140}], {layerNum: 0})),
+      ]) {
+        expect(heldVerdict([a, theirs], TONE, region, rule)).toMatchObject({kind: 'unsure'});
+      }
+      // A line of the user's with a pen, a colour and a width, so it could be copied: under 'tagged' it is theirs.
+      const line = penned(mark(30, [{x: 115, y: 115}, {x: 140, y: 140}], {userData: ''}));
+      expect(heldVerdict([a, line], TONE, region, rule)).toMatchObject(rule === 'tagged' ? {kind: 'unsure'} : {kind: 'exact', expected: 2});
+    });
+
+    it('is unsure when a mark that may be old tone does not hand over its points, or a page number is missing or twice', () => {
+      expect(heldVerdict([pen(11, undefined)], TONE, region, 'tagged')).toMatchObject({kind: 'unsure'});
+      expect(heldVerdict([mark(1, [])], TONE, region, 'tagged')).toMatchObject({kind: 'unsure'});
+      expect(heldVerdict([{...a, geometry: null}], TONE, region, 'tagged')).toMatchObject({kind: 'unsure'});
+      // An untagged shape counts only under the rule all.
+      const plain = {...a, userData: '', geometry: null};
+      expect(heldVerdict([plain], TONE, region, 'all')).toMatchObject({kind: 'unsure'});
+      expect(heldVerdict([plain], TONE, region, 'tagged')).toMatchObject({kind: 'none'});
+      expect(heldVerdict([noNumber(a)], TONE, region, 'tagged')).toMatchObject({kind: 'unsure', reason: 'a held item has no page number'});
+      expect(heldVerdict([a, {...b, numInPage: 1}], TONE, region, 'tagged')).toMatchObject({kind: 'unsure', reason: 'it holds the same mark twice'});
+    });
   });
 
   it('says not ok when nothing is expected or an item sits on another layer', () => {

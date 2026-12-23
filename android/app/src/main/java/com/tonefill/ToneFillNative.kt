@@ -6,7 +6,7 @@ package com.tonefill
  */
 object ToneFillNative {
   /** Raised whenever the module's answers change shape, so the screen can tell an old module from a new one. */
-  const val VERSION = 6
+  const val VERSION = 7
 
   /** The text the module reports with its version, for the log and the tablet checks. */
   fun describe(version: Int = VERSION): String = "ToneFillGrid v$version"

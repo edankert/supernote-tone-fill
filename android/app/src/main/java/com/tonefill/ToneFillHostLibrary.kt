@@ -33,11 +33,8 @@ class ToneFillHostLibrary(private val context: ReactApplicationContext) {
     const val REPLACE = 5.0
     /** The three lists of a stroke, with the library's number of each. */
     val LISTS = listOf("points" to 2.0, "pressures" to 3.0, "flagDraw" to 5.0)
-    /** How long one call for a new element or one of its lists may take, and one read of the page or sticker. */
+    /** How long one call for a new element or one of its lists may take. */
     const val CALL_LIMIT_MS = 3000L
-    const val LONG_LIMIT_MS = 30000L
-    /** How many elements are released in one task on the thread. */
-    const val RELEASED_AT_ONCE = 200
   }
 
   /** Times the limits. It never calls the library. */
@@ -233,51 +230,6 @@ class ToneFillHostLibrary(private val context: ReactApplicationContext) {
     ) { value ->
       check(value == true) { "setRange of $name failed" }
       writeList(run, library, uuid, spec, at + 1, then)
-    }
-  }
-
-  /** The uuids of the elements a read answered with. */
-  private fun uuidsOf(elements: ReadableArray?): List<String> =
-    if (elements == null) emptyList() else (0 until elements.size()).mapNotNull { elements.getMap(it)?.getString("uuid") }
-
-  /** Times one read of elements and releases what it gave. Resolves {count, libraryMs, kotlinMs}. */
-  private fun timeRead(what: String, promise: Promise, read: (NativePluginAPISpec, Promise) -> Unit) = start(promise) { run, library ->
-    run.ask(
-      what,
-      LONG_LIMIT_MS,
-      late = { value -> release(library, uuidsOf((value as? ReadableMap)?.getArray("result"))) },
-      call = { read(library, it) },
-    ) { value ->
-      val uuids = uuidsOf(succeeded(value, what).getArray("result"))
-      fun releaseFrom(at: Int) {
-        if (at >= uuids.size) {
-          val answer = Arguments.createMap()
-          answer.putInt("count", uuids.size)
-          run.done(answer)
-          return
-        }
-        release(library, uuids.subList(at, minOf(at + RELEASED_AT_ONCE, uuids.size)))
-        run.onThread { releaseFrom(at + RELEASED_AT_ONCE) }
-      }
-      releaseFrom(0)
-    }
-  }
-
-  fun timeElements(page: Double, notePath: String, promise: Promise) =
-    timeRead("getElements", promise) { library, answer -> library.getElements(page, notePath, answer) }
-
-  /** The selection stays: this only reads it. */
-  fun timeLassoElements(promise: Promise) = timeRead("getLassoElements", promise) { library, answer -> library.getLassoElements(answer) }
-
-  /**
-   * Times convertElement2Sticker with the parameters JavaScript would send. JavaScript names a file of its own for this,
-   * never the fill's sticker, and nothing is put on the page. Resolves {libraryMs, kotlinMs}.
-   */
-  fun timeSticker(params: ReadableMap, promise: Promise) = start(promise) { run, library ->
-    run.ask("convertElement2Sticker", LONG_LIMIT_MS, late = {}, call = { library.convertElement2Sticker(params, it) }) { value ->
-      val response = succeeded(value, "convertElement2Sticker")
-      check(response.hasKey("result") && response.getBoolean("result")) { "convertElement2Sticker answered false" }
-      run.done(Arguments.createMap())
     }
   }
 }
