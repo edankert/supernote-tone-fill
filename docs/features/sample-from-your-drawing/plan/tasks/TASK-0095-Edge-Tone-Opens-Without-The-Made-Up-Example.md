@@ -30,7 +30,7 @@ Edge tone shows the user's own drawing in the preview about 2.5 seconds sooner. 
 - [x] Code only the Edge tone example used is gone, with its tests. Shape tone keeps its example. Evidence: the scene, its two work pieces and their tests are gone; the drawing is kept as test data in `testing/edgeScene.ts`.
 - [x] `README.md` and the steps of TST-0004, TST-0005 and TST-0010 say what Edge tone shows now. Evidence: README and the Expect lists of TST-0004, TST-0005 and TST-0010.
 - [x] `npm test`, `npx tsc --noEmit`, `npm run lint` and `validate-docs.sh` pass, and [[TST-0001-Unit-Tests]] has the run. Evidence: 22 suites, 1044 tests, 0 failed; the other three are clean.
-- [ ] On the tablet: Edge tone opens on the big shape with Along in about 3.5 s or less.
+- [ ] On the tablet: Edge tone opens on the big shape with Along in about 3.5 s or less. Not measured yet: on 1.0.23 it opened in 3.2 s with Lines and in 2.3 s and 2.2 s with Crossed, never with Along (2026-12-23, [[TASK-0094-The-New-Look-Runs-On-The-Tablet]]).
 
 ## Notes
 - Shape tone is not changed: Edwin was asked about Edge tone only.
