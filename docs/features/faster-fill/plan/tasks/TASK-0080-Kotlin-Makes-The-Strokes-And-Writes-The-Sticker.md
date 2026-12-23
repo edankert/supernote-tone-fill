@@ -38,19 +38,19 @@ Making 2,005 strokes takes 10.6 s today, and writing them to the sticker file 4.
 ### Step 3: every fill
 The trial's numbers settle how this is built. See Notes, "How step 3 is built".
 
-- [ ] **Groups.** JavaScript sends the strokes in groups of about 100 and waits for each answer, so the thread is free between groups and the progress bar moves.
-- [ ] **The same strokes as JavaScript makes:** points, order, tag, pen, colour, width, layer, page, pressures, `flagDraw` and the box in `recognizeResult`. A jest test gives the same fill to both ways and compares what each asks for. It includes a background, a bent line and a dot.
-- [ ] **Kotlin writes the sticker** with `convertElement2Sticker` from the elements it keeps, in the order of the marks. Copies of nearby tone ([[TASK-0067-Neighbouring-Tone-Caught-By-The-Lasso-Goes-Back-In-The-Sticker]]) go in after them. A copy that is a shape is made by JavaScript and handed over with the call, or the whole sticker is made by JavaScript.
-- [ ] **Nothing is left behind.** Kotlin releases its elements (`recycleElement`) after the last write, after a refusal, and when a new fill starts.
-- [ ] **The fall-back.** When the module is missing or has another version, a group fails, or the sticker is refused, JavaScript makes the strokes, and only after that come shapes. The log gives the reason. jest covers each case, also a refusal in the third group.
-- [ ] **The page is untouched by a failure here,** because the sticker file is still written before any old tone goes.
-- [ ] **The log** says `made <n> pen strokes through Kotlin in <a> ms (library calls <b> ms, in Kotlin <c> ms)`, and the same for the sticker.
-- [ ] What needs no Android class (unpacking the groups, the box of a stroke) is a plain Kotlin object with JUnit tests.
-- [ ] The module's version goes up on both sides (`ToneFillNative.VERSION`, `NATIVE_VERSION`), and `docs/ARCHITECTURE.md` says that one Kotlin file calls the library.
-- [ ] `npm test`, `npx tsc --noEmit`, `npm run lint` and `cd android && sh ./gradlew :app:testDebugUnitTest` pass, and [[TST-0001-Unit-Tests]] has the run.
+- [x] **Groups.** JavaScript sends the strokes in groups of about 100 and waits for each answer, so the thread is free between groups and the progress bar moves.
+- [x] **The same strokes as JavaScript makes:** points, order, tag, pen, colour, width, layer, page, pressures, `flagDraw` and the box in `recognizeResult`. A jest test gives the same fill to both ways and compares what each asks for. It includes a background, a bent line and a dot.
+- [x] **Kotlin writes the sticker** with `convertElement2Sticker` from the elements it keeps, in the order of the marks. Copies of nearby tone ([[TASK-0067-Neighbouring-Tone-Caught-By-The-Lasso-Goes-Back-In-The-Sticker]]) go in after them. A copy that is a shape is made by JavaScript and handed over with the call, or the whole sticker is made by JavaScript.
+- [x] **Nothing is left behind.** Kotlin releases its elements (`recycleElement`) after the last write, after a refusal, and when a new fill starts.
+- [x] **The fall-back.** When the module is missing or has another version, a group fails, or the sticker is refused, JavaScript makes the strokes, and only after that come shapes. The log gives the reason. jest covers each case, also a refusal in the third group.
+- [x] **The page is untouched by a failure here,** because the sticker file is still written before any old tone goes.
+- [x] **The log** says `made <n> pen strokes through Kotlin in <a> ms (library calls <b> ms, in Kotlin <c> ms)`, and the same for the sticker.
+- [x] What needs no Android class (unpacking the groups, the box of a stroke) is a plain Kotlin object with JUnit tests.
+- [x] The module's version goes up on both sides (`ToneFillNative.VERSION`, `NATIVE_VERSION`), and `docs/ARCHITECTURE.md` says that one Kotlin file calls the library.
+- [x] `npm test`, `npx tsc --noEmit`, `npm run lint` and `cd android && sh ./gradlew :app:testDebugUnitTest` pass, and [[TST-0001-Unit-Tests]] has the run.
 
 ## Outcome
-Steps 1 and 2 are done, and the trial passed on the tablet with 1.0.11 (2026-12-23). Step 3 is being built. Until it lands, only fills of at most 100 strokes go through Kotlin.
+Steps 1 and 2 are done, and the trial passed on the tablet with 1.0.11 (2026-12-23). Step 3 is built and tested on the Mac (2026-12-23): Kotlin makes the strokes of a fill of any size in groups of 100, keeps them and writes the sticker. It is in 1.0.18 and has not run on the tablet.
 
 ## Notes
 ### How step 3 is built (2026-12-23, after the trial)
@@ -60,6 +60,18 @@ Steps 1 and 2 are done, and the trial passed on the tablet with 1.0.11 (2026-12-
 - **`strokeSpec` stays the one place that says what a stroke is.** The pressures and the `flagDraw` list are the same value for every point. Kotlin may fill them in from one value and the number of points, when a JUnit test shows that the lists come out the same.
 - **Copies of nearby tone are made by JavaScript,** as now, and handed over with the call that writes the sticker. There are few of them.
 - **The count of the trial stays:** a Replace still logs how many strokes of the last fill made through Kotlin it finds by their tag. For a large fill that is the proof that the tags come back.
+
+### Step 3 on the Mac (2026-12-23)
+- **Checks.** `npx jest --silent` ran 15 suites and 940 tests, 0 failed. `sh ./gradlew :app:testDebugUnitTest --rerun-tasks` ran 42 tests, 0 failed (34 before; 8 new in `ToneFillChainTest`). `npx tsc --noEmit` and `npm run lint` are clean.
+- **The release was taken out once, on each side.** With nothing released in `KeptElements`, 3 JUnit tests failed. With JavaScript not asking for the release, 7 jest tests failed. Both were put back.
+- **What the Mac does not test.** `ToneFillHostLibrary.kt` only compiles here: it needs React Native's maps and the Supernote's library. jest runs against a stand-in for it. The loop and the keeping are in `ToneFillChain.kt`, which JUnit runs.
+- **The box "plain Kotlin object".** JavaScript still works out the box of a stroke and sends the three lists, so there is nothing to unpack. The plain Kotlin that JUnit runs is the loop over the calls and the keeping of elements.
+- **What Kotlin sends to `convertElement2Sticker`.** The library's JavaScript adds eight list objects to a new element (`createElement`), and each goes over the bridge as `{uuid, type, _size: -1, cache: {}, cacheRanges: [], dataType}`. It raises `numInPage` below 1 to 1. It drops some fields that are null (`verifyParams`). Kotlin does the same three things. The trial's sticker on the page was converted by JavaScript, so a sticker from Kotlin's maps has not been looked at on the tablet.
+- **A sticker refused on its second write,** the one with the copies of nearby tone: JavaScript makes the strokes and writes the sticker once more, before anything is deleted. So undo is kept. The note did not say what happens here.
+- **Time limit of the sticker:** 30 s and 30 ms for each element, about ten times what was measured. If Kotlin gave up while the Supernote was still writing the file, JavaScript would write the same file.
+- **Kotlin releases the elements when it rejects a call,** also the sticker. JavaScript also asks for the release after the last write, after a refusal and when the fill fails.
+- **Pressures and `flagDraw`** are still sent as lists from `strokeSpec`. Filling them in Kotlin was not needed.
+- **The log lines:** `made <n> pen strokes through Kotlin in …`, `made the sticker of <n> marks through Kotlin in …`, and at the next Replace `replace: finds <n> of the <m> marks of fill <id>, made through Kotlin, …`. The word "trial" is gone from all of them.
 
 ### The trial and before
 - **The trial on the tablet, 1.0.11, 2026-12-23 08:39 to 08:57: passed.** Kotlin may make the strokes. The third and fourth rows of the table in the [plan](../PLAN.md) apply.
@@ -93,10 +105,11 @@ Steps 1 and 2 are done, and the trial passed on the tablet with 1.0.11 (2026-12-
 
 ## Handoff
 
-**2026-12-23, 10:15. Steps 1 and 2 are done; step 3 is being built.**
+**2026-12-23, 10:25. All three steps are built and checked on the Mac; step 3 is in 1.0.18 and has not run on the tablet.**
 
-- **Next, here:** build step 3 as in Notes, "How step 3 is built", and check it on the Mac. Make a build only after Edwin has tried 1.0.17 ([[TASK-0088-Refilling-A-Shape-On-The-Tone-Layer-Is-Faster]]), so that the times of the two changes can be told apart.
-- **Then, on the tablet:** one large fill and a Replace over it. The log has to show the times of the making and the sticker, and that Replace finds every stroke by its tag.
+- **Next, Edwin, on 1.0.18:** fill the big shape on the left of the test page with Old tone on Replace. The misplaced tone of 09:39 lies half over it, so this is also the Replace with nearby tone that [[TASK-0085-Replace-Reads-Only-What-The-Lasso-Holds]] still needs. Then fill it once more, so that Replace has to find the strokes Kotlin made.
+- **Next, here:** read the log for `made <n> pen strokes through Kotlin in …`, `made the sticker of <n> marks through Kotlin in …` and `replace: finds <n> of the <m> marks …`. Search the whole log for "treat as host identity". Look at the page: the tone has to look as it did when JavaScript wrote the sticker.
+- **If it goes wrong:** the log line `fill: the strokes are not made through Kotlin (…)` or `fill: the elements made through Kotlin were refused (…)` gives the reason, and JavaScript has drawn the fill.
 - **Never commit with this task:** the changed files under `.claude/`, `.project-os-sync`, `tools/adapters/claude-code/ADAPTER.md`, `tools/scripts/generate-adapters.py` and `tools/scripts/test-handover.sh`. They were there before.
 - **Set aside:** see [[FEAT-0014-Fill-Is-Much-Faster]], "Set aside".
 - **Edwin's words, 2026-12-23:** "yes, Fill itself should be faster too ... can we not read the page with kotlin as well?" and "Make sure to consult the common plugin docs for more information which has been gathered over the last couple of days."

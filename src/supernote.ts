@@ -3,7 +3,7 @@
  * None of these calls can run on the Mac, so each checks the success flag the device gives and says what failed.
  */
 import {NativeModules, Vibration} from 'react-native';
-import {ElementDataAccessor, ElementPointDataType, PluginCommAPI, PluginFileAPI, PluginManager, PluginNoteAPI} from 'sn-plugin-lib';
+import {PluginCommAPI, PluginFileAPI, PluginManager, PluginNoteAPI} from 'sn-plugin-lib';
 import type {Point, Rect, Size} from './geometry';
 import {ELEMENT_STROKE, elementKind, freehandStroke, inkStrokes, shapeStroke, type ShapeGeometry} from './outline';
 import {
@@ -102,7 +102,7 @@ export function logLine(text: string): void {
 }
 
 /** The version of the Kotlin module (android .../ToneFillNative.kt, VERSION) this plugin's code reads the answers of. */
-export const NATIVE_VERSION = 7;
+export const NATIVE_VERSION = 8;
 
 /** The module whose version was read, so the version is asked once. */
 let nativeChecked: unknown = null;
@@ -614,7 +614,7 @@ type PenStroke = {points: Point[]; penWidth: number; penColor: number; penType: 
 
 /**
  * Everything that is set on a new pen stroke, the same for both ways of making it: this file sets it (makePenStroke), or
- * the plugin's Kotlin does (ToneFillHostLibrary.makeStrokes). The box of the points goes into `recognizeResult`, which
+ * the plugin's Kotlin does (ToneFillHostLibrary.makeStrokes). It is the one place that says what a stroke is. The box of the points goes into `recognizeResult`, which
  * the Supernote keeps as sent. The points are not rounded: the library cuts them to whole pixels itself.
  */
 function strokeSpec(look: PenStroke, pageNum: number, layerId: number) {
@@ -677,68 +677,79 @@ async function makePenStroke(look: PenStroke, pageNum: number, layerId: number):
   return el;
 }
 
-// ---- TRIAL (TASK-0080 step 2): the plugin's Kotlin calls the library ----------------------------------------------------
+// ---- The plugin's Kotlin calls the library (TASK-0080) -----------------------------------------------------------------
 
-/**
- * THE TRIAL. A fill of at most this many marks, all of them pen strokes, is made through the plugin's Kotlin; any other
- * through JavaScript. It shows on the tablet whether Kotlin may call the Supernote's library at all, and what the calls
- * take by themselves. Step 3 of TASK-0080 sends every fill through Kotlin, or takes the Kotlin way out again.
- */
-export const KOTLIN_TRIAL_MAX_MARKS = 100;
+/** How many strokes one call of the plugin's Kotlin makes. Its thread is free between two calls. */
+export const KOTLIN_GROUP = 100;
+
+/** The elements the plugin's Kotlin keeps for a fill. */
+type KeptStrokes = {fill: string; count: number};
+
+/** The times Kotlin gives with each answer. */
+type KotlinTimes = {libraryMs: number; kotlinMs: number};
+
+const kotlinTimes = (took: number, {libraryMs, kotlinMs}: KotlinTimes) =>
+  `${took} ms (library calls ${Math.round(libraryMs)} ms, in Kotlin ${Math.round(kotlinMs)} ms)`;
 
 /** The last fill made through Kotlin since the plugin started, until a Replace has counted its marks. */
 let lastKotlinFill: {fillId: string; marks: number; filePath: string; page: number} | null = null;
 
 /** As after a start of the plugin, for the tests. */
-export function forgetKotlinTrial(): void {
+export function forgetKotlinFill(): void {
   lastKotlinFill = null;
 }
 
-/** An element as createElement of the library's JavaScript hands it out: the lists of a stroke are reached through these. */
-function asLibraryStroke(el: Record<string, any>): Record<string, unknown> {
-  if (el.numInPage < 1) {
-    el.numInPage = 1;
+/** Releases what Kotlin keeps for a fill. Never throws: without the module there is nothing kept. */
+async function releaseKotlin(fill: string): Promise<void> {
+  try {
+    await NativeModules.ToneFillGrid.releaseStrokes(fill);
+  } catch {
+    // nothing more to free
   }
-  const list = (type: ElementPointDataType, kind: 'point' | 'number' | 'boolean' | 'pointArray') => new ElementDataAccessor<any>(el.uuid, type, kind);
-  el.angles ||= list(ElementPointDataType.ANGLE_POINT, 'point');
-  el.contoursSrc ||= list(ElementPointDataType.CONTOUR_POINT, 'pointArray');
-  const stroke = (el.stroke ||= {});
-  stroke.points ||= list(ElementPointDataType.STROKE_SAMPLE_POINT, 'point');
-  stroke.pressures ||= list(ElementPointDataType.STROKE_PRESSURE_POINT, 'number');
-  stroke.eraseLineTrailNums ||= list(ElementPointDataType.ERASE_LINE_DATA, 'number');
-  stroke.flagDraw ||= list(ElementPointDataType.WRITE_FLAG, 'boolean');
-  stroke.markPenDirection ||= list(ElementPointDataType.MARK_PEN_DIRECTION, 'point');
-  stroke.recognPoints ||= list(ElementPointDataType.RECOGNITION_DATA_POINT, 'point');
-  return el;
 }
 
 /**
- * The elements of the marks, made through Kotlin, or null when this fill is not one for the trial or Kotlin could not
- * make them; the device log then says why, and nothing is left behind.
+ * Has Kotlin make the elements of the marks and keep them, a group at a time. Null when the marks are not all pen strokes,
+ * or when Kotlin could not make them; the device log then says why, and nothing is left behind.
  */
-async function makeThroughKotlin(marks: ColouredElement[], pageNum: number, layerId: number, fillId: string): Promise<Record<string, unknown>[] | null> {
-  if (marks.length === 0 || marks.length > KOTLIN_TRIAL_MAX_MARKS || !marks.every(isStrokeMark)) {
+async function makeThroughKotlin(marks: ColouredElement[], pageNum: number, layerId: number, fillId: string): Promise<KeptStrokes | null> {
+  const strokeMarks = marks.filter(isStrokeMark);
+  if (marks.length === 0 || strokeMarks.length !== marks.length) {
     return null;
   }
   try {
     const mod = await readNativeModule();
     const started = Date.now();
-    const strokes = marks.filter(isStrokeMark).map(mark => strokeSpec(strokeOf(mark, fillId), pageNum, layerId));
-    const answer = (await mod.makeStrokes({strokes})) as {elements: Record<string, any>[]; libraryMs: number; kotlinMs: number};
-    const took = Date.now() - started;
-    if (answer.elements.length !== marks.length) {
-      await recycleAll(answer.elements);
-      throw new Error(`Kotlin gave ${answer.elements.length} elements for ${marks.length} marks`);
+    const times = {libraryMs: 0, kotlinMs: 0};
+    for (let from = 0; from < marks.length; from += KOTLIN_GROUP) {
+      const strokes = strokeMarks.slice(from, from + KOTLIN_GROUP).map(mark => strokeSpec(strokeOf(mark, fillId), pageNum, layerId));
+      const answer = (await mod.makeStrokes({fill: fillId, from, strokes})) as {count: number} & KotlinTimes;
+      const made = from + strokes.length;
+      if (answer.count !== made) {
+        throw new Error(`Kotlin keeps ${answer.count} strokes after ${made}`);
+      }
+      times.libraryMs += answer.libraryMs;
+      times.kotlinMs += answer.kotlinMs;
+      say('make', marks.length, made / marks.length);
     }
-    const elements = answer.elements.map(asLibraryStroke);
-    logLine(`made ${marks.length} pen strokes through Kotlin in ${took} ms (library calls ${Math.round(answer.libraryMs)} ms, in Kotlin ${Math.round(answer.kotlinMs)} ms)`);
-    say('make', marks.length, 1);
-    return elements;
+    logLine(`made ${marks.length} pen strokes through Kotlin in ${kotlinTimes(Date.now() - started, times)}`);
+    return {fill: fillId, count: marks.length};
   } catch (e) {
-    logLine(`trial: the strokes are not made through Kotlin (${messageOf(e)}); JavaScript makes them`);
+    await releaseKotlin(fillId);
+    logLine(`fill: the strokes are not made through Kotlin (${messageOf(e)}); JavaScript makes them`);
     return null;
   }
 }
+
+/** What writeSticker asks: Kotlin writes the elements it keeps, and then `extra`, to the sticker file. */
+const convertThroughKotlin = (kept: KeptStrokes, extra: Record<string, unknown>[]) => async (machineType: number, stickerPath: string) => {
+  const started = Date.now();
+  const answer = (await NativeModules.ToneFillGrid.writeSticker({...kept, machineType, stickerPath, extra})) as ApiResponse<boolean> & KotlinTimes;
+  if (answer?.success && answer.result !== false) {
+    logLine(`made the sticker of ${kept.count + extra.length} marks through Kotlin in ${kotlinTimes(Date.now() - started, answer)}`);
+  }
+  return answer;
+};
 
 /**
  * How many marks of the last fill made through Kotlin Replace finds by their tag, among the items it has at hand: what
@@ -752,7 +763,7 @@ function countKotlinFill(items: unknown[], from: 'lasso' | 'page', page: {filePa
   lastKotlinFill = null;
   const found = items.filter(el => readTag((el as {userData?: unknown} | null)?.userData)?.fillId === last.fillId).length;
   const where = from === 'lasso' ? 'among what the lasso held (marks of that fill outside the lasso are not counted)' : 'on the whole page';
-  logLine(`trial: Replace finds ${found} of the ${last.marks} marks of fill ${last.fillId}, made through Kotlin, by their tag, ${where}`);
+  logLine(`replace: finds ${found} of the ${last.marks} marks of fill ${last.fillId}, made through Kotlin, by their tag, ${where}`);
 }
 
 /** How many pen strokes are read at the same time. Each is two device calls. */
@@ -988,8 +999,8 @@ function startFillClock(holdForMs: number) {
  * same marks are made and drawn the next way of fallbackKinds: shapes (straight lines and polygons), then, when a line is
  * bent, straight pieces. Both ways, sticker and file, go down that list. The elements a fill makes are released after
  * their last write.
- * TRIAL (TASK-0080): a fill of at most KOTLIN_TRIAL_MAX_MARKS pen strokes has its elements made through the plugin's
- * Kotlin (makeThroughKotlin). When that fails, or the sticker of those elements is refused, JavaScript makes them again.
+ * On the sticker way the plugin's Kotlin makes the pen strokes, keeps them and writes the sticker (makeThroughKotlin).
+ * When that fails, or the sticker of those elements is refused, JavaScript makes the same pen strokes, before any shape.
  * From start to end the fill's clock watches for the tablet's sleep (startFillClock); the report and the last log line
  * give the time asleep. Before its first device call the fill asks the tablet's vibration service to hold the tablet
  * awake for holdMs of the expected count, and it gives the hold back in every ending.
@@ -1116,8 +1127,13 @@ async function drawToneTimed(
   let neighbours: MarkCopy[] = [];
   /** True once the lasso's delete took the old tone and the neighbours' marks away. */
   let neighboursGone = false;
-  /** The elements of the fill's own marks, as the sticker file was last written. */
+  /** The elements of the fill's own marks that the sticker file is written from: held here, or kept by Kotlin. */
   let ownElements: Record<string, unknown>[] = [];
+  let kept: KeptStrokes | null = null;
+  /** The marks those elements were made from. */
+  let ownMarks: ColouredElement[] = [];
+  /** False once something went wrong with elements made through Kotlin, so JavaScript makes them. */
+  let kotlinMayMake = true;
   let pass: {count: number; drawn: number; made: number; inserted: number; failed: string | null} | null = null;
 
   /** Opens the layer the user was on again. Gives true when they are left on the tone's layer. */
@@ -1129,11 +1145,25 @@ async function drawToneTimed(
     return why !== null;
   };
 
+  /** Releases the fill's own elements, wherever they are. */
+  const releaseOwn = async () => {
+    await recycleAll(ownElements);
+    ownElements = [];
+    if (kept) {
+      await releaseKotlin(kept.fill);
+      kept = null;
+    }
+  };
+
   /** Writes the sticker file: the fill's own elements and a copy of each neighbouring mark the lasso took. */
-  const writeStickerWith = async (own: Record<string, unknown>[]) => {
+  const writeStickerWith = async () => {
     const extra = neighbours.length > 0 ? await makeCopies(neighbours, page.page, STICKER_LAYER) : [];
     try {
-      return await writeSticker([...own, ...extra], own.length + extra.length);
+      if (kept) {
+        return await writeSticker(kept.count + extra.length, convertThroughKotlin(kept, extra));
+      }
+      const elements = [...ownElements, ...extra];
+      return await writeSticker(elements.length, (machineType, stickerPath) => PluginCommAPI.convertElement2Sticker({machineType, elements, stickerPath}));
     } finally {
       // The copies are made again for each write, so they are done with here.
       await recycleAll(extra);
@@ -1231,7 +1261,20 @@ async function drawToneTimed(
       // The sticker file is written again with the copies before anything is deleted, so a refusal costs nothing.
       neighbours = copies as MarkCopy[];
       // A copy the device will not make counts as a sticker not written: the lasso is closed and nothing is deleted.
-      const again = await writeStickerWith(ownElements).catch(e => ({path: null, why: messageOf(e)}));
+      const write = () => writeStickerWith().catch(e => ({path: null, why: messageOf(e)}));
+      let again = await write();
+      if (again.path === null && kept) {
+        logLine(`fill: the sticker with the nearby marks was not written through Kotlin (${again.why}); JavaScript makes the strokes`);
+        kotlinMayMake = false;
+        await releaseOwn();
+        again = await makeElements(ownMarks, page.page, STICKER_LAYER, fillId).then(
+          made => {
+            ownElements = made;
+            return write();
+          },
+          e => ({path: null, why: messageOf(e)}),
+        );
+      }
       if (again.path === null) {
         neighbours = [];
         await closeLasso();
@@ -1380,12 +1423,8 @@ async function drawToneTimed(
       const kinds = fallbackKinds(groups);
       /** How many of the kinds have been tried. */
       let tried = 0;
-      /** TRIAL: false once something went wrong with elements made through Kotlin, so JavaScript makes them again. */
-      let kotlinMayMake = true;
-      /** True when the elements of the last writeNext were made through Kotlin. */
-      let fromKotlin = false;
       const backToJavaScript = (why: string) => {
-        logLine(`trial: the elements made through Kotlin were refused (${why}); JavaScript makes them`);
+        logLine(`fill: the elements made through Kotlin were refused (${why}); JavaScript makes them`);
         kotlinMayMake = false;
         tried--;
       };
@@ -1404,15 +1443,15 @@ async function drawToneTimed(
           clock.step('make');
           say('make', drawn.length, 0);
           // The elements of the kind tried before are not written again.
-          await recycleAll(ownElements);
-          ownElements = [];
+          await releaseOwn();
+          ownMarks = drawn;
           const t0 = Date.now();
-          fromKotlin = false;
           try {
-            ownElements = await timed('fill: makeElements ' + drawn.length, async () => {
-              const through = kotlinMayMake ? await makeThroughKotlin(drawn, page.page, STICKER_LAYER, fillId) : null;
-              fromKotlin = through !== null;
-              return through ?? makeElements(drawn, page.page, STICKER_LAYER, fillId);
+            await timed('fill: makeElements ' + drawn.length, async () => {
+              kept = kotlinMayMake ? await makeThroughKotlin(drawn, page.page, STICKER_LAYER, fillId) : null;
+              if (!kept) {
+                ownElements = await makeElements(drawn, page.page, STICKER_LAYER, fillId);
+              }
             });
           } catch (e) {
             makeMs += Date.now() - t0;
@@ -1437,7 +1476,7 @@ async function drawToneTimed(
           const t1 = Date.now();
           let written: {path: string | null; why: string | null; refused: boolean};
           try {
-            written = await writeStickerWith(ownElements);
+            written = await writeStickerWith();
           } catch (e) {
             // A copy of a neighbouring mark the device will not make. After the lasso took the originals, the file way puts them back.
             if (neighbours.length === 0) {
@@ -1449,7 +1488,7 @@ async function drawToneTimed(
           insertMs += wrote;
           if (written.path !== null) {
             logLine(`fill: wrote ${words} to the sticker in ${wrote} ms, ${perElement(wrote, drawn.length)} ms per element`);
-          } else if (fromKotlin) {
+          } else if (kept) {
             backToJavaScript(written.why ?? 'unknown');
             continue;
           } else if (written.refused && !last) {
@@ -1494,8 +1533,8 @@ async function drawToneTimed(
         };
         let placed: Placed = cleared.gone ? await place(attempt.path, attempt.drawn) : {way: 'refused', why: SELECTION_STAYS, notOnPage: true};
         // A sticker the device refused outright left the page as it was, so the next kind can be tried.
-        while (cleared.gone && placed.way === 'refused' && placed.notOnPage && (fromKotlin || tried < kinds.length)) {
-          if (fromKotlin) {
+        while (cleared.gone && placed.way === 'refused' && placed.notOnPage && (kept || tried < kinds.length)) {
+          if (kept) {
             backToJavaScript(placed.why ?? 'unknown');
           } else {
             nextKind(placed.why ?? 'unknown');
@@ -1513,15 +1552,13 @@ async function drawToneTimed(
         marks = attempt.drawn;
         pass = {count: marks.length, drawn: marks.length, made: makeMs, inserted: 0, failed: null};
         logLine(`fill: placed ${marks.length} marks in ${Date.now() - t2} ms, undo ${way}${undoWhy ? ' (' + undoWhy + ')' : ''}`);
-        // TRIAL: after the sticker is on the page, so nothing here can change what went there.
-        if (fromKotlin && (way === 'works' || way === 'lost')) {
+        if (kept && (way === 'works' || way === 'lost')) {
           lastKotlinFill = {fillId, marks: marks.length, filePath: page.filePath, page: page.page};
         }
       }
     }
     // The sticker file is written for the last time, so its elements are released.
-    await recycleAll(ownElements);
-    ownElements = [];
+    await releaseOwn();
 
     if (way === 'works' || way === 'lost') {
       // The page holds marks that the file does not, so the note is saved before the layer changes in the file.
@@ -1544,7 +1581,7 @@ async function drawToneTimed(
       insertMs += pass.inserted;
     }
   } catch (e) {
-    await recycleAll(ownElements);
+    await releaseOwn();
     if (switched) {
       await leave();
     }
@@ -1705,11 +1742,11 @@ async function clearSelection(): Promise<{closed: string | null; gone: boolean}>
 }
 
 /**
- * Writes the elements to the plugin's sticker file. `path` is null when the device does not write it; `refused` is true
+ * Writes the fill's elements to the plugin's sticker file, through `convert`. `path` is null when the device does not write it; `refused` is true
  * when the device refused the conversion itself, which another way of drawing the marks may mend, and false when the plugin
  * could not even ask (no plugin folder).
  */
-async function writeSticker(elements: Record<string, unknown>[], count: number): Promise<{path: string | null; why: string | null; refused: boolean}> {
+async function writeSticker(count: number, convert: (machineType: number, stickerPath: string) => Promise<unknown>): Promise<{path: string | null; why: string | null; refused: boolean}> {
   try {
     const machineType = (await PluginManager.getDeviceType()) as unknown;
     const dir = (await PluginManager.getPluginDirPath()) as string | null | undefined;
@@ -1719,7 +1756,7 @@ async function writeSticker(elements: Record<string, unknown>[], count: number):
       return {path: null, why, refused: false};
     }
     const stickerPath = (dir.endsWith('/') ? dir : dir + '/') + STICKER_FILE;
-    const why = await refusal(`convertElement2Sticker ${count} marks`, () => PluginCommAPI.convertElement2Sticker({machineType, elements, stickerPath}));
+    const why = await refusal(`convertElement2Sticker ${count} marks`, () => convert(machineType, stickerPath));
     return why === null ? {path: stickerPath, why: null, refused: false} : {path: null, why: 'convertElement2Sticker: ' + why, refused: true};
   } catch (e) {
     logLine('fill: no sticker: ' + messageOf(e));

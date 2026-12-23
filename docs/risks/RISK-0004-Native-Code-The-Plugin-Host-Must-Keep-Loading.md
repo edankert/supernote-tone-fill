@@ -55,6 +55,13 @@ With [[FEAT-0014-Fill-Is-Much-Faster]] the plugin's Kotlin calls the module of `
 - **The class is not documented for plugins,** and the host's copy may be another version than the one the plugin is built with. Every failure, a missing method included, sends the step to JavaScript with the reason in the log.
 - **The library's cache of elements is limited.** Elements made or read in Kotlin have to be released, or the library refuses new ones.
 
+## Scan for Kotlin writing the sticker (2026-12-23, TASK-0080 step 3)
+No new dependency, permission or setting. The module version is 8. Three hazards are new.
+
+- **Kotlin copies what the library's JavaScript does to an element** before `convertElement2Sticker`: the list objects, `numInPage` and the null fields. A newer `sn-plugin-lib` may change these, and no test on the Mac would fail. Compare `createElement`, `convertElement2Sticker` and `verifyParams` with `ToneFillHostLibrary.kt` at each upgrade.
+- **The sticker could be written by two at once.** When Kotlin stops waiting for the sticker, JavaScript writes the same file while the Supernote may still be writing it. The limit is about ten times the measured time.
+- **All strokes of a fill are kept at once** in the library's cache, as they were in JavaScript. A fill Kotlin cannot finish releases them before JavaScript makes its own.
+
 ## Triggers
 - The log says "treat as host identity" after a fill, or Replace leaves tone that Tone Fill drew.
 - The log says "TFTIME screen: pictures unavailable".

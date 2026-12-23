@@ -23,7 +23,7 @@ import java.util.concurrent.Executors
 /**
  * Tone Fill's own native module: its version, the closed-area search of Shape tone (ToneFillArea) and its lines
  * (ToneFillLines), the band beside the lines of Edge tone (ToneFillBand) and the pictures of the Sample row
- * (ToneFillPicture). The calls into the Supernote's library are in ToneFillHostLibrary, a trial (TASK-0080). The name is
+ * (ToneFillPicture). The calls into the Supernote's library are in ToneFillHostLibrary (TASK-0080). The name is
  * Tone Fill's alone because every plugin shares one host process.
  */
 class ToneFillGridModule(context: ReactApplicationContext) : ReactContextBaseJavaModule(context) {
@@ -114,9 +114,17 @@ class ToneFillGridModule(context: ReactApplicationContext) : ReactContextBaseJav
     }
   }
 
-  /** Pen strokes made through the Supernote's library (ToneFillHostLibrary.makeStrokes). */
+  /** A group of pen strokes made through the Supernote's library and kept (ToneFillHostLibrary.makeStrokes). */
   @ReactMethod
   fun makeStrokes(request: ReadableMap, promise: Promise) = hosted(promise) { it.makeStrokes(request, promise) }
+
+  /** The kept strokes written to the sticker file (ToneFillHostLibrary.writeSticker). */
+  @ReactMethod
+  fun writeSticker(request: ReadableMap, promise: Promise) = hosted(promise) { it.writeSticker(request, promise) }
+
+  /** Releases the kept strokes of a fill (ToneFillHostLibrary.releaseStrokes). */
+  @ReactMethod
+  fun releaseStrokes(fill: String, promise: Promise) = hosted(promise) { it.releaseStrokes(fill, promise) }
 
   /** Resolves the module's version number (ToneFillNative.VERSION). */
   @ReactMethod

@@ -122,8 +122,6 @@ const note = {
   /** True when the elements are as the library hands them out: with a uuid and no recycle of their own. */
   plainElements: false,
 };
-/** The lists of the strokes the stand-in for the plugin's Kotlin made, by uuid and the library's number of the list. */
-const mockLists: Record<string, Record<number, MockList>> = {};
 const pathOf = (e: El): Pt[] => e.stroke?.points.data ?? e.geometry.points;
 /** An element as the device hands it out: a copy, whose list of points notes that it was asked. */
 const handOut = (stored: El): El => {
@@ -163,12 +161,6 @@ const shift = (el: El, dx: number, dy: number): El => {
 };
 
 jest.mock('sn-plugin-lib', () => ({
-  ElementPointDataType: {ANGLE_POINT: 0, CONTOUR_POINT: 1, STROKE_SAMPLE_POINT: 2, STROKE_PRESSURE_POINT: 3, ERASE_LINE_DATA: 4, WRITE_FLAG: 5, MARK_PEN_DIRECTION: 6, RECOGNITION_DATA_POINT: 7},
-  ElementDataAccessor: class {
-    constructor(uuid: string, type: number) {
-      return (mockLists[uuid]?.[type] ?? {}) as object;
-    }
-  },
   PluginManager: {
     hasPermission: async () => 1,
     requestPermission: async () => 1,
@@ -336,7 +328,7 @@ jest.mock('sn-plugin-lib', () => ({
   },
 }));
 
-import {KOTLIN_TRIAL_MAX_MARKS, LAYER_LOAD_MS, NATIVE_VERSION, drawTone, forgetKotlinTrial, setProgressListener} from '../src/supernote';
+import {KOTLIN_GROUP, LAYER_LOAD_MS, NATIVE_VERSION, drawTone, forgetKotlinFill, setProgressListener} from '../src/supernote';
 
 const FILE = {filePath: '/note/test.note', page: 0};
 const MAIN = 0;
@@ -429,7 +421,7 @@ function resetNote() {
   MockList.refusedList = null;
   MockList.running = 0;
   MockList.peak = 0;
-  forgetKotlinTrial();
+  forgetKotlinFill();
   delete NativeModules.ToneFillGrid;
 }
 
@@ -1555,23 +1547,51 @@ describe('Refilling a shape on the layer of its tone does not read the page (TAS
   });
 });
 
-/** The stand-in for the plugin's Kotlin: it makes elements as the library's createElement does, with the fields it is sent. */
+/**
+ * The stand-in for the plugin's Kotlin: it makes elements as the library's createElement does, with the fields it is
+ * sent, keeps them by fill, and writes the sticker from copies of them.
+ */
 type Spec = Record<string, any>;
 function kotlinModule(over: Record<string, unknown> = {}) {
   const sent: Spec[] = [];
-  let made = 0;
+  /** The elements kept, and the fill they belong to; the fills released, one entry for each release of something. */
+  const state = {fill: null as string | null, kept: [] as El[], released: [] as string[], extras: [] as number[]};
+  const release = () => {
+    if (state.fill !== null) {
+      state.released.push(state.fill);
+    }
+    Object.assign(state, {fill: null, kept: []});
+  };
   const module = {
     sent,
+    state,
     version: async () => NATIVE_VERSION,
-    makeStrokes: jest.fn(async ({strokes}: {strokes: Spec[]}) => {
-      const elements = strokes.map(spec => {
+    makeStrokes: jest.fn(async ({fill, from, strokes}: {fill: string; from: number; strokes: Spec[]}) => {
+      if (from === 0) {
+        release();
+        state.fill = fill;
+      }
+      expect([state.fill, state.kept.length]).toEqual([fill, from]);
+      for (const spec of strokes) {
         sent.push(spec);
-        const uuid = 'kotlin-' + ++made;
-        mockLists[uuid] = {2: new MockList([...spec.points]), 3: new MockList([...spec.pressures]), 5: new MockList([...spec.flagDraw])};
-        const {pageNum, layerNum, thickness, userData, recognizeResult} = spec;
-        return {pageNum, layerNum, thickness, userData, recognizeResult, uuid, type: 0, numInPage: 1, stroke: {penType: spec.penType, penColor: spec.penColor}};
-      });
-      return {elements, libraryMs: 3, kotlinMs: 1};
+        const {pageNum, layerNum, thickness, userData, recognizeResult, penType, penColor} = spec;
+        const lists = {points: new MockList([...spec.points]), pressures: new MockList([...spec.pressures]), flagDraw: new MockList([...spec.flagDraw])};
+        state.kept.push({pageNum, layerNum, thickness, userData, recognizeResult, type: 0, numInPage: 1, stroke: {penType, penColor, ...lists}} as unknown as El);
+      }
+      return {count: state.kept.length, libraryMs: 3, kotlinMs: 1};
+    }),
+    writeSticker: jest.fn(async ({fill, count, stickerPath, extra}: {fill: string; count: number; stickerPath: string; extra: El[]}) => {
+      expect([state.fill, state.kept.length]).toEqual([fill, count]);
+      state.extras.push(extra.length);
+      const elements = [...state.kept.map(e => ({...e})), ...extra];
+      const res = await jest.requireMock('sn-plugin-lib').PluginCommAPI.convertElement2Sticker({elements, stickerPath});
+      return {...res, libraryMs: 5, kotlinMs: 2};
+    }),
+    releaseStrokes: jest.fn(async (fill: string) => {
+      if (fill === state.fill) {
+        release();
+      }
+      return {};
     }),
     ...over,
   };
@@ -1644,28 +1664,50 @@ describe('making the strokes (TASK-0080)', () => {
     expect(note.releasedIds).toEqual(['js-1', 'js-2', 'js-3']);
   });
 
-  describe('through Kotlin, the trial', () => {
-    it('makes a small fill there, and writes the sticker that goes on the page from JavaScript', async () => {
+  describe('through Kotlin', () => {
+    const line_ = (start: string) => logged().filter(l => l.startsWith('TFTIME ' + start));
+    /** Every fill Kotlin kept something for has been released. */
+    const nothingKept = (kotlin: ReturnType<typeof kotlinModule>) => expect([kotlin.state.fill, kotlin.state.kept]).toEqual([null, []]);
+    /** Replaces in a triangle, with old tone in it and, in the far corner of the lasso's rectangle, a neighbouring fill's mark. */
+    const replaceBesideNeighbour = () => {
+      const triangle: OutlineStroke[] = [{points: [{x: 100, y: 100}, {x: 400, y: 100}, {x: 100, y: 400}, {x: 100, y: 100}], widthPx: 3}];
+      const neighbour = penMark(3, 370, 395, 'tf1|far222|shape');
+      neighbour.stroke!.points.data = [{x: 370, y: 375}, {x: 385, y: 390}, {x: 395, y: 395}];
+      note.page = [stroke(1, MAIN), penMark(2, 120), neighbour];
+      return drawTone([group(some(6))], FILE, {layer: {kind: 'existing', layerId: TONE}, oldTone: 'replace', region: regionOf(triangle), outlineLayers: [MAIN]});
+    };
+
+    it('makes the strokes there and writes the sticker there, also a large fill', async () => {
       const kotlin = kotlinModule();
-      const lines = some(40);
+      const lines = some(250);
       const report = await draw([group(lines)]);
-      expect(report).toMatchObject({undo: 'works', drawn: 40});
+      expect(report).toMatchObject({undo: 'works', drawn: 250});
       expect(note.asked.stroke).toBe(0);
-      expect(kotlin.sent).toHaveLength(40);
+      expect(kotlin.makeStrokes.mock.calls.map(c => [c[0].from, c[0].strokes.length])).toEqual([
+        [0, KOTLIN_GROUP],
+        [100, KOTLIN_GROUP],
+        [200, 50],
+      ]);
       expect(marksOf(tagged())).toEqual(lines.map(l => [l.a, l.b]));
-      expect(logged().some(l => /^TFTIME made 40 pen strokes through Kotlin in \d+ ms \(library calls 3 ms, in Kotlin 1 ms\)$/.test(l))).toBe(true);
+      expect(kotlin.writeSticker).toHaveBeenCalledTimes(1);
       expect(note.stickerPath).toBe('/plugin/tone.sticker');
-      // Elements without a recycle of their own are released by uuid, each once.
-      expect(new Set(note.releasedIds.filter(id => id.startsWith('kotlin-'))).size).toBe(40);
+      expect(line_('made 250 pen strokes')[0]).toMatch(/through Kotlin in \d+ ms \(library calls 9 ms, in Kotlin 3 ms\)$/);
+      expect(line_('made the sticker')[0]).toMatch(/of 250 marks through Kotlin in \d+ ms \(library calls 5 ms, in Kotlin 2 ms\)$/);
+      expect(kotlin.state.released).toHaveLength(1);
+      nothingKept(kotlin);
     });
 
-    it('takes fills of at most 100 marks', async () => {
-      const kotlin = kotlinModule();
-      await draw([group(some(KOTLIN_TRIAL_MAX_MARKS))]);
-      expect(kotlin.sent).toHaveLength(100);
-      await draw([group(some(KOTLIN_TRIAL_MAX_MARKS + 1))]);
-      expect(kotlin.makeStrokes).toHaveBeenCalledTimes(1);
-      expect(note.asked.stroke).toBe(101);
+    it('moves the progress bar after each group', async () => {
+      kotlinModule();
+      const seen: number[] = [];
+      setProgressListener((stage: FillStage, _label, fraction) => {
+        if (stage === 'make') {
+          seen.push(fraction!);
+        }
+      });
+      await draw([group(some(250))]);
+      setProgressListener(null);
+      expect(seen).toEqual([0, 0.4, 0.8, 1]);
     });
 
     it('is asked for the same strokes as JavaScript makes: a background, a bent line and a dot', async () => {
@@ -1692,42 +1734,106 @@ describe('making the strokes (TASK-0080)', () => {
       expect(kotlin.sent).toEqual(fields);
     });
 
+    const refusedGroup = (nth: number, why: string) => () => {
+      const kotlin = kotlinModule();
+      const make = kotlin.makeStrokes.getMockImplementation()!;
+      let calls = 0;
+      kotlin.makeStrokes.mockImplementation(async request => {
+        if (++calls === nth) {
+          throw new Error(why);
+        }
+        return make(request);
+      });
+      return kotlin;
+    };
+
     it.each([
-      ['the plugin host did not load the module ToneFillGrid', () => {}],
-      ['the module is version 5', () => kotlinModule({version: async () => 5})],
+      ['the plugin host did not load the module ToneFillGrid', () => null],
+      ['the module is version 7', () => kotlinModule({version: async () => 7})],
       ['mod.makeStrokes is not a function', () => kotlinModule({makeStrokes: undefined})],
-      ['createElement refused', () => kotlinModule({makeStrokes: async () => Promise.reject(new Error('createElement refused'))})],
-      ['no answer to setRange of points in 3000 ms', () => kotlinModule({makeStrokes: async () => Promise.reject(new Error('no answer to setRange of points in 3000 ms'))})],
-      ['Kotlin gave 0 elements for 6 marks', () => kotlinModule({makeStrokes: async () => ({elements: [], libraryMs: 0, kotlinMs: 0})})],
-    ])('leaves the strokes to JavaScript and says why: %s', async (why, set) => {
-      set();
-      const report = await draw([group(some(6))]);
-      expect(report).toMatchObject({undo: 'works', drawn: 6});
-      expect(note.asked).toEqual({stroke: 6, shape: 0});
-      expect(logged().some(l => l.startsWith('TFTIME trial: the strokes are not made through Kotlin (') && l.includes(why))).toBe(true);
-      expect(logged().some(l => l.includes('Replace finds'))).toBe(false);
+      ['createElement refused', refusedGroup(1, 'createElement refused')],
+      ['no answer to setRange of points in 3000 ms', refusedGroup(3, 'no answer to setRange of points in 3000 ms')],
+      ['Kotlin keeps 0 strokes after 100', () => kotlinModule({makeStrokes: async () => ({count: 0, libraryMs: 0, kotlinMs: 0})})],
+    ])('leaves the pen strokes to JavaScript and says why: %s', async (why, set) => {
+      const kotlin = set();
+      const report = await draw([group(some(250))]);
+      expect(report).toMatchObject({undo: 'works', drawn: 250});
+      expect(note.asked).toEqual({stroke: 250, shape: 0});
+      expect(line_('fill: the strokes are not made through Kotlin (').some(l => l.includes(why))).toBe(true);
+      expect(line_('made the sticker')).toEqual([]);
+      expect(logged().some(l => l.includes('Replace finds') || l.includes('replace: finds'))).toBe(false);
+      if (kotlin) {
+        nothingKept(kotlin as ReturnType<typeof kotlinModule>);
+      }
     });
 
     it.each(['convertElement2Sticker', 'insertSticker'])('makes the strokes again in JavaScript when %s refuses the ones from Kotlin, and keeps undo', async name => {
-      kotlinModule();
+      const kotlin = kotlinModule();
       note.refuseTimes = {[name]: 1};
       const report = await draw([group(some(6))]);
       expect(report).toMatchObject({undo: 'works', drawn: 6});
       expect(note.asked).toEqual({stroke: 6, shape: 0});
       expect(tagged()).toHaveLength(6);
-      expect(note.releasedIds.filter(id => id.startsWith('kotlin-'))).toHaveLength(6);
-      expect(logged().some(l => l.startsWith('TFTIME trial: the elements made through Kotlin were refused'))).toBe(true);
+      expect(kotlin.writeSticker).toHaveBeenCalledTimes(1);
+      expect(kotlin.state.released).toHaveLength(1);
+      nothingKept(kotlin);
+      expect(line_('fill: the elements made through Kotlin were refused')).toHaveLength(1);
     });
 
-    it('counts at the next Replace how many marks of the last fill made through Kotlin carry its tag', async () => {
+    it('makes the pen strokes in JavaScript when the sticker call through Kotlin rejects', async () => {
+      const kotlin = kotlinModule({writeSticker: async () => Promise.reject(new Error('no answer to convertElement2Sticker'))});
+      expect(await draw([group(some(6))])).toMatchObject({undo: 'works', drawn: 6});
+      expect(note.asked).toEqual({stroke: 6, shape: 0});
+      expect(line_('fill: the elements made through Kotlin were refused')[0]).toContain('no answer to convertElement2Sticker');
+      nothingKept(kotlin);
+    });
+
+    it('writes the sticker again from the same elements, with the copies of nearby tone after them', async () => {
+      const kotlin = kotlinModule();
+      const report = await replaceBesideNeighbour();
+      expect(report).toMatchObject({undo: 'works', drawn: 6, removed: 1, removeFailed: null});
+      expect(kotlin.makeStrokes).toHaveBeenCalledTimes(1);
+      expect(kotlin.state.extras).toEqual([0, 1]);
+      expect(note.converted[1].slice(0, 6)).toEqual(note.converted[0]);
+      expect(readTag(note.converted[1][6].userData)!.fillId).toBe('far222');
+      expect(tagged()).toHaveLength(7);
+      // Released once, after the last write.
+      expect(kotlin.releaseStrokes).toHaveBeenCalledTimes(1);
+      nothingKept(kotlin);
+    });
+
+    it('makes the strokes in JavaScript when the second write is refused, and still writes the sticker before anything goes', async () => {
+      const kotlin = kotlinModule();
+      const write = kotlin.writeSticker.getMockImplementation()!;
+      let writes = 0;
+      kotlin.writeSticker.mockImplementation(async request => (++writes === 2 ? {success: false, error: {code: 1, message: 'refused'}, libraryMs: 0, kotlinMs: 0} : write(request)) as never);
+      const report = await replaceBesideNeighbour();
+      expect(report).toMatchObject({undo: 'works', drawn: 6, removed: 1, removeFailed: null});
+      // The copy, then the fill's six strokes, then the copy again for the new write.
+      expect(note.asked).toEqual({stroke: 8, shape: 0});
+      expect(note.calls.lastIndexOf('convertElement2Sticker')).toBeLessThan(note.calls.indexOf('deleteLassoElements'));
+      expect(tagged()).toHaveLength(7);
+      expect(fileCalls()).toEqual([]);
+      expect(line_('fill: the sticker with the nearby marks was not written through Kotlin')).toHaveLength(1);
+      nothingKept(kotlin);
+    });
+
+    it('releases what Kotlin keeps when the fill fails', async () => {
+      const kotlin = kotlinModule();
+      note.refuse = ['modifyLayers', 'insertElements'];
+      note.noStrokes = true;
+      note.noShapes = true;
+      await draw([group(some(6))]).catch(() => undefined);
+      nothingKept(kotlin);
+      expect(kotlin.state.released).toHaveLength(1);
+    });
+
+    it('counts at the next Replace how many marks of a large fill made through Kotlin carry its tag', async () => {
       kotlinModule();
-      await draw([group(some(6))]);
+      await draw([group(some(250))]);
       const fillId = readTag(tagged()[0].userData)!.fillId;
       await draw([group(some(3))], {oldTone: 'replace'});
-      // Nothing but that fill is in the rectangle, and the lasso gives it, so the line says it counted the lasso's items.
-      expect(logged()).toContain(
-        `TFTIME trial: Replace finds 6 of the 6 marks of fill ${fillId}, made through Kotlin, by their tag, among what the lasso held (marks of that fill outside the lasso are not counted)`,
-      );
+      expect(line_('replace: finds')[0]).toContain(`of the 250 marks of fill ${fillId}, made through Kotlin, by their tag, among what the lasso held`);
       expect(note.calls).not.toContain('getElements');
     });
 
@@ -1737,7 +1843,7 @@ describe('making the strokes (TASK-0080)', () => {
       const fillId = readTag(tagged()[0].userData)!.fillId;
       note.refuseTimes = {lassoElements: 1};
       await draw([group(some(3))], {oldTone: 'replace'});
-      expect(logged()).toContain(`TFTIME trial: Replace finds 6 of the 6 marks of fill ${fillId}, made through Kotlin, by their tag, on the whole page`);
+      expect(logged()).toContain(`TFTIME replace: finds 6 of the 6 marks of fill ${fillId}, made through Kotlin, by their tag, on the whole page`);
     });
   });
 });

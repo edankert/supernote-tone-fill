@@ -71,3 +71,4 @@ Nothing here runs on a Supernote. What the device does is [[TST-0002-Tone-Fill-O
 - 2026-12-23, on the Mac, with the short sentence of 1.0.15: `npm test` (`npx jest --silent`) ran 15 suites and 918 tests, 0 failed. `npx tsc --noEmit` and `npm run lint` are clean.
 - 2026-12-23, on the Mac, after the wait for a closed selection (TASK-0085, 1.0.16): `npm test` (`npx jest --silent`) ran 15 suites and 920 tests, 0 failed. `npx tsc --noEmit` and `npm run lint` are clean.
 - 2026-12-23, on the Mac, after TASK-0088: `npm test` (`npx jest --silent`) ran 15 suites and 936 tests, 0 failed. `npx tsc --noEmit` and `npm run lint` are clean. No Kotlin changed.
+- 2026-12-23, on the Mac, after step 3 of TASK-0080: `npm test` (`npx jest --silent`) ran 15 suites and 940 tests, 0 failed. `cd android && sh ./gradlew :app:testDebugUnitTest --rerun-tasks` ran 42 tests, 0 failed (34 before; 8 new in `ToneFillChainTest`). `npx tsc --noEmit` and `npm run lint` are clean.
