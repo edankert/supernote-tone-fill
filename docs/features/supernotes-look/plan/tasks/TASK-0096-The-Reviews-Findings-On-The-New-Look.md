@@ -27,4 +27,9 @@ A tap on "Cancel" in the same moment as a tap on "Fill" can no longer close the 
 - [x] A test fails when the help page's pictures are worked out before the page is opened. Tried the same way.
 - [x] FEAT-0015 has acceptance criteria and names TST-0001; TST-0001 names FEAT-0015 and the right number of suites.
 - [x] The record of TST-0013 says that step 6 was not walked as written.
-- [ ] A build with these fixes and the new help picture is in `MyStyle`.
+- [x] A build with these fixes and the new help picture is in `MyStyle`. Evidence: 1.0.24 (versionCode 43), md5 `bcd28b65b87961f83c9be3f6e311c314` on both, 2026-12-23.
+
+## Handoff (2026-12-23)
+- **Done:** every fix, and build 1.0.24 in `MyStyle`.
+- **Next:** round two of the review; then Edwin installs 1.0.24 and walks step 6 of [[TST-0013-The-New-Look-And-The-Help-Page-On-Device]]: a bent line, "Edge tone", "?", ‹, "Fill". Then FEAT-0015 can close.
+- **Asked, not answered yet:** a white patch behind the small sun in Shape tone's sample.
