@@ -55,3 +55,13 @@ Making 2,005 strokes takes 10.6 s today, and writing them to the sticker file 4.
 - **Maps.** A map of React Native's bridge can be used up when it is put into another one. Copy what is needed first.
 - **The old way** (`drawThroughFile`) stays in JavaScript.
 - Set aside: leaving out `pressures` and `flagDraw` ([[FEAT-0014-Fill-Is-Much-Faster]], "Set aside").
+
+## Handoff
+
+**2026-12-23, 08:11. Steps 1 and 2 are being built and are not committed.** An `implementer` subagent works on them in this working tree. Step 3 waits for the trial on the tablet.
+
+- **Done before it:** the faster preview ([[TASK-0079-Kotlin-Works-Out-The-Lines-Of-Shape-Tone]], commit 7dc20e1) and the smaller boxes ([[TASK-0084-The-Two-Preview-Boxes-Are-A-Little-Smaller]], commit a0a10bf). Both wait for the tablet only.
+- **Next:** the main session reads the changes, runs jest, tsc, lint and JUnit itself, commits, builds 1.0.11 with `npm run build:plugin` and pushes. Then Edwin installs it for one session: "Loose pen" on two shapes, whether the main page fits, a small fill of at most 100 marks, undo, redo, a Replace over it, and one large fill.
+- **Never commit with this task:** the changed files under `.claude/`, `.project-os-sync`, `tools/adapters/claude-code/ADAPTER.md`, `tools/scripts/generate-adapters.py` and `tools/scripts/test-handover.sh`. They were there before.
+- **Set aside:** see [[FEAT-0014-Fill-Is-Much-Faster]], "Set aside".
+- **Edwin's words, 2026-12-23:** "yes, Fill itself should be faster too ... can we not read the page with kotlin as well?" and "Make sure to consult the common plugin docs for more information which has been gathered over the last couple of days."

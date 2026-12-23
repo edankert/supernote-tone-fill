@@ -1,7 +1,7 @@
 ---
 type: "[[plan]]"
 title: "Faster Fill: delivery plan"
-status: draft
+status: active
 owner: user:edwin
 created: 2026-12-23
 updated: 2026-12-23
