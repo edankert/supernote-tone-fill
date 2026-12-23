@@ -66,6 +66,14 @@ A fill without Replace, or on a new layer, keeps its order.
 ## Outcome
 A Replace now looks at the old tone first and writes the sticker file once. When the user's own marks are in the lasso, no sticker is made. All in `drawToneTimed` (`src/supernote.ts`): `lookForOldTone` judges the selection, `writeNext` makes and writes, `deleteOld` checks the box and deletes. The code that wrote the sticker a second time is gone. The tablet line stays open.
 
+### Handoff
+**2026-12-23, 11:05. The code is finished and 1.0.19 (versionCode 38) is on the tablet, not yet tried.** Only the tablet box of the Definition of Done is open.
+- **Next:** Edwin installs 1.0.19 and does a large Replace, or an Edge tone with Replace on a filled shape. Then read the log: one `convertElement2Sticker` for the fill, `undo works`, and the total. Compare with 26.0 s (2,190 strokes), 20.2 s (1,551 strokes) and 19.0 s (853 strokes of Edge tone) on 1.0.18.
+- **A sign that the selection's box is not usable:** the log says `the selection gave no box`, `the selection is gone` or `the selection changed`, and undo is emptied. On 1.0.18 the device did report a selection made by `lassoElements` (10:45:43, still there on the first two asks after it was closed), so a box is expected.
+- **Decided by Edwin:** Replace in Edge tone keeps clearing only the band ("okay I am happy with that answer").
+- **Still to hear from Edwin:** whether the tone looks right, and whether the two preview boxes are big enough ([[TASK-0084-The-Two-Preview-Boxes-Are-A-Little-Smaller]]).
+- **Never commit with this task:** FEAT-0015 and its lines in `SNAPSHOT.yaml`, which another session filed, and the changed files under `.claude/` and `tools/`.
+
 ### What only the tablet can show
 - Whether `getLassoRect` gives a box right after `lassoElements`, and the same box after up to 10 s of work. When it does not, the log says `the selection is gone` or `the selection changed before the delete`, or the screen's fill goes the old way with `the selection gave no box`.
 - Whether the delete still works on a selection that stayed open that long, and undo brings the old tone back.
