@@ -74,7 +74,7 @@ const INNER_CIRCLE = circle(110, 80, 36, 24);
 
 function edgeTone(): HelpLine[] {
   const found = findEdgeBand([stroke(BENT, false)], PAGE, {light: 'upRight', shadow: 'form', width: 'wide', closeGaps: 'off'});
-  return found.ok ? toLines(edgeMarks(found.band, {pattern: 'strokes', angle: 45, density: 30, size: 'medium', fade: EVEN})) : [];
+  return found.ok ? toLines(edgeMarks(found.band, {pattern: 'along', angle: 45, density: 30, size: 'medium', fade: EVEN})) : [];
 }
 
 const word = <T,>(choices: {value: T; label: string}[], value: T) => choices.find(c => c.value === value)!.label;
