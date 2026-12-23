@@ -50,7 +50,7 @@ The trial's numbers settle how this is built. See Notes, "How step 3 is built".
 - [x] `npm test`, `npx tsc --noEmit`, `npm run lint` and `cd android && sh ./gradlew :app:testDebugUnitTest` pass, and [[TST-0001-Unit-Tests]] has the run.
 
 ## Outcome
-Steps 1 and 2 are done, and the trial passed on the tablet with 1.0.11 (2026-12-23). Step 3 is built and tested on the Mac (2026-12-23): Kotlin makes the strokes of a fill of any size in groups of 100, keeps them and writes the sticker. It is in 1.0.18 and has not run on the tablet.
+Steps 1 and 2 are done, and the trial passed on the tablet with 1.0.11 (2026-12-23). Step 3 is built and tested on the Mac (2026-12-23): Kotlin makes the strokes of a fill of any size in groups of 100, keeps them and writes the sticker. It works on the tablet with 1.0.18: a stroke now costs about 3.4 to 4.0 ms from start to sticker, where JavaScript needed 6.2 ms.
 
 ## Notes
 ### How step 3 is built (2026-12-23, after the trial)
@@ -60,6 +60,20 @@ Steps 1 and 2 are done, and the trial passed on the tablet with 1.0.11 (2026-12-
 - **`strokeSpec` stays the one place that says what a stroke is.** The pressures and the `flagDraw` list are the same value for every point. Kotlin may fill them in from one value and the number of points, when a JUnit test shows that the lists come out the same.
 - **Copies of nearby tone are made by JavaScript,** as now, and handed over with the call that writes the sticker. There are few of them.
 - **The count of the trial stays:** a Replace still logs how many strokes of the last fill made through Kotlin it finds by their tag. For a large fill that is the proof that the tags come back.
+
+### Step 3 on the tablet, 1.0.18, 2026-12-23, 10:41 to 10:44
+| Fill | Making | Sticker | Together, a stroke |
+| --- | --- | --- | --- |
+| 1,904 strokes, 4,447 points, through JavaScript (1.0.16) | 5.7 s | 6.2 s | 6.2 ms |
+| 2,190 strokes, 9,149 points, through Kotlin | 4.4 s | 4.4 s | 4.0 ms |
+| 1,551 strokes, 3,102 points, through Kotlin | 2.9 s | 2.3 s | 3.4 ms |
+
+- **The sticker from Kotlin's elements lands in its place,** and its box fits the shape. How the tone looks is for Edwin to say.
+- **Replace finds the strokes Kotlin made:** "finds 2190 of the 2190 marks of fill 6fh32p, made through Kotlin, by their tag".
+- **No host identity.** The whole log, saved at 10:43, has neither "treat as host identity" nor "capture pluginId".
+- **Undo and redo work.** Edwin took eight steps back and then redid all eight (note app's log, 10:44:04 to 10:44:30).
+- **The sticker is now almost only the Supernote's own time:** 4.1 of 4.4 s. Of the making, 1.2 s are the library, 2.0 s our Kotlin and 1.2 s the bridge.
+- **Found by this run:** with nearby tone in the lasso the sticker is written twice. [[TASK-0089-Replace-Looks-At-The-Old-Tone-First]] mends that.
 
 ### Step 3 on the Mac (2026-12-23)
 - **Checks.** `npx jest --silent` ran 15 suites and 940 tests, 0 failed. `sh ./gradlew :app:testDebugUnitTest --rerun-tasks` ran 42 tests, 0 failed (34 before; 8 new in `ToneFillChainTest`). `npx tsc --noEmit` and `npm run lint` are clean.
@@ -105,11 +119,8 @@ Steps 1 and 2 are done, and the trial passed on the tablet with 1.0.11 (2026-12-
 
 ## Handoff
 
-**2026-12-23, 10:25. All three steps are built and checked on the Mac; step 3 is in 1.0.18 and has not run on the tablet.**
+**2026-12-23, 10:50. Everything in the Definition of Done is met, on the tablet too.** Edwin still has to say whether the tone looks right. After that the task stays `doing` only because [[TST-0012-Faster-Fill-On-Device]] has not been walked.
 
-- **Next, Edwin, on 1.0.18:** fill the big shape on the left of the test page with Old tone on Replace. The misplaced tone of 09:39 lies half over it, so this is also the Replace with nearby tone that [[TASK-0085-Replace-Reads-Only-What-The-Lasso-Holds]] still needs. Then fill it once more, so that Replace has to find the strokes Kotlin made.
-- **Next, here:** read the log for `made <n> pen strokes through Kotlin in …`, `made the sticker of <n> marks through Kotlin in …` and `replace: finds <n> of the <m> marks …`. Search the whole log for "treat as host identity". Look at the page: the tone has to look as it did when JavaScript wrote the sticker.
-- **If it goes wrong:** the log line `fill: the strokes are not made through Kotlin (…)` or `fill: the elements made through Kotlin were refused (…)` gives the reason, and JavaScript has drawn the fill.
 - **Never commit with this task:** the changed files under `.claude/`, `.project-os-sync`, `tools/adapters/claude-code/ADAPTER.md`, `tools/scripts/generate-adapters.py` and `tools/scripts/test-handover.sh`. They were there before.
 - **Set aside:** see [[FEAT-0014-Fill-Is-Much-Faster]], "Set aside".
 - **Edwin's words, 2026-12-23:** "yes, Fill itself should be faster too ... can we not read the page with kotlin as well?" and "Make sure to consult the common plugin docs for more information which has been gathered over the last couple of days."

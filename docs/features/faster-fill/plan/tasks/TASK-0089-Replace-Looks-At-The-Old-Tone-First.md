@@ -1,0 +1,51 @@
+---
+type: "[[task]]"
+id: TASK-0089
+title: "Replace looks at the old tone before it makes the new tone"
+status: doing
+phase:
+owner: unassigned
+created: 2026-12-23
+updated: 2026-12-23
+source: ["Edwin, 2026-12-23: \"yes, Fill itself should be faster too ... can we not read the page with kotlin as well?\"", "The tablet's log of 1.0.18, 2026-12-23, 10:41 to 10:43"]
+parent: "[[FEAT-0014-Fill-Is-Much-Faster]]"
+effort: "M"
+due: ""
+depends: ["[[TASK-0080-Kotlin-Makes-The-Strokes-And-Writes-The-Sticker]]", "[[TASK-0088-Refilling-A-Shape-On-The-Tone-Layer-Is-Faster]]"]
+blocks: []
+related: ["[[TASK-0085-Replace-Reads-Only-What-The-Lasso-Holds]]", "[[TASK-0067-Neighbouring-Tone-Caught-By-The-Lasso-Goes-Back-In-The-Sticker]]", "[[RISK-0005-A-Fill-Drawn-As-A-Sticker-Can-Take-Away-The-Wrong-Strokes]]"]
+tests: ["[[TST-0001-Unit-Tests]]", "[[TST-0012-Faster-Fill-On-Device]]"]
+---
+
+# Replace looks at the old tone before it makes the new tone
+
+A fill with Replace writes the sticker file (the file the new tone goes onto the page with) twice when nearby tone lies in the selection. On 1.0.18 the second write took 4.4 s of a fill of 26.0 s, and 2.4 s of one of 20.2 s. The plugin makes the new tone first and looks at the old tone afterwards. After this task it looks first, and writes the file once.
+
+It also saves work when the outline lies on the tone's layer. Today the plugin makes the strokes and writes the sticker, finds the outline in the lasso, throws both away and makes the strokes again for the way through the note's file.
+
+## How it works
+For a fill with Old tone on Replace on a layer that exists, the order becomes:
+1. Open the tone's layer, select the area, read what the lasso holds, and judge it. The rules are the same as now (`heldVerdict`, and `lassoVerdict` after the page was read).
+2. **The outline or anything else of the user's is in it:** close the selection, check the numbers and take the way through the note's file, as now. No stroke has been made and no sticker written yet.
+3. **Only Tone Fill's own tone is in it, or nothing:** make the strokes and write the sticker once, with the copies of nearby tone when there are any.
+4. Delete the old tone with the lasso, and place the sticker.
+
+A fill without Replace, or on a new layer, keeps its order.
+
+## Definition of Done
+- [ ] **Nothing is deleted before the sticker file is written.** This is the rule the present order stands for, and it stays. A jest test for each case: with nearby tone, without it, and after the page was read.
+- [ ] A Replace writes the sticker file once, also with nearby tone in the lasso. Tested in jest.
+- [ ] A Replace with the user's own marks in the lasso makes no strokes for a sticker and writes none. Tested in jest.
+- [ ] When the strokes or the sticker are refused, the fall-backs are the same as now: from Kotlin to JavaScript, then shapes, then the way through the note's file. The selection is closed before the note's file is used, and nothing has been deleted. Tested in jest.
+- [ ] **The selection is still the same one when it is deleted.** It now stays open while the strokes are made, up to about 10 s. Right before the delete the plugin asks for the selection's box and compares it with the box right after selecting. When it is gone or differs, nothing is deleted and the fill goes through the note's file. Tested in jest. Taking the check out makes a test fail; tried once and put back.
+- [ ] The rules that name old tone and nearby tone are unchanged, and the tests of [[TASK-0085-Replace-Reads-Only-What-The-Lasso-Holds]] and [[TASK-0088-Refilling-A-Shape-On-The-Tone-Layer-Is-Faster]] about what is deleted pass unchanged.
+- [ ] The user's layer is opened again after every ending, a failure included.
+- [ ] The progress bar never goes back, and the step names on the screen fit the new order.
+- [ ] The code that writes the sticker a second time is gone.
+- [ ] `npm test`, `npx tsc --noEmit` and `npm run lint` pass, and [[TST-0001-Unit-Tests]] has the run.
+- [ ] On the tablet: a large Replace with nearby tone, with its time in Notes, the nearby tone still there, and undo bringing the old tone back.
+
+## Notes
+- **What it should save (estimate):** the fill of 26.0 s would take about 21.6 s, and the one of 20.2 s about 17.8 s.
+- **Nearby tone in the lasso is common.** The lasso takes a rectangle, so the tone of a shape beside or inside the curve of another one is in it.
+- **Working while the selection is open is not new.** The second write did so, with the copies of nearby tone being made, and the delete after it worked (1.0.18, twice).

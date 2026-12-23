@@ -55,7 +55,7 @@ counters:
   REQ: 0
   RISK: 5
   REL: 1
-  TASK: 88
+  TASK: 89
   TST: 12
   WF: 0
 
@@ -63,7 +63,7 @@ counters:
 focus:
   phase: ""        # Active development phase (PHASE-### note link/ID preferred)
   feature: "FEAT-0014"
-  task: "TASK-0080"
+  task: "TASK-0089"
   issue: ""
   release: ""
 
@@ -174,10 +174,14 @@ items:
       title: "Fill is much faster: Kotlin makes the strokes and reads the page"
       status: doing
       owner: "user:edwin"
-      tasks: ["TASK-0080", "TASK-0081", "TASK-0082", "TASK-0083", "TASK-0085", "TASK-0088"]
+      tasks: ["TASK-0080", "TASK-0081", "TASK-0082", "TASK-0083", "TASK-0085", "TASK-0088", "TASK-0089"]
       tests: ["TST-0001", "TST-0012"]
       risks: ["RISK-0001", "RISK-0004", "RISK-0005"]
   tasks:
+    TASK-0089:
+      file: docs/features/faster-fill/plan/tasks/TASK-0089-Replace-Looks-At-The-Old-Tone-First.md
+      status: doing
+      parent: FEAT-0014
     TASK-0088:
       file: docs/features/faster-fill/plan/tasks/TASK-0088-Refilling-A-Shape-On-The-Tone-Layer-Is-Faster.md
       status: doing
@@ -640,7 +644,7 @@ metrics:
     features_done: 6
     phases_total: 1
     phases_done: 0
-    tasks_total: 88
+    tasks_total: 89
     tasks_done: 53
     tests_total: 1
     tests_passing: 0

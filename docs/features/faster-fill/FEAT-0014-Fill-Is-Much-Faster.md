@@ -10,7 +10,7 @@ updated: 2026-12-23
 source: ["Edwin, 2026-12-23, asked whether Fill, and not only the preview, should be faster: \"yes, Fill itself should be faster too ... can we not read the page with kotlin as well?\"", "Edwin, 2026-12-23, handwritten on the test page: \"The only thing outstanding is making more of the shape visible on the page and allowing scrolling. But this needs to be made significantly faster.\""]
 goal: "A fill with Replace that takes 35 seconds today is on the page in about 15 seconds or less (an estimate), looks the same, never removes handwriting, and still goes with one tap on undo."
 requirements: []
-tasks: ["[[TASK-0080-Kotlin-Makes-The-Strokes-And-Writes-The-Sticker]]", "[[TASK-0081-Kotlin-Reads-The-Page-And-The-Old-Tone]]", "[[TASK-0082-The-Lasso-Check-Reads-Through-Kotlin]]", "[[TASK-0083-Time-The-Faster-Fill-On-The-Tablet]]", "[[TASK-0085-Replace-Reads-Only-What-The-Lasso-Holds]]", "[[TASK-0088-Refilling-A-Shape-On-The-Tone-Layer-Is-Faster]]"]
+tasks: ["[[TASK-0080-Kotlin-Makes-The-Strokes-And-Writes-The-Sticker]]", "[[TASK-0081-Kotlin-Reads-The-Page-And-The-Old-Tone]]", "[[TASK-0082-The-Lasso-Check-Reads-Through-Kotlin]]", "[[TASK-0083-Time-The-Faster-Fill-On-The-Tablet]]", "[[TASK-0085-Replace-Reads-Only-What-The-Lasso-Holds]]", "[[TASK-0088-Refilling-A-Shape-On-The-Tone-Layer-Is-Faster]]", "[[TASK-0089-Replace-Looks-At-The-Old-Tone-First]]"]
 release: ""
 acceptance_exception: ""
 acceptance: ""

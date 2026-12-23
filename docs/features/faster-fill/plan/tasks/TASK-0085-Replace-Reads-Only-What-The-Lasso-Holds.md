@@ -71,11 +71,15 @@ A fill with Replace reads every item on the page before it does anything else, a
 - **A first fill of a shape on the layer "Tone", 58 lines:** the tone landed in the shape. The whole fill took 4.7 s; a fill of 52 lines on this page took 12.5 s before this task. The log: `from the lasso, 1 items held, 0 tagged, 0 to remove`, `no selection is reported any more, after 4 asks`, sticker box `0,0 to 402,329`, moved to its place, `undo works`.
 - **The same shape filled again, 52 lines:** the old 58 lines went, the outline stayed, and the page closed by itself. It took 20.4 s, because the outline in the lasso sends Replace to the page. [[TASK-0088-Refilling-A-Shape-On-The-Tone-Layer-Is-Faster]] mends that.
 - **A Replace over a large fill with the outline on Main Layer, 09:57:** 1,537 old strokes went and 1,904 new ones came, in 21.5 s. The log: `from the lasso, 1537 items held, 1537 tagged, 1537 to remove, 0 nearby (rule all)` and `undo works`. The page was not read. Making took 5.7 s, the sticker 6.2 s, opening the layer and its wait 1.3 s, `lassoElements` 0.5 s, `getLassoElements` 1.3 s, the points 1.4 s, the delete 0.3 s, placing 2.6 s and saving 1.0 s. The same area took 26.4 s at 08:43, with fewer new strokes (1,537) and more old ones (2,005).
-- **Not tried yet:** a Replace with nearby tone.
+- **Not tried in this run:** a Replace with nearby tone. It ran on 1.0.18, see below.
 
 ### On the tablet, 1.0.17, 2026-12-23, 10:19
 - **A Replace with the outline on Main Layer, then undo:** 67 new lines for 93 old ones in 7.1 s, without reading the page. A Replace of the same area took 17.7 s at 09:06 (93 new for 88 old). Edwin: "undo brought the old tone back".
 - **It took three taps on undo.** The undo list went 5, 4, 3, 2: the change back to Main Layer, the new tone, and then the old tone's removal. A fourth tap took back the opening of the layer "Tone".
+
+### On the tablet, 1.0.18, 2026-12-23, 10:41 to 10:44
+- **Two large Replaces with nearby tone.** The first: 1,672 items held, 1,653 to remove, 19 nearby; 2,190 new strokes in 26.0 s. The second: 2,209 held, 2,190 to remove, 19 nearby; 1,551 new strokes in 20.2 s. Both say "19 marks of nearby tone went with them and go back in the sticker" and `undo works`.
+- **Where the 26.0 s went:** making 4.4 s, sticker 4.4 s, opening the layer 1.3 s, `lassoElements` 0.8 s, `getLassoElements` 3.6 s, the points and the judging 2.3 s, the sticker again 4.4 s, the delete 0.4 s, placing 2.6 s, saving 1.1 s.
 
 ### What only the tablet can show
 - What `lassoElements` answers when the rectangle holds nothing. If it refuses, a fill without old tone on an empty spot still reads the whole page and is no faster. The log line `replace: from the page, because lassoElements: …` shows it.
