@@ -2,7 +2,7 @@
 type: "[[task]]"
 id: TASK-0093
 title: "A question mark under Fill opens a page that shows how to use the plugin"
-status: doing
+status: done
 phase:
 owner: unassigned
 created: 2026-12-23

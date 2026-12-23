@@ -2,7 +2,7 @@
 type: "[[task]]"
 id: TASK-0092
 title: "Cancel and Fill are in the title bar, and all messages stand right under it"
-status: doing
+status: done
 phase:
 owner: unassigned
 created: 2026-12-23

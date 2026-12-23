@@ -34,10 +34,10 @@ Shape tone and Edge tone have the same title bar as Supernote's own Sticker plug
 
 ## Verification
 - `npx jest`: 22 suites, 1044 passed; `npx tsc --noEmit` and `npm run lint` clean ([[TST-0001-Unit-Tests]]).
-- On the tablet, 2026-12-23: both main pages, the help page and two fills ([[TASK-0094-The-New-Look-Runs-On-The-Tablet]]). Two steps of [[TST-0013-The-New-Look-And-The-Help-Page-On-Device]] are not confirmed yet.
+- On the tablet, 2026-12-23: both main pages, the help page and two fills ([[TASK-0094-The-New-Look-Runs-On-The-Tablet]]). Edwin walked [[TST-0013-The-New-Look-And-The-Help-Page-On-Device]]: pass.
 
 ## Impact
 Risk scan: no new dependency, environment variable, path or long step.
 
 ## Follow-ups
-- [ ] Steps 5 and 7 of TST-0013 on the tablet, then the independent review of FEAT-0015.
+- [ ] The independent review of FEAT-0015.

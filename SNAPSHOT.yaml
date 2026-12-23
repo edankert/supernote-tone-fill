@@ -63,7 +63,7 @@ counters:
 focus:
   phase: ""        # Active development phase (PHASE-### note link/ID preferred)
   feature: "FEAT-0015"
-  task: "TASK-0094"
+  task: ""
   issue: ""
   release: ""
 
@@ -189,15 +189,15 @@ items:
       parent: FEAT-0012
     TASK-0092:
       file: docs/features/supernotes-look/plan/tasks/TASK-0092-The-New-Title-Bar-And-The-Message-Band.md
-      status: doing
+      status: done
       parent: FEAT-0015
     TASK-0093:
       file: docs/features/supernotes-look/plan/tasks/TASK-0093-The-Question-Mark-And-The-Help-Page.md
-      status: doing
+      status: done
       parent: FEAT-0015
     TASK-0094:
       file: docs/features/supernotes-look/plan/tasks/TASK-0094-The-New-Look-Runs-On-The-Tablet.md
-      status: doing
+      status: done
       parent: FEAT-0015
     TASK-0091:
       file: docs/features/faster-fill/plan/tasks/TASK-0091-Nearby-Tone-Goes-Back-Without-Being-Copied.md
@@ -674,7 +674,7 @@ metrics:
     phases_total: 1
     phases_done: 0
     tasks_total: 95
-    tasks_done: 53
+    tasks_done: 56
     tests_total: 1
     tests_passing: 0
     tests_failing: 0

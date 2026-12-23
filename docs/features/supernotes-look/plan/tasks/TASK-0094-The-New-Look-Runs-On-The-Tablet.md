@@ -2,7 +2,7 @@
 type: "[[task]]"
 id: TASK-0094
 title: "The new look and the help page run on the tablet"
-status: doing
+status: done
 phase:
 owner: unassigned
 created: 2026-12-23
@@ -23,15 +23,15 @@ Edwin gets a build with the new title bar, the message band and the help page, a
 
 ## Definition of Done
 - [x] A build made with `npm run build:plugin` is in `MyStyle` on the tablet with the same md5 as here. Evidence: 1.0.23 (versionCode 42), md5 `cd141af9b3aec31784415dd23530a4cb` on both, 2026-12-23, 14:55.
-- [ ] Edwin has walked [[TST-0013-The-New-Look-And-The-Help-Page-On-Device]].
+- [x] Edwin has walked [[TST-0013-The-New-Look-And-The-Help-Page-On-Device]]. Evidence: a pass in `docs/releases/ledgers/WORKING-supernote.json`, 2026-12-23, and the Evidence section there.
 - [x] It is written down whether Shape tone's main page fits without "▼ More below", which [[TASK-0084-The-Two-Preview-Boxes-Are-A-Little-Smaller]] waits for.
 - [x] Opening Shape tone and Edge tone takes no longer than on 1.0.22. Evidence: Edge tone 3.2 s against 4.0 s with Lines, and 2.6 s against 5.8 s with Along. Shape tone 2.7 s with Along; it was not opened on 1.0.22, and the nearest earlier opening, on an older build the same day at 13:16, took 4.5 s.
 
 ## Handoff (2026-12-23, 15:51)
 - **Done:** build 1.0.23 is on the tablet and Edwin has tried it. He filled the big shape once with Shape tone and once with Edge tone, and said "done, read the log". The times are under "Measured" below.
-- **Next:** both main pages and the help page have been seen in screenshots (15:56 to 15:59). Two steps of TST-0013 are left, named below.
+- **Next:** both main pages and the help page have been seen in screenshots (15:56 to 15:59). TST-0013 is walked; next is the independent review of FEAT-0015.
 - **Edwin, 2026-12-23:** "I like the bold row names and yes, I can see the help info no problem, looks good as well."
-- **Not confirmed from TST-0013:** a tap on "Cancel" while a fill runs (step 5), and an open line with Shape tone (step 7). Both have unit tests in `screens.test.tsx`.
+- **The last two steps of TST-0013,** Edwin, 2026-12-23: "I pressed cancel, nothing happens. 2. it says exactly that."
 - **Set aside:** making the lasso from the Mac with made-up pen input, because it would touch his note. Opening the help page from the open screen, scrolling it and going back was done from the Mac.
 - **Told to Edwin:** "Cancel" is grey during a fill, which changes the choice of 2026-12-13. He has not objected.
 

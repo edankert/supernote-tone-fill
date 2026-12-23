@@ -52,3 +52,7 @@ related: ["[[ISS-0004-Back-Button-Smaller-Than-Close-And-System-Back]]", "[[FEAT
 1. [[TASK-0092-The-New-Title-Bar-And-The-Message-Band]]
 2. [[TASK-0093-The-Question-Mark-And-The-Help-Page]]
 3. [[TASK-0094-The-New-Look-Runs-On-The-Tablet]]
+
+## Verification
+- 2026-12-23, on the Mac, tree of cd077a8 plus notes: `npx jest --silent`: 22 passed, 22 total suites; 1044 passed, 1044 total tests. `npx tsc --noEmit` and `npm run lint` clean.
+- 2026-12-23, on the tablet, build 1.0.23: Edwin walked [[TST-0013-The-New-Look-And-The-Help-Page-On-Device]], pass.
