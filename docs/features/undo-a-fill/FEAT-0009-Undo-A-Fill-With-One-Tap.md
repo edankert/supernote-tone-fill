@@ -54,7 +54,7 @@ Out of scope:
 - After a fill with Replace, the first undo removes the new tone and the second brings the old tone back.
 - The tone lands in the same place, at the same width and in the same colours as with 1.0.0, and the background stays under the marks.
 - Replace never removes a stroke that is not old tone, also when the lasso round the old tone catches one.
-- When a fill cannot be undone, the screen stays open and says so.
+- When a fill cannot be undone, the user is told. When it is known beforehand, because the outline is on the layer the tone goes on, the page says so when it opens and closes after the fill ([[TASK-0086-The-Page-Says-When-Replace-Will-Empty-Undo]]). Else the screen stays open and says so.
 - The stand-in tests of [[TASK-0061-A-Fill-Goes-On-The-Page-As-One-Sticker]] and [[TASK-0062-Replace-Takes-Old-Tone-Away-With-A-Lasso]], `npm test`, `npx tsc --noEmit` and `npm run lint` pass.
 
 ## Verification

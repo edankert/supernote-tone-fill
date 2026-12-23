@@ -958,7 +958,7 @@ function App(): React.JSX.Element {
   const layerChoice: LayerChoice = useMemo(() => (layerPick === 'new' ? {kind: 'new', name: newName} : {kind: 'existing', layerId: layerPick}), [layerPick, newName]);
   const layerTarget = layers ? resolveLayerChoice(layers, layerChoice) : null;
   /** Said at the top of the page before Fill, so the page need not stay open after it. */
-  const emptiesUndo = undoNotice(outline, layerTarget, settings.oldTone);
+  const emptiesUndo = undoNotice(outline ? outline.layers : null, layerTarget, settings.oldTone);
   const verdict = layersVerdict(layers);
   const noLayers = layers !== null && !verdict.canFill;
   /** The line above Fill: "Working out the tone…" until the marks belong to the settings on the screen, then the cost. */

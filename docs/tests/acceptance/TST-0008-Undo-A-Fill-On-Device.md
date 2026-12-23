@@ -42,7 +42,7 @@ The build of [[TASK-0064-Build-1-0-1-And-Walk-Its-Tablet-Checks]] is installed. 
 5. Draw an outline that covers most of the page. Set Dots with a high density so the line above Fill says over 2000 marks (the most is 3000). Note the clock times as in step 4, and tap undo once.
 6. Draw a bent pipe, lasso it and fill it with Pattern Along. Tap undo once, then redo.
 7. On a new outline set Pattern Dots, Shade White and Background Black, and Fill. Look closely at the dots. Tap undo once.
-8. Draw an outline on Main Layer, lasso it, set Layer to "Main Layer" and Old tone to Replace, and Fill twice with different patterns.
+8. Draw an outline on Main Layer, lasso it, set Layer to "Main Layer" and Old tone to Replace, and Fill twice with different patterns. Read the top of the page each time before tapping Fill.
 9. Fill two outlines that touch, both on "Tone". Then lasso one of them and Fill it again with Replace.
 10. Fill an outline that touches the edge of the page. Tap undo once.
 11. Draw a curved line, lasso it, tap "Edge tone" and Fill. Tap undo once, then redo.
@@ -56,7 +56,7 @@ The build of [[TASK-0064-Build-1-0-1-And-Walk-Its-Tablet-Checks]] is installed. 
 5. Recorded, not judged: whether the fill went in as one sticker or took the old way, and how long it took. If it went in as a sticker, one undo takes it all away.
 6. The pipe's lines are bent as before, not straight pieces, and one undo takes them away. Recorded: whether the sticker took the polygons or the fill retried with straight pieces.
 7. The white dots lie over the black, as with 1.0.0. One undo takes both away.
-8. The outline stays after both fills. The screen stays open after each and says that undo can't take this fill away, because the lasso round the old tone also holds the outline.
+8. Before each fill the top of the page says that the outline is on "Main Layer", the layer this tone goes on, and that undo is emptied if the fill replaces old tone. The outline stays after both fills, and the page closes by itself after each (TASK-0086). The first fill can be undone when there was no old tone. After the second fill undo is empty.
 9. The tone of the other outline stays. Recorded, not judged: whether the second fill could be undone or took the old way with the sentence.
 10. The tone reaches the page's edge in the right place, and one undo takes it away.
 11. One undo takes the Edge tone fill away, and redo brings it back.

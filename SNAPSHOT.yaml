@@ -63,7 +63,7 @@ counters:
 focus:
   phase: ""        # Active development phase (PHASE-### note link/ID preferred)
   feature: "FEAT-0009"
-  task: "TASK-0087"
+  task: "TASK-0086"
   issue: ""
   release: ""
 
@@ -184,7 +184,7 @@ items:
       parent: FEAT-0009
     TASK-0087:
       file: docs/features/undo-a-fill/plan/tasks/TASK-0087-Small-Lassos-Take-The-Tone-And-Leave-Your-Lines.md
-      status: doing
+      status: cancelled
       parent: FEAT-0009
     TASK-0085:
       file: docs/features/faster-fill/plan/tasks/TASK-0085-Replace-Reads-Only-What-The-Lasso-Holds.md

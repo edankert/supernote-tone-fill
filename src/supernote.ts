@@ -38,8 +38,6 @@ import {
   heldVerdict,
   lassoRectForArea,
   lassoVerdict,
-  measuringRects,
-  reachesInto,
   markCopyOf,
   strokesByNumber,
   withListedPoints,
@@ -277,9 +275,8 @@ export async function readLayers(page: PageInfo): Promise<Layer[]> {
  * The lassoed lines as outline lines. `shapesOnly` is true when the handwriting could not be read and only shapes were used.
  * `layers` holds the layer numbers the outline's elements are on, or null when one is not known (always with `shapesOnly`).
  * `unread` counts the selected lines that could not be read, so the screen can say that the outline misses them.
- * `tone` counts Tone Fill's own marks in the selection, which are not read as outline.
  */
-export type LassoOutline = {strokes: OutlineStroke[]; shapesOnly: boolean; layers: number[] | null; unread: number; tone: number};
+export type LassoOutline = {strokes: OutlineStroke[]; shapesOnly: boolean; layers: number[] | null; unread: number};
 
 /** One lassoed element as the device gives it. `userData` is a tone tag (src/tag.ts) on a mark the plugin drew. */
 type LassoElement = {type?: any; geometry?: any; userData?: unknown; [field: string]: any};
@@ -352,7 +349,6 @@ export async function readLassoOutline(): Promise<LassoOutline> {
   let onlyTone = false;
   let layers: number[] | null = null;
   let unread = 0;
-  let tone = 0;
   try {
     const res = (await timed('lasso: getLassoElements', () => PluginCommAPI.getLassoElements())) as ApiResponse<LassoElement[]>;
     if (!res?.success || !Array.isArray(res.result)) {
@@ -361,7 +357,6 @@ export async function readLassoOutline(): Promise<LassoOutline> {
       const elements = res.result;
       const outline = elements.filter(el => !isToneElement(el));
       const skipped = elements.length - outline.length;
-      tone = skipped;
       onlyTone = elements.length > 0 && outline.length === 0;
       layers = outlineLayersOf(outline);
       const first = elements[0];
@@ -396,12 +391,12 @@ export async function readLassoOutline(): Promise<LassoOutline> {
     logLine('lasso: getLassoElements threw: ' + (e as Error).message);
   }
   if (strokes.length > 0) {
-    return {strokes, shapesOnly: false, layers, unread, tone};
+    return {strokes, shapesOnly: false, layers, unread};
   }
   if (onlyTone) {
     // The shapes call would give the same tone lines back with no tag, and they would be read as outline.
     logLine('lasso: every lassoed element is tone the plugin drew; no outline');
-    return {strokes: [], shapesOnly: false, layers: null, unread, tone};
+    return {strokes: [], shapesOnly: false, layers: null, unread};
   }
   const geo = (await timed('lasso: getLassoGeometries', () => PluginCommAPI.getLassoGeometries())) as ApiResponse<ShapeGeometry[]>;
   if (!geo?.success) {
@@ -410,7 +405,7 @@ export async function readLassoOutline(): Promise<LassoOutline> {
   const shapes = Array.isArray(geo.result) ? geo.result : [];
   const fromShapes = shapes.map(g => shapeStroke(g)).filter((s): s is OutlineStroke => s !== null);
   logLine(`lasso: fell back to ${shapes.length} shapes, ${fromShapes.length} outline lines`);
-  return {strokes: fromShapes, shapesOnly: true, layers: null, unread, tone};
+  return {strokes: fromShapes, shapesOnly: true, layers: null, unread};
 }
 
 // ---- Drawing the tone -------------------------------------------------------------------------------------------------
@@ -1216,41 +1211,6 @@ async function drawToneTimed(
   };
 
   /**
-   * TRIAL (TASK-0087): selects a few rectangles one after the other and writes down what each holds, beside what it would
-   * hold by the drawn line, by the points and by the box of the old marks. It only reads. Whatever goes wrong changes
-   * nothing but the log.
-   */
-  const measureSmallLassos = async (old: Map<number, Point[]>): Promise<void> => {
-    try {
-      for (const {name, rect} of measuringRects(opts.region, page.size)) {
-        const where = `${rect.left},${rect.top} to ${rect.right},${rect.bottom}`;
-        const refused = await refusal('lassoElements ' + name, () => PluginCommAPI.lassoElements(rect));
-        if (refused !== null) {
-          logLine(`trial: small lasso, ${name} (${where}): refused, ${refused}`);
-          await closeLasso();
-          continue;
-        }
-        const res = (await PluginCommAPI.getLassoElements()) as ApiResponse<LassoElement[]>;
-        const items = res?.success && Array.isArray(res.result) ? res.result : null;
-        if (items === null) {
-          logLine(`trial: small lasso, ${name} (${where}): not read, ${describeError(res)}`);
-        } else {
-          const reach = [...old.values()].map(points => reachesInto(points, rect));
-          logLine(
-            `trial: small lasso, ${name} (${where}): holds ${items.length}, ${items.filter(el => old.has(el.numInPage)).length} of the ${old.size} old marks, ` +
-              `${items.filter(el => !isToneElement(el)).length} not Tone Fill's; expected by line ${reach.filter(r => r.line).length}, by points ${reach.filter(r => r.point).length}, by box ${reach.filter(r => r.box).length}`,
-          );
-          await recycleAll(items);
-        }
-        await closeLasso();
-      }
-    } catch (e) {
-      logLine('trial: small lassos failed: ' + messageOf(e));
-      await closeLasso();
-    }
-  };
-
-  /**
    * Takes the old tone away by what the lasso holds alone, without reading the page. `unsure` says the page has to be
    * read to decide. `why` says why old tone that was found could not be taken away; it is null when it went and when
    * there is none.
@@ -1263,8 +1223,6 @@ async function drawToneTimed(
     const {held} = selected;
     let verdict: HeldVerdict;
     let copies: (MarkCopy | null)[] = [];
-    /** TRIAL: the old marks as plain data, when something that is not Tone Fill's lies among them. */
-    let among: Map<number, Point[]> | null = null;
     try {
       await readStrokePoints(held as PageElement[], target.layerId);
       countKotlinFill(held, 'lasso', page);
@@ -1272,18 +1230,12 @@ async function drawToneTimed(
       // The copies are read now: the held elements are recycled next, and the device's copy of their points goes with that.
       if (verdict.kind === 'with-neighbours') {
         copies = verdict.extras.map(i => markCopyOf(held[i]));
-      } else if (verdict.kind === 'unsure' && held.some(el => !isToneElement(el))) {
-        const nums = new Set(toneElementsToRemove(held as PageElement[], target.layerId, opts.region, rule));
-        among = new Map(held.filter(el => nums.has(el.numInPage)).map(el => [el.numInPage as number, (el.strokePoints ?? el.geometry?.points ?? []) as Point[]]));
       }
     } finally {
       await recycleAll(held);
     }
     if (verdict.kind === 'unsure') {
       await closeLasso();
-      if (among !== null && among.size > 0) {
-        await measureSmallLassos(among);
-      }
       return {unsure: verdict.reason};
     }
     logLine(`replace: from the lasso, ${verdict.held} items held, ${verdict.tagged} tagged, ${verdict.expected} to remove, ${verdict.extras.length} nearby (rule ${rule})`);
