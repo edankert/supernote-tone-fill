@@ -2279,6 +2279,23 @@ export type UndoWay = 'works' | 'refused' | 'lost';
 /** The sentence after a fill drawn the old way. */
 export const UNDO_REFUSED_SENTENCE = "Undo can't take this fill away.";
 
+/**
+ * The sentence at the top of the main page when Fill is going to empty the Supernote's undo list, or null. The outline
+ * and old tone are on the layer the tone goes on, so the lasso that takes old tone away would hold the outline too. Then
+ * Replace goes through the note's file, which cannot be undone (ISS-0005). `tone` is the number of Tone Fill's own marks
+ * in the user's selection. Without any, there is nothing to replace and undo works.
+ */
+export function undoNotice(
+  outline: {layers: number[] | null; tone: number} | null,
+  target: {layerId: number; name: string; exists: boolean} | null,
+  oldTone: OldTone,
+): string | null {
+  if (!outline || !target || !target.exists || oldTone !== 'replace' || outline.tone === 0 || replaceRule(outline.layers, target.layerId) === 'all') {
+    return null;
+  }
+  return `Your outline is on the layer "${target.name}", together with old tone. Replacing that tone empties undo. To keep undo, draw outlines on another layer.`;
+}
+
 /** The sentence when the sticker is on the page and could not be put in its place. */
 export const MISPLACED_SENTENCE = 'The tone may be in the wrong place. Close this screen, tap undo to take it away, and fill again.';
 
@@ -2317,16 +2334,17 @@ export type FillReport = {
 
 /**
  * True when the screen closes by itself: every mark went in as a sticker, so one tap on undo takes the fill away, and
- * nothing happened that the user must read about. A fill drawn the old way stays open, so its sentence is read. A fill
+ * nothing happened that the user must read about. A fill drawn the old way stays open, so its sentence is read, unless
+ * the page already said before the fill that undo would be emptied (`told`, undoNotice). A fill
  * the tablet slept through keeps the screen open, so its result line can say how long the tablet slept.
  */
-export function closesAfterFill(report: FillReport): boolean {
+export function closesAfterFill(report: FillReport, told: boolean = false): boolean {
   return (
     report.error === null &&
     report.requested > 0 &&
     report.drawn === report.requested &&
     report.removeFailed === null &&
-    report.undo === 'works' &&
+    (report.undo === 'works' || (told && report.undo === 'refused' && report.reloaded)) &&
     !report.leftOnLayer &&
     report.asleepMs === 0
   );
@@ -3052,6 +3070,89 @@ export function lassoRectForArea(region: Region, page?: Size | null): Rect | nul
     bottom = Math.min(page.height, bottom);
   }
   return right > left && bottom > top ? {left: Math.floor(left), top: Math.floor(top), right: Math.ceil(right), bottom: Math.ceil(bottom)} : null;
+}
+
+/** How far the measured rectangles stay from the edge of the area, in page pixels, and how wide the narrow strips are. */
+const INNER_MARGIN_PX = 12;
+const STRIP_PX = 10;
+
+/** The largest upright rectangle whose cells all lie in the area, in page pixels, or null when the area has no cell. */
+export function largestRectInside(region: Region): Rect | null {
+  const {cols, rows, cell, origin, cells} = region;
+  const heights = new Array<number>(cols + 1).fill(0);
+  let best = 0;
+  let found: Rect | null = null;
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      heights[c] = cells[r * cols + c] ? heights[c] + 1 : 0;
+    }
+    // The columns whose bars are still open, each with the column its rectangle starts at.
+    const open: {from: number; height: number}[] = [];
+    for (let c = 0; c <= cols; c++) {
+      let from = c;
+      while (open.length > 0 && open[open.length - 1].height >= heights[c]) {
+        const bar = open.pop()!;
+        from = bar.from;
+        if (bar.height * (c - from) > best) {
+          best = bar.height * (c - from);
+          found = {left: origin.x + from * cell, top: origin.y + (r + 1 - bar.height) * cell, right: origin.x + c * cell, bottom: origin.y + (r + 1) * cell};
+        }
+      }
+      open.push({from, height: heights[c]});
+    }
+  }
+  return found;
+}
+
+/**
+ * TRIAL (TASK-0087): the rectangles that show how the tablet's lasso decides what lies in it. Three lie wholly inside the
+ * area, clear of the outline: the largest one, a narrow upright strip and a narrow level strip. The last is the upper
+ * part of the whole lasso, which cuts through the outline. Empty when the area is too small.
+ */
+export function measuringRects(region: Region, page?: Size | null): {name: string; rect: Rect}[] {
+  const whole = lassoRectForArea(region, page);
+  const most = largestRectInside(region);
+  if (!whole || !most) {
+    return [];
+  }
+  const inner = {left: Math.ceil(most.left + INNER_MARGIN_PX), top: Math.ceil(most.top + INNER_MARGIN_PX), right: Math.floor(most.right - INNER_MARGIN_PX), bottom: Math.floor(most.bottom - INNER_MARGIN_PX)};
+  if (inner.right - inner.left < 2 * STRIP_PX || inner.bottom - inner.top < 2 * STRIP_PX) {
+    return [];
+  }
+  const x = Math.round((inner.left + inner.right - STRIP_PX) / 2);
+  const y = Math.round((inner.top + inner.bottom - STRIP_PX) / 2);
+  return [
+    {name: 'inside', rect: inner},
+    {name: 'upright strip', rect: {...inner, left: x, right: x + STRIP_PX}},
+    {name: 'level strip', rect: {...inner, top: y, bottom: y + STRIP_PX}},
+    {name: 'upper part', rect: {...whole, bottom: Math.round(whole.top + (whole.bottom - whole.top) * 0.6)}},
+  ];
+}
+
+/** Whether a mark's points reach into a rectangle: by the line through them, by a point itself, and by the box round them. */
+export function reachesInto(points: Point[], rect: Rect): {line: boolean; point: boolean; box: boolean} {
+  const point = points.some(p => p.x >= rect.left && p.x <= rect.right && p.y >= rect.top && p.y <= rect.bottom);
+  const xs = points.map(p => p.x);
+  const ys = points.map(p => p.y);
+  const box = points.length > 0 && Math.min(...xs) <= rect.right && Math.max(...xs) >= rect.left && Math.min(...ys) <= rect.bottom && Math.max(...ys) >= rect.top;
+  const crosses = (a: Point, b: Point): boolean => {
+    let from = 0;
+    let to = 1;
+    for (const [start, step, low, high] of [[a.x, b.x - a.x, rect.left, rect.right], [a.y, b.y - a.y, rect.top, rect.bottom]]) {
+      if (step === 0) {
+        if (start < low || start > high) {
+          return false;
+        }
+        continue;
+      }
+      const t1 = (low - start) / step;
+      const t2 = (high - start) / step;
+      from = Math.max(from, Math.min(t1, t2));
+      to = Math.min(to, Math.max(t1, t2));
+    }
+    return from <= to;
+  };
+  return {line: point || (box && points.some((p, i) => i > 0 && crosses(points[i - 1], p))), point, box};
 }
 
 /** The `type` of a copied pen stroke; a copied shape's `type` is the name of its geometry. */

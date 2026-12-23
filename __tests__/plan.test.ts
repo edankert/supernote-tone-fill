@@ -72,6 +72,10 @@ import {
   fillMessage,
   fillProgress,
   fillSeconds,
+  largestRectInside,
+  measuringRects,
+  reachesInto,
+  undoNotice,
   unreadSentence,
   foundSentence,
   freshLayerName,
@@ -933,6 +937,52 @@ describe('after a fill', () => {
     const oldWay: FillReport = {...ok, undo: 'refused'};
     expect(closesAfterFill(oldWay)).toBe(false);
     expect(fillMessage(oldWay, 'lines')).toBe('Drew 45 lines on the layer "Tone". Undo can\'t take this fill away.');
+  });
+  it('closes after the old way when the page said beforehand that undo would be emptied, and only then', () => {
+    const oldWay: FillReport = {...ok, undo: 'refused'};
+    expect(closesAfterFill(oldWay, true)).toBe(true);
+    for (const trouble of [{reloaded: false}, {leftOnLayer: true}, {removeFailed: 'busy'}, {drawn: 3}, {error: 'busy'}, {undo: 'lost' as const}, {asleepMs: 9000}]) {
+      expect(closesAfterFill({...oldWay, ...trouble}, true)).toBe(false);
+    }
+  });
+  it('finds the largest rectangle inside an area', () => {
+    // An L of cells: a column of 2 by 6 and a foot of 5 by 2.
+    const rows = ['##...', '##...', '##...', '##...', '#####', '#####'];
+    const cells = Uint8Array.from(rows.join('').split('').map(c => (c === '#' ? 1 : 0)));
+    const region = {cols: 5, rows: 6, cell: 10, origin: {x: 100, y: 200}, cells, bounds: {left: 100, top: 200, right: 150, bottom: 260}, areaPx: 0, areas: 1};
+    expect(largestRectInside(region)).toEqual({left: 100, top: 200, right: 120, bottom: 260});
+    expect(largestRectInside({...region, cells: new Uint8Array(30)})).toBeNull();
+    // Too small for a margin of 12 px on each side and two strips.
+    expect(measuringRects(region)).toEqual([]);
+    const wide = {...region, cell: 100};
+    const rects = measuringRects(wide);
+    expect(rects.map(r => r.name)).toEqual(['inside', 'upright strip', 'level strip', 'upper part']);
+    expect(rects[0].rect).toEqual({left: 112, top: 212, right: 288, bottom: 788});
+    expect(rects[1].rect).toEqual({left: 195, top: 212, right: 205, bottom: 788});
+    expect(rects[2].rect).toEqual({left: 112, top: 495, right: 288, bottom: 505});
+  });
+  it('tells a line through a rectangle from a point in it and from a box over it', () => {
+    const rect = {left: 100, top: 100, right: 200, bottom: 200};
+    expect(reachesInto([{x: 0, y: 150}, {x: 300, y: 150}], rect)).toEqual({line: true, point: false, box: true});
+    expect(reachesInto([{x: 0, y: 150}, {x: 150, y: 150}], rect)).toEqual({line: true, point: true, box: true});
+    // Round the rectangle, as an outline goes.
+    const round = [{x: 50, y: 50}, {x: 250, y: 50}, {x: 250, y: 250}, {x: 50, y: 250}, {x: 50, y: 50}];
+    expect(reachesInto(round, rect)).toEqual({line: false, point: false, box: true});
+    expect(reachesInto([{x: 0, y: 0}, {x: 50, y: 300}], rect)).toEqual({line: false, point: false, box: false});
+    expect(reachesInto([], rect)).toEqual({line: false, point: false, box: false});
+  });
+  it('says before the fill that Replace will empty undo, only when the outline and old tone share the layer', () => {
+    const tone = {layerId: 1, name: 'Tone', exists: true};
+    const shared = {layers: [1], tone: 52};
+    expect(undoNotice(shared, tone, 'replace')).toMatch(/^Your outline is on the layer "Tone", together with old tone\. .*empties undo\./);
+    expect(undoNotice({layers: [0, 1], tone: 52}, tone, 'replace')).not.toBeNull();
+    expect(undoNotice({layers: null, tone: 52}, tone, 'replace')).not.toBeNull();
+    expect(undoNotice(shared, tone, 'keep')).toBeNull();
+    expect(undoNotice({layers: [0], tone: 52}, tone, 'replace')).toBeNull();
+    expect(undoNotice({layers: [1], tone: 0}, tone, 'replace')).toBeNull();
+    expect(undoNotice(shared, {...tone, exists: false}, 'replace')).toBeNull();
+    expect(undoNotice(shared, null, 'replace')).toBeNull();
+    expect(undoNotice(null, tone, 'replace')).toBeNull();
   });
   it('says the tone may be in the wrong place when the sticker could be neither placed nor taken away', () => {
     const lost: FillReport = {...ok, undo: 'lost'};

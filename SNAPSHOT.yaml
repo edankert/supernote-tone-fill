@@ -55,15 +55,15 @@ counters:
   REQ: 0
   RISK: 5
   REL: 1
-  TASK: 85
+  TASK: 87
   TST: 12
   WF: 0
 
 # Current focus (set when something is actively being worked).
 focus:
   phase: ""        # Active development phase (PHASE-### note link/ID preferred)
-  feature: "FEAT-0014"
-  task: "TASK-0085"
+  feature: "FEAT-0009"
+  task: "TASK-0087"
   issue: ""
   release: ""
 
@@ -138,7 +138,7 @@ items:
       title: "Undo a fill with one tap"
       status: doing
       owner: "user:edwin"
-      tasks: ["TASK-0061", "TASK-0062", "TASK-0063", "TASK-0067", "TASK-0071"]
+      tasks: ["TASK-0061", "TASK-0062", "TASK-0063", "TASK-0067", "TASK-0071", "TASK-0086", "TASK-0087"]
       tests: ["TST-0001", "TST-0008"]
       risks: ["RISK-0005", "RISK-0001"]
     FEAT-0010:
@@ -178,6 +178,14 @@ items:
       tests: ["TST-0001", "TST-0012"]
       risks: ["RISK-0001", "RISK-0004", "RISK-0005"]
   tasks:
+    TASK-0086:
+      file: docs/features/undo-a-fill/plan/tasks/TASK-0086-The-Page-Says-When-Replace-Will-Empty-Undo.md
+      status: doing
+      parent: FEAT-0009
+    TASK-0087:
+      file: docs/features/undo-a-fill/plan/tasks/TASK-0087-Small-Lassos-Take-The-Tone-And-Leave-Your-Lines.md
+      status: doing
+      parent: FEAT-0009
     TASK-0085:
       file: docs/features/faster-fill/plan/tasks/TASK-0085-Replace-Reads-Only-What-The-Lasso-Holds.md
       status: doing
@@ -628,13 +636,13 @@ metrics:
     features_done: 6
     phases_total: 1
     phases_done: 0
-    tasks_total: 85
+    tasks_total: 87
     tasks_done: 53
     tests_total: 1
     tests_passing: 0
     tests_failing: 0
-    issues_open: 4
-    issues_triage: 1
+    issues_open: 5
+    issues_triage: 0
     risks_open: 4
     releases_total: 1
     decisions_total: 0

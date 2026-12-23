@@ -2,18 +2,18 @@
 type: "[[issue]]"
 id: ISS-0005
 title: "Replace empties the undo list when the outline is on the same layer as the tone"
-status: triage
+status: open
 phase:
 owner: unassigned
 created: 2026-12-23
 updated: 2026-12-23
-source: ["Edwin, 2026-12-23, after a small Replace on 1.0.11: \"there was an issue with the latest draw, please check\""]
+source: ["Edwin, 2026-12-23, after a small Replace on 1.0.11: \"there was an issue with the latest draw, please check\"", "Edwin, 2026-12-23: \"yes, the lost undo is what I meant\" and \"I do think people accidentally or not might write on the tone layer and we need to be able to handle this\""]
 reported_by: "user:edwin"
 question: ""
 severity: medium
 component: "src/supernote.ts (drawToneTimed, takeOldToneAway, removeThroughFile)"
 parent: "[[FEAT-0009-Undo-A-Fill-With-One-Tap]]"
-related: ["[[TASK-0062-Replace-Takes-Old-Tone-Away-With-A-Lasso]]", "[[TASK-0085-Replace-Reads-Only-What-The-Lasso-Holds]]", "[[RISK-0005-A-Fill-Drawn-As-A-Sticker-Can-Take-Away-The-Wrong-Strokes]]", "[[TST-0008-Undo-A-Fill-On-Device]]"]
+related: ["[[TASK-0086-The-Page-Says-When-Replace-Will-Empty-Undo]]", "[[TASK-0062-Replace-Takes-Old-Tone-Away-With-A-Lasso]]", "[[TASK-0085-Replace-Reads-Only-What-The-Lasso-Holds]]", "[[RISK-0005-A-Fill-Drawn-As-A-Sticker-Can-Take-Away-The-Wrong-Strokes]]", "[[TST-0008-Undo-A-Fill-On-Device]]"]
 tests: ["[[TST-0008-Undo-A-Fill-On-Device]]"]
 ---
 
@@ -25,7 +25,7 @@ Edwin replaced the tone in a small outline. The new tone is right, but undo and 
 > [!quote] As reported (Edwin, 2026-12-23)
 > there was an issue with the latest draw, please check
 
-He did not say what he saw. That undo is the issue he means is read from the log and from the screen.
+Edwin confirmed that the lost undo is what he meant. He wants Replace to work with undo when someone draws on the tone's layer, by accident or not.
 
 ## Repro
 1. Open the layer "Tone" in the Layers panel and draw a closed outline on it.
@@ -47,9 +47,13 @@ The tablet's log, 1.0.11, 2026-12-23, 08:55:50 to 08:56:26:
 ## Cause
 The lasso takes everything in its rectangle on the open layer, and deleting takes all of it. With the outline in it, the plugin does not delete, because that would take Edwin's own line away. That part is right. What is left is the old way, which costs the undo list. [[TASK-0062-Replace-Takes-Old-Tone-Away-With-A-Lasso]] foresaw this and left open how often it would happen in real drawing.
 
-**Not known: why the outline was on the layer "Tone".** After the large fill the plugin opened layer 0 again ("modifyLayers, open 0", 08:44:01). Half a minute later the outline was drawn on layer 1. Either Edwin chose that layer, or undoing the large fill opened it. Step 6 of the session asked him to undo that fill once. If undo does open the tone's layer, everyone who undoes a fill goes on drawing on "Tone" without noticing.
+**How the outline can end up on the layer "Tone" without anyone choosing it.** Opening a layer is most likely a step in the undo list too. For a fill from Main Layer the plugin opens "Tone", places the tone and opens Main Layer again. On 2026-12-23 at 09:04 the list grew at each of the three: "undoList 6", "7", "8" (note app's log, 1.0.11). So the first undo would only open "Tone" again, the second would take the tone away, and the user would still be on "Tone". What is drawn next lands there. This is read from the log. Nobody has watched it on the tablet yet.
 
-## Possible ways out
-- **Say it before the fill.** The screen knows the outline's layer when it opens. It could say that a Replace here cannot be undone, and how to avoid it.
-- **Several small lassos inside the outline.** A rectangle that does not touch the outline holds only tone. Each one is a step of its own in the undo list, and Dots would need many.
-- **Not possible:** deleting the outline with the tone and drawing a copy back. The copy would not be Edwin's own stroke any more.
+That also touches [[FEAT-0009-Undo-A-Fill-With-One-Tap]]: from another layer, taking a fill away would need two taps and not one, and a third to get back to the own layer.
+
+Edwin, 2026-12-23: "Don't worry about the undo functionality, you are doing everything right there, work on the actual reason we see this issue." So these steps stay as they are.
+
+## What is done
+- **The cause itself:** several small lassos inside the outline, which touch tone and not the user's lines ([[TASK-0087-Small-Lassos-Take-The-Tone-And-Leave-Your-Lines]]). It is not known yet whether the tablet's lasso leaves out a stroke that goes round its rectangle, so that is measured first.
+- **Where undo is still emptied,** the page says so when it opens, and closes after the fill as usual ([[TASK-0086-The-Page-Says-When-Replace-Will-Empty-Undo]]).
+- **Not possible:** deleting the outline with the tone and drawing a copy back. The copy would not be the user's own stroke any more.

@@ -1236,6 +1236,40 @@ describe('Replace reads what the lasso holds, not the page (TASK-0085)', () => {
     expect(note.page.some(e => e.numInPage === 7 || e.numInPage === 8)).toBe(false);
   });
 
+  it('TRIAL: measures four small lassos when the outline lies among the old tone, and deletes nothing with a lasso', async () => {
+    const page = [penMark(5, 100, 400, ''), shape(7, 200), penMark(8, 220)];
+    note.page = [...page];
+    const before = await replace([TONE]);
+    expect(before).toMatchObject({undo: 'refused', removed: 2, removeFailed: null, drawn: 3});
+    const lines = logged().filter(l => l.startsWith('TFTIME trial: small lasso, '));
+    expect(lines.map(l => l.split(',')[1].replace(/ \(.*/, '').trim())).toEqual(['inside', 'upright strip', 'level strip', 'upper part']);
+    expect(note.calls).not.toContain('deleteLassoElements');
+    expect(note.held).toBeNull();
+    expect(note.page.some(e => e.numInPage === 5)).toBe(true);
+    // The selection of the page's own items made the same way, but the measuring breaks at its first call: the same fill.
+    const api = jest.requireMock('sn-plugin-lib').PluginCommAPI;
+    const real = api.lassoElements;
+    const realHeld = api.getLassoElements;
+    let asked = 0;
+    jest.spyOn(api, 'getLassoElements').mockImplementationOnce(realHeld).mockImplementationOnce(async () => Promise.reject(new Error('gone')));
+    jest.spyOn(api, 'lassoElements').mockImplementation(async (rect: unknown) => {
+      asked++;
+      return real(rect);
+    });
+    note.page = [...page];
+    expect(await replace([TONE])).toMatchObject({undo: 'refused', removed: 2, removeFailed: null, drawn: 3});
+    expect(asked).toBeGreaterThan(1);
+    expect(logged()).toContain('TFTIME trial: small lassos failed: gone');
+    expect(note.page.some(e => e.numInPage === 5)).toBe(true);
+    expect(note.page.some(e => e.numInPage === 7 || e.numInPage === 8)).toBe(false);
+  });
+
+  it('TRIAL: measures nothing when the lasso holds only tone', async () => {
+    note.page = [shape(7, 200), penMark(8, 220)];
+    await replace([TONE]);
+    expect(logged().some(l => l.includes('small lasso'))).toBe(false);
+  });
+
   it('reads the page before the delete through the file, also when the delete of the lasso is refused', async () => {
     note.page = [shape(7, 200), shape(8, 220)];
     note.refuse = ['deleteLassoElements'];

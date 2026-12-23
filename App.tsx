@@ -111,6 +111,7 @@ import {
   toneSampleScene,
   tonePageRows,
   toneSummary,
+  undoNotice,
   unreadSentence,
   type Choice,
   type EdgeRead,
@@ -956,6 +957,8 @@ function App(): React.JSX.Element {
   /** The layer the tone goes on, as chosen in the layer row. */
   const layerChoice: LayerChoice = useMemo(() => (layerPick === 'new' ? {kind: 'new', name: newName} : {kind: 'existing', layerId: layerPick}), [layerPick, newName]);
   const layerTarget = layers ? resolveLayerChoice(layers, layerChoice) : null;
+  /** Said at the top of the page before Fill, so the page need not stay open after it. */
+  const emptiesUndo = undoNotice(outline, layerTarget, settings.oldTone);
   const verdict = layersVerdict(layers);
   const noLayers = layers !== null && !verdict.canFill;
   /** The line above Fill: "Working out the tone…" until the marks belong to the settings on the screen, then the cost. */
@@ -994,7 +997,7 @@ function App(): React.JSX.Element {
         region,
         outlineLayers: outline ? outline.layers : null,
       });
-      if (closesAfterFill(report)) {
+      if (closesAfterFill(report, emptiesUndo !== null)) {
         closeScreen();
         return;
       }
@@ -1006,7 +1009,7 @@ function App(): React.JSX.Element {
       setBusy(false);
       setStep(null);
     }
-  }, [page, fillNow, settings, shownPattern, layerChoice, outline]);
+  }, [page, fillNow, settings, shownPattern, layerChoice, outline, emptiesUndo]);
 
   const choiceButton = (key: string, label: string, on: boolean, onPress: () => void) => (
     <Pressable key={key} accessibilityLabel={label} style={[styles.choice, on && styles.choiceOn]} onPress={onPress}>
@@ -1423,12 +1426,13 @@ function App(): React.JSX.Element {
   return (
     <View style={styles.container}>
       <TitleBar title={SCREEN_TITLES[kind]} />
-      {(firstLine !== '' || outline?.shapesOnly || unread !== null || noLayers) && (
+      {(firstLine !== '' || outline?.shapesOnly || unread !== null || noLayers || emptiesUndo !== null) && (
         <View style={styles.foundBand}>
           {firstLine !== '' && <Text style={styles.found}>{firstLine}</Text>}
           {outline?.shapesOnly && <Text style={styles.found}>{SHAPES_ONLY_MESSAGE}</Text>}
           {unread !== null && <Text style={styles.found}>{unread}</Text>}
           {noLayers && <Text style={styles.found}>{verdict.message}</Text>}
+          {emptiesUndo !== null && <Text style={styles.found}>{emptiesUndo}</Text>}
         </View>
       )}
       {settingsShown && sampleRow}
