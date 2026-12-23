@@ -39,6 +39,14 @@ No new dependency, permission or setting. Two hazards are new.
 
 If the module or `Image` fails, the screen draws as before and logs `screen: pictures unavailable: <reason>`. The times and the memory are not measured on the tablet.
 
+## Scan for the lines (2026-12-23, TASK-0079)
+No new dependency, permission or setting. The module version is 5. Two hazards are new.
+
+- **Two copies of the line rules.** A change to `toneLines` in `src/tone.ts` must be made in `ToneFillLines.kt` too. The shared fixture `lines-fixture.txt` fails a test on whichever side changes alone, for the settings it holds. A new pattern or setting needs new cases in it.
+- **Memory and threads in the shared process.** The module keeps the last 4 areas with their wall measures, and the lines of the last 3 sends for the pictures. Each request for lines runs on a thread of its own, so quick taps can have several running at once. Neither the memory nor the times are measured on the tablet.
+
+If the module fails, JavaScript works out the lines as before and the log says `screen: native unavailable: <reason>`.
+
 ## Scan for calls into the library (2026-12-23, FEAT-0014, planned)
 With [[FEAT-0014-Fill-Is-Much-Faster]] the plugin's Kotlin calls the module of `sn-plugin-lib` itself, to make strokes and to read the page. Nothing of it is built yet. Four hazards are new.
 

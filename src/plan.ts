@@ -24,6 +24,8 @@ import {
   findInsideBoth,
   inRegion,
   insideFromNative,
+  isNativeAreaGone,
+  linesFromNative,
   isBentLine,
   isNativeBandGone,
   piecesOf,
@@ -53,6 +55,8 @@ import type {
   NativeEdgeBandAnswer,
   NativeGrid,
   NativeInsideSide,
+  NativeToneAnswer,
+  NativeToneRequest,
   OutlineStroke,
   Pattern,
   Reach,
@@ -1484,8 +1488,11 @@ export function pictureParts(
   };
 }
 
-/** A picture the screen wants: the key of its marks, the marks (asked for only when the module has not got them), and the part. */
-export type WantedPicture = {marksKey: string; marks: () => PictureMarks; part: PicturePart};
+/**
+ * A picture the screen wants: the key of its marks, the marks (asked for only when the module has not got them), and the
+ * part. `kept` is the number the module already holds these marks under, when it worked out the lines itself (keptPictureOf).
+ */
+export type WantedPicture = {marksKey: string; marks: () => PictureMarks; part: PicturePart; kept?: number};
 
 /** The same key: the same marks drawn the same way. */
 export const pictureKey = (wanted: WantedPicture): string => wanted.marksKey + ' ' + JSON.stringify(wanted.part);
@@ -1544,7 +1551,8 @@ export function createPictureMaker(source: () => Promise<NativePictures>, log: (
     const native = await source();
     for (let again = false; ; again = true) {
       if (!sent || sent.key !== wanted.marksKey) {
-        sent = {key: wanted.marksKey, id: native.keepMarks(wanted.marks())};
+        // The module has the lines it worked out; once it has dropped them, they are sent like any others.
+        sent = {key: wanted.marksKey, id: !again && wanted.kept !== undefined ? Promise.resolve(wanted.kept) : native.keepMarks(wanted.marks())};
       }
       const mine = sent;
       try {
@@ -3737,11 +3745,25 @@ export const COMPARE_NATIVE_WITH_JS = true;
 export type NativeSource = () => Promise<NativeGrid>;
 
 /** The pieces of each screen that the module can work out. The others are always worked out in JavaScript. */
-export const NATIVE_PIECES: Record<ScreenKind, WorkPiece[]> = {fill: ['area'], edge: ['band', 'bandShare']};
+export const NATIVE_PIECES: Record<ScreenKind, WorkPiece[]> = {fill: ['area', 'marks'], edge: ['band', 'bandShare']};
 
 /** True when bringUpToDateLater, not bringUpToDate, works out this piece. */
 export function isNativePiece(kind: ScreenKind, piece: WorkPiece): boolean {
   return NATIVE_PIECES[kind].includes(piece);
+}
+
+/** What the module holds for one area: its id, and what is needed to find it again. */
+type AreaKeep = {id: number; strokes: OutlineStroke[]; page: Size; opts: {closeGaps: CloseGaps; inner: InnerShapes}};
+
+/** The areas that came from the module, by region, with the rule at the ink each was found with. */
+const areaKeeps = new WeakMap<Region, {area: AreaKeep; underInk: boolean}>();
+
+/** The number the module holds the pictures' lines under, for marks it worked out itself. */
+const pictureIds = new WeakMap<object, number>();
+
+/** The number drawPart takes these marks by when the module worked them out, else undefined. */
+export function keptPictureOf(marks: WorkValues['marks']): number | undefined {
+  return marks ? pictureIds.get(marks) : undefined;
 }
 
 /** What the module holds for one band: its id, and what is needed to ask for it again or to work it out in JavaScript. */
@@ -3804,10 +3826,15 @@ async function nativeArea(grid: NativeGrid, inputs: WorkInputs, log: (text: stri
     throw new Error('the module gave no answer');
   }
   const expected = areaGridOf(usableStrokes(selection.strokes));
+  const area: AreaKeep = {id: answer.id, strokes: selection.strokes, page: selection.page, opts: {closeGaps: s.closeGaps, inner: s.inner}};
   const sideFor = (underInk: boolean): InsideResult => {
     const side = underInk ? answer.under : answer.off;
     checkSide(side, expected);
-    return insideFromNative(side);
+    const inside = insideFromNative(side);
+    if (inside.ok) {
+      areaKeeps.set(inside.region, {area, underInk});
+    }
+    return inside;
   };
   // The marks' area and the background's own area come from the one search, as in the JavaScript (TASK-0057).
   const result = sideFor(underInkFor(s.shade));
@@ -3922,6 +3949,63 @@ async function nativeBandShare(grid: NativeGrid, inputs: WorkInputs, from: WorkV
   return value;
 }
 
+/** The module's lines for the area, asked again once after finding the area again when it has dropped it. */
+async function fetchLines(grid: NativeGrid, area: AreaKeep, request: NativeToneRequest, log: (text: string) => void): Promise<NativeToneAnswer> {
+  try {
+    return await grid.toneLines(area.id, request);
+  } catch (err) {
+    if (!isNativeAreaGone(err)) {
+      throw err;
+    }
+  }
+  log('screen: marks native area gone from the module, found again');
+  // The same outline and settings give the same cells, so only the number changes.
+  area.id = (await grid.findInside(area.strokes, area.page, area.opts)).id;
+  return grid.toneLines(area.id, request);
+}
+
+/**
+ * Shape tone's lines from the module (TASK-0079): the lines the JavaScript's `marks` step gives, the background's
+ * included. Undefined when the step is to be done in JavaScript without a word: nothing was found to fill, or the area
+ * was worked out in JavaScript (and said why).
+ */
+async function nativeMarks(grid: NativeGrid, inputs: WorkInputs, from: WorkValues['area'], log: (text: string) => void, clock: () => number): Promise<WorkValues['marks'] | undefined> {
+  const {settings: s, selection} = inputs;
+  if (!selection || 'error' in from || !from.result.ok) {
+    return undefined;
+  }
+  const own = from.background;
+  const ground = own ?? from.result;
+  const tone = areaKeeps.get(from.result.region);
+  const under = ground.ok ? areaKeeps.get(ground.region) : tone;
+  if (!tone || !under) {
+    return undefined;
+  }
+  const request: NativeToneRequest = {
+    underInk: tone.underInk,
+    options: toneOptionsOf(s),
+    background: !ground.ok || backgroundOf(s) === null ? 'none' : shadeOnly(s) ? 'shade' : 'whole',
+    backgroundUnderInk: under.underInk,
+    penUnitsPerPx: PEN_UNITS_PER_PX,
+    penMin: PEN_WIDTH_MIN,
+    own: pictureMarks([], [], selection.strokes),
+  };
+  const t0 = clock();
+  const answer = await fetchLines(grid, tone.area, request, log);
+  const t1 = clock();
+  if (!answer || typeof answer !== 'object' || !answer.tone || !answer.background) {
+    throw new Error('the module gave no answer');
+  }
+  const marks = linesFromNative(answer.tone);
+  const background = linesFromNative(answer.background);
+  const value: WorkValues['marks'] = background.length > 0 ? {marks, background} : {marks};
+  pictureIds.set(value, answer.marksId);
+  const t2 = clock();
+  const kotlin = kotlinMsOf(answer);
+  logNative(log, 'marks', t2 - t0, kotlin, t1 - t0 - kotlin, t2 - t1);
+  return value;
+}
+
 /** The module's answer for a native piece, or undefined when the piece has to be worked out in JavaScript without a word (its band was). */
 async function nativeWork(piece: WorkPiece, inputs: WorkInputs, from: unknown, source: NativeSource, log: (text: string) => void, clock: () => number): Promise<WorkValues[WorkPiece] | undefined> {
   if (piece === 'bandShare') {
@@ -3930,8 +4014,16 @@ async function nativeWork(piece: WorkPiece, inputs: WorkInputs, from: unknown, s
       return undefined;
     }
   }
+  if (piece === 'marks') {
+    const found = from as WorkValues['area'];
+    if ('error' in found || !found.result.ok || !areaKeeps.has(found.result.region)) {
+      return undefined;
+    }
+  }
   const grid = await source();
   switch (piece) {
+    case 'marks':
+      return nativeMarks(grid, inputs, from as WorkValues['area'], log, clock);
     case 'area':
       return nativeArea(grid, inputs, log, clock);
     case 'band':
@@ -3957,7 +4049,7 @@ function plainBand(from: WorkValues['band'], inputs: WorkInputs, log: (text: str
   return keep.plain;
 }
 
-type Flights = {started: number; newest: Map<WorkPiece, number>; pending: Map<string, Promise<number>>};
+type Flights = {started: number; newest: Map<WorkPiece, number>; pending: Map<string, Promise<number>>; wanted?: Record<WorkPiece, string>};
 /** The pieces being worked out by bringUpToDateLater, per store. A store emptied by forgetWork gets a new one, and answers of the old one are dropped. */
 const flights = new WeakMap<WorkStore, Flights>();
 
@@ -3970,6 +4062,15 @@ function flightsOf(store: WorkStore): Flights {
   return f;
 }
 
+/**
+ * Notes the keys of the settings on the screen. An answer that arrives for other settings is then kept under its own key
+ * but not made the latest of its piece, also when no newer search was started: the screen may have gone back to settings
+ * whose answer it already had.
+ */
+export function noteWanted(store: WorkStore, keys: Record<WorkPiece, string>): void {
+  flightsOf(store).wanted = keys;
+}
+
 /** The value of a piece worked out for these keys, whether it is still the latest or only kept. */
 function workValueFor(store: WorkStore, piece: WorkPiece, key: string): {value: unknown} | undefined {
   const latest = store.get(piece);
@@ -3980,12 +4081,76 @@ function workValueFor(store: WorkStore, piece: WorkPiece, key: string): {value: 
   return kept ? {value: kept.value} : undefined;
 }
 
-const comparedWithJs = {area: false, band: false};
+const comparedWithJs = {area: false, band: false, lines: false};
+
+/** The comparison of the lines that waits for the pictures, with the key of the marks it compares. */
+let linesToCompare: {key: string; run: () => void} | null = null;
 
 /** Lets the comparison of COMPARE_NATIVE_WITH_JS run again (jest tests). */
 export function resetNativeComparison(): void {
   comparedWithJs.area = false;
   comparedWithJs.band = false;
+  comparedWithJs.lines = false;
+  linesToCompare = null;
+}
+
+/** How far a point of the module's may lie from the JavaScript's before its line counts as different, in page pixels. */
+const SAME_POINT_PX = 0.01;
+
+const pointsOfLine = (line: ToneLine): Point[] => (isBentLine(line) ? line.points : [line.a, line.b]);
+
+/** True when the two lines are of one kind and width and every point lies within SAME_POINT_PX. */
+function sameLine(a: ToneLine, b: ToneLine): boolean {
+  const p = pointsOfLine(a);
+  const q = pointsOfLine(b);
+  return (
+    isBentLine(a) === isBentLine(b) &&
+    (!isBentLine(a) || a.closed === (b as BentLine).closed) &&
+    Math.abs(a.widthPx - b.widthPx) <= SAME_POINT_PX &&
+    p.length === q.length &&
+    p.every((point, k) => Math.abs(point.x - q[k].x) <= SAME_POINT_PX && Math.abs(point.y - q[k].y) <= SAME_POINT_PX)
+  );
+}
+
+/** Writes how the module's lines and the JavaScript's compare: "screen: marks compare lines native N, js N, differ D". */
+function compareLines(inputs: WorkInputs, native: WorkValues['marks'], from: unknown, log: (text: string) => void, clock: () => number): void {
+  try {
+    const t = clock();
+    const js = workOut('marks', inputs, from);
+    log('screen: marks compare js ' + Math.round(clock() - t) + ' ms');
+    const all = (value: WorkValues['marks']): ToneLine[] => (value && 'marks' in value ? [...(value.background ?? []), ...value.marks] : []);
+    const a = all(native);
+    const b = all(js);
+    let differ = Math.abs(a.length - b.length);
+    let first = -1;
+    for (let i = 0; i < Math.min(a.length, b.length); i++) {
+      if (!sameLine(a[i], b[i])) {
+        differ++;
+        first = first < 0 ? i : first;
+      }
+    }
+    log('screen: marks compare lines native ' + a.length + ', js ' + b.length + ', differ ' + differ);
+    if (first >= 0) {
+      log('screen: marks compare first differing line ' + first + ': native ' + JSON.stringify(a[first]).slice(0, 200) + ', js ' + JSON.stringify(b[first]).slice(0, 200));
+    }
+  } catch (err) {
+    log('screen: marks compare failed: ' + errorText(err));
+  }
+}
+
+/**
+ * Compares the module's lines with the JavaScript's, once after the plugin starts. The screen calls it when both
+ * pictures show the marks of `marksKey`, so the comparison does not delay the result. Nothing when no comparison waits
+ * for those marks.
+ */
+export function compareLinesOnScreen(marksKey: string): void {
+  if (linesToCompare?.key !== marksKey || comparedWithJs.lines) {
+    return;
+  }
+  const {run} = linesToCompare;
+  linesToCompare = null;
+  comparedWithJs.lines = true;
+  run();
 }
 
 /** How many cells are set in each, and how many positions differ, with the first few as "col,row". */
@@ -4144,9 +4309,14 @@ export async function bringUpToDateLater(
       // The screen was opened again while this was worked out: nothing of it can be used.
       return before;
     }
-    remember(store, piece, {key: keys[piece], value}, mine.newest.get(piece) === number);
+    const stillWanted = mine.wanted === undefined || mine.wanted[piece] === keys[piece];
+    remember(store, piece, {key: keys[piece], value}, mine.newest.get(piece) === number && stillWanted);
     if (nativeUsed && compare) {
-      compareWithJs(piece, inputs, value, fromValue?.value, log, clock);
+      if (piece !== 'marks') {
+        compareWithJs(piece, inputs, value, fromValue?.value, log, clock);
+      } else if (!comparedWithJs.lines) {
+        linesToCompare = {key: keys.marks, run: () => compareLines(inputs, value as WorkValues['marks'], fromValue?.value, log, clock)};
+      }
     }
     return before + 1;
   })();
@@ -4349,6 +4519,11 @@ export function tapsWaitingCount(waiting: number[]): {first: number; taps: numbe
 }
 
 /** The line from the first of some taps to their worked-out result being shown: "screen: tap to result 840 ms, 2 taps". */
-export function tapLine(firstTapMs: number, shownMs: number, taps: number): string {
-  return `screen: tap to result ${Math.round(shownMs - firstTapMs)} ms, ${plural(taps, 'tap', 'taps')}`;
+export function tapLine(firstTapMs: number, shownMs: number, taps: number, settings?: Pick<ToneSettings, 'pattern' | 'size' | 'hand' | 'shading' | 'density'>): string {
+  const line = `screen: tap to result ${Math.round(shownMs - firstTapMs)} ms, ${plural(taps, 'tap', 'taps')}`;
+  if (!settings) {
+    return line;
+  }
+  const {pattern, size, hand, shading, density} = settings;
+  return `${line}, pattern=${pattern} size=${size} hand=${hand} shading=${shading} density=${density}`;
 }

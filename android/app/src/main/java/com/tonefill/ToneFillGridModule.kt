@@ -17,11 +17,13 @@ import com.facebook.react.bridge.ReadableMap
 import com.facebook.react.bridge.WritableArray
 import com.facebook.react.bridge.WritableMap
 import java.io.File
+import java.util.Locale
 import java.util.concurrent.Executors
 
 /**
- * Tone Fill's own native module: its version, the closed-area search of Shape tone (ToneFillArea), the band beside
- * the lines of Edge tone (ToneFillBand) and the pictures of the Sample row (ToneFillPicture). The name is Tone Fill's alone because every plugin shares one host process.
+ * Tone Fill's own native module: its version, the closed-area search of Shape tone (ToneFillArea) and its lines
+ * (ToneFillLines), the band beside the lines of Edge tone (ToneFillBand) and the pictures of the Sample row
+ * (ToneFillPicture). The name is Tone Fill's alone because every plugin shares one host process.
  */
 class ToneFillGridModule(context: ReactApplicationContext) : ReactContextBaseJavaModule(context) {
 
@@ -46,6 +48,44 @@ class ToneFillGridModule(context: ReactApplicationContext) : ReactContextBaseJav
     @Synchronized
     fun kept(id: Int): ToneFillBand.Ground? = keptGrounds[id]
 
+    /** How many closed areas the module keeps for toneLines: the screen keeps as many (KEPT_WORK.area in src/plan.ts). */
+    const val KEPT_AREAS = 4
+    private val keptAreas = LinkedHashMap<Int, KeptArea>()
+    private var lastAreaId = 0
+
+    @Synchronized
+    private fun rememberArea(area: KeptArea): Int {
+      lastAreaId++
+      keptAreas[lastAreaId] = area
+      while (keptAreas.size > KEPT_AREAS) {
+        keptAreas.remove(keptAreas.keys.first())
+      }
+      return lastAreaId
+    }
+
+    @Synchronized
+    private fun keptArea(id: Int): KeptArea? = keptAreas[id]
+
+    /** The code toneLines rejects with when the area of that number is no longer kept (src/tone.ts isNativeAreaGone). */
+    const val AREA_GONE = "E_TONE_AREA_GONE"
+
+    /** The marks kept for the pictures, by number: keepMarks puts them in, and so does toneLines. */
+    private val keptMarks = LinkedHashMap<Int, List<ToneFillPicture.Line>>()
+    private var lastMarksId = 0
+
+    @Synchronized
+    fun rememberMarks(lines: List<ToneFillPicture.Line>): Int {
+      lastMarksId++
+      keptMarks[lastMarksId] = lines
+      while (keptMarks.size > KEPT) {
+        keptMarks.remove(keptMarks.keys.first())
+      }
+      return lastMarksId
+    }
+
+    @Synchronized
+    fun marks(id: Int): List<ToneFillPicture.Line>? = keptMarks[id]
+
     /** The code drawPart rejects with when the marks of that number are no longer kept (src/plan.ts PICTURE_MARKS_GONE). */
     const val MARKS_GONE = "E_TONE_MARKS_GONE"
 
@@ -54,11 +94,9 @@ class ToneFillGridModule(context: ReactApplicationContext) : ReactContextBaseJav
 
     /**
      * One thread for the pictures, so two are never drawn at once: each takes about 1.4 MB while it is drawn. Only this
-     * thread reads or changes the kept marks, the file names and the number.
+     * thread reads or changes the file names and the number.
      */
     private val painter = Executors.newSingleThreadExecutor()
-    private val keptMarks = LinkedHashMap<Int, List<ToneFillPicture.Line>>()
-    private var lastMarksId = 0
     private val lastFiles = ToneFillPicture.LastFew()
     private var pictureNumber = 0
   }
@@ -74,8 +112,8 @@ class ToneFillGridModule(context: ReactApplicationContext) : ReactContextBaseJav
    * The closed area of an outline, as src/tone.ts findInside finds it, worked out on a thread of its own.
    * points: x and y of every point, stroke after stroke; counts: how many points each stroke has; widths: each
    * stroke's width in pixels; closeGaps: off, small or large; inner: fill, skip or each.
-   * Resolves { ms, under, off }: the answer when the tone reaches under the ink (underInk true) and when it stops at
-   * the ink's edge, from one search. Each side is { status: "ok" | "open" | "nothing" } and, for "ok", the region
+   * Resolves { ms, id, under, off }: id is the number toneLines takes the area by; under is the answer when the tone
+   * reaches under the ink (underInk true) and off when it stops at the ink's edge, from one search. Each side is { status: "ok" | "open" | "nothing" } and, for "ok", the region
    * { cols, rows, originX, originY, left, top, right, bottom, count, areas, cells, parts? }. cells is base64 bits: cell
    * i = row * cols + col is bit (i % 8) of byte (i / 8), from the lowest bit (src/tone.ts insideFromNative reads it).
    * Each part has the same fields on its own grid. ms is the time spent in Kotlin.
@@ -96,12 +134,76 @@ class ToneFillGridModule(context: ReactApplicationContext) : ReactContextBaseJav
         }
         val (under, off) = ToneFillArea.findInside(strokes, pageWidth, pageHeight, closeGaps, inner)
         val answer = Arguments.createMap()
+        answer.putInt("id", rememberArea(KeptArea(under, off)))
         answer.putMap("under", sideMap(under))
         answer.putMap("off", sideMap(off))
         answer.putDouble("ms", (System.nanoTime() - started) / 1_000_000.0)
         promise.resolve(answer)
       } catch (t: Throwable) {
         promise.reject("E_TONE_AREA", t.message ?: t.toString(), t)
+      }
+    }.start()
+  }
+
+  /**
+   * The lines of Shape tone in the area findInside kept under areaId, as src/tone.ts toneLines makes them, and the
+   * background's lines of src/plan.ts, worked out on a thread of its own (ToneFillLines).
+   * request: underInk (which of the area's two answers the tone's lines fill), background (none, whole or shade),
+   * backgroundUnderInk, pattern, angle, density, size, hand, towardLight, shape, direction, toward, to, profile
+   * ({ reach, boundary, core }, left out for a fade without one), penUnitsPerPx, penMin and own (the user's lines, as
+   * keepMarks takes them).
+   * Resolves { ms, marksId, tone, background }: tone and background are { kinds, widths, points } in base64
+   * (ToneFillLines.Packed). marksId is the number drawPart takes the background's lines, the tone's lines and the user's
+   * lines by, so the screen does not send them back. Rejects with E_TONE_AREA_GONE when areaId is no longer kept.
+   */
+  @ReactMethod
+  fun toneLines(areaId: Int, request: ReadableMap, promise: Promise) {
+    Thread {
+      try {
+        val started = System.nanoTime()
+        val area = keptArea(areaId)
+        if (area == null) {
+          promise.reject(AREA_GONE, "the area $areaId is no longer kept")
+          return@Thread
+        }
+        val options = optionsOf(request)
+        val which = ToneFillLines.Background.valueOf(request.getString("background")!!.uppercase(Locale.ROOT))
+        val tone: List<ToneFillLines.Line>
+        val background: List<ToneFillLines.Line>
+        // The measures of the walls are kept with the area, so two calls take turns.
+        synchronized(area) {
+          tone = ToneFillLines.toneLines(area.region(request.getBoolean("underInk")), options, area.measures)
+          background = if (which == ToneFillLines.Background.NONE) {
+            emptyList()
+          } else {
+            ToneFillLines.backgroundLines(area.region(request.getBoolean("backgroundUnderInk")), options, which, area.measures)
+          }
+        }
+        val unitsPerPx = request.getDouble("penUnitsPerPx")
+        val penMin = request.getDouble("penMin")
+        val own = request.getMap("own")!!
+        val points = own.getArray("points")!!
+        val counts = own.getArray("counts")!!
+        val widths = own.getArray("widths")!!
+        val layers = own.getArray("layers")!!
+        val marksId = rememberMarks(
+          ToneFillLines.pictureLines(background, ToneFillPicture.BACKGROUND, unitsPerPx, penMin) +
+            ToneFillLines.pictureLines(tone, ToneFillPicture.TONE, unitsPerPx, penMin) +
+            ToneFillPicture.unpack(
+              DoubleArray(points.size()) { points.getDouble(it) },
+              IntArray(counts.size()) { counts.getInt(it) },
+              DoubleArray(widths.size()) { widths.getDouble(it) },
+              IntArray(layers.size()) { layers.getInt(it) },
+            ),
+        )
+        val answer = Arguments.createMap()
+        answer.putInt("marksId", marksId)
+        answer.putMap("tone", packedMap(tone))
+        answer.putMap("background", packedMap(background))
+        answer.putDouble("ms", (System.nanoTime() - started) / 1_000_000.0)
+        promise.resolve(answer)
+      } catch (t: Throwable) {
+        promise.reject("E_TONE_LINES", t.message ?: t.toString(), t)
       }
     }.start()
   }
@@ -200,12 +302,7 @@ class ToneFillGridModule(context: ReactApplicationContext) : ReactContextBaseJav
           DoubleArray(widths.size()) { widths.getDouble(it) },
           IntArray(layers.size()) { layers.getInt(it) },
         )
-        lastMarksId++
-        keptMarks[lastMarksId] = lines
-        while (keptMarks.size > KEPT) {
-          keptMarks.remove(keptMarks.keys.first())
-        }
-        promise.resolve(lastMarksId)
+        promise.resolve(rememberMarks(lines))
       } catch (t: Throwable) {
         promise.reject("E_TONE_PICTURE", t.message ?: t.toString(), t)
       }
@@ -223,7 +320,7 @@ class ToneFillGridModule(context: ReactApplicationContext) : ReactContextBaseJav
     painter.execute {
       try {
         val started = System.nanoTime()
-        val lines = keptMarks[id]
+        val lines = marks(id)
         if (lines == null) {
           promise.reject(MARKS_GONE, "the marks $id are no longer kept")
           return@execute
@@ -331,6 +428,40 @@ class ToneFillGridModule(context: ReactApplicationContext) : ReactContextBaseJav
       strokes.add(ToneFillArea.Stroke(xy, widths.getDouble(s)))
     }
     return strokes
+  }
+
+  /** An area findInside found: both answers, and the walls' measures the lines have asked for. */
+  private class KeptArea(val under: ToneFillArea.Answer, val off: ToneFillArea.Answer) {
+    val measures = ToneFillLines.Measures()
+
+    fun region(underInk: Boolean): ToneFillArea.Region =
+      (if (underInk) under else off).region ?: throw IllegalStateException("there is no area to fill")
+  }
+
+  private fun optionsOf(request: ReadableMap): ToneFillLines.Options {
+    val profile = if (request.hasKey("profile") && !request.isNull("profile")) request.getMap("profile") else null
+    return ToneFillLines.Options(
+      pattern = request.getString("pattern")!!,
+      angle = request.getInt("angle"),
+      density = request.getDouble("density"),
+      size = request.getString("size")!!,
+      hand = request.getString("hand")!!,
+      towardLight = request.getString("towardLight")!!,
+      shape = request.getString("shape")!!,
+      direction = request.getString("direction")!!,
+      toward = request.getString("toward")!!,
+      to = request.getDouble("to"),
+      profile = profile?.let { ToneFillLines.Profile(it.getDouble("reach"), it.getString("boundary") == "hard", it.getBoolean("core")) },
+    )
+  }
+
+  private fun packedMap(lines: List<ToneFillLines.Line>): WritableMap {
+    val packed = ToneFillLines.pack(lines)
+    val map = Arguments.createMap()
+    map.putString("kinds", b64(packed.kinds))
+    map.putString("widths", b64(packed.widths))
+    map.putString("points", b64(packed.points))
+    return map
   }
 
   private fun b64(bytes: ByteArray): String = Base64.encodeToString(bytes, Base64.NO_WRAP)

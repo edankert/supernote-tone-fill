@@ -136,6 +136,9 @@ import {
   WORK_SHOWN,
   bringUpToDate,
   bringUpToDateLater,
+  compareLinesOnScreen,
+  keptPictureOf,
+  noteWanted,
   isNativePiece,
   forgetWork,
   currentWork,
@@ -179,7 +182,7 @@ import {
 } from './src/plan';
 import {closeScreen, drawTone, logLine, readCurrentPage, readLassoOutline, readLayers, readNativeGrid, readNativePictures, setAwakeListener, setProgressListener, type LassoOutline, type PageInfo} from './src/supernote';
 import type {Point} from './src/geometry';
-import {type EdgePattern, type ToneMark} from './src/tone';
+import {type EdgePattern, type Pattern, type ToneMark} from './src/tone';
 
 /**
  * The width of the control column at the right of every row, so every description wraps at the same place.
@@ -703,6 +706,7 @@ function App(): React.JSX.Element {
       edgeScene: EDGE_SAMPLE,
     };
     const keysNow = workKeys(kind, settings, edge, opening);
+    noteWanted(work.current, keysNow);
     const todo = workOnPage(kind, subPage, inputs.selection !== null).filter(piece => workNeeded(work.current, piece, keysNow));
     if (todo.length === 0) {
       // Nothing to work out, such as after a tap on Old tone or Layer: those taps have no result to wait for.
@@ -783,7 +787,8 @@ function App(): React.JSX.Element {
   if (hasReal && sampleWindow.at && pageView && marksNow && !('error' in marksNow)) {
     const parts = pictureParts(kind, settings, edge.strokes, sampleWindow.at, SAMPLE_BOX, pageView, SAMPLE_SIDE);
     const marks = () => pictureMarks(marksNow.marks, marksNow.background ?? [], lassoStrokes ?? []);
-    wanted = {sample: {marksKey: keys.marks, marks, part: parts.sample}, overview: {marksKey: keys.marks, marks, part: parts.overview}};
+    const kept = keptPictureOf(marksNow);
+    wanted = {sample: {marksKey: keys.marks, marks, kept, part: parts.sample}, overview: {marksKey: keys.marks, marks, kept, part: parts.overview}};
   }
   const wantedSampleKey = wanted && wanted !== 'hold' ? pictureKey(wanted.sample) : null;
   useEffect(() => {
@@ -797,13 +802,30 @@ function App(): React.JSX.Element {
   // Once the screen shows the result of some taps, the device log gets the time from the first of them: when the
   // sample's new picture has loaded, or at once when no picture is to come.
   const sampleSettled = byViews || wanted === null || (wantedSampleKey !== null && samplePictures.shown?.key === wantedSampleKey);
+  // The line names the settings of the screen it reports, so a time can be matched with its settings.
+  const tapSettings = useRef(settings);
+  tapSettings.current = {...settings, pattern: shownPattern as Pattern};
   useEffect(() => {
     const shown = tapsShown.current;
     if (shown && sampleSettled) {
       tapsShown.current = null;
-      logLine(tapLine(shown.first, Date.now(), shown.taps));
+      logLine(tapLine(shown.first, Date.now(), shown.taps, tapSettings.current));
     }
   }, [workShown, sampleSettled]);
+
+  // The comparison of the module's lines with the JavaScript's waits until both pictures show them (TASK-0079). It takes
+  // seconds, so it runs a moment later, after the screen has drawn them.
+  const bothShown =
+    !!marksNow &&
+    (byViews || (wanted !== null && wanted !== 'hold' && samplePictures.shown?.key === pictureKey(wanted.sample) && overviewPictures.shown?.key === pictureKey(wanted.overview)));
+  useEffect(() => {
+    if (!bothShown) {
+      return;
+    }
+    const marksKey = keys.marks;
+    const timer = setTimeout(() => compareLinesOnScreen(marksKey), 500);
+    return () => clearTimeout(timer);
+  }, [bothShown, keys.marks]);
 
   // The sample's marks are cut and laid out as Views only when there is no picture to show them.
   const realViews = useMemo(

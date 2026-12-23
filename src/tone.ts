@@ -346,8 +346,44 @@ export type NativeRegion = {
 /** The answer for one value of underInk. 'nothing' and 'open' are the two reasons findInside can fail. */
 export type NativeInsideSide = ({status: 'ok'} & NativeRegion) | {status: 'open' | 'nothing'};
 
-/** What the module's findInside resolves: both values of underInk from one search, and the milliseconds Kotlin took. */
-export type NativeInside = {ms: number; under: NativeInsideSide; off: NativeInsideSide};
+/**
+ * What the module's findInside resolves: both values of underInk from one search, the number the module keeps the area
+ * under (for toneLines), and the milliseconds Kotlin took.
+ */
+export type NativeInside = {ms: number; id: number; under: NativeInsideSide; off: NativeInsideSide};
+
+/**
+ * What the screen asks of the module's toneLines: the lines of one of the area's two answers, the background's lines if
+ * any (the whole area in Solid, or under the shade only, in the answer backgroundUnderInk names), and the user's own
+ * lines, which the module keeps with them for the pictures (`layers` as plan.ts PictureMarks has them).
+ */
+export type NativeToneRequest = {
+  underInk: boolean;
+  options: ToneOptions;
+  background: 'none' | 'whole' | 'shade';
+  backgroundUnderInk: boolean;
+  penUnitsPerPx: number;
+  penMin: number;
+  own: {points: number[]; counts: number[]; widths: number[]; layers: number[]};
+};
+
+/**
+ * Lines as the module packs them, base64 of little-endian numbers: `kinds` an Int32 per line (0 a straight mark of two
+ * points, n a bent line of n points with two ends, -n a closed one), `widths` a Float64 per line, and `points` x and y
+ * of every point as Float64.
+ */
+export type NativePackedLines = {kinds: string; widths: string; points: string};
+
+/** What the module's toneLines resolves. `marksId` is the number drawPart takes these lines and the user's by. */
+export type NativeToneAnswer = {ms: number; marksId: number; tone: NativePackedLines; background: NativePackedLines};
+
+/** The code the module rejects toneLines with when it no longer holds the area of that number. */
+export const NATIVE_AREA_GONE = 'E_TONE_AREA_GONE';
+
+/** True for the error toneLines gives when the area was dropped: the caller then asks findInside again. */
+export function isNativeAreaGone(error: unknown): boolean {
+  return typeof error === 'object' && error !== null && (error as {code?: unknown}).code === NATIVE_AREA_GONE;
+}
 
 /* eslint-disable no-bitwise -- unpacking bits needs shifts and masks */
 const BASE64_VALUE: Int8Array = (() => {
@@ -3538,6 +3574,7 @@ export type NativeEdgeBandAnswer = NativeEdgeBand & {ms: number};
 /** The Kotlin module as the screen's work sees it (src/supernote.ts readNativeGrid gives it; jest tests give a fake). Every call may reject. */
 export type NativeGrid = {
   findInside(strokes: OutlineStroke[], page: Size, opts: {closeGaps: CloseGaps; inner: InnerShapes}): Promise<NativeInside>;
+  toneLines(areaId: number, request: NativeToneRequest): Promise<NativeToneAnswer>;
   findEdge(strokes: OutlineStroke[], page: Size, opts: Pick<EdgeOptions, 'light' | 'shadow' | 'width' | 'closeGaps'>): Promise<NativeEdgeAnswer>;
   bandCells(id: number, underInk: boolean, boundary: Boundary, core: boolean): Promise<NativeEdgeBandAnswer>;
 };
@@ -3574,6 +3611,46 @@ export function bytesFromBase64(base64: string): Uint8Array {
   return out.subarray(0, at);
 }
 /* eslint-enable no-bitwise */
+
+/**
+ * The lines the module packed, as toneLines gives them. The numbers are read straight from the bytes: the module writes
+ * them little-endian, as every processor the plugin runs on reads them, and a DataView call for each number is several
+ * times slower under Hermes. Throws when the three parts do not fit together.
+ */
+export function linesFromNative(packed: NativePackedLines): ToneLine[] {
+  const kindBytes = bytesFromBase64(packed.kinds);
+  const widthBytes = bytesFromBase64(packed.widths);
+  const pointBytes = bytesFromBase64(packed.points);
+  if (kindBytes.length % 4 !== 0 || widthBytes.length !== kindBytes.length * 2 || pointBytes.length % 16 !== 0) {
+    throw new Error("the module's lines do not fit together");
+  }
+  const kinds = new Int32Array(kindBytes.buffer, 0, kindBytes.length / 4);
+  const widths = new Float64Array(widthBytes.buffer, 0, kinds.length);
+  const xy = new Float64Array(pointBytes.buffer, 0, pointBytes.length / 8);
+  const lines: ToneLine[] = new Array(kinds.length);
+  let at = 0;
+  for (let i = 0; i < kinds.length; i++) {
+    const kind = kinds[i];
+    const n = kind === 0 ? 2 : Math.abs(kind);
+    if (at + 2 * n > xy.length) {
+      throw new Error("the module's lines have fewer points than they say");
+    }
+    if (kind === 0) {
+      lines[i] = {a: {x: xy[at], y: xy[at + 1]}, b: {x: xy[at + 2], y: xy[at + 3]}, widthPx: widths[i]};
+    } else {
+      const points: Point[] = new Array(n);
+      for (let k = 0; k < n; k++) {
+        points[k] = {x: xy[at + 2 * k], y: xy[at + 2 * k + 1]};
+      }
+      lines[i] = {points, closed: kind < 0, widthPx: widths[i]};
+    }
+    at += 2 * n;
+  }
+  if (at !== xy.length) {
+    throw new Error("the module's lines have more points than they say");
+  }
+  return lines;
+}
 
 function viewOf(bytes: Uint8Array): DataView {
   return new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);

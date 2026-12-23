@@ -11,6 +11,16 @@ jest.mock('sn-plugin-lib', () => ({PluginCommAPI: {}, PluginFileAPI: {}, PluginM
 import {
   DEFAULT_EDGE_SETTINGS,
   DEFAULT_SETTINGS,
+  backgroundLines,
+  compareLinesOnScreen,
+  createPictureMaker,
+  keptPictureOf,
+  noteWanted,
+  shadeBackgroundLines,
+  tapLine,
+  type NativePictures,
+  type PictureMarks,
+  type WantedPicture,
   bringUpToDate,
   bringUpToDateLater,
   currentWork,
@@ -36,7 +46,14 @@ import {
   edgeGroundDetails,
   findEdgeGround,
   findInsideBoth,
+  isBentLine,
+  linesFromNative,
+  toneLines,
   usableStrokes,
+  type NativePackedLines,
+  type NativeToneAnswer,
+  type NativeToneRequest,
+  type ToneLine,
   type EdgeBandCells,
   type EdgeGround,
   type NativeEdgeAnswer,
@@ -117,6 +134,22 @@ function distinct(grids: (Uint8Array | null)[]): {list: Uint8Array[]; of: number
   });
   return {list, of};
 }
+/** Lines packed as ToneFillLines.pack packs them. */
+function packLines(lines: ToneLine[]): NativePackedLines {
+  const kinds: number[] = [];
+  const widths: number[] = [];
+  const points: number[] = [];
+  for (const line of lines) {
+    const through = isBentLine(line) ? line.points : [line.a, line.b];
+    kinds.push(!isBentLine(line) ? 0 : line.closed ? -through.length : through.length);
+    widths.push(line.widthPx);
+    for (const p of through) {
+      points.push(p.x, p.y);
+    }
+  }
+  return {kinds: packInts(kinds).toString('base64'), widths: packDoubles(widths).toString('base64'), points: packDoubles(points).toString('base64')};
+}
+
 function regionOf(region: Region, areas: number): NativeRegion {
   let count = 0;
   for (const c of region.cells) {
@@ -142,7 +175,17 @@ function regionOf(region: Region, areas: number): NativeRegion {
 const NATIVE_AREAS = 99;
 
 type Fake = NativeGrid & {
-  calls: {findInside: number; findEdge: number; bandCells: number};
+  calls: {findInside: number; findEdge: number; bandCells: number; toneLines: number};
+  /** The requests toneLines was given. */
+  requests: NativeToneRequest[];
+  /** The module forgets every area it holds. */
+  dropAreas: () => void;
+  /** Holds the next toneLines answer until release() is called. */
+  holdLines: () => {release: () => void};
+  /** Changes the answer of the next toneLines. */
+  changeLines: (change: (answer: NativeToneAnswer) => void) => void;
+  /** toneLines, and only it, rejects with this from now on. */
+  failLinesWith: (message: string) => void;
   /** The module forgets every band it holds, as when it keeps only the last few. */
   dropAll: () => void;
   /** Holds the next findInside answer until release() is called. */
@@ -153,7 +196,12 @@ type Fake = NativeGrid & {
 };
 
 function fakeModule(): Fake {
-  const calls = {findInside: 0, findEdge: 0, bandCells: 0};
+  const calls = {findInside: 0, findEdge: 0, bandCells: 0, toneLines: 0};
+  const requests: NativeToneRequest[] = [];
+  const areas = new Map<number, (underInk: boolean) => Region>();
+  let linesGate: Promise<void> | null = null;
+  let linesChange: ((answer: NativeToneAnswer) => void) | null = null;
+  let linesFailure: string | null = null;
   const kept = new Map<number, EdgeGround>();
   let nextId = 1;
   let gate: Promise<void> | null = null;
@@ -162,6 +210,50 @@ function fakeModule(): Fake {
   const sideOf = (r: ReturnType<ReturnType<typeof findInsideBoth>>): NativeInsideSide => (r.ok ? {status: 'ok', ...regionOf(r.region, NATIVE_AREAS)} : {status: r.reason});
   return {
     calls,
+    requests,
+    dropAreas: () => areas.clear(),
+    holdLines: () => {
+      let release: () => void = () => undefined;
+      linesGate = new Promise<void>(resolve => {
+        release = resolve;
+      });
+      return {release};
+    },
+    changeLines: c => {
+      linesChange = c;
+    },
+    failLinesWith: message => {
+      linesFailure = message;
+    },
+    async toneLines(areaId, request): Promise<NativeToneAnswer> {
+      calls.toneLines++;
+      requests.push(request);
+      if (failure || linesFailure) {
+        throw new Error(failure ?? linesFailure!);
+      }
+      const area = areas.get(areaId);
+      if (!area) {
+        throw Object.assign(new Error('the area is no longer kept'), {code: 'E_TONE_AREA_GONE'});
+      }
+      const waiting = linesGate;
+      linesGate = null;
+      if (waiting) {
+        await waiting;
+      }
+      const tone = toneLines(area(request.underInk), request.options);
+      const under = request.background === 'none' ? null : area(request.backgroundUnderInk);
+      const background = !under
+        ? []
+        : request.background === 'whole'
+          ? backgroundLines(under, {pattern: 'lines', background: 0})
+          : shadeBackgroundLines(under, request.options.fade);
+      const answer = {ms: 13, marksId: nextId++, tone: packLines(tone), background: packLines(background)};
+      if (linesChange) {
+        linesChange(answer);
+        linesChange = null;
+      }
+      return answer;
+    },
     dropAll: () => kept.clear(),
     hold: () => {
       let release: () => void = () => undefined;
@@ -187,7 +279,15 @@ function fakeModule(): Fake {
         await waiting;
       }
       const both = findInsideBoth(strokes, page, opts);
-      const answer = {ms: 7, under: sideOf(both(true)), off: sideOf(both(false))};
+      const id = nextId++;
+      areas.set(id, underInk => {
+        const found = both(underInk);
+        if (!found.ok) {
+          throw new Error('there is no area to fill');
+        }
+        return found.region;
+      });
+      const answer = {ms: 7, id, under: sideOf(both(true)), off: sideOf(both(false))};
       if (change) {
         change(answer);
         change = null;
@@ -523,6 +623,192 @@ describe("Edge tone's band from the module (TASK-0054)", () => {
   });
 });
 
+describe('the lines of Shape tone from the module (TASK-0079)', () => {
+  /** Area, marks and count as the screen's steps run them, with the module's pieces through bringUpToDateLater. */
+  const run = async (store: WorkStore, inputs: WorkInputs, module: Fake | null, log: string[], compare = false) => {
+    const keys = workKeys('fill', inputs.settings, inputs.edge, 1);
+    const source = module ? sourceOf(module) : missing;
+    await bringUpToDateLater(store, 'area', keys, inputs, t => log.push(t), () => 0, source, compare);
+    await bringUpToDateLater(store, 'marks', keys, inputs, t => log.push(t), () => 0, source, compare);
+    bringUpToDate(store, 'count', keys, inputs, t => log.push(t), () => 0);
+    return currentWork(store, keys);
+  };
+  const withSettings = (patch: Partial<ToneSettings>): WorkInputs => inputsFor('fill', {...DEFAULT_SETTINGS, ...patch}, DEFAULT_EDGE_SETTINGS, SQUARE);
+
+  const CASES: [string, Partial<ToneSettings>][] = [
+    ['the default settings', {}],
+    ['Along with Hand Loose and Form', {pattern: 'along', hand: 'loose', shading: 'form', light: 'upLeft'}],
+    ['Dots, Flat, with a background under the shade only', {pattern: 'dots', shading: 'flat', light: 'left', background: 0, covers: 'shade'}],
+    ['a White tone on a background with its own area', {shade: 254, background: 0}],
+  ];
+  for (const [name, patch] of CASES) {
+    it('gives the lines the JavaScript gives: ' + name, async () => {
+      const inputs = withSettings(patch);
+      const module = fakeModule();
+      const log: string[] = [];
+      const native = await run(new Map(), inputs, module, log);
+      const js = await run(new Map(), inputs, null, []);
+      expect(module.calls.toneLines).toBe(1);
+      expect(native.marks).toEqual(js.marks);
+      expect(native.count).toEqual(js.count);
+      expect(log).toContain('screen: marks native 0 ms (in Kotlin 13 ms)');
+      expect(keptPictureOf(native.marks!)).toEqual(expect.any(Number));
+      expect(keptPictureOf(js.marks!)).toBeUndefined();
+      // The user's own lines go along with the request, once.
+      expect(module.requests[0].own.counts).toEqual([SQUARE[0].points.length]);
+      expect(module.requests[0].own.layers).toEqual([2]);
+    });
+  }
+
+  it('does not have the area found again for a tap that changes only the lines', async () => {
+    const module = fakeModule();
+    const store: WorkStore = new Map();
+    await run(store, withSettings({}), module, []);
+    await run(store, withSettings({density: 60}), module, []);
+    expect(module.calls).toMatchObject({findInside: 1, toneLines: 2});
+  });
+
+  it('has the area found again when the module has dropped it', async () => {
+    const module = fakeModule();
+    const store: WorkStore = new Map();
+    await run(store, withSettings({}), module, []);
+    module.dropAreas();
+    const log: string[] = [];
+    const inputs = withSettings({density: 60});
+    const got = await run(store, inputs, module, log);
+    expect(log).toContain('screen: marks native area gone from the module, found again');
+    expect(module.calls).toMatchObject({findInside: 2, toneLines: 3});
+    expect(got.marks).toEqual((await run(new Map(), inputs, null, [])).marks);
+  });
+
+  it('works the lines out in JavaScript, and says why, when the module answers an error or lines that do not fit', async () => {
+    const module = fakeModule();
+    module.failLinesWith('out of memory');
+    const log: string[] = [];
+    const inputs = withSettings({});
+    const got = await run(new Map(), inputs, module, log);
+    expect(log).toContain('screen: native unavailable: out of memory');
+    expect(log).toContain('screen: marks 0 ms');
+    expect(got.marks).toEqual((await run(new Map(), inputs, null, [])).marks);
+
+    const broken = fakeModule();
+    broken.changeLines(answer => {
+      answer.tone.points = answer.tone.points.slice(0, 8);
+    });
+    const second: string[] = [];
+    await run(new Map(), inputs, broken, second);
+    expect(second.some(t => t.startsWith('screen: native unavailable: the module'))).toBe(true);
+  });
+
+  it('does not ask the module for lines when the area was worked out in JavaScript', async () => {
+    const module = fakeModule();
+    module.failWith('no search today');
+    const log: string[] = [];
+    await run(new Map(), withSettings({}), module, log);
+    expect(module.calls.toneLines).toBe(0);
+    expect(log.filter(t => t.startsWith('screen: native unavailable'))).toHaveLength(1);
+  });
+
+  it('does not make the latest an answer for settings the screen has left, also when it went back to settings it had', async () => {
+    const module = fakeModule();
+    const store: WorkStore = new Map();
+    const first = withSettings({});
+    await run(store, first, module, []);
+    const keys = workKeys('fill', first.settings, first.edge, 1);
+    const next = withSettings({density: 60});
+    const nextKeys = workKeys('fill', next.settings, next.edge, 1);
+    noteWanted(store, nextKeys);
+    const held = module.holdLines();
+    const late = bringUpToDateLater(store, 'marks', nextKeys, next, () => undefined, () => 0, sourceOf(module), false);
+    await new Promise(resolve => setTimeout(resolve, 0));
+    // The user taps back: the screen has these lines already, and starts no search.
+    noteWanted(store, keys);
+    held.release();
+    await late;
+    expect(currentWork(store, keys).marks).toBeDefined();
+    expect(currentWork(store, nextKeys).marks).toBeUndefined();
+    // The late answer is kept under its own settings.
+    const log: string[] = [];
+    await bringUpToDateLater(store, 'marks', nextKeys, next, t => log.push(t), () => 0, sourceOf(module), false);
+    expect(log).toEqual(['screen: marks kept']);
+  });
+
+  it('compares the lines once, when the screen says the pictures show them', async () => {
+    resetNativeComparison();
+    const module = fakeModule();
+    const inputs = withSettings({});
+    const keys = workKeys('fill', inputs.settings, inputs.edge, 1);
+    const log: string[] = [];
+    await run(new Map(), inputs, module, log, true);
+    expect(log.some(t => t.includes('compare lines'))).toBe(false);
+    compareLinesOnScreen('other marks');
+    expect(log.some(t => t.includes('compare lines'))).toBe(false);
+    compareLinesOnScreen(keys.marks);
+    compareLinesOnScreen(keys.marks);
+    expect(log.filter(t => /^screen: marks compare lines native (\d+), js \1, differ 0$/.test(t))).toHaveLength(1);
+    await run(new Map(), withSettings({density: 60}), module, log, true);
+    compareLinesOnScreen(workKeys('fill', {...inputs.settings, density: 60}, inputs.edge, 1).marks);
+    expect(log.filter(t => t.includes('compare lines'))).toHaveLength(1);
+  });
+
+  it('counts the lines that differ', async () => {
+    resetNativeComparison();
+    const module = fakeModule();
+    module.changeLines(answer => {
+      const bytes = Buffer.from(answer.tone.points, 'base64');
+      bytes.writeDoubleLE(bytes.readDoubleLE(0) + 0.5, 0);
+      answer.tone.points = bytes.toString('base64');
+    });
+    const inputs = withSettings({});
+    const log: string[] = [];
+    await run(new Map(), inputs, module, log, true);
+    compareLinesOnScreen(workKeys('fill', inputs.settings, inputs.edge, 1).marks);
+    expect(log.some(t => /^screen: marks compare lines native \d+, js \d+, differ 1$/.test(t))).toBe(true);
+    expect(log.some(t => t.startsWith('screen: marks compare first differing line 0: '))).toBe(true);
+  });
+
+  it('draws the pictures from the lines the module holds, and sends them once it has dropped them', async () => {
+    const drawn: number[] = [];
+    let sent = 0;
+    let dropped = false;
+    const pictures: NativePictures = {
+      keepMarks: async () => {
+        sent++;
+        return 900;
+      },
+      drawPart: async (id, part) => {
+        if (dropped && id === 7) {
+          throw Object.assign(new Error('gone'), {code: 'E_TONE_MARKS_GONE'});
+        }
+        drawn.push(id);
+        return {uri: part.box + drawn.length, ms: 1};
+      },
+    };
+    const marks = (): PictureMarks => ({points: [], counts: [], widths: [], layers: []});
+    const wanted = (key: string): WantedPicture => ({marksKey: key, marks, kept: 7, part: {box: 'sample', x: 0, y: 0, scale: 1, width: 1, height: 1, ground: '', shade: '', background: '', ink: '', minLinePx: 0}});
+    const maker = createPictureMaker(async () => pictures, () => undefined, () => 0, () => undefined);
+    const settle = () => new Promise(resolve => setTimeout(resolve, 0));
+    maker.want('sample', wanted('a'));
+    await settle();
+    expect([sent, drawn]).toEqual([0, [7]]);
+    dropped = true;
+    maker.want('sample', wanted('b'));
+    await settle();
+    expect([sent, drawn]).toEqual([1, [7, 900]]);
+  });
+
+  it('names the settings on the line of a tap', () => {
+    const settings = {...DEFAULT_SETTINGS, pattern: 'along' as const, size: 'fine' as const, hand: 'loose' as const, shading: 'form' as const, density: 40};
+    expect(tapLine(100, 940, 1, settings)).toBe('screen: tap to result 840 ms, 1 tap, pattern=along size=fine hand=loose shading=form density=40');
+  });
+
+  it('refuses lines whose parts do not fit together', () => {
+    const packed = packLines([{a: {x: 1, y: 2}, b: {x: 3, y: 4}, widthPx: 1}]);
+    expect(linesFromNative(packed)).toEqual([{a: {x: 1, y: 2}, b: {x: 3, y: 4}, widthPx: 1}]);
+    expect(() => linesFromNative({...packed, widths: ''})).toThrow('do not fit together');
+  });
+});
+
 describe('the comparison with the JavaScript (COMPARE_NATIVE_WITH_JS)', () => {
   const run = async (kind: ScreenKind, strokes: OutlineStroke[], module: NativeGrid, compare: boolean) => {
     resetNativeComparison();
@@ -610,6 +896,23 @@ describe('the module as src/supernote.ts reads it (TASK-0054)', () => {
     // The point that is not a number goes, and so does the stroke with one point, as in the JavaScript.
     expect(findInside).toHaveBeenCalledWith([1, 2, 5, 6], [2], [4], 100, 200, 'small', 'each');
     expect(answer.ms).toBe(1);
+  });
+
+  it('passes the settings of the lines flat, as ToneFillGridModule reads them', async () => {
+    const toneLinesCall = jest.fn(() => Promise.resolve({ms: 1}));
+    modules.ToneFillGrid = {version: () => Promise.resolve(NATIVE_VERSION), toneLines: toneLinesCall};
+    const grid = await readNativeGrid();
+    const own = {points: [1, 2, 3, 4], counts: [2], widths: [5], layers: [2]};
+    const request = {underInk: true, background: 'shade' as const, backgroundUnderInk: false, penUnitsPerPx: 90, penMin: 100, own};
+    const flat = {...request, pattern: 'dots', angle: 45, density: 30, size: 'fine'};
+    await grid.toneLines(3, {...request, options: {pattern: 'dots', angle: 45, density: 30, size: 'fine', fade: {shape: 'none', direction: 'down', toward: 'edges', to: 0}}});
+    expect(toneLinesCall).toHaveBeenLastCalledWith(3, {...flat, hand: 'even', towardLight: 'stops', shape: 'none', direction: 'down', toward: 'edges', to: 0});
+    const profile = {reach: 0.5, boundary: 'hard' as const, core: true};
+    await grid.toneLines(3, {
+      ...request,
+      options: {pattern: 'dots', angle: 45, density: 30, size: 'fine', hand: 'loose', towardLight: 'breaksUp', fade: {shape: 'lit', direction: 'up', toward: 'middle', to: 10, profile}},
+    });
+    expect(toneLinesCall).toHaveBeenLastCalledWith(3, {...flat, hand: 'loose', towardLight: 'breaksUp', shape: 'lit', direction: 'up', toward: 'middle', to: 10, profile});
   });
 });
 
