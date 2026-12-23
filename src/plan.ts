@@ -2287,13 +2287,13 @@ export const UNDO_REFUSED_SENTENCE = "Undo can't take this fill away.";
  */
 export function undoNotice(
   outlineLayers: number[] | null,
-  target: {layerId: number; name: string; exists: boolean} | null,
+  target: {layerId: number; exists: boolean} | null,
   oldTone: OldTone,
 ): string | null {
   if (!outlineLayers || !target || !target.exists || oldTone !== 'replace' || !outlineLayers.includes(target.layerId)) {
     return null;
   }
-  return `Your outline is on "${target.name}", the layer this tone goes on. That is fine, but if the fill replaces old tone, it empties undo. To keep undo, put the outline on another layer.`;
+  return "Your outline is on the tone layer. Replacing the tone can't be undone.";
 }
 
 /** The sentence when the sticker is on the page and could not be put in its place. */

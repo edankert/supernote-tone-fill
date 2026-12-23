@@ -56,7 +56,7 @@ The build of [[TASK-0064-Build-1-0-1-And-Walk-Its-Tablet-Checks]] is installed. 
 5. Recorded, not judged: whether the fill went in as one sticker or took the old way, and how long it took. If it went in as a sticker, one undo takes it all away.
 6. The pipe's lines are bent as before, not straight pieces, and one undo takes them away. Recorded: whether the sticker took the polygons or the fill retried with straight pieces.
 7. The white dots lie over the black, as with 1.0.0. One undo takes both away.
-8. Before each fill the top of the page says that the outline is on "Main Layer", the layer this tone goes on, and that undo is emptied if the fill replaces old tone. The outline stays after both fills, and the page closes by itself after each (TASK-0086). The first fill can be undone when there was no old tone. After the second fill undo is empty.
+8. Before each fill the top of the page says "Your outline is on the tone layer. Replacing the tone can't be undone." The outline stays after both fills, and the page closes by itself after each (TASK-0086). The first fill can be undone when there was no old tone. After the second fill undo is empty.
 9. The tone of the other outline stays. Recorded, not judged: whether the second fill could be undone or took the old way with the sentence.
 10. The tone reaches the page's edge in the right place, and one undo takes it away.
 11. One undo takes the Edge tone fill away, and redo brings it back.

@@ -943,9 +943,9 @@ describe('after a fill', () => {
     }
   });
   it('says before the fill that Replace empties undo when the outline is on the layer the tone goes on', () => {
-    const tone = {layerId: 1, name: 'Tone', exists: true};
+    const tone = {layerId: 1, exists: true};
     expect(undoNotice([1], tone, 'replace')).toBe(
-      'Your outline is on "Tone", the layer this tone goes on. That is fine, but if the fill replaces old tone, it empties undo. To keep undo, put the outline on another layer.',
+      "Your outline is on the tone layer. Replacing the tone can't be undone.",
     );
     expect(undoNotice([0, 1], tone, 'replace')).not.toBeNull();
     // Undo works in all of these: old tone is kept, or the outline is on another layer, or the layer is still to be made.
