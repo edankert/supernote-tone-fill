@@ -55,15 +55,15 @@ counters:
   REQ: 0
   RISK: 5
   REL: 1
-  TASK: 90
+  TASK: 91
   TST: 12
   WF: 0
 
 # Current focus (set when something is actively being worked).
 focus:
   phase: ""        # Active development phase (PHASE-### note link/ID preferred)
-  feature: "FEAT-0010"
-  task: "TASK-0090"
+  feature: "FEAT-0014"
+  task: "TASK-0091"
   issue: ""
   release: ""
 
@@ -174,10 +174,14 @@ items:
       title: "Fill is much faster: Kotlin makes the strokes and reads the page"
       status: doing
       owner: "user:edwin"
-      tasks: ["TASK-0080", "TASK-0081", "TASK-0082", "TASK-0083", "TASK-0085", "TASK-0088", "TASK-0089"]
+      tasks: ["TASK-0080", "TASK-0081", "TASK-0082", "TASK-0083", "TASK-0085", "TASK-0088", "TASK-0089", "TASK-0091"]
       tests: ["TST-0001", "TST-0012"]
       risks: ["RISK-0001", "RISK-0004", "RISK-0005"]
   tasks:
+    TASK-0091:
+      file: docs/features/faster-fill/plan/tasks/TASK-0091-Nearby-Tone-Goes-Back-Without-Being-Copied.md
+      status: doing
+      parent: FEAT-0014
     TASK-0090:
       file: docs/features/native-band-and-area/plan/tasks/TASK-0090-Kotlin-Works-Out-The-Lines-Of-Edge-Tone.md
       status: doing
@@ -648,7 +652,7 @@ metrics:
     features_done: 6
     phases_total: 1
     phases_done: 0
-    tasks_total: 90
+    tasks_total: 91
     tasks_done: 53
     tests_total: 1
     tests_passing: 0
