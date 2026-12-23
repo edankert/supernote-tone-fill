@@ -29,7 +29,7 @@ Edwin gets a build with the new title bar, the message band and the help page, a
 
 ## Handoff (2026-12-23, 15:51)
 - **Done:** build 1.0.23 is on the tablet and Edwin has tried it. He filled the big shape once with Shape tone and once with Edge tone, and said "done, read the log". The times are under "Measured" below.
-- **Next, with Edwin at the tablet:** he lassos the big shape, opens Edge tone and leaves it open; read the opening time with Along from the log and take a screenshot. Then the same with Shape tone, to see whether "▼ More below" shows. No fill is needed.
+- **Next, with Edwin at the tablet:** Edge tone's opening and screenshot are done (15:56). He now opens Shape tone and leaves it open; take a screenshot to see whether "▼ More below" shows. No fill is needed.
 - **Asked, not answered yet:** can he read all the text, also on the help page, and does he want to keep the bold row names?
 - **Set aside:** opening the screens from the Mac with made-up pen input, because it would touch his note.
 - **Told to Edwin:** "Cancel" is grey during a fill, which changes the choice of 2026-12-13. He has not objected.
@@ -47,5 +47,5 @@ Opening is counted from the "open" line to the "sample picture" line.
 
 - Undo works after both fills, by the log. All 18 nearby strokes that the first fill put back were unchanged when the second fill read them. The log has no crash.
 - Edwin said "done" and named no fault. He did not say whether the text can be read, whether "▼ More below" shows, or what the help page looks like, so those boxes stay open.
-- Edge tone was not opened with Along already chosen; Along was picked after opening. The settings now hold Along, so the next opening measures it.
-- **Next:** Edwin opens Edge tone and then Shape tone and leaves each open, for the time and a screenshot of each.
+- At 15:56 Edwin opened Edge tone with Along already chosen (density 30, 857 lines): 2.6 s to the sample, 2.8 s to the overview. On 1.0.22 it was 5.8 s, with density 50.
+- A screenshot of Edge tone's main page (15:56) shows the black bar with Cancel, Edge Tone and Fill, the message with the "?" at its right end, both boxes with the drawing, and all rows down to Layer. About a quarter of the screen is free under them, so there is no "▼ More below".

@@ -51,7 +51,7 @@ A tap that changes only the lines took 2.2 s (Crossed) and 3.1 s for them. Three
 - [x] The log says `screen: marks native <n> ms (in Kotlin <m> ms)` for Edge tone too. The module's version goes up on both sides. *Same code as Shape tone; version 9 in `ToneFillNative.kt` and `src/supernote.ts`.*
 - [x] Changing one rule in Kotlin makes a JUnit test fail; tried once and put back. *Changed the half gap at a corner in `ToneFillEdgeLines.kt`; the JUnit test failed (138 strokes expected, 137 found). Put back.*
 - [x] `npm test`, `npx tsc --noEmit`, `npm run lint` and `cd android && sh ./gradlew :app:testDebugUnitTest` pass, and [[TST-0001-Unit-Tests]] has the run. *Numbers under Outcome.*
-- [ ] On the tablet: Edge tone with Along on the big shape opens in about 5 s or less.
+- [x] On the tablet: Edge tone with Along on the big shape opens in about 5 s or less. Evidence: 2.6 s on 1.0.23 (density 30, 857 lines), 2026-12-23, 15:56.
 
 ## Outcome (2026-12-23, on the Mac; nothing has run on the tablet)
 
