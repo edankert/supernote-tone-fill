@@ -55,15 +55,15 @@ counters:
   REQ: 0
   RISK: 5
   REL: 1
-  TASK: 89
+  TASK: 90
   TST: 12
   WF: 0
 
 # Current focus (set when something is actively being worked).
 focus:
   phase: ""        # Active development phase (PHASE-### note link/ID preferred)
-  feature: "FEAT-0014"
-  task: "TASK-0089"
+  feature: "FEAT-0010"
+  task: "TASK-0090"
   issue: ""
   release: ""
 
@@ -146,7 +146,7 @@ items:
       title: "Edge tone's band and Shape tone's closed area worked out in native code, about 6 to 20 times faster on the tablet"
       status: doing
       owner: "user:edwin"
-      tasks: ["TASK-0051", "TASK-0052", "TASK-0053", "TASK-0054", "TASK-0055", "TASK-0056", "TASK-0079"]
+      tasks: ["TASK-0051", "TASK-0052", "TASK-0053", "TASK-0054", "TASK-0055", "TASK-0056", "TASK-0079", "TASK-0090"]
       tests: ["TST-0001", "TST-0007"]
       risks: ["RISK-0004", "RISK-0001"]
     FEAT-0011:
@@ -178,6 +178,10 @@ items:
       tests: ["TST-0001", "TST-0012"]
       risks: ["RISK-0001", "RISK-0004", "RISK-0005"]
   tasks:
+    TASK-0090:
+      file: docs/features/native-band-and-area/plan/tasks/TASK-0090-Kotlin-Works-Out-The-Lines-Of-Edge-Tone.md
+      status: doing
+      parent: FEAT-0010
     TASK-0089:
       file: docs/features/faster-fill/plan/tasks/TASK-0089-Replace-Looks-At-The-Old-Tone-First.md
       status: doing
@@ -339,7 +343,7 @@ items:
       depends: ["TASK-0052", "TASK-0053"]
     TASK-0055:
       file: docs/features/native-band-and-area/plan/tasks/TASK-0055-Run-The-Native-Band-And-Area-On-The-Tablet.md
-      status: backlog
+      status: doing
       parent: FEAT-0010
       depends: ["TASK-0054"]
     TASK-0056:
@@ -644,7 +648,7 @@ metrics:
     features_done: 6
     phases_total: 1
     phases_done: 0
-    tasks_total: 89
+    tasks_total: 90
     tasks_done: 53
     tests_total: 1
     tests_passing: 0

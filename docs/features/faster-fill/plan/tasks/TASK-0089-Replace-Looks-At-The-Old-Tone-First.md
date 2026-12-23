@@ -66,6 +66,19 @@ A fill without Replace, or on a new layer, keeps its order.
 ## Outcome
 A Replace now looks at the old tone first and writes the sticker file once. When the user's own marks are in the lasso, no sticker is made. All in `drawToneTimed` (`src/supernote.ts`): `lookForOldTone` judges the selection, `writeNext` makes and writes, `deleteOld` checks the box and deletes. The code that wrote the sticker a second time is gone. The tablet line stays open.
 
+### On the tablet, 1.0.19, 2026-12-23, 12:51 to 12:54
+| Fill with Replace | Held by the lasso | New strokes | 1.0.18 | 1.0.19 |
+| --- | --- | --- | --- | --- |
+| Shape tone, Along, big shape | 1,680 to remove, 18 nearby | 2,190 (9,149 points) | 26.0 s | 20.3 s |
+| Edge tone, Crossed, the same shape | 832 to remove, 1,318 nearby | 1,157 (2,314 points) | not comparable: 853 strokes with 811 nearby took 19.0 s | 25.9 s |
+
+- **The sticker is written once** in both fills, and both say `undo works`.
+- **The selection's box works:** no line says `gave no box`, `is gone` or `changed`, after 9.9 s and 13.5 s of work with the selection open.
+- **The nearby tone is still there:** the screenshot of 12:54 shows the misplaced lines beside the shape, and the lines of Along outside the edge band.
+- **The log does not show whether undo was tried** after the first fill. That is for Edwin to say.
+- **Copies of nearby tone are slow:** 1,318 of them took 3.3 s before the sticker was written, because JavaScript makes them (2.5 ms each). Kotlin makes a stroke for the sticker in about 1.8 ms, over fewer calls. A possible next step, not planned yet.
+- **A large edge fill on a shape with fine Along lines is slow by its size:** the sticker holds 2,475 strokes, so its writing took 7.4 s.
+
 ### Handoff
 **2026-12-23, 11:05. The code is finished and 1.0.19 (versionCode 38) is on the tablet, not yet tried.** Only the tablet box of the Definition of Done is open.
 - **Next:** Edwin installs 1.0.19 and does a large Replace, or an Edge tone with Replace on a filled shape. Then read the log: one `convertElement2Sticker` for the fill, `undo works`, and the total. Compare with 26.0 s (2,190 strokes), 20.2 s (1,551 strokes) and 19.0 s (853 strokes of Edge tone) on 1.0.18.

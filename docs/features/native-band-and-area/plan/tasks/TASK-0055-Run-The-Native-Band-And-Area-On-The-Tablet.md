@@ -2,7 +2,7 @@
 type: "[[task]]"
 id: TASK-0055
 title: "Run the native band and area on the tablet, compared once with the JavaScript"
-status: backlog
+status: doing
 phase:
 owner: unassigned
 created: 2026-12-18
@@ -30,5 +30,8 @@ The figures of this feature are estimates until Edwin runs a build on the tablet
 - [ ] [[RISK-0004-Native-Code-The-Plugin-Host-Must-Keep-Loading]] gets what the tablet showed: load lines, times, memory if logged.
 
 ## Notes
+- **Switched off in 1.0.20, 2026-12-23, before the walk of TST-0007.** Edwin: "It took very long to read the original page for edge tone". Of the 25.5 s that Edge tone needed to open, the comparison took 16.4 s. It runs on the first area and the first band after every start of the plugin, and the screen waits for it.
+- **What it showed until then, all on 2026-12-23:** seven areas (four of 119,300 and three of 23,415 cells), six sets of lines (247 or 58 lines) and two bands (5,101 and 22,879 cells). "differ 0" every time, and the largest difference in the share was 0.
+- **The code of the comparison stays,** behind `COMPARE_NATIVE_WITH_JS` (now false), so a later change to the Kotlin can be compared again. So the box "The comparison is removed" is not ticked.
 - Read the module's own time (K in "in Kotlin K ms") beside the whole time (N). A large gap means the bridge or the unpacking costs too much, which [[TASK-0052-The-Closed-Area-Search-In-Kotlin]] then revisits.
 - Record the "marks" step's time too. If it is now the slowest step of the screen, that is a follow-up, not part of this feature.

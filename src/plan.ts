@@ -3900,10 +3900,10 @@ export function bringUpToDate(store: WorkStore, piece: WorkPiece, keys: Record<W
 /**
  * When true, the first area and the first band's share worked out natively after the plugin starts are also worked out in
  * JavaScript, and the device log says how many cells differ ("screen: band compare cells native N, js N, differ D"). It
- * costs about 30 s on the page-long line. It is true only in the one build that compares both ways on the tablet
- * (TASK-0055) and false in every other.
+ * costs about 30 s on the page-long line, and the screen waits for it. It is true only in a build that compares both ways
+ * on the tablet, after a change to the Kotlin, and false in every other (TASK-0055).
  */
-export const COMPARE_NATIVE_WITH_JS = true;
+export const COMPARE_NATIVE_WITH_JS = false;
 
 /** Gives the module, or rejects with the reason it cannot be used (src/supernote.ts readNativeGrid). */
 export type NativeSource = () => Promise<NativeGrid>;
