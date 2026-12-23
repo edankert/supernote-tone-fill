@@ -786,59 +786,21 @@ export function sampleBar(mark: ToneMark): SampleBar {
 }
 
 // ---- The sample scene ------------------------------------------------------------------------------------------------
-// Both samples show a small scene, shaded by the same code a fill runs: Edge tone a ball and a bent line, Shape tone a
-// ball and a flat rectangle. The sample draws the outlines itself, in black, over the tone. TASK-0027.
+// Shape tone's sample shows a small scene until the user's own area shows: a ball and a flat rectangle, shaded by the
+// same code a fill runs. The sample draws the outlines itself, in black, over the tone. TASK-0027. Edge tone has no
+// scene: its boxes stay empty until the user's own drawing is there (TASK-0095).
 
 /** A circle outline the sample draws: its centre and radius in page pixels, and the line's width. */
 export type SampleRing = {x: number; y: number; r: number; widthPx: number};
 /** A rectangle outline the sample draws, in page pixels, and the line's width. */
 export type SampleFrame = Rect & {widthPx: number};
-/** What the sample draws in black over the tone: rings, rectangle outlines, and straight pieces (a bent line, the sun). */
+/** What the sample draws in black over the tone: rings, rectangle outlines, and straight pieces (lassoed lines, the sun). */
 export type SampleOutlines = {rings: SampleRing[]; frames: SampleFrame[]; pieces: ToneMark[]};
 
-/** The radius of the ball in both scenes, in page pixels. */
+/** The radius of the ball in the scene, in page pixels. */
 export const SAMPLE_BALL_RADIUS_PX = 50;
-/** The ball's outline goes to the tone maths as this many straight pieces. */
-const SAMPLE_BALL_PIECES = 48;
-/** The bent line of Edge tone's scene: this many straight pieces, from its lower left end to its upper right end. */
-const SAMPLE_BENT_PIECES = 6;
 /** The width of the outlines of Shape tone's scene, in page pixels: thin, to show where each area ends. */
 export const TONE_SAMPLE_LINE_PX = 2;
-
-/** The points of a circle, the first repeated at the end, so the outline closes. */
-function circlePoints(x: number, y: number, r: number, pieces: number): Point[] {
-  const points: Point[] = [];
-  for (let k = 0; k <= pieces; k++) {
-    const t = (2 * Math.PI * (k % pieces)) / pieces;
-    points.push({x: x + r * Math.cos(t), y: y + r * Math.sin(t)});
-  }
-  return points;
-}
-
-/** Where the ball of Edge tone's scene lies: left of the middle, halfway down. */
-const edgeBallOf = (box: Size) => ({x: Math.round(box.width * 0.36), y: box.height / 2, r: SAMPLE_BALL_RADIUS_PX});
-
-/**
- * The bent line of Edge tone's scene: a shallow arc right of the ball, rising from lower left to upper right, about as
- * long as the ball is wide, bowed toward the lower right.
- */
-function bentLineOf(box: Size): Point[] {
-  const r = SAMPLE_BALL_RADIUS_PX;
-  const middle = {x: Math.round(box.width * 0.64), y: box.height / 2};
-  // From one end to the other: 1.6 radii across and up, so about 110 px long.
-  const half = {x: 0.8 * r * 0.75, y: -0.8 * r};
-  const length = 2 * Math.hypot(half.x, half.y);
-  // The bow: the middle of the arc lies this far from the straight line between the ends, toward the lower right.
-  const bow = 0.1 * length;
-  const across = {x: -half.y / (length / 2), y: half.x / (length / 2)};
-  const points: Point[] = [];
-  for (let k = 0; k <= SAMPLE_BENT_PIECES; k++) {
-    const t = (2 * k) / SAMPLE_BENT_PIECES - 1;
-    const off = bow * (1 - t * t);
-    points.push({x: middle.x + t * half.x + off * across.x, y: middle.y + t * half.y + off * across.y});
-  }
-  return points;
-}
 
 /** Marks that are all straight, for the sample to draw: a bent line comes as its straight pieces. */
 export function straightPieces(lines: ToneLine[]): ToneMark[] {
@@ -862,23 +824,6 @@ export function frameBox(frame: SampleFrame): {left: number; top: number; width:
 
 /** The straight pieces of a line through these points, each this wide. */
 const piecesThrough = (points: Point[], widthPx: number): ToneMark[] => points.slice(1).map((b, k) => ({a: points[k], b, widthPx}));
-
-/**
- * Edge tone's scene in a sample box of this size, in page pixels from its top left corner: the outline of a ball left
- * of the middle and an open, gently bent line to its right. `strokes` go to the tone maths as lassoed strokes would;
- * `outlines` is what the sample draws of them, EDGE_SAMPLE_LINE_PX wide.
- */
-export function edgeSampleScene(box: Size): {strokes: OutlineStroke[]; outlines: SampleOutlines} {
-  const ball = edgeBallOf(box);
-  const bent = bentLineOf(box);
-  return {
-    strokes: [
-      {points: circlePoints(ball.x, ball.y, ball.r, SAMPLE_BALL_PIECES), widthPx: EDGE_SAMPLE_LINE_PX},
-      {points: bent, widthPx: EDGE_SAMPLE_LINE_PX},
-    ],
-    outlines: {rings: [{...ball, widthPx: EDGE_SAMPLE_LINE_PX}], frames: [], pieces: piecesThrough(bent, EDGE_SAMPLE_LINE_PX)},
-  };
-}
 
 /** A region on a grid of TONE_CELL cells from page cell (col, row), cols × rows, with the cells whose centre is inside. */
 function cellRegion(col: number, row: number, cols: number, rows: number, inside: (p: Point) => boolean): Region {
@@ -936,17 +881,6 @@ export function toneSampleScene(box: Size): {region: Region; outlines: SampleOut
     region: {...whole, areas: parts.length, parts},
     outlines: {rings: [{...ball, widthPx: TONE_SAMPLE_LINE_PX}], frames: [{...flat, widthPx: TONE_SAMPLE_LINE_PX}], pieces: []},
   };
-}
-
-/**
- * Edge tone's sample: its scene, and the band the real code finds beside the scene's lines with the light, Shadow,
- * Width, Boundary, Core and shade of the screen, the box being the page (edgeBandOf, as a fill finds it). Close gaps is
- * off: the scene has no gaps. The band is null if none is found.
- */
-export function edgeSample(box: Size, choices: Pick<ToneSettings, 'light' | 'shade' | 'boundary' | 'core'> & Pick<EdgeSettings, 'shadow' | 'width'>): {outlines: SampleOutlines; band: EdgeBand | null} {
-  const scene = edgeSampleScene(box);
-  const found = edgeBandOf(scene.strokes, box, {...choices, closeGaps: 'off'});
-  return {outlines: scene.outlines, band: found.ok ? found.band : null};
 }
 
 /** The sun mark: a dot SUN_DOT_PX across with SUN_RAYS short rays round it, SUN_RADIUS_PX from its middle to a ray's end. */
@@ -1011,7 +945,7 @@ export const SAMPLE_REAL_DESCRIPTION: Record<ScreenKind, string> = {
   edge: 'Left: your whole line. Right: the framed part, actual size. Drag in either to move.',
 };
 
-/** The Sample row's text: the real sample's when the real sample shows, else the made-up scene's. */
+/** The Sample row's text: the real sample's when the real sample shows, else one that fits Shape tone's scene and Edge tone's empty boxes. */
 export const sampleDescription = (kind: ScreenKind, real: boolean): string => (real ? SAMPLE_REAL_DESCRIPTION[kind] : SAMPLE_DESCRIPTION);
 
 /** The pieces of a drag are drawn again at most this often, in ms, while the finger moves. 0: only when the finger lifts. */
@@ -1145,7 +1079,7 @@ function nearestCellMiddle(region: Region, to: Point): Point | null {
  * Where the window starts, as its top left corner in page pixels. Shape tone: centred on the middle of the area's bounds;
  * if the window there shows none of the area (an area in pieces, with a gap in the middle), centred on the area's cell
  * nearest that middle. Edge tone: centred halfway along the longest lassoed stroke. Null when there is nothing to centre
- * on: the screen then keeps the made-up sample.
+ * on: the screen then keeps what stands in for it.
  */
 export function sampleStart(kind: ScreenKind, found: Region | null, strokes: OutlineStroke[], box: Size): Point | null {
   const limits = sampleLimits(kind, found, strokes);
@@ -1182,6 +1116,15 @@ export function foundRegionOf(read: InsideRead | EdgeRead | null | undefined): R
     return null;
   }
   return 'band' in read.result ? read.result.band : read.result.region;
+}
+
+/**
+ * Whether the Sample row shows the user's own drawing: once marks have been worked out in this opening. When no tone lands
+ * beside the lines of Edge tone the marks are empty, and the boxes show the lines alone. Until then Edge tone's boxes are
+ * empty (TASK-0095) and Shape tone's sample shows its made-up scene.
+ */
+export function showsDrawing(latest: WorkValues['marks'] | undefined): boolean {
+  return !!latest && !('error' in latest);
 }
 
 /**
@@ -1236,7 +1179,7 @@ function cutMarks(marks: ToneMark[], at: Point, box: Size): ToneMark[] {
 
 /**
  * The sample drawing from its parts: the marks, the background's marks, the outlines and the sun, with the colours of the
- * shade, the background and the ground. The made-up sample and the real one both end here, so their colours cannot drift.
+ * shade, the background and the ground. Shape tone's made-up sample and the real one both end here, so their colours cannot drift.
  */
 function sampleDrawing(
   kind: ScreenKind,
@@ -1262,7 +1205,7 @@ function sampleDrawing(
 /**
  * The real sample: the window at `at` of the fill's own marks (the `marks` piece, whole), with the lassoed strokes in
  * black at their own width, and the sun. Null when the fill has no marks (none found, or an error): the screen then
- * keeps the made-up sample.
+ * keeps Shape tone's made-up sample, and Edge tone's boxes stay empty.
  */
 export function realSample(
   kind: ScreenKind,
@@ -2893,7 +2836,6 @@ export function edgeCostLine(
   return costLine(count, pattern, backgroundCount);
 }
 
-/** The width of the outlines of Edge tone's sample scene, the ball and the bent line, in page pixels. */
 export const EDGE_SAMPLE_LINE_PX = 4;
 
 // ---- What "Old tone: Replace" removes ---------------------------------------------------------------------------------
@@ -3556,29 +3498,29 @@ export function isNoteFile(filePath: string): boolean {
 /**
  * One piece of the screen's work. Shape tone: `area` (the inside of the outline), `marks` and `count` (the elements
  * Fill draws). Edge tone: `band` (the slow part of finding the band), `bandShare` (the band for Boundary and Core),
- * `marks` and `count`. Both: `sample`, and in Edge tone first the sample's own `sampleBand` and `sampleShare`.
+ * `marks` and `count`. Shape tone also has `sample`, its made-up one.
  */
-export type WorkPiece = 'area' | 'band' | 'bandShare' | 'marks' | 'count' | 'sampleBand' | 'sampleShare' | 'sample';
+export type WorkPiece = 'area' | 'band' | 'bandShare' | 'marks' | 'count' | 'sample';
 
 /** The page of the screen that is shown: the main screen, or the Tone, Shading ('fade'), Shadow or Layer page. */
 export type ScreenPage = 'main' | 'tone' | 'fade' | 'shadow' | 'layer';
 
-/** The pieces of each screen's sample, in the order they are worked out. */
-const SAMPLE_WORK: Record<ScreenKind, WorkPiece[]> = {fill: ['sample'], edge: ['sampleBand', 'sampleShare', 'sample']};
+/** The pieces of each screen's made-up sample. Edge tone has none (TASK-0095). */
+const SAMPLE_WORK: Record<ScreenKind, WorkPiece[]> = {fill: ['sample'], edge: []};
 /** The pieces that give the marks Fill draws, the cost line and the first line, in the order they are worked out. */
 const FILL_WORK: Record<ScreenKind, WorkPiece[]> = {fill: ['area', 'marks', 'count'], edge: ['band', 'bandShare', 'marks', 'count']};
 
 /** The piece each piece is made from, per screen; a piece not named here is made from the settings alone. */
 export const WORK_MADE_FROM: Record<ScreenKind, Partial<Record<WorkPiece, WorkPiece>>> = {
   fill: {marks: 'area', count: 'marks'},
-  edge: {bandShare: 'band', marks: 'bandShare', count: 'marks', sampleShare: 'sampleBand', sample: 'sampleShare'},
+  edge: {bandShare: 'band', marks: 'bandShare', count: 'marks'},
 };
 
 /**
- * The work a page can do, in the order it is done. The main screen and the Tone, Shading and Shadow pages work out the
- * made-up sample and, once the selection has been read, the area or band and all of its marks first: the sample shows a
- * piece of the user's own drawing, and its tone is cut from those marks (TASK-0068). The made-up sample then stands in
- * only when there are no marks (workNeeded). The Layer page has no sample and works out nothing.
+ * The work a page can do, in the order it is done. The main screen and the Tone, Shading and Shadow pages work out, once
+ * the selection has been read, the area or band and all of its marks first: the sample shows a piece of the user's own
+ * drawing, and its tone is cut from those marks (TASK-0068). Shape tone also has its made-up sample, which stands in only
+ * when there are no marks (workNeeded). Edge tone has none. The Layer page has no sample and works out nothing.
  */
 export function workOnPage(kind: ScreenKind, page: ScreenPage, selectionRead: boolean): WorkPiece[] {
   if (page === 'layer') {
@@ -3588,7 +3530,7 @@ export function workOnPage(kind: ScreenKind, page: ScreenPage, selectionRead: bo
 }
 
 /**
- * Whether a piece still has to be worked out for these keys: not when it is current, and not when it belongs to the
+ * Whether a piece still has to be worked out for these keys: not when it is current, and not when it is the
  * made-up sample while the marks are current and there are some. The screen then shows the user's own drawing
  * (realSample), and nobody sees the made-up one; working it out took up to 1.3 s of every tap (TASK-0076).
  */
@@ -3596,7 +3538,7 @@ export function workNeeded(store: WorkStore, piece: WorkPiece, keys: Record<Work
   if (store.get(piece)?.key === keys[piece]) {
     return false;
   }
-  if (!SAMPLE_WORK.edge.includes(piece)) {
+  if (piece !== 'sample') {
     return true;
   }
   const kept = store.get('marks');
@@ -3617,18 +3559,15 @@ function workReads(piece: WorkPiece, kind: ScreenKind, s: ToneSettings, e: EdgeS
       // The background's own band, when it has one, is found with the marks' band (TASK-0036).
       return [s.light, e.shadow, e.width, s.closeGaps, ink, backgroundUnderInk(edgeBackgroundSettings(s, e.strokes))];
     case 'bandShare':
-    case 'sampleShare':
       return [s.boundary, s.core];
     case 'marks':
       // The marks include the background's (TASK-0034, TASK-0036), in Shape tone under the shade only or not (TASK-0037).
       return kind === 'edge' ? [...tone, backgroundOf(edgeBackgroundSettings(s, e.strokes))] : [...tone, ...fade, backgroundOf(s), shadeOnly(s)];
     case 'count':
       return [];
-    case 'sampleBand':
-      return [s.light, e.shadow, e.width, ink];
     case 'sample':
-      // The shade gives the sample's colour; in Edge tone the light places the sun mark.
-      return kind === 'edge' ? [...tone, s.shade, s.light, backgroundOf(edgeBackgroundSettings(s, e.strokes))] : [...tone, ...fade, s.shade, backgroundOf(s), shadeOnly(s)];
+      // Shape tone's only; Edge tone has no made-up sample. The shade gives the sample's colour.
+      return kind === 'edge' ? [] : [...tone, ...fade, s.shade, backgroundOf(s), shadeOnly(s)];
   }
 }
 
@@ -3659,14 +3598,12 @@ export type WorkValues = {
   bandShare: EdgeRead;
   marks: {marks: ToneLine[]; background?: ToneLine[]} | {error: string} | null;
   count: number;
-  sampleBand: EdgeGround | null;
-  sampleShare: EdgeBand | null;
   sample: SampleDrawing;
 };
 
 /**
  * What the work reads besides the settings: the lassoed strokes and the page size once they are read (null before),
- * and the sample box with each screen's sample scene, which do not change.
+ * and the sample box with Shape tone's sample scene, which do not change.
  */
 export type WorkInputs = {
   kind: ScreenKind;
@@ -3675,7 +3612,6 @@ export type WorkInputs = {
   selection: {strokes: OutlineStroke[]; page: Size} | null;
   sampleBox: Size;
   toneScene: {region: Region; outlines: SampleOutlines};
-  edgeScene: {strokes: OutlineStroke[]; outlines: SampleOutlines};
 };
 
 /**
@@ -3691,8 +3627,6 @@ export const WORK_WORDS: Record<WorkPiece, string> = {
   bandShare: "band's share",
   marks: 'marks',
   count: 'element count',
-  sampleBand: "sample's band",
-  sampleShare: "sample's band share",
   sample: 'sample',
 };
 
@@ -3779,43 +3713,17 @@ function workOutAny(piece: WorkPiece, inputs: WorkInputs, from: unknown): WorkVa
       const marks = from as WorkValues['marks'];
       return marks && 'marks' in marks ? drawnElements(marks.marks).length + drawnElements(marks.background ?? []).length : 0;
     }
-    case 'sampleBand':
-      try {
-        return edgeGroundOf(inputs.edgeScene.strokes, box, {light: s.light, closeGaps: 'off', shade: s.shade, shadow: e.shadow, width: e.width});
-      } catch {
-        return null;
-      }
-    case 'sampleShare': {
-      const ground = from as EdgeGround | null;
-      try {
-        return ground ? edgeBandFrom(ground, {boundary: s.boundary, core: s.core}) : null;
-      } catch {
-        return null;
-      }
-    }
     case 'sample': {
       let marks: ToneMark[] = [];
       let background: ToneMark[] = [];
       try {
-        if (kind === 'edge') {
-          const band = from as EdgeBand | null;
-          marks = band ? straightPieces(edgeToneLines(band, {...s, strokes: e.strokes})) : [];
-          // The background lies in the sample's band, or in a band of its own when its colour stops at the ink and the
-          // marks do not, or the other way round (backgroundUnderInk), as in a fill (TASK-0036).
-          const judged = edgeBackgroundSettings(s, e.strokes);
-          const own = backgroundOf(judged) === null ? null : backgroundUnderInk(judged);
-          const found = band && own !== null ? edgeBandOf(inputs.edgeScene.strokes, box, {light: s.light, closeGaps: 'off', shade: s.shade, boundary: s.boundary, core: s.core, shadow: e.shadow, width: e.width}, own) : null;
-          const ground = found === null ? band : found.ok ? found.band : null;
-          background = ground ? straightPieces(edgeBackgroundLines(ground, judged)) : [];
-        } else {
-          marks = straightPieces(toneFillLines(inputs.toneScene.region, s));
-          background = straightPieces(backgroundLines(inputs.toneScene.region, s));
-        }
+        marks = straightPieces(toneFillLines(inputs.toneScene.region, s));
+        background = straightPieces(backgroundLines(inputs.toneScene.region, s));
       } catch {
         marks = [];
         background = [];
       }
-      return sampleDrawing(kind, s, e.strokes, box, {marks, background, outlines: kind === 'edge' ? inputs.edgeScene.outlines : inputs.toneScene.outlines});
+      return sampleDrawing(kind, s, e.strokes, box, {marks, background, outlines: inputs.toneScene.outlines});
     }
   }
 }
@@ -3840,8 +3748,6 @@ export const KEPT_WORK: Record<WorkPiece, number> = {
   bandShare: 2,
   marks: 4,
   count: 4,
-  sampleBand: 4,
-  sampleShare: 4,
   sample: 4,
 };
 

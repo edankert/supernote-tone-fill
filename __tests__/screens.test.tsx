@@ -21,6 +21,8 @@ const mockDevice = {
   pageReads: 0,
   fills: 0,
   gap: false,
+  level: false,
+  log: [] as string[],
   progress: null as ((...a: unknown[]) => void) | null,
   awake: null as ((news: {asked: boolean; sleptWhileHeld: boolean}) => void) | null,
   holdPage: null as null | (() => void),
@@ -30,7 +32,7 @@ const mockDevice = {
 };
 jest.mock('../src/supernote', () => ({
   closeScreen: () => mockDevice.closes++,
-  logLine: () => {},
+  logLine: (line: string) => mockDevice.log.push(line),
   setProgressListener: (l: ((...a: unknown[]) => void) | null) => {
     mockDevice.progress = l;
   },
@@ -50,7 +52,9 @@ jest.mock('../src/supernote', () => ({
       {x: 400, y: 700},
       {x: 400, y: 400},
     ];
-    return {strokes: [{points: mockDevice.gap ? corners.slice(0, 3) : corners, widthPx: 4}], shapesOnly: false, layers: [0], unread: 0};
+    // A level line: with the light at the right no tone lands beside it.
+    const points = mockDevice.level ? corners.slice(0, 2) : mockDevice.gap ? corners.slice(0, 3) : corners;
+    return {strokes: [{points, widthPx: 4}], shapesOnly: false, layers: [0], unread: 0};
   },
   readLayers: async () => [
     {layerId: 0, name: 'Main Layer'},
@@ -118,7 +122,7 @@ const open = async (id: number) => {
 const bar = /^[■□]{20}$/;
 
 beforeEach(() => {
-  Object.assign(mockDevice, {closes: 0, pageReads: 0, fills: 0, gap: false, holdPage: null, holdFill: false, endFill: null, undo: 'works'});
+  Object.assign(mockDevice, {closes: 0, pageReads: 0, fills: 0, gap: false, level: false, log: [], holdPage: null, holdFill: false, endFill: null, undo: 'works'});
 });
 afterEach(() => act(() => tree.unmount()));
 
@@ -230,6 +234,64 @@ it('has a row\'s name in bold when a sentence stands under it, also on the rows 
     const text = tree.root.findAllByType(Text).find(t => t.props.children === name)!;
     expect([name, StyleSheet.flatten(text.props.style).fontWeight]).toEqual([name, '600']);
   }
+});
+
+/** How many things are drawn in each of the Sample row's two boxes: the overview, then the sample. */
+const drawn = () =>
+  tree.root
+    .findAll(n => n.type === View && StyleSheet.flatten(n.props.style)?.overflow === 'hidden' && StyleSheet.flatten(n.props.style)?.borderWidth === 1)
+    .map(box => box.findAll(n => n.type === View && StyleSheet.flatten(n.props.style)?.position === 'absolute').length);
+const sampleLines = () => mockDevice.log.filter(line => /^screen: sample/.test(line));
+
+describe('the two boxes before the drawing is there (TASK-0095)', () => {
+  /** Lets the lasso and the layers be read, without letting a timer run: the Sample row shows, no work is done yet. */
+  const readOnly = async () => {
+    act(() => mockDevice.holdPage!());
+    await act(async () => {
+      for (let k = 0; k < 20; k++) {
+        await Promise.resolve();
+      }
+    });
+  };
+
+  it('are empty in Edge tone until the drawing is worked out, and no made-up sample is', async () => {
+    mockDevice.holdPage = () => {};
+    await open(BUTTON_EDGE_TONE);
+    expect(drawn()).toEqual([]);
+    expect(mockDevice.log.filter(line => line.startsWith('screen: '))).toEqual([]);
+    await readOnly();
+    expect(drawn()).toEqual([0, 0]);
+    await until(costShown);
+    await until(() => drawn().every(n => n > 0));
+    expect(sampleLines()).toEqual([]);
+  });
+
+  it('show the lines alone when no tone lands beside them, and the band says why; a tap keeps the old picture until then', async () => {
+    mockDevice.level = true;
+    await open(BUTTON_EDGE_TONE);
+    await press('Change Shadow');
+    await press('Top left');
+    await until(() => drawn().every(n => n > 0));
+    act(() => byLabel('Right')!.props.onPress());
+    // Not worked out yet: the old picture is still there.
+    expect(drawn().every(n => n > 0)).toBe(true);
+    const toned = drawn()[1];
+    await until(() => drawn()[1] < toned);
+    await press('Back');
+    expect(bands()[0][0]).toContain('No tone lands beside these lines');
+    expect(drawn().every(n => n > 0)).toBe(true);
+    expect(sampleLines()).toEqual([]);
+    await press('Change Shadow');
+    await press('Top left');
+  }, 30000);
+
+  it('show Shape tone\'s ball and rectangle as before', async () => {
+    mockDevice.holdPage = () => {};
+    await open(BUTTON_TONE_FILL);
+    await readOnly();
+    expect(drawn()[0]).toBe(0);
+    expect(drawn()[1]).toBeGreaterThan(0);
+  });
 });
 
 describe('the pages behind the rows', () => {

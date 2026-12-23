@@ -185,7 +185,7 @@ items:
   tasks:
     TASK-0095:
       file: docs/features/sample-from-your-drawing/plan/tasks/TASK-0095-Edge-Tone-Opens-Without-The-Made-Up-Example.md
-      status: backlog
+      status: doing
       parent: FEAT-0012
     TASK-0092:
       file: docs/features/supernotes-look/plan/tasks/TASK-0092-The-New-Title-Bar-And-The-Message-Band.md

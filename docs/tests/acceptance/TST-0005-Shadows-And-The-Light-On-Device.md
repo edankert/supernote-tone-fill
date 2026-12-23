@@ -90,8 +90,8 @@ The latest build is in `MyStyle` (`npm run install:device`) and installed under 
 10. With Cast the tone lies outside the ball, below and to the right of it, up to about 60 px from the outline, fading with Soft and flat with Hard; none inside the ball. The box casts the same way, with straight edges along the light at its corners. Core is greyed for Cast.
 11. The S-line's tone lies on the side of each curve away from the light. In the sleeve, the fold has tone on its bottom-right side, inside the sleeve; the sleeve's outline throws no tone into the sleeve and its shadow lies outside at its bottom right.
 12. The ball shows its Form tone inside at the bottom right and its Cast tone outside at the bottom right, both at once.
-13. The band under the title bar reads "With the light at Front nothing casts a shadow. Turn the light to a side." and Fill is greyed.
-14. The band under the title bar reads "No tone lands beside these lines with this light. Turn the light, or set it to Front." and Fill is greyed.
+13. The band under the title bar reads "With the light at Front nothing casts a shadow. Turn the light to a side." and Fill is greyed. Both boxes show your lines without tone.
+14. The band under the title bar reads "No tone lands beside these lines with this light. Turn the light, or set it to Front." and Fill is greyed. Both boxes show your lines without tone.
 15. "Edge tone" on the S-line opens with the settings last used there, and its Shadow row shows the light of step 14. After the Shape tone of the ball, "Shape tone" on the pipe opens with Form and the same light on its Shading row.
 16. On each of the three the Sample row stays at the top, every row below it can be reached, and "▼ More below" shows while part of a row is hidden.
 

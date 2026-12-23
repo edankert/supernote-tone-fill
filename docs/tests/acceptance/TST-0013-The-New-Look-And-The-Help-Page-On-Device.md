@@ -50,7 +50,7 @@ The build of [[TASK-0094-The-New-Look-Runs-On-The-Tablet]] is installed. Work on
 3. The page is called "Tone Fill Help". The pictures show what the steps say. After ‹ the settings are as they were.
 4. The screen closes and nothing is drawn.
 5. The title says "Filling…", and the step and the squares stand right under it. "Cancel" is grey and does nothing. The screen closes by itself with the tone drawn.
-6. The same bar with "Edge Tone". The help page is the same one. The tone lies beside the line.
+6. The same bar with "Edge Tone". The help page is the same one. The two boxes are empty at first and then show your line with its tone; no ball and no other line shows. The tone lies beside the line.
 7. The band says that the outline has a gap, and "Fill" is grey. The "?" is there.
 
 ## Judging the steps

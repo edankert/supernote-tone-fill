@@ -147,7 +147,6 @@ import {
   isNativePiece,
   forgetWork,
   currentWork,
-  edgeSampleScene,
   fillLine,
   fillStateOf,
   foundRegionOf,
@@ -168,6 +167,7 @@ import {
   redrawDuringDrag,
   sampleCorner,
   sampleDescription,
+  showsDrawing,
   sampleDragLine,
   sampleLimits,
   type SampleTouch,
@@ -259,13 +259,12 @@ const SAMPLE_SIDE = sampleSide(Dimensions.get('window').width, PixelRatio.get())
 const SAMPLE_BOX = sampleBox(SAMPLE_SIDE);
 /** Shape tone's sample scene, a ball and a flat rectangle: the same for every setting, so it is made once. */
 const TONE_SAMPLE = toneSampleScene(SAMPLE_BOX);
-/** Edge tone's sample scene, a ball and a bent line: the same for every setting, so it is made once. */
-const EDGE_SAMPLE = edgeSampleScene(SAMPLE_BOX);
-/** What the sample row draws on opening, before the first sample is worked out: the scene without tone. */
+/** What Shape tone's sample row draws on opening, before the first sample is worked out: the scene without tone. */
 const TONE_SAMPLE_EMPTY: SampleDrawing = {marks: [], outlines: TONE_SAMPLE.outlines, sun: [], shade: '#000000', ground: '#ffffff'};
-const EDGE_SAMPLE_EMPTY: SampleDrawing = {marks: [], outlines: EDGE_SAMPLE.outlines, sun: [], shade: '#000000', ground: '#ffffff'};
 /** No marks, for a box whose picture shows them. */
 const NO_OUTLINES: SampleOutlines = {rings: [], frames: [], pieces: []};
+/** Edge tone's empty sample box, until the user's own drawing is there: white, no lines and no sun (TASK-0095). */
+const EDGE_EMPTY: SampleDrawing = {marks: [], outlines: NO_OUTLINES, sun: [], shade: '#000000', ground: '#ffffff'};
 /** The empty overview: no lines and no frame. */
 const NO_LINES: ToneMark[] = [];
 const NO_FRAME: OverviewFrameBox[] = [];
@@ -314,7 +313,7 @@ function BoxPicture({box, pictures, events}: {box: PictureBox; pictures: BoxPict
 /**
  * The sample: a small scene with the tone a fill would draw in it. The background's marks come first, when a
  * background is drawn (TASK-0034), each a box in its colour. Then come the tone's marks, each a box in the chosen
- * shade. Then, in black, the scene's outlines (a ring for a ball, a frame for a rectangle, short boxes for a bent line)
+ * shade. Then, in black, the outlines (a ring and a frame for Shape tone's scene, short boxes for the user's own lines)
  * and the sun mark on the side the light comes from. It is drawn again only when one of these changes. `ground` is the
  * colour under the marks: dark grey for white tone with no background, as white would not show on white.
  * A `picture` lies over the marks and outlines and under the sun; once it is on the screen the screen passes no marks.
@@ -634,7 +633,6 @@ function App(): React.JSX.Element {
       selection: page && outline ? {strokes: outline.strokes, page: page.size} : null,
       sampleBox: SAMPLE_BOX,
       toneScene: TONE_SAMPLE,
-      edgeScene: EDGE_SAMPLE,
     };
     const keysNow = workKeys(kind, settings, edge, opening);
     noteWanted(work.current, keysNow);
@@ -649,7 +647,7 @@ function App(): React.JSX.Element {
     return runInTurns(
       todo.map(piece => () => {
         if (!workNeeded(work.current, piece, keysNow)) {
-          return undefined; // The made-up sample, now that the marks before it are ready.
+          return undefined; // Shape tone's made-up sample, now that the marks before it are ready.
         }
         if (isNativePiece(kind, piece)) {
           // The module answers later; the screen answers taps meanwhile, and the next piece waits (TASK-0054).
@@ -684,7 +682,8 @@ function App(): React.JSX.Element {
   // The first line and the sample show the latest ones worked out in this opening until the new ones are ready, so a
   // tap does not blank them first and draw them again after. The cost line and Fill never use them.
   const foundShown: InsideRead | EdgeRead | undefined = kind === 'edge' ? latestWork(work.current, 'bandShare', kind, opening) : latestWork(work.current, 'area', kind, opening);
-  const madeUpSample = latestWork(work.current, 'sample', kind, opening) ?? (kind === 'edge' ? EDGE_SAMPLE_EMPTY : TONE_SAMPLE_EMPTY);
+  /** What the sample box shows while the user's own drawing is not there. */
+  const standIn = kind === 'edge' ? EDGE_EMPTY : (latestWork(work.current, 'sample', kind, opening) ?? TONE_SAMPLE_EMPTY);
   const marksShown = latestWork(work.current, 'marks', kind, opening);
 
   // The sample shows a piece of the user's own drawing at actual size (FEAT-0012): the window, a box-sized rectangle of
@@ -698,8 +697,10 @@ function App(): React.JSX.Element {
     const found = foundRegionOf(foundShown);
     return {at: sampleCorner(kind, found, strokes, SAMPLE_BOX, keptCorner), limits: sampleLimits(kind, found, strokes)};
   }, [kind, foundShown, lassoStrokes, keptCorner]);
-  /** True when the fill has marks to show a piece of; else the sample keeps the made-up scene. */
-  const hasReal = sampleWindow.at !== null && !!marksShown && !('error' in marksShown);
+  // Pictures are drawn only from marks of the settings on the screen; until those are ready the old pictures stay.
+  const marksNow = currentWork(work.current, keys, ['marks']).marks;
+  /** True when there are marks to show a piece of; else the sample keeps what stands in for it. */
+  const hasReal = sampleWindow.at !== null && showsDrawing(marksShown);
   // The overview beside the sample (TASK-0077) shows only with the real sample, else it is an empty box. Its picture
   // does not change while the window moves; only the frame does.
   const pageView = useMemo(() => overviewView(kind, foundRegionOf(foundShown), lassoStrokes ?? [], SAMPLE_BOX, SAMPLE_SIDE), [kind, foundShown, lassoStrokes]);
@@ -712,8 +713,6 @@ function App(): React.JSX.Element {
     onLoad: (box, uri) => pictureMaker.loaded(box, uri),
     onError: (box, uri, reason) => pictureMaker.loadFailed(box, uri, reason),
   }));
-  // Pictures are drawn only from marks of the settings on the screen; until those are ready the old pictures stay.
-  const marksNow = currentWork(work.current, keys, ['marks']).marks;
   let wanted: Record<PictureBox, WantedPicture> | 'hold' | null = hasReal ? 'hold' : null;
   if (hasReal && sampleWindow.at && pageView && marksNow && !('error' in marksNow)) {
     const parts = pictureParts(kind, settings, edge.strokes, sampleWindow.at, SAMPLE_BOX, pageView, SAMPLE_SIDE);
@@ -760,14 +759,16 @@ function App(): React.JSX.Element {
 
   // The sample's marks are cut and laid out as Views only when there is no picture to show them.
   const realViews = useMemo(
-    () => (byViews && sampleWindow.at ? realSample(kind, marksShown, lassoStrokes ?? [], sampleWindow.at, SAMPLE_BOX, settings, edge) : null),
-    [byViews, kind, marksShown, lassoStrokes, sampleWindow, settings, edge],
+    () => (byViews && hasReal && sampleWindow.at ? realSample(kind, marksShown, lassoStrokes ?? [], sampleWindow.at, SAMPLE_BOX, settings, edge) : null),
+    [byViews, hasReal, kind, marksShown, lassoStrokes, sampleWindow, settings, edge],
   );
   /** True once the sample shows the user's own drawing, by picture or by Views. */
   const realOn = hasReal && (realViews !== null || samplePictures.shown !== null);
   const sun = useMemo(() => sampleSun(kind, settings, SAMPLE_BOX), [kind, settings]);
-  // Before the first picture has loaded, the made-up scene stays under it.
-  const underPicture = realViews ?? (hasReal && samplePictures.shown ? null : madeUpSample);
+  // Before the first picture has loaded, the stand-in stays under it.
+  const underPicture = realViews ?? (hasReal && samplePictures.shown ? null : standIn);
+  // An empty box has no sun.
+  const sunShown = kind === 'edge' ? (realOn ? sun : NO_LINES) : hasReal ? sun : standIn.sun;
   // The picture elements are kept until a picture changes, so that the memoised boxes are not drawn again without need.
   const {shown: sampleNew, loading: sampleLoading} = samplePictures;
   const samplePicture = useMemo(
@@ -1143,10 +1144,10 @@ function App(): React.JSX.Element {
       <View {...samplePan.panHandlers}>
         <ToneSample
           marks={underPicture?.marks ?? NO_LINES}
-          shade={(underPicture ?? madeUpSample).shade}
-          ground={(underPicture ?? madeUpSample).ground}
+          shade={(underPicture ?? standIn).shade}
+          ground={(underPicture ?? standIn).ground}
           outlines={underPicture?.outlines ?? NO_OUTLINES}
-          sun={hasReal ? sun : madeUpSample.sun}
+          sun={sunShown}
           background={underPicture?.background}
           picture={samplePicture}
         />

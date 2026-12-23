@@ -137,6 +137,7 @@ import {
   type RowKey,
   type ToneSettings,
 } from '../src/plan';
+import {edgeScene, edgeSceneBand} from '../testing/edgeScene';
 import {
   OVERVIEW_FRAME_LINE_PX,
   OVERVIEW_MARGIN_PX,
@@ -197,6 +198,7 @@ import {
   redrawDuringDrag,
   sampleCorner,
   sampleDescription,
+  showsDrawing,
   sampleDragLine,
   sampleLimits,
   sampleStart,
@@ -220,7 +222,6 @@ import {
   edgeFoundSentence,
   edgeOptionsOf,
   edgePatternOf,
-  edgeSample,
   edgeSummary,
   edgeToneOptionsOf,
   edgeToneSummary,
@@ -250,12 +251,10 @@ import {
   type Shading,
 } from '../src/plan';
 import {
-  EDGE_SAMPLE_LINE_PX,
   SAMPLE_BALL_RADIUS_PX,
   SUN_RADIUS_PX,
   edgeBandOf,
   edgeGroundOf,
-  edgeSampleScene,
   edgeToneLines,
   fillMarks,
   frameBox,
@@ -2199,22 +2198,6 @@ describe('Edge tone, the third lasso item (TASK-0021)', () => {
     expect(tone('strokes')).toEqual({pattern: 'strokes', angle: 45, density: 30, size: 'medium', fade: NO_FADE, hand: 'even', towardLight: 'stops'});
   });
 
-  it('draws the sample scene\'s band at the chosen width, inside the sample box, with tone of every width (TASK-0027)', () => {
-    const box = sampleBox(780, 180);
-    let before = 0;
-    for (const width of EDGE_WIDTH_CHOICES.map(c => c.value)) {
-      const band = edgeSample(box, {light: 'upLeft', shade: 0, boundary: 'soft', core: false, shadow: 'form', width}).band as EdgeBand;
-      expect(band.widthPx).toBe(EDGE_WIDTH_PX[width]);
-      expect(band.areaPx).toBeGreaterThan(before);
-      before = band.areaPx;
-      expect(band.bounds.left).toBeGreaterThanOrEqual(0);
-      expect(band.bounds.top).toBeGreaterThanOrEqual(0);
-      expect(band.bounds.right).toBeLessThanOrEqual(780);
-      expect(band.bounds.bottom).toBeLessThanOrEqual(STRIP_HEIGHT_PX);
-      expect(edgeLines(band, tone('strokes')).length).toBeGreaterThan(0);
-    }
-  });
-
   it('removes old tone near the band with Replace, with the same slack and rule as Shape tone', () => {
     // The S-line with the arrow right: old tone on its right is removed, tone on its left stays. With the 'all' rule the user's own untagged line is also in the removal list; with a rule that keeps the user's lines only the tone is.
     const band = bandOf([sLine], 'right');
@@ -2485,21 +2468,6 @@ describe('The light and the shadow rows on the screen (TASK-0024)', () => {
     expect(edgeCostLine(cast.band, 12, 'lines', {shadow: 'cast', light: 'up'})).toEqual(costLine(12, 'lines'));
   });
 
-  it('draws the sample with the chosen light, Shadow, Boundary and Core (rewritten by TASK-0027)', () => {
-    const box = sampleBox(780, 180);
-    for (const shadow of ['form', 'cast'] as const) {
-      for (const width of EDGE_WIDTH_CHOICES.map(c => c.value)) {
-        const band = edgeSample(box, {light: 'upLeft', shade: 0, boundary: 'hard', core: true, shadow, width}).band as EdgeBand;
-        expect([shadow, width, band.light]).toEqual([shadow, width, 'upLeft']);
-        expect(band.shadow).toBe(shadow);
-        expect(band.boundary).toBe('hard');
-        // Core does not apply to Cast.
-        expect(band.core).toBe(shadow === 'form');
-        expect(edgeLines(band, edgeToneOptionsOf({pattern: 'lines', angle: 45, density: 30, size: 'medium', hand: 'even', towardLight: 'stops'})).length).toBeGreaterThan(0);
-      }
-    }
-  });
-
   it('keeps every new or changed text within 85 characters, names no shape tool, and has the texts of the note', () => {
     const texts = [
       ROW_DESCRIPTIONS.fade,
@@ -2535,7 +2503,7 @@ describe('Samples that show what will be drawn (TASK-0027)', () => {
   };
   const middleOf = (m: {a: {x: number; y: number}; b: {x: number; y: number}}) => ({x: (m.a.x + m.b.x) / 2, y: (m.a.y + m.b.y) / 2});
   const edgeMarksOf = (light: Light, shadow: 'form' | 'cast', more: Partial<ToneSettings> = {}) => {
-    const {band} = edgeSample(BOX, {light, shade: 0, boundary: 'soft', core: false, shadow, width: 'medium', ...more});
+    const {band} = edgeSceneBand(BOX, {light, shade: 0, boundary: 'soft', core: false, shadow, width: 'medium', ...more});
     return band ? straightPieces(edgeToneLines(band, {...DEFAULT_SETTINGS, ...more, strokes: false})) : [];
   };
   /** How many marks lie on the light's side of this point, and how many on the side away from it. */
@@ -2578,29 +2546,14 @@ describe('Samples that show what will be drawn (TASK-0027)', () => {
     }
   };
 
-  it('puts the scenes\' outlines wholly inside the box, with room for tone round them, at any width of the box', () => {
+  it('puts the scene\'s outlines wholly inside the box, with room for tone round them, at any width of the box', () => {
     // 416 px at one pixel a layout unit; 780 px on the Supernote.
     for (const width of [416, 624, 780]) {
       const box = sampleBox(width, 180);
-      const edge = edgeSampleScene(box);
-      inside(edge.outlines, box, 10);
       const tone = toneSampleScene(box);
       inside(tone.outlines, box, 10);
-      // The ball is about 100 px across, left of the middle; the bent line lies to its right, about as long as it is wide.
-      const ball = edge.outlines.rings[0];
-      expect(2 * ball.r).toBe(2 * SAMPLE_BALL_RADIUS_PX);
-      expect(2 * SAMPLE_BALL_RADIUS_PX).toBe(100);
-      expect(ball.x).toBeLessThan(width / 2);
-      const line = edge.strokes[1].points;
-      expect(line.every(p => p.x > ball.x + ball.r)).toBe(true);
-      const length = line.slice(1).reduce((sum, p, k) => sum + Math.hypot(p.x - line[k].x, p.y - line[k].y), 0);
-      expect(length).toBeGreaterThan(90);
-      expect(length).toBeLessThan(130);
-      // The strokes the tone maths gets are the outlines the sample draws: the ball closes, the line is open.
-      expect(edge.strokes[0].points[0]).toEqual(edge.strokes[0].points[edge.strokes[0].points.length - 1]);
-      expect(edge.outlines.pieces.map(m => m.a)).toEqual(line.slice(0, -1));
-      expect(edge.strokes.every(s => s.widthPx === EDGE_SAMPLE_LINE_PX)).toBe(true);
-      // Shape tone: the ball on the left and the flat rectangle on the right, two areas.
+      // The ball on the left and the flat rectangle on the right, two areas.
+      expect(tone.outlines.rings[0].r).toBe(SAMPLE_BALL_RADIUS_PX);
       expect(tone.outlines.rings[0].x).toBeLessThan(tone.outlines.frames[0].left);
       expect(tone.region.areas).toBe(2);
       expect(tone.region.parts).toHaveLength(2);
@@ -2613,7 +2566,7 @@ describe('Samples that show what will be drawn (TASK-0027)', () => {
   });
 
   it('puts Edge tone\'s Form tone inside the ball on the side away from the light, for ↖, → and ↓', () => {
-    const ball = edgeSampleScene(BOX).outlines.rings[0];
+    const ball = edgeScene(BOX).outlines.rings[0];
     for (const light of ['upLeft', 'right', 'down'] as Light[]) {
       const inBall = edgeMarksOf(light, 'form').filter(m => Math.hypot(middleOf(m).x - ball.x, middleOf(m).y - ball.y) < ball.r);
       const {toward, away} = sides(inBall, ball, light);
@@ -2622,7 +2575,7 @@ describe('Samples that show what will be drawn (TASK-0027)', () => {
   });
 
   it('puts Edge tone\'s Cast tone behind the ball and behind the bent line, away from the light, for ↖, → and ↓', () => {
-    const scene = edgeSampleScene(BOX);
+    const scene = edgeScene(BOX);
     const ball = scene.outlines.rings[0];
     const pieces = scene.outlines.pieces;
     const between = (ball.x + pieces[0].a.x) / 2;
@@ -2663,7 +2616,7 @@ describe('Samples that show what will be drawn (TASK-0027)', () => {
   });
 
   it('gives no marks for Cast with the light at Front, and tone all round for Form at Front', () => {
-    const {band, outlines} = edgeSample(BOX, {light: 'front', shade: 0, boundary: 'soft', core: false, shadow: 'cast', width: 'medium'});
+    const {band, outlines} = edgeSceneBand(BOX, {light: 'front', shade: 0, boundary: 'soft', core: false, shadow: 'cast', width: 'medium'});
     expect(band?.areaPx).toBe(0);
     expect(edgeMarksOf('front', 'cast')).toEqual([]);
     // The outlines are still drawn.
@@ -2724,7 +2677,7 @@ describe('Samples that show what will be drawn (TASK-0027)', () => {
   // The fixed drawing of step 12: the sample scenes, moved onto a page.
   const PAGE_SIZE = {width: 1404, height: 1872};
   const moved = (points: {x: number; y: number}[]) => points.map(p => ({x: p.x + 300, y: p.y + 800}));
-  const EDGE_DRAWING: OutlineStroke[] = edgeSampleScene(BOX).strokes.map(s => ({...s, points: moved(s.points)}));
+  const EDGE_DRAWING: OutlineStroke[] = edgeScene(BOX).strokes.map(s => ({...s, points: moved(s.points)}));
   const TONE_DRAWING: OutlineStroke[] = (() => {
     const {rings, frames} = toneSampleScene(BOX).outlines;
     const ball = rings[0];
@@ -2817,7 +2770,7 @@ describe('Samples that show what will be drawn (TASK-0027)', () => {
 describe('A tap answers at once (TASK-0028)', () => {
   const BOX = sampleBox(780, 180);
   const TONE_SCENE = toneSampleScene(BOX);
-  const EDGE_SCENE = edgeSampleScene(BOX);
+  const EDGE_SCENE = edgeScene(BOX);
   const PAGE_SIZE = {width: 1404, height: 1872};
   const moved = (points: {x: number; y: number}[]) => points.map(p => ({x: p.x + 300, y: p.y + 800}));
   /** Edge tone's sample scene moved onto a page, as lassoed strokes. */
@@ -2855,7 +2808,6 @@ describe('A tap answers at once (TASK-0028)', () => {
     selection: strokes ? {strokes, page: PAGE_SIZE} : null,
     sampleBox: BOX,
     toneScene: TONE_SCENE,
-    edgeScene: EDGE_SCENE,
   });
   /** Works out every piece a page does, as the screen's steps do, and returns the log lines it wrote. */
   const workAll = (store: WorkStore, inputs: WorkInputs, page: ScreenPage, opening = 1): string[] => {
@@ -2872,10 +2824,14 @@ describe('A tap answers at once (TASK-0028)', () => {
 
   it('works out the sample and, once the selection is read, the area or band and its marks on the main screen and the Tone, Shading and Shadow pages, and nothing on the Layer page', () => {
     expect(workOnPage('fill', 'main', true)).toEqual(['area', 'marks', 'count', 'sample']);
-    expect(workOnPage('edge', 'main', true)).toEqual(['band', 'bandShare', 'marks', 'count', 'sampleBand', 'sampleShare', 'sample']);
+    expect(workOnPage('edge', 'main', true)).toEqual(['band', 'bandShare', 'marks', 'count']);
     // Before the selection is read there is nothing to fill yet.
     expect(workOnPage('fill', 'main', false)).toEqual(['sample']);
-    expect(workOnPage('edge', 'main', false)).toEqual(['sampleBand', 'sampleShare', 'sample']);
+    // Edge tone has no made-up sample (TASK-0095): nothing runs before the lasso is read.
+    expect(workOnPage('edge', 'main', false)).toEqual([]);
+    for (const page of ['tone', 'fade', 'shadow'] as ScreenPage[]) {
+      expect([page, workOnPage('edge', page, false)]).toEqual([page, []]);
+    }
     for (const page of ['tone', 'fade', 'shadow'] as ScreenPage[]) {
       expect([page, workOnPage('fill', page, true)]).toEqual([page, workOnPage('fill', 'main', true)]);
       expect([page, workOnPage('edge', page, true)]).toEqual([page, workOnPage('edge', 'main', true)]);
@@ -2930,7 +2886,7 @@ describe('A tap answers at once (TASK-0028)', () => {
       // The preset itself is no setting of the marks: its rows are.
       expect([kind, changedPieces({preset: null})]).toEqual([kind, []]);
       // A shade other than White reaches under the ink as black does, so it changes only the sample's colour.
-      expect([kind, changedPieces({shade: 157})]).toEqual([kind, ['sample']]);
+      expect([kind, changedPieces({shade: 157})]).toEqual([kind, kind === 'fill' ? ['sample'] : []]);
       // A new opening changes every key: nothing from an earlier opening is current.
       const reopened = workKeys(kind, DEFAULT_SETTINGS, DEFAULT_EDGE_SETTINGS, 2);
       expect([kind, ALL_PIECES.filter(p => reopened[p] === base[p])]).toEqual([kind, []]);
@@ -2953,14 +2909,14 @@ describe('A tap answers at once (TASK-0028)', () => {
     expect(fillChanged({shading: 'form'})).toEqual(['marks', 'count', 'sample']);
     expect(fillChanged({core: true})).toEqual(['marks', 'count', 'sample']);
     // Edge tone: the light, Shadow and Width find the lines again; Boundary and Core only the band's share.
-    expect(edgeChanged({light: 'right'})).toEqual(['band', 'bandShare', 'marks', 'count', 'sampleBand', 'sampleShare', 'sample']);
-    expect(edgeChanged({}, {shadow: 'cast'})).toEqual(['band', 'bandShare', 'marks', 'count', 'sampleBand', 'sampleShare', 'sample']);
-    expect(edgeChanged({}, {width: 'wide'})).toEqual(['band', 'bandShare', 'marks', 'count', 'sampleBand', 'sampleShare', 'sample']);
-    expect(edgeChanged({boundary: 'hard'})).toEqual(['bandShare', 'marks', 'count', 'sampleShare', 'sample']);
-    expect(edgeChanged({core: true})).toEqual(['bandShare', 'marks', 'count', 'sampleShare', 'sample']);
+    expect(edgeChanged({light: 'right'})).toEqual(['band', 'bandShare', 'marks', 'count']);
+    expect(edgeChanged({}, {shadow: 'cast'})).toEqual(['band', 'bandShare', 'marks', 'count']);
+    expect(edgeChanged({}, {width: 'wide'})).toEqual(['band', 'bandShare', 'marks', 'count']);
+    expect(edgeChanged({boundary: 'hard'})).toEqual(['bandShare', 'marks', 'count']);
+    expect(edgeChanged({core: true})).toEqual(['bandShare', 'marks', 'count']);
     expect(edgeChanged({closeGaps: 'small'})).toEqual(['band', 'bandShare', 'marks', 'count']);
-    expect(edgeChanged({pattern: 'crossed'})).toEqual(['marks', 'count', 'sample']);
-    expect(edgeChanged({}, {strokes: true})).toEqual(['marks', 'count', 'sample']);
+    expect(edgeChanged({pattern: 'crossed'})).toEqual(['marks', 'count']);
+    expect(edgeChanged({}, {strokes: true})).toEqual(['marks', 'count']);
     // The Shading page is Shape tone's: it changes nothing in Edge tone.
     expect(edgeChanged({shading: 'form', fadeToward: 'middle', fadeTo: 40, reach: 'most'})).toEqual([]);
   });
@@ -2988,20 +2944,7 @@ describe('A tap answers at once (TASK-0028)', () => {
     }
   });
 
-  it('gives the sample of TASK-0027: the same marks, the shade colour, the ground and the sun', () => {
-    const settings: ToneSettings = {...DEFAULT_SETTINGS, light: 'upRight', shade: WHITE_SHADE, boundary: 'hard'};
-    const store: WorkStore = new Map();
-    workAll(store, inputsFor('edge', settings, DEFAULT_EDGE_SETTINGS, null), 'shadow');
-    const drawn = latestWork(store, 'sample', 'edge', 1);
-    const {band} = edgeSample(BOX, {...settings, shadow: 'form', width: 'medium'});
-    expect(band).not.toBeNull();
-    expect(drawn).toEqual({
-      marks: band ? straightPieces(edgeToneLines(band, {...settings, strokes: false})) : [],
-      outlines: EDGE_SCENE.outlines,
-      sun: sunMarks(BOX, 'upRight'),
-      shade: SHADE_CHOICES.find(c => c.value === WHITE_SHADE)?.swatch,
-      ground: sampleGround(WHITE_SHADE),
-    });
+  it('gives Shape tone\'s sample of TASK-0027: the marks of its scene and the sun', () => {
     const lit: ToneSettings = {...DEFAULT_SETTINGS, shading: 'form', light: 'left'};
     const toneStore: WorkStore = new Map();
     workAll(toneStore, inputsFor('fill', lit, DEFAULT_EDGE_SETTINGS, null), 'fade');
@@ -3020,18 +2963,13 @@ describe('A tap answers at once (TASK-0028)', () => {
       "screen: band's share 0 ms",
       'screen: marks 0 ms',
       'screen: element count 0 ms',
-      "screen: sample's band share 0 ms",
-      'screen: sample 0 ms',
     ]);
-    // On the Shadow page the sample and the whole fill are worked out, as on the main screen (TASK-0068).
+    // On the Shadow page the whole fill is worked out, as on the main screen (TASK-0068).
     expect(workAll(edgeStore, inputsFor('edge', {...DEFAULT_SETTINGS, light: 'right'}, DEFAULT_EDGE_SETTINGS, EDGE_DRAWING), 'shadow')).toEqual([
       'screen: band 0 ms',
       "screen: band's share 0 ms",
       'screen: marks 0 ms',
       'screen: element count 0 ms',
-      "screen: sample's band 0 ms",
-      "screen: sample's band share 0 ms",
-      'screen: sample 0 ms',
     ]);
   });
 
@@ -3554,7 +3492,6 @@ describe('Tone fill renamed Shape tone (TASK-0032)', () => {
 describe('A Background row: a solid colour under the marks of Shape tone (TASK-0034)', () => {
   const BOX = sampleBox(780, 180);
   const TONE_SCENE = toneSampleScene(BOX);
-  const EDGE_SCENE = edgeSampleScene(BOX);
   const PAGE_SIZE = {width: 1404, height: 1872};
   /** A closed square on the page, 400 px wide and high, as lassoed strokes. */
   const SQUARE: OutlineStroke[] = [
@@ -3577,7 +3514,6 @@ describe('A Background row: a solid colour under the marks of Shape tone (TASK-0
     selection: strokes ? {strokes, page: PAGE_SIZE} : null,
     sampleBox: BOX,
     toneScene: TONE_SCENE,
-    edgeScene: EDGE_SCENE,
   });
   const workAll = (store: WorkStore, inputs: WorkInputs, page: ScreenPage): void => {
     const keys = workKeys(inputs.kind, inputs.settings, inputs.edge, 1);
@@ -3861,7 +3797,7 @@ describe('A Background row: a solid colour under the marks of Shape tone (TASK-0
 describe('A Background row in Edge tone: a solid colour under the band (TASK-0036)', () => {
   const BOX = sampleBox(780, 180);
   const TONE_SCENE = toneSampleScene(BOX);
-  const EDGE_SCENE = edgeSampleScene(BOX);
+  const EDGE_SCENE = edgeScene(BOX);
   const PAGE_SIZE = {width: 1404, height: 1872};
   /** Edge tone's sample scene, the ball and the bent line, moved onto a page. */
   const EDGE_DRAWING: OutlineStroke[] = EDGE_SCENE.strokes.map(s => ({...s, points: s.points.map(p => ({x: p.x + 300, y: p.y + 800}))}));
@@ -3882,7 +3818,6 @@ describe('A Background row in Edge tone: a solid colour under the band (TASK-003
     selection: strokes ? {strokes, page: PAGE_SIZE} : null,
     sampleBox: BOX,
     toneScene: TONE_SCENE,
-    edgeScene: EDGE_SCENE,
   });
   const workAll = (store: WorkStore, inputs: WorkInputs, page: ScreenPage): void => {
     const keys = workKeys('edge', inputs.settings, inputs.edge, 1);
@@ -4143,49 +4078,22 @@ describe('A Background row in Edge tone: a solid colour under the band (TASK-003
     expect(backgroundDescription(edgeBackgroundSettings(settings({pattern: 'solid', shade: 0, background: 0}), false))).toBe(ROW_DESCRIPTIONS.background);
   });
 
-  it('works the sample and the marks out again on a tap on Background, and draws the background under the sample\'s marks', () => {
+  it('works the marks out again on a tap on Background', () => {
     const changed = (over: Partial<ToneSettings>) => {
       const keys = workKeys('edge', settings(over), edgeOf(), 1);
       const before = workKeys('edge', DEFAULT_SETTINGS, edgeOf(), 1);
       return workOnPage('edge', 'main', true).filter(p => keys[p] !== before[p]);
     };
-    expect(changed({background: 0})).toEqual(['marks', 'count', 'sample']);
+    expect(changed({background: 0})).toEqual(['marks', 'count']);
     // White under black marks stops at the ink, so its own band is found.
-    expect(changed({background: WHITE_SHADE})).toEqual(['band', 'bandShare', 'marks', 'count', 'sample']);
+    expect(changed({background: WHITE_SHADE})).toEqual(['band', 'bandShare', 'marks', 'count']);
     expect(workKeys('edge', settings({pattern: 'solid', background: 0}), edgeOf(), 1)).toEqual(workKeys('edge', settings({pattern: 'solid'}), edgeOf(), 1));
-    // The sample: the band's Solid marks in the background's colour, the dots over them, on white.
-    const s = settings({pattern: 'dots', shade: WHITE_SHADE, background: 0});
-    const store: WorkStore = new Map();
-    workAll(store, inputsFor(s, edgeOf(), null), 'tone');
-    const drawn = latestWork(store, 'sample', 'edge', 1);
-    const band = edgeSample(BOX, {...s, shadow: 'form', width: 'medium'}).band as EdgeBand;
-    expect(drawn?.marks).toEqual(straightPieces(edgeToneLines(band, {...s, strokes: false})));
-    // White marks stop at the ink; the black background reaches under it, in a band of its own, as in a fill.
-    const sceneBand = (underInk: boolean) => {
-      const found = edgeBandOf(EDGE_SCENE.strokes, BOX, {...s, closeGaps: 'off', shadow: 'form', width: 'medium'}, underInk);
-      return found.ok ? found.band : null;
-    };
-    expect(sceneBand(false)?.areaPx).toBe(band.areaPx);
-    const underInk = sceneBand(true) as EdgeBand;
-    expect(underInk.areaPx).toBeGreaterThan(band.areaPx);
-    expect(drawn?.background).toEqual({marks: straightPieces(solidBand(underInk)), colour: '#000000'});
-    // Black marks over a Light grey background: both reach under the ink, in the same band.
-    const grey = settings({background: 201});
-    const greyStore: WorkStore = new Map();
-    workAll(greyStore, inputsFor(grey, edgeOf(), null), 'tone');
-    const greyBand = edgeSample(BOX, {...grey, shadow: 'form', width: 'medium'}).band as EdgeBand;
-    expect(latestWork(greyStore, 'sample', 'edge', 1)?.background).toEqual({marks: straightPieces(solidBand(greyBand)), colour: SHADE_CHOICES.find(c => c.value === 201)?.swatch});
-    expect(drawn?.ground).toBe('#ffffff');
-    const none: WorkStore = new Map();
-    workAll(none, inputsFor(settings({pattern: 'dots'}), edgeOf(), null), 'tone');
-    expect(latestWork(none, 'sample', 'edge', 1)).not.toHaveProperty('background');
   });
 });
 
 describe('A Covers row: the background under the whole shape or under the shaded part only (TASK-0037)', () => {
   const BOX = sampleBox(780, 180);
   const TONE_SCENE = toneSampleScene(BOX);
-  const EDGE_SCENE = edgeSampleScene(BOX);
   const PAGE_SIZE = {width: 1404, height: 1872};
   const box = (left: number, top: number, width: number, height: number): OutlineStroke => ({
     points: [
@@ -4251,7 +4159,6 @@ describe('A Covers row: the background under the whole shape or under the shaded
     selection: strokes ? {strokes, page: PAGE_SIZE} : null,
     sampleBox: BOX,
     toneScene: TONE_SCENE,
-    edgeScene: EDGE_SCENE,
   });
   const workAll = (store: WorkStore, inputs: WorkInputs, page: ScreenPage): void => {
     const keys = workKeys(inputs.kind, inputs.settings, inputs.edge, 1);
@@ -4966,7 +4873,6 @@ describe('the sample from the user\'s own drawing (FEAT-0012)', () => {
     selection: null,
     sampleBox: BOX_S,
     toneScene: toneSampleScene(BOX_S),
-    edgeScene: edgeSampleScene(BOX_S),
   });
 
   it('knows a double tap: two taps within 350 ms and 24 units, neither a drag', () => {
@@ -4986,6 +4892,14 @@ describe('the sample from the user\'s own drawing (FEAT-0012)', () => {
     expect(redrawDuringDrag(1000, 1249)).toBe(false);
     expect(redrawDuringDrag(1000, 1250)).toBe(true);
     expect(redrawDuringDrag(1000, 99999, 0)).toBe(false);
+  });
+
+  it('shows the drawing once marks are worked out, also when no tone lands and there are none (TASK-0095)', () => {
+    expect(showsDrawing(undefined)).toBe(false);
+    expect(showsDrawing(null)).toBe(false);
+    expect(showsDrawing({error: 'no'})).toBe(false);
+    expect(showsDrawing({marks: []})).toBe(true);
+    expect(showsDrawing({marks: [{a: {x: 0, y: 0}, b: {x: 10, y: 0}, widthPx: 2}]})).toBe(true);
   });
 
   it('words the Sample row for the real sample within the row limit', () => {
@@ -5031,9 +4945,6 @@ describe('The two boxes of the Sample row and the overview (TASK-0077)', () => {
       expect(outlines.frames[0].left).toBeGreaterThan(outlines.rings[0].x + outlines.rings[0].r);
       // The ball is as far from the left side as the rectangle from the right one.
       expect(side - outlines.frames[0].right).toBe(outlines.rings[0].x - outlines.rings[0].r);
-      for (const stroke of edgeSampleScene(box).strokes) {
-        expect(stroke.points.every(p => p.x >= 0 && p.x <= side && p.y >= 0 && p.y <= side)).toBe(true);
-      }
     }
   });
 

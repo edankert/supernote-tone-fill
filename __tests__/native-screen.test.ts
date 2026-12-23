@@ -25,7 +25,6 @@ import {
   bringUpToDate,
   bringUpToDateLater,
   currentWork,
-  edgeSampleScene,
   forgetWork,
   resetNativeComparison,
   runInTurns,
@@ -39,6 +38,7 @@ import {
   type WorkInputs,
   type WorkStore,
 } from '../src/plan';
+import {edgeScene} from '../testing/edgeScene';
 import {NATIVE_VERSION, readNativeGrid} from '../src/supernote';
 import {
   areaGridOf,
@@ -82,7 +82,7 @@ const SQUARE: OutlineStroke[] = [
     widthPx: 3,
   },
 ];
-const EDGE_SCENE = edgeSampleScene(BOX);
+const EDGE_SCENE = edgeScene(BOX);
 const EDGE_DRAWING: OutlineStroke[] = EDGE_SCENE.strokes.map(s => ({...s, points: s.points.map(p => ({x: p.x + 300, y: p.y + 800}))}));
 
 // ---- What the module sends, packed here the way the Kotlin packs it ----
@@ -411,7 +411,6 @@ const inputsFor = (kind: ScreenKind, settings: ToneSettings, edge: EdgeSettings,
   selection: {strokes, page: PAGE},
   sampleBox: BOX,
   toneScene: toneSampleScene(BOX),
-  edgeScene: EDGE_SCENE,
 });
 
 const sourceOf = (module: NativeGrid): NativeSource => () => Promise.resolve(module);

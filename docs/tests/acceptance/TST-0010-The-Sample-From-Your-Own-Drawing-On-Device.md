@@ -75,7 +75,7 @@ The Supernote is on USB, so screenshots can be taken with `adb exec-out screenca
 6. The sample goes back to the middle of the outline.
 7. The page's rows do not scroll while the finger is on the sample.
 8. The whole small outline shows, centred in the sample. A drag does not move it.
-9. The sample shows the middle of your line in black with the tone beside it. No ball or bent line shows.
+9. The sample shows the middle of your line in black with the tone beside it. Until it is there both boxes are empty, and no ball or bent line shows at any time.
 10. After the light change the sample shows the previous tone for about 2 s, then the tone on the other side of the line. The drag moves along the line and stops at the ends of the line and band.
 11. One line per drag, with where it ended and how many times the sample was drawn during it.
 12. The sample follows each tap in about 2 seconds or less, where build 1.0.8 took 7 to 14. Write the times into the Evidence.
