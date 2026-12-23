@@ -46,3 +46,13 @@ A fill with Replace reads every item on the page before it does anything else, a
 - **Where the time went, 1.0.11, 2026-12-23** (Dots, 1,537 new strokes, 2,005 old ones, 3,837 items): `getElements` 5.7 s, points of 3,647 strokes 3.8 s, making 4.8 s, sticker 3.5 s, opening the layer and its wait 1.1 s, `lassoElements` 0.5 s, `getLassoElements` 1.8 s, comparing 0.6 s, delete 0.3 s, placing 2.3 s, saving 0.8 s. The whole fill took 26.4 s.
 - **The waits stay:** 1 s after opening the layer and what comes after placing the sticker ([[FEAT-0014-Fill-Is-Much-Faster]], "What stays as it is").
 - **The trial in the same code** ([[TASK-0080-Kotlin-Makes-The-Strokes-And-Writes-The-Sticker]]) counts the last Kotlin-made fill's marks by their tag when Replace reads the page. That count has to work from the lasso's items too. The two timed reads through Kotlin have given their answer and can go.
+
+## Handoff
+
+**2026-12-23, 08:50. Being built, not committed.** An `implementer` subagent works on it in this working tree.
+
+- **Next, here:** the main session reads the changes, runs jest, tsc, lint and JUnit itself, and commits. Then it builds the next version with `npm run build:plugin` for the tablet boxes.
+- **Next, Edwin, on 1.0.11:** undo and redo the small fill, then a Replace over it with another angle. That says whether strokes made through Kotlin keep their tag ([[TASK-0080-Kotlin-Makes-The-Strokes-And-Writes-The-Sticker]]). He was also asked whether undo worked on the large fill, and whether the smaller boxes are big enough ([[TASK-0084-The-Two-Preview-Boxes-Are-A-Little-Smaller]]).
+- **Set aside:** reading the page through Kotlin, because it takes as long as through JavaScript. The rest is in [[FEAT-0014-Fill-Is-Much-Faster]], "Set aside".
+- **Never commit with this task:** the changed files under `.claude/`, `.project-os-sync`, `tools/adapters/claude-code/ADAPTER.md`, `tools/scripts/generate-adapters.py` and `tools/scripts/test-handover.sh`. They were there before.
+- **Edwin's words, 2026-12-23:** "yes, Fill itself should be faster too ... can we not read the page with kotlin as well?"
