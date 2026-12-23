@@ -55,7 +55,7 @@ counters:
   REQ: 0
   RISK: 5
   REL: 1
-  TASK: 83
+  TASK: 84
   TST: 12
   WF: 0
 
@@ -161,7 +161,7 @@ items:
       title: "The sample shows part of your own drawing at actual size, and a drag moves it"
       status: doing
       owner: "user:edwin"
-      tasks: ["TASK-0068", "TASK-0069", "TASK-0070", "TASK-0077", "TASK-0078"]
+      tasks: ["TASK-0068", "TASK-0069", "TASK-0070", "TASK-0077", "TASK-0078", "TASK-0084"]
       tests: ["TST-0001", "TST-0010"]
       risks: ["RISK-0001", "RISK-0004"]
     FEAT-0013:
@@ -178,6 +178,10 @@ items:
       tests: ["TST-0001", "TST-0012"]
       risks: ["RISK-0001", "RISK-0004", "RISK-0005"]
   tasks:
+    TASK-0084:
+      file: docs/features/sample-from-your-drawing/plan/tasks/TASK-0084-The-Two-Preview-Boxes-Are-A-Little-Smaller.md
+      status: backlog
+      parent: FEAT-0012
     TASK-0080:
       file: docs/features/faster-fill/plan/tasks/TASK-0080-Kotlin-Makes-The-Strokes-And-Writes-The-Sticker.md
       status: backlog
@@ -620,7 +624,7 @@ metrics:
     features_done: 6
     phases_total: 1
     phases_done: 0
-    tasks_total: 83
+    tasks_total: 84
     tasks_done: 53
     tests_total: 1
     tests_passing: 0

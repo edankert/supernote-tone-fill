@@ -10,7 +10,7 @@ updated: 2026-12-20
 source: ["Edwin, 2026-12-20: \"Replace the made up example but I am not sure if a crop is going to work but let's try. Any chance the person could move/pan/scroll the crop to an area of interest?\"", "Edwin, 2026-12-22: \"The intention was to have a square (or close to a square) sample and an image of the full sample to guide what is visible in the view port and allow navigation, like was suggested previously (these can be shown at the top?\""]
 goal: "The Sample row shows a square piece of the user's own lassoed drawing at actual size, with their lines in black and the tone the current settings would draw. Beside it a small picture of the whole area shows, with a frame, which piece that is. A drag on either one, or a tap on the small picture, moves the piece."
 requirements: []
-tasks: ["[[TASK-0068-The-Sample-Window-And-The-Cut-In-Plan]]", "[[TASK-0069-The-Screen-Draws-The-Real-Sample-And-A-Drag-Moves-It]]", "[[TASK-0070-README-And-Tablet-Checks-Describe-The-Real-Sample]]", "[[TASK-0077-A-Square-Sample-Beside-A-Picture-Of-The-Whole-Area]]", "[[TASK-0078-Kotlin-Draws-The-Tone-In-Both-Pictures]]"]
+tasks: ["[[TASK-0068-The-Sample-Window-And-The-Cut-In-Plan]]", "[[TASK-0069-The-Screen-Draws-The-Real-Sample-And-A-Drag-Moves-It]]", "[[TASK-0070-README-And-Tablet-Checks-Describe-The-Real-Sample]]", "[[TASK-0077-A-Square-Sample-Beside-A-Picture-Of-The-Whole-Area]]", "[[TASK-0078-Kotlin-Draws-The-Tone-In-Both-Pictures]]", "[[TASK-0084-The-Two-Preview-Boxes-Are-A-Little-Smaller]]"]
 release: ""
 acceptance_exception: ""
 acceptance: ""
@@ -103,10 +103,10 @@ Each has a default; none blocks the code.
 5. **Where Edge tone's window starts.** "The middle of the line's band" could mean the middle of the band's bounding box, which can be empty for a curved line. **Default chosen:** halfway along the longest lassoed line, by its length.
 6. **An area in several pieces.** The middle of the bounds can fall in an empty gap between them. **Default chosen:** start the window there only if it shows some of the area; else centre it on the area's cell nearest that middle.
 
-7. **How big are the two squares?** **Default chosen (2026-12-22):** 600 page pixels a side, about 5 cm on the A5 X2. Some pages then scroll under them. One constant (`SAMPLE_SIDE_PX`) changes it.
+7. **How big are the two squares?** **Default chosen (2026-12-22):** 600 page pixels a side, about 5 cm on the A5 X2. Some pages then scroll under them. One constant (`SAMPLE_SIDE_PX`) changes it. **Edwin, 2026-12-23, on 1.0.10:** "I think we can make the preview + overview area a little smaller, especially since the overview section is already quite good to look at." So they become 532 page pixels, 45 mm ([[TASK-0084-The-Two-Preview-Boxes-Are-A-Little-Smaller]]).
 
 ## Links
-- Tasks: [[TASK-0068-The-Sample-Window-And-The-Cut-In-Plan]], [[TASK-0069-The-Screen-Draws-The-Real-Sample-And-A-Drag-Moves-It]], [[TASK-0070-README-And-Tablet-Checks-Describe-The-Real-Sample]], [[TASK-0077-A-Square-Sample-Beside-A-Picture-Of-The-Whole-Area]], [[TASK-0078-Kotlin-Draws-The-Tone-In-Both-Pictures]]
+- Tasks: [[TASK-0068-The-Sample-Window-And-The-Cut-In-Plan]], [[TASK-0069-The-Screen-Draws-The-Real-Sample-And-A-Drag-Moves-It]], [[TASK-0070-README-And-Tablet-Checks-Describe-The-Real-Sample]], [[TASK-0077-A-Square-Sample-Beside-A-Picture-Of-The-Whole-Area]], [[TASK-0078-Kotlin-Draws-The-Tone-In-Both-Pictures]], [[TASK-0084-The-Two-Preview-Boxes-Are-A-Little-Smaller]]
 - Tablet check: [[TST-0010-The-Sample-From-Your-Own-Drawing-On-Device]]
 - Plan: `plan/PLAN.md`
 - Code: `src/plan.ts` (`sampleBox`, `SAMPLE_DESCRIPTION`, `SampleDrawing`, `workOnPage`, `workOutAny` case `'sample'`), `App.tsx` (`SAMPLE_BOX`, `TONE_SAMPLE`, `EDGE_SAMPLE`, `ToneSample`, `sampleShown`, `sampleRow`), `__tests__/plan.test.ts`

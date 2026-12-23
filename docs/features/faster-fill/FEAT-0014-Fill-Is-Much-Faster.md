@@ -30,7 +30,7 @@ A fill that takes 35 seconds today should be on the page in about 15 seconds or 
 > [!quote] As requested (Edwin, 2026-12-23)
 > yes, Fill itself should be faster too ... can we not read the page with kotlin as well?
 
-He was asked whether Fill, and not only the preview, should be faster. On the test page he wrote the same day: "The only thing outstanding is making more of the shape visible on the page and allowing scrolling. But this needs to be made significantly faster." This feature covers the speed of Fill. The speed of the preview is [[TASK-0079-Kotlin-Works-Out-The-Lines-Of-Shape-Tone]], and what the preview shows is [[FEAT-0012-The-Sample-Shows-Part-Of-Your-Own-Drawing]].
+He was asked whether Fill, and not only the preview, should be faster. On the test page he wrote the same day: "The only thing outstanding is making more of the shape visible on the page and allowing scrolling. But this needs to be made significantly faster." This feature covers the speed of Fill. The speed of the preview is [[TASK-0079-Kotlin-Works-Out-The-Lines-Of-Shape-Tone]], and what the preview shows is [[FEAT-0012-The-Sample-Shows-Part-Of-Your-Own-Drawing]]. Edwin said later that day that the movable frame of 1.0.10 "covers exactly that, the text was for a previous version".
 
 ## Where the time goes
 One fill on build 1.0.10, 2026-12-23 07:47: Dots with Replace, 2,005 new strokes, 2,713 old ones removed, 4,022 items on the page. More fills are in [[TASK-0074-Build-Time-And-Look-At-Pen-Stroke-Tone-On-The-Tablet]], Handoff. The last column is a guess that the tablet has to confirm.
