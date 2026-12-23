@@ -67,6 +67,11 @@ A fill with Replace reads every item on the page before it does anything else, a
 - **Why the tests missed it:** their stand-in for the tablet let go of a closed selection at once.
 - **For supernote-plugins-common REF-0004:** `setLassoBoxState(2)` answers before the selection is gone. Wait until `getLassoRect` gives 904 before `insertSticker`.
 
+### On the tablet, 1.0.16, 2026-12-23, 09:54 and 09:55
+- **A first fill of a shape on the layer "Tone", 58 lines:** the tone landed in the shape. The whole fill took 4.7 s; a fill of 52 lines on this page took 12.5 s before this task. The log: `from the lasso, 1 items held, 0 tagged, 0 to remove`, `no selection is reported any more, after 4 asks`, sticker box `0,0 to 402,329`, moved to its place, `undo works`.
+- **The same shape filled again, 52 lines:** the old 58 lines went, the outline stayed, and the page closed by itself. It took 20.4 s, because the outline in the lasso sends Replace to the page. [[TASK-0088-Refilling-A-Shape-On-The-Tone-Layer-Is-Faster]] mends that.
+- **Not tried yet:** a Replace with the outline on Main Layer over a large fill, a Replace with nearby tone, and undo.
+
 ### What only the tablet can show
 - What `lassoElements` answers when the rectangle holds nothing. If it refuses, a fill without old tone on an empty spot still reads the whole page and is no faster. The log line `replace: from the page, because lassoElements: …` shows it.
 - That the held items carry `numInPage`, `layerNum`, `userData` and the points of the tone strokes. When one is missing, the log says `replace: from the page, because …` and the fill takes longer.
@@ -83,7 +88,8 @@ Built on the Mac. The first run on the tablet, on 2026-12-23, put the tone in th
 
 **2026-12-23, 09:50. The tone in the middle of the page is mended in 1.0.16; the tablet box is open.**
 
-- **Next, Edwin, on 1.0.16:** the same fill again, a new shape on the layer "Tone" with Old tone on Replace: the tone has to land in the shape, and undo has to take it away. Then a second fill of that shape, and a Replace over a large fill with the outline on Main Layer, then undo.
+- **Done, Edwin, on 1.0.16:** a first fill and a second fill of a shape on the layer "Tone". Both are right.
+- **Next, Edwin:** a Replace over a large fill with the outline on Main Layer, then undo; and undo after a first fill on the layer "Tone".
 - **Next, here:** read the log for `no selection is reported any more, after N asks`, the sticker box (it starts at 0,0), and `replace: from the lasso` or `replace: from the page, because`.
 - **Done on 1.0.11:** Edwin's Replace over the small fill at 08:56. All 52 strokes made through Kotlin came back with their tag, so the trial has passed ([[TASK-0080-Kotlin-Makes-The-Strokes-And-Writes-The-Sticker]]).
 - **Found by that Replace:** it emptied the undo list, because the outline lay on the tone's own layer. That is [[ISS-0005-Replace-Empties-Undo-When-The-Outline-Is-On-The-Tone-Layer]]. This task does not change it: old tone together with the outline in the lasso still goes through the note's file.
