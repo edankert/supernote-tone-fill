@@ -5,7 +5,7 @@ title: "Shadows and the light on a Supernote"
 status: active
 owner: user:edwin
 created: 2026-12-13
-updated: 2026-12-17
+updated: 2026-12-23
 source: ["Edwin, 2026-12-13: \"Since all of this has to do with shadows, can you consider if we should change anything to allow for the different shadow and light types ... for both the shape fill and the edge shading\"","Edwin, 2026-12-13: \"Can you also consider core shadow?\"","Edwin, 2026-12-13: \"How would the light arrow work? How does this work with the 8 direction buttons, and would it need to be selected each time? Also how would it work with the guides ???\"","Edwin, 2026-12-13: \"But don't we already have that arrow in the settings (apart from front)? Does this replace that?\"","Edwin, 2026-12-13: \"So now we can have a light set to top left and we can outline fade like we have the light set from the front, that feels wrong\"","Edwin, 2026-12-13, after the revised suggestion: \"Go for it, make it so.\""]
 scope: feature
 level: acceptance
@@ -57,7 +57,7 @@ The latest build is in `MyStyle` (`npm run install:device`) and installed under 
    > Covered by the unit tests 'Hard and Core shape every pattern: full density up to the boundary, the half tone behind the core' and 'profileShare gives the four cases, with the worked values of step 4 (r = 0.5)'.
 6. Lasso the pipe. On the Shading page set Boundary Soft, Core Off, Reach All, Pattern Dots, and tap Front on the pad. Look at "Fades toward", then Fill. Set "Fades toward" to Edges and Fill. Then set Reach Half and Fill.
    > Covered by the unit tests 'sets "Fades toward" to Middle when Front is picked on the Shading page, and not on the Shadow page', 'Outline toward Middle, Reach Half, Soft: the tone lies in the outer half of each half-width' and 'Outline toward Edges, Reach Half, Soft: the tone lies in the middle half of the width, darkest on the middle line'.
-7. On the Shading page of the pipe, tap Flat and look at the Light row and the sample, drag the sample along the pipe, then tap Form again and look at the sample. Close the screen with ✕.
+7. On the Shading page of the pipe, tap Flat and look at the Light row and the sample, drag the sample along the pipe, then tap Form again and look at the sample. Close the screen with "Cancel".
    > Covered by the unit tests 'draws Flat with ↖ as the straight fade toward ↖, and Flat with Front as the round fade, with the same profile' and 'shows the Light pad, named Light, on every choice of Shading'.
 8. Lasso the cloud and tap "Edge tone". Look at the main screen and its Shadow row, then open the Shadow page and look at it.
    > Covered by the unit tests 'has a Shadow page with Light, Shadow, Width, Boundary and Core', 'shows the light, Shadow and Width on the Shadow row, and Boundary and Core only when Hard and On and where they apply' and 'has the rows Tone, Shadow, Close gaps, Old tone and Layer, and no Shading or Inner shapes row'.
@@ -69,9 +69,9 @@ The latest build is in `MyStyle` (`npm run install:device`) and installed under 
    > Covered by the unit tests 'puts the cast tone of an open S-line only behind it, on the side away from the light' and 'lets a fold line and an inner shape inside an outline cast tone inside it, but not the outline itself'.
 12. Lasso the ball and Fill with Shadow Form, Old tone Keep. Then Fill again with Shadow Cast, Old tone Keep.
    > Same as step 9 of TST-0004, and covered by the unit test 'Keep: a second fill of the same outline leaves the first fill's marks and adds the new ones'.
-13. Lasso the box. Set the light to Front with Shadow Cast and read the line above Fill.
+13. Lasso the box. Set the light to Front with Shadow Cast and read the band under the title bar.
    > Covered by the unit test 'says why the band is empty, for Cast at Front, Cast and Form, and keeps Fill off'.
-14. Lasso the level line, tap "Edge tone", set Shadow Form and the light to the left arrow (←), and read the line above Fill.
+14. Lasso the level line, tap "Edge tone", set Shadow Form and the light to the left arrow (←), and read the band under the title bar.
    > Same as step 11 of TST-0004.
 15. Lasso the S-line and tap "Edge tone". Then lasso the ball, tap "Shape tone" and Fill with Form. Then lasso the pipe and tap "Shape tone".
    > Covered by the unit tests 'remembers Shadow, Width and Strokes for Edge tone alone' and 'starts the shared light on top left, Boundary on Soft, Reach on Half and Core off, and remembers them'.
@@ -90,8 +90,8 @@ The latest build is in `MyStyle` (`npm run install:device`) and installed under 
 10. With Cast the tone lies outside the ball, below and to the right of it, up to about 60 px from the outline, fading with Soft and flat with Hard; none inside the ball. The box casts the same way, with straight edges along the light at its corners. Core is greyed for Cast.
 11. The S-line's tone lies on the side of each curve away from the light. In the sleeve, the fold has tone on its bottom-right side, inside the sleeve; the sleeve's outline throws no tone into the sleeve and its shadow lies outside at its bottom right.
 12. The ball shows its Form tone inside at the bottom right and its Cast tone outside at the bottom right, both at once.
-13. The line above Fill reads "With the light at Front nothing casts a shadow. Turn the light to a side." and Fill is greyed.
-14. The line above Fill reads "No tone lands beside these lines with this light. Turn the light, or set it to Front." and Fill is greyed.
+13. The band under the title bar reads "With the light at Front nothing casts a shadow. Turn the light to a side." and Fill is greyed.
+14. The band under the title bar reads "No tone lands beside these lines with this light. Turn the light, or set it to Front." and Fill is greyed.
 15. "Edge tone" on the S-line opens with the settings last used there, and its Shadow row shows the light of step 14. After the Shape tone of the ball, "Shape tone" on the pipe opens with Form and the same light on its Shading row.
 16. On each of the three the Sample row stays at the top, every row below it can be reached, and "▼ More below" shows while part of a row is hidden.
 

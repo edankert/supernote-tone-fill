@@ -722,9 +722,9 @@ export function sampleGround(shade: number, background: number | null = null): s
  */
 export const SAMPLE_SIDE_PX = 532;
 /** The margin each row keeps at the left and at the right of the screen, in layout units. */
-export const ROW_MARGIN = 28;
+export const ROW_MARGIN = 30;
 /** The width of the frame round each of the two boxes, in layout units. */
-export const SAMPLE_FRAME = 2;
+export const SAMPLE_FRAME = 1;
 /** The space left of each of the two boxes, in layout units. */
 export const SAMPLE_GAP = 16;
 /** The Sample row's name and text keep at least this width, in layout units. */
@@ -2001,7 +2001,7 @@ export function aboutTime(seconds: number): string {
 }
 
 /**
- * The line above the Fill button, and whether Fill is on. For example "45 lines, about 6 seconds". `count` is every
+ * The cost line of the band under the title bar, and whether "Fill" is on. For example "45 lines, about 6 seconds". `count` is every
  * element the fill draws; `backgroundCount` is how many of them are the background's, named apart: "412 marks, 96 of
  * them the background, about 43 seconds" (TASK-0034). Over MAX_MARKS the fill is refused. With no marks at all there is
  * nothing to draw, so Fill is off too.
@@ -2018,7 +2018,7 @@ export function costLine(count: number, pattern: EdgePattern, backgroundCount: n
 }
 
 /**
- * The cost line as the Tone and Shading pages show it under their rows. Those pages have no Fill button, so the line says
+ * The cost line as the band of the Tone, Shading and Shadow pages shows it. Those pages have no "Fill" in the title bar, so the line says
  * that it is about the fill: "This fill: 45 lines, about 6 seconds". A refusal is shown as it is.
  */
 export function subPageCost(cost: {text: string; canFill: boolean}): string {
@@ -2289,7 +2289,7 @@ export type UndoWay = 'works' | 'refused' | 'lost';
 export const UNDO_REFUSED_SENTENCE = "Undo can't take this fill away.";
 
 /**
- * The sentence at the top of the main page when the outline is on the layer the tone goes on and Old tone is on Replace,
+ * The sentence in the main screen's band when the outline is on the layer the tone goes on and Old tone is on Replace,
  * else null. The lasso that takes old tone away would take the outline too, so Replace goes through the note's file
  * there, and that empties the Supernote's undo list (ISS-0005). Drawing a shape on the tone's layer to be shaded is a
  * normal way to work, so the sentence informs and stops nothing. The first fill of such a shape can still be undone.
@@ -2476,7 +2476,7 @@ export function sleptSentence(asleepMs: number, totalMs: number): string {
 export const SWITCH_OFF_SENTENCE = 'To stop that, switch off "No Load Shutdown" in the tablet\'s Settings, under Battery.';
 
 /**
- * The line under the progress bar while a fill runs. It shows when the plugin could not ask the tablet to stay awake,
+ * The second band under the progress squares while a fill runs. It shows when the plugin could not ask the tablet to stay awake,
  * or when the tablet slept all the same (sleepNoticeShown).
  */
 export const SLEEP_NOTICE =
@@ -2595,7 +2595,18 @@ export type InsideRead = {result: InsideResult; background?: InsideResult} | {er
 export type ScreenKind = 'fill' | 'edge';
 
 /** The title of each screen's main page. */
-export const SCREEN_TITLES: Record<ScreenKind, string> = {fill: 'Shape tone', edge: 'Edge tone'};
+export const SCREEN_TITLES: Record<ScreenKind, string> = {fill: 'Shape Tone', edge: 'Edge Tone'};
+
+/** The names of the two items in the lasso menu (index.js), which the help and the device log use. */
+export const LASSO_NAMES: Record<ScreenKind, string> = {fill: 'Shape tone', edge: 'Edge tone'};
+
+/** The words at the two ends of the title bar, and the title while a fill runs. */
+export const FILL_WORD = 'Fill';
+export const CANCEL_WORD = 'Cancel';
+/** The left word after a fill that left the screen open: something may be on the page then. */
+export const CLOSE_WORD = 'Close';
+export const FILLING_TITLE = 'Filling…';
+export const READING_TEXT = 'Reading the selection…';
 
 /** The row of the Edge tone main screen that Shape tone does not have: Shadow, which opens the Shadow page. */
 export type EdgeOnlyRow = 'shadow';
@@ -3535,44 +3546,6 @@ export function isNoteFile(filePath: string): boolean {
 }
 
 // ---- The list window --------------------------------------------------------------------------------------------------
-
-/** How many pixels short of the end of a list still count as the end, so a list scrolled to its last row hides the marker. */
-export const MORE_BELOW_TOLERANCE = 4;
-
-/**
- * The height of the white band "▼ More below" over the bottom edge of a list, in pixels. Every list also has empty room
- * of this height under its last row (TASK-0038). At the end of the list the last row so sits wholly above the band's
- * place, and a band that stayed by mistake would cover only that room.
- */
-export const MORE_BELOW_HEIGHT = 40;
-
-/**
- * Whether "▼ More below" shows under a list: true while part of a row lies below the window's bottom edge, by more than
- * `tolerance`. `contentHeight` is the whole list with the empty room under its last row (`room`, the band's height);
- * `windowHeight` is the window's; `scrollY` is how far the list is scrolled. False when the rows fit, and false before
- * the heights are known (zero).
- */
-export function showsMoreBelow(
-  contentHeight: number,
-  windowHeight: number,
-  scrollY: number,
-  room: number = MORE_BELOW_HEIGHT,
-  tolerance: number = MORE_BELOW_TOLERANCE,
-): boolean {
-  if (contentHeight <= 0 || windowHeight <= 0) {
-    return false;
-  }
-  const rowsEnd = contentHeight - room;
-  return rowsEnd - (Math.max(0, scrollY) + windowHeight) > tolerance;
-}
-
-/**
- * The device log's line when a drag or a glide of a list ends (TASK-0038), in whole pixels:
- * "list: content 1234, window 1100, at 134, more below no". It shows whether a list reached its end.
- */
-export function listLine(contentHeight: number, windowHeight: number, scrollY: number, more: boolean): string {
-  return `list: content ${Math.round(contentHeight)}, window ${Math.round(windowHeight)}, at ${Math.round(scrollY)}, more below ${more ? 'yes' : 'no'}`;
-}
 
 // ---- The work after a tap (TASK-0028) -----------------------------------------------------------------------------------
 // A tap changes the settings and the screen shows the tapped choice at once. The tone maths runs afterwards, one piece
@@ -4688,7 +4661,7 @@ export function runInTurns(steps: (() => unknown)[], later: (run: () => void, k:
 /** How long after a tap's render the first step starts, in ms, so the screen can show the tap before the maths runs. */
 export const WORK_DELAY_MS = 50;
 
-/** The line above Fill while the marks are being worked out. */
+/** The cost line of the band while the marks are being worked out. */
 export const WORKING_OUT_TEXT = 'Working out the tone…';
 
 /**
@@ -4744,7 +4717,7 @@ export function fillStateOf(kind: ScreenKind, current: Partial<WorkValues>, sett
 }
 
 /**
- * The line above Fill on the main screen, or under the rows of a sub-page, and whether Fill is on. Main screen: "Working
+ * The cost line of the band, on the main screen or on a page behind a row, and whether "Fill" is on. Main screen: "Working
  * out the tone…" while the marks are being worked out, then the cost line. Sub-page: the cost line, as "This fill: …",
  * when the marks were worked out for the settings on the screen; while they are worked out again, as on the main screen. Fill is
  * on only when the marks are ready and the cost line allows it. Null text: no line.
@@ -4760,6 +4733,71 @@ export function fillLine(where: 'main' | 'sub', fill: FillState): {text: string 
     case 'ready':
       return {text: where === 'main' ? fill.cost.text : subPageCost(fill.cost), canFill: fill.cost.canFill};
   }
+}
+
+// ---- The message band under the title bar (TASK-0092) ----------------------------------------------------------------
+
+/** What the main screen's band can have to say. */
+export type BandState = {
+  /** The running fill: the step in words (null before the first), the share done, and whether the tablet may sleep. */
+  running: {label: string | null; share: number; mayFallAsleep: boolean} | null;
+  /** What went wrong in the last fill or in reading; '' when nothing did. A change of a setting empties it. */
+  message: string;
+  /** What was found; null while the lasso or the layers are still being read. */
+  found: InsideRead | EdgeRead | null;
+  /** Why the note has no layer to fill on, or null. */
+  noLayers: string | null;
+  fill: FillState;
+  /** What else there is to say: lines and handwriting that could not be read, the outline on the tone's layer. */
+  notices: (string | null)[];
+};
+
+/** The band: its text, with the progress squares while a fill runs, and the text of a second band under it. */
+export type Band = {text: string; squares?: string; second?: string};
+
+/**
+ * The one thing the band under the title bar of the main screen says, the first of these that applies: the running fill;
+ * what went wrong; that the selection is being read; why nothing can be filled; what was found and what the fill costs.
+ * The last two have each notice on a line of its own under them.
+ */
+export function mainBand({running, message, found, noLayers, fill, notices}: BandState): Band {
+  if (running) {
+    const band: Band = {text: running.label ?? FILLING_TITLE, squares: progressBar(running.share)};
+    return running.mayFallAsleep ? {...band, second: SLEEP_NOTICE} : band;
+  }
+  if (message !== '') {
+    return {text: message};
+  }
+  if (noLayers === null && found === null) {
+    return {text: READING_TEXT};
+  }
+  let text = noLayers;
+  if (text === null) {
+    const read = found as InsideRead | EdgeRead;
+    const nothing = 'error' in read || !read.result.ok;
+    text = nothing ? foundLine(read) : [foundLine(read), costSentence(fill)].filter(s => s !== '').join(' ');
+  }
+  return {text: [text, ...notices.filter(n => n !== null)].join('\n')};
+}
+
+/** The second half of the band's line after what was found: what the fill costs, or why there is no cost. */
+function costSentence(fill: FillState): string {
+  switch (fill.state) {
+    case 'working':
+      return WORKING_OUT_TEXT;
+    case 'none':
+      return '';
+    case 'error':
+      return fill.error;
+    case 'ready':
+      // A refusal is a sentence already; the cost is not.
+      return fill.cost.canFill ? fill.cost.text + '.' : fill.cost.text;
+  }
+}
+
+/** The band of the Tone, Shading and Shadow pages: what the fill costs, or why there is none. */
+export function subBand(fill: FillState, found: InsideRead | EdgeRead | null): string {
+  return fillLine('sub', fill).text ?? (found ? foundLine(found) : READING_TEXT);
 }
 
 // ---- Timing lines for the device log (TASK-0028) ----------------------------------------------------------------------
@@ -4784,7 +4822,7 @@ export function settingsInShort(settings: ToneSettings, edge: EdgeSettings): str
  * between two openings, the Supernote loaded the plugin's code again in between.
  */
 export function openLine(kind: ScreenKind, id: number, nowMs: number, settings: ToneSettings, edge: EdgeSettings): string {
-  return `open: ${SCREEN_TITLES[kind]}, code id ${id}, loaded ${Math.round((nowMs - id) / 1000)} s ago, settings ${settingsInShort(settings, edge)}`;
+  return `open: ${LASSO_NAMES[kind]}, code id ${id}, loaded ${Math.round((nowMs - id) / 1000)} s ago, settings ${settingsInShort(settings, edge)}`;
 }
 
 /**

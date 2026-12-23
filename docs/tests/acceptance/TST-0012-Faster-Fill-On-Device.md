@@ -38,10 +38,10 @@ The build of [[TASK-0083-Time-The-Faster-Fill-On-The-Tablet]] is installed. Work
 ## Steps
 1. Draw a small closed outline, lasso it, tap "Shape tone", set Pattern Lines, and Fill. Tap undo once, then redo.
 2. Lasso the same outline, set Pattern Dots and Old tone to Replace, and Fill.
-3. Lasso the rectangle and pick "Loose pen", Size Fine and a Density for which the line above Fill says about 2,700 lines. Tap Fill, watch the bar, and note the seconds.
+3. Lasso the rectangle and pick "Loose pen", Size Fine and a Density for which the band under the title bar says about 2,700 lines. Tap Fill, watch the bar, and note the seconds.
 4. Write a word by hand on the layer "Tone", inside the rectangle and between its edges.
 5. Lasso the rectangle, set Pattern Dots and a Density for about 2,000 dots, set Old tone to Replace, and Fill. Note the seconds.
-6. Rub out the handwritten word, all of it. Lasso the rectangle, set Pattern Lines and Old tone to Replace, and Fill. Note the seconds the line above Fill says and the seconds it takes.
+6. Rub out the handwritten word, all of it. Lasso the rectangle, set Pattern Lines and Old tone to Replace, and Fill. Note the seconds the band under the title bar says and the seconds it takes.
 7. Tap undo twice.
 8. Rub the eraser through part of the tone. Lasso the rectangle and Fill with Old tone on Replace.
 9. Close the note, open it again and look at the page.
@@ -52,7 +52,7 @@ The build of [[TASK-0083-Time-The-Faster-Fill-On-The-Tablet]] is installed. Work
 3. The bar keeps moving. The fill takes clearly less than the 29 s of build 1.0.10.
 4. The word is on the page.
 5. The word is still there and whole. The old lines are gone and the dots are there. The screen may say that undo cannot take this fill away, because the word was in the lasso. This fill may be slow for that reason.
-6. The fill takes about 15 s or less (35 s on build 1.0.10), and the line above Fill was at most a quarter off.
+6. The fill takes about 15 s or less (35 s on build 1.0.10), and the band under the title bar was at most a quarter off.
 7. The first tap takes the new lines away, the second brings the dots back.
 8. Recorded, not judged: pieces of partly erased tone may stay on the page, as on build 1.0.10.
 9. Nothing looks different. Lines and dots are as dark, as wide and in the same places as with build 1.0.10.

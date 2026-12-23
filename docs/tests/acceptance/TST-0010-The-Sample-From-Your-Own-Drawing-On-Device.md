@@ -5,7 +5,7 @@ title: "The sample from your own drawing on a Supernote"
 status: draft
 owner: user:edwin
 created: 2026-12-20
-updated: 2026-12-22
+updated: 2026-12-23
 source: ["Edwin, 2026-12-20: \"Replace the made up example but I am not sure if a crop is going to work but let's try. Any chance the person could move/pan/scroll the crop to an area of interest?\""]
 scope: feature
 level: acceptance
@@ -41,7 +41,7 @@ The first build with [[TASK-0077-A-Square-Sample-Beside-A-Picture-Of-The-Whole-A
 The Supernote is on USB, so screenshots can be taken with `adb exec-out screencap -p > shot.png` and the device log read with `adb logcat -d`.
 
 ## Steps
-1. Lasso the large outline and tap "Shape tone". Look at the Sample row while the screen opens, then once the first line says "Found …".
+1. Lasso the large outline and tap "Shape tone". Look at the Sample row while the screen opens, then once the band under the title bar says "Found …".
 2. Open the Tone page. Pick Dots from Pattern, then Lines again, and look at the sample after each.
 3. Go back. Drag on the sample toward the left, slowly, about the width of the sample, and lift. Take a screenshot.
 4. Drag far past the edge of the outline in one direction and lift.
@@ -49,7 +49,7 @@ The Supernote is on USB, so screenshots can be taken with `adb exec-out screenca
 6. Tap the sample twice quickly.
 7. Drag up and down on the sample.
 8. Close the screen. Lasso the small outline and tap "Shape tone".
-9. Close the screen. Lasso the curved line and tap "Edge tone". Look at the sample once the first line says "Found …".
+9. Close the screen. Lasso the curved line and tap "Edge tone". Look at the sample once the band under the title bar says "Found …".
 10. Open the Shadow page. Set the light to the opposite side and wait. Then drag along the line and lift.
 11. Read `adb logcat -d | grep "sample:"` for the drags of steps 3 and 10.
 12. Lasso the large outline again and tap "Shape tone". On the Tone page tap the preset "Loose pen", then press "+" at Density three times, waiting for the sample each time. Then read `adb logcat -d | grep "tap to result"`.

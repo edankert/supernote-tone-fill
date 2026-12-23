@@ -5,7 +5,7 @@ title: "Tone drawn as pen strokes, on a Supernote"
 status: draft
 owner: user:edwin
 created: 2026-12-22
-updated: 2026-12-22
+updated: 2026-12-23
 source: ["Edwin, 2026-12-22: \"Implement FEAT-0013 fully.\""]
 scope: feature
 level: acceptance
@@ -35,7 +35,7 @@ Shows that a fill is on the page in about half the time it took, that the tone l
 The build of [[TASK-0074-Build-Time-And-Look-At-Pen-Stroke-Tone-On-The-Tablet]] is installed. Work on a COPY of a note with a page that has tone from 1.0.6 or earlier on the layer "Tone". Keep the Supernote on USB, so the log can be read after each fill.
 
 ## Steps
-1. Draw a closed outline about half the page wide, lasso it and tap "Shape tone". Set Lines and a Density that makes the line above Fill say about 700 lines, and Old tone on Keep. Note the seconds it says, tap Fill, and note how long it takes.
+1. Draw a closed outline about half the page wide, lasso it and tap "Shape tone". Set Lines and a Density that makes the band under the title bar say about 700 lines, and Old tone on Keep. Note the seconds it says, tap Fill, and note how long it takes.
 2. Put the new lines beside lines of the same settings from the old build, and look closely at how dark, how wide and how straight they are, and at their ends. Tap undo once, then redo.
 3. On a new outline set Pattern Dots, first Size Fine and then Size Coarse, and Fill. Look closely at the dots.
 4. Draw a bent pipe, lasso it, set Pattern Along and Fill. Look at the bends and at lines that close on themselves.
@@ -46,7 +46,7 @@ The build of [[TASK-0074-Build-Time-And-Look-At-Pen-Stroke-Tone-On-The-Tablet]] 
 9. Close the note, open it again and look at every fill.
 
 ## Expect
-1. The fill ends in about the time the line above Fill said, and in about half the time of the old build (740 lines took about 50 s).
+1. The fill ends in about the time the band under the title bar said, and in about half the time of the old build (740 lines took about 50 s).
 2. No difference in darkness, width or ends. One undo takes the fill away and redo brings it back.
 3. The dots are round, of even size, and none is missing.
 4. The lines bend as smoothly as before. A closed line has no gap.

@@ -97,7 +97,6 @@ import {
   sampleBar,
   sampleGround,
   sampleRegion,
-  showsMoreBelow,
   stepDensity,
   stepFadeTo,
   stepLabel,
@@ -202,6 +201,7 @@ import {
   sampleLimits,
   sampleStart,
 } from '../src/plan';
+import {MORE_BELOW_HEIGHT, showsMoreBelow} from '../src/geometry';
 import {KEPT_WORK, forgetWork, heldVerdict, lassoRectForArea, lassoVerdict, markCopyOf, compareStrokes, markPrintOf, numberRuns, sameMark, withListedPoints, type PageElement} from '../src/plan';
 import {BUTTON_EDGE_TONE, BUTTON_TONE_FILL, REMOVED_BUTTON_ID} from '../src/buttons';
 import {
@@ -292,10 +292,8 @@ import {
   COVERS_DESCRIPTION,
   COVERS_NEEDS_BACKGROUND_TEXT,
   COVERS_ROW_NAME,
-  MORE_BELOW_HEIGHT,
-  MORE_BELOW_TOLERANCE,
   coversApplies,
-  listLine,
+  LASSO_NAMES,
   shadingPageRows,
   coversDescription,
   shadeBackgroundLines,
@@ -550,7 +548,8 @@ describe('A picture for each lasso item, and button 101 removed (TASK-0026)', ()
     ]);
     expect(index.match(/\bregisterButton\(/g)).toHaveLength(2);
     expect(index).toMatch(/PluginManager\.unregisterButton\(REMOVED_BUTTON_ID\)/);
-    expect(SCREEN_TITLES).toEqual({fill: 'Shape tone', edge: 'Edge tone'});
+    expect(LASSO_NAMES).toEqual({fill: 'Shape tone', edge: 'Edge tone'});
+    expect(SCREEN_TITLES).toEqual({fill: 'Shape Tone', edge: 'Edge Tone'});
     // The plugin's own icon is unchanged.
     expect(JSON.parse(readFileSync(join(root, 'PluginConfig.json'), 'utf8')).iconPath).toBe('assets/icon@3x.png');
   });
@@ -1223,8 +1222,8 @@ describe('showsMoreBelow', () => {
     const content = window + 100 + MORE_BELOW_HEIGHT;
     expect(showsMoreBelow(content, window, 0)).toBe(true);
     // The last row's bottom edge reaches the window's bottom edge 100 px down; within the tolerance counts as there.
-    expect(showsMoreBelow(content, window, 100 - MORE_BELOW_TOLERANCE - 1)).toBe(true);
-    expect(showsMoreBelow(content, window, 100 - MORE_BELOW_TOLERANCE)).toBe(false);
+    expect(showsMoreBelow(content, window, 100 - 4 - 1)).toBe(true);
+    expect(showsMoreBelow(content, window, 100 - 4)).toBe(false);
     expect(showsMoreBelow(content, window, 100)).toBe(false);
     // At the very end the last row sits wholly above the band's place: the band's height of room lies under it.
     expect(showsMoreBelow(content, window, content - window)).toBe(false);
@@ -1233,11 +1232,6 @@ describe('showsMoreBelow', () => {
     // The band's height is the room's: one number.
     expect(MORE_BELOW_HEIGHT).toBe(40);
     expect(showsMoreBelow(content, window, 50, 0)).toBe(true);
-  });
-
-  it('writes one log line for the end of a drag or a glide, in whole pixels', () => {
-    expect(listLine(1234, 1100, 134, false)).toBe('list: content 1234, window 1100, at 134, more below no');
-    expect(listLine(1234.4, 1099.6, 12.5, true)).toBe('list: content 1234, window 1100, at 13, more below yes');
   });
 });
 
@@ -3198,7 +3192,7 @@ describe('A tap answers at once (TASK-0028)', () => {
     expect(latestWork(store, 'area', 'fill', 1)).toBeDefined();
   });
 
-  it('says what the line above Fill and the sub-pages\' footer show: being worked out, worked out, changed since, nothing to fill', () => {
+  it('says what the cost line in the band and on the pages behind the rows shows: being worked out, worked out, changed since, nothing to fill', () => {
     const store: WorkStore = new Map();
     workAll(store, inputsFor('fill', DEFAULT_SETTINGS, DEFAULT_EDGE_SETTINGS, SQUARE), 'main');
     const ready = stateOf(store, 'fill', DEFAULT_SETTINGS, DEFAULT_EDGE_SETTINGS);
@@ -3539,7 +3533,7 @@ describe('Tone fill renamed Shape tone (TASK-0032)', () => {
   });
 
   it('names the item Shape tone on the screen and in Edge tone\'s Light text, within the row text limit', () => {
-    expect(SCREEN_TITLES.fill).toBe('Shape tone');
+    expect(LASSO_NAMES.fill).toBe('Shape tone');
     const light = SHADOW_ROW_DESCRIPTIONS.light;
     expect(light).toBe('Where the light comes from: a side, a corner, or Front. Shape tone shades by it too.');
     expect(light.length).toBeLessThanOrEqual(ROW_DESCRIPTION_MAX);

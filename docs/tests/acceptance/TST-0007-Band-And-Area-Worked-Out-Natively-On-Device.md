@@ -5,7 +5,7 @@ title: "Edge tone's band and Shape tone's area worked out natively on a Supernot
 status: draft
 owner: user:edwin
 created: 2026-12-18
-updated: 2026-12-18
+updated: 2026-12-23
 source: ["Edwin, 2026-12-18: \"we have done the probe in the persepective project write up the implementation feature instead\""]
 scope: feature
 level: acceptance
@@ -39,8 +39,8 @@ A build from `npm run build:plugin` with the native module is installed (`npm ru
 
 ## Steps
 1. Restart the plugin, for example by restarting the Supernote, so the first band after the start runs the comparison.
-2. Lasso the long line and tap "Edge tone". Wait until the line above Fill gives the count and the time.
-3. Tap Width while the screen still says "Working out the tone…". Then tap ✕ and open Edge tone on the same lasso again.
+2. Lasso the long line and tap "Edge tone". Wait until the band under the title bar gives the count and the time.
+3. Tap Width while the screen still says "Working out the tone…". Then tap "Cancel" and open Edge tone on the same lasso again.
 4. On the Tone page set Shade White, and set the Background to Dark grey. Go back to the main screen and wait for the count.
 5. On the Shadow page set Width Wide, go back and wait for the count; then Width Narrow again, and go back.
 6. Lasso the closed outline and tap "Shape tone". Tap Close gaps Small, then Off, then Large; tap Inner shapes Skip, then Fill. Watch when each choice turns black.
@@ -50,7 +50,7 @@ A build from `npm run build:plugin` with the native module is installed (`npm ru
 ## Expect
 - The host log has `load nativeCodePackage` and `getPackages packageName:com.tonefill.` followed by Tone Fill's package, and no ClassNotFound or "Failed to load" lines.
 - Each "TFTIME screen: band native N ms" for the long line has N under 5000, and no line says "native unavailable".
-- In step 3, Width turns black within a second while the band is still being worked out, and ✕ closes the screen at once.
+- In step 3, Width turns black within a second while the band is still being worked out, and "Cancel" closes the screen at once.
 - Each "TFTIME screen: area native N ms" for the outline has N under 500, and each tapped choice turns black within a second.
 - In step 4 the band with Shade White and Background Dark grey is worked out once for the marks and the background: one "band native" line, about as long as the band of step 2, not two ([[TASK-0057-One-Pass-For-The-Marks-Band-And-The-Backgrounds-Band]]).
 - In step 5, going back to Width Narrow shows the count at once, and the log says the band was kept rather than giving a new "band native" line ([[TASK-0058-Areas-And-Bands-Kept-For-Choices-Already-Tried]]).

@@ -163,8 +163,8 @@ describe('where the list opens', () => {
         for (const x of [-20, 0, 40, size.width / 2, size.width - 160, size.width - 40]) {
           for (const count of [3, 4, 14]) {
             const p = listPlace({x, y, width: 160, height: 52}, size, count);
-            const top = p.top ?? size.height - (p.bottom as number) - Math.min(p.maxHeight, count * CHOICE_HEIGHT + 4);
-            const height = Math.min(p.maxHeight, count * CHOICE_HEIGHT + 4);
+            const top = p.top ?? size.height - (p.bottom as number) - Math.min(p.maxHeight, count * CHOICE_HEIGHT + 2);
+            const height = Math.min(p.maxHeight, count * CHOICE_HEIGHT + 2);
             expect(top).toBeGreaterThanOrEqual(0);
             expect(top + height).toBeLessThanOrEqual(size.height);
             expect(p.right).toBeGreaterThanOrEqual(0);

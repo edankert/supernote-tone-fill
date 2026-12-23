@@ -30,6 +30,10 @@ export const CHOICE_HEIGHT = 64;
 export const LIST_MIN_WIDTH = 240;
 /** The space kept free between the list and the edge of the screen. */
 const EDGE = 12;
+/** How thick the lines and borders are, and the list's corners (FEAT-0021). The same numbers as in Look.tsx, which this
+ * file does not import, because other plugins copy it alone. */
+const LINE = 1;
+const LIST_CORNER = 5;
 
 let nextId = 1;
 
@@ -59,7 +63,7 @@ function measure(view: View | null): Promise<Box | null> {
  * with the control. It is cut to the larger space and scrolls when it holds more choices than fit.
  */
 export function listPlace(at: Box | null, host: {width: number; height: number}, count: number): {top?: number; bottom?: number; right: number; width: number; maxHeight: number} {
-  const want = count * CHOICE_HEIGHT + 4;
+  const want = count * CHOICE_HEIGHT + 2 * LINE;
   if (!at || host.height <= 0) {
     return {top: EDGE, right: EDGE, width: LIST_MIN_WIDTH, maxHeight: Math.max(CHOICE_HEIGHT, host.height - 2 * EDGE)};
   }
@@ -89,7 +93,7 @@ function ChoiceList({list, onPick, style}: {list: OpenList; onPick: (index: numb
     <View testID="dropDown-list" style={[styles.list, style]}>
       <ScrollView>
         {list.labels.map((label, i) => (
-          <Pressable key={label} accessibilityLabel={label} style={styles.choice} onPress={() => onPick(i)}>
+          <Pressable key={label} accessibilityLabel={label} style={[styles.choice, i === list.labels.length - 1 && styles.lastChoice]} onPress={() => onPick(i)}>
             <Text style={styles.choiceText}>{label}</Text>
             {i === list.chosen ? <ListTick /> : null}
           </Pressable>
@@ -180,14 +184,18 @@ export function DropDown<T>({name, value, choices, onChange}: {name: string; val
 
 const styles = StyleSheet.create({
   host: {flex: 1},
-  control: {minHeight: 52, minWidth: 160, borderWidth: 2, borderColor: '#000000', paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12},
-  controlOpen: {borderWidth: 3},
-  value: {fontSize: 22, color: '#000000', flexShrink: 1},
-  arrow: {fontSize: 22, color: '#000000'},
-  list: {borderWidth: 2, borderColor: '#000000', backgroundColor: '#ffffff', minWidth: LIST_MIN_WIDTH},
+  control: {minHeight: 52, minWidth: 160, borderWidth: LINE, borderColor: '#000000', paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12},
+  // Thicker than a line: it is what shows which box the open list belongs to.
+  controlOpen: {borderWidth: 2},
+  value: {fontSize: 21, color: '#000000', flexShrink: 1},
+  arrow: {fontSize: 21, color: '#000000'},
+  list: {borderWidth: LINE, borderColor: '#000000', borderRadius: LIST_CORNER, overflow: 'hidden', backgroundColor: '#ffffff', minWidth: LIST_MIN_WIDTH},
   floating: {position: 'absolute'},
-  choice: {height: CHOICE_HEIGHT, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderBottomWidth: 1, borderBottomColor: '#000000'},
-  choiceText: {fontSize: 22, color: '#000000'},
+  choice: {height: CHOICE_HEIGHT, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderBottomWidth: LINE, borderBottomColor: '#000000', borderStyle: 'dotted'},
+  // The line lies between two lines of the list, so there is none under the last.
+  lastChoice: {borderBottomWidth: 0},
+  choiceText: {fontSize: 21, color: '#000000'},
   tick: {width: LIST_TICK_SIZE, height: LIST_TICK_SIZE, borderRadius: LIST_TICK_SIZE / 2, backgroundColor: '#000000', alignItems: 'center', justifyContent: 'center'},
+  // The ✓ is a mark sized to its circle, not text.
   tickText: {fontSize: 22, fontWeight: '700', color: '#ffffff'},
 });
