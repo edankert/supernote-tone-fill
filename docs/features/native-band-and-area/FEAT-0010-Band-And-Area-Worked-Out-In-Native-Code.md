@@ -10,7 +10,7 @@ updated: 2026-12-18
 source: ["Edwin, 2026-12-18: \"Implement FEAT-0008, 0009 0010 and all the issues. (do not implement FEAT-0006 mark as larer, not really needed at the moment we will only do if this becomes an issue)\"", "Edwin, 2026-12-18: \"we have done the probe in the persepective project write up the implementation feature instead\"", "Edwin, 2026-12-18 (16:57, in this session): asked how much faster native code would be; the answer is in ISS-0001, Next Actions, handoff 2026-12-18 (16:57)"]
 goal: "On the Supernote, Edge tone finds the tone beside a page-long line in about 1.5 to 5 seconds instead of 29.5, and Shape tone's Close gaps and Inner shapes answer a tap in well under a second, because a small Kotlin module in the plugin does the grid work that JavaScript does slowly on the tablet."
 requirements: []
-tasks: ["[[TASK-0051-A-Small-Native-Package-In-The-Build]]", "[[TASK-0052-The-Closed-Area-Search-In-Kotlin]]", "[[TASK-0053-The-Band-Beside-The-Lines-In-Kotlin]]", "[[TASK-0054-The-Screen-Uses-The-Native-Answer-Or-Falls-Back]]", "[[TASK-0055-Run-The-Native-Band-And-Area-On-The-Tablet]]", "[[TASK-0056-Use-The-Tablets-Four-Cores-Optional]]"]
+tasks: ["[[TASK-0051-A-Small-Native-Package-In-The-Build]]", "[[TASK-0052-The-Closed-Area-Search-In-Kotlin]]", "[[TASK-0053-The-Band-Beside-The-Lines-In-Kotlin]]", "[[TASK-0054-The-Screen-Uses-The-Native-Answer-Or-Falls-Back]]", "[[TASK-0055-Run-The-Native-Band-And-Area-On-The-Tablet]]", "[[TASK-0056-Use-The-Tablets-Four-Cores-Optional]]", "[[TASK-0079-Kotlin-Works-Out-The-Lines-Of-Shape-Tone]]"]
 release: ""
 acceptance_exception: ""
 acceptance: ""

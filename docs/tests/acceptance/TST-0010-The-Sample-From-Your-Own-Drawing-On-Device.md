@@ -98,4 +98,4 @@ The Supernote is on USB, so screenshots can be taken with `adb exec-out screenca
 - Where the window starts, how far it moves and what is cut, and how the overview is scaled: the unit tests of [[TASK-0068-The-Sample-Window-And-The-Cut-In-Plan]] and [[TASK-0077-A-Square-Sample-Beside-A-Picture-Of-The-Whole-Area]] in `__tests__/plan.test.ts`.
 
 ## Evidence (fill after running)
-- Not run yet.
+- Steps 12 and 22, 2026-12-23, 07:39 to 07:46, build 1.0.10 (versionCode 29), Edwin's tablet (1920 × 2560), read from the log: step 12 fails on time ("tap to result" 5,363 and 4,310 ms for the slow taps). The pictures load ("sample picture" 270 to 773 ms, "overview picture" 457 to 880 ms), and no line says "pictures unavailable". Whether the boxes blink and look like the page is Edwin's to say. [[TASK-0079-Kotlin-Works-Out-The-Lines-Of-Shape-Tone]] is the next step for the time.
