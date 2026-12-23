@@ -73,7 +73,8 @@ Steps 1 and 2 are written and pass on the Mac (2026-12-23). No build was made an
 
 **2026-12-23, 08:25. Steps 1 and 2 are written, read by the main session and checked on the Mac.** 885 jest tests, 34 JUnit tests, tsc and lint all pass. Step 3 waits for the trial on the tablet.
 
-- **Next:** build 1.0.11 with `npm run build:plugin`, copy it to the tablet, and let Edwin walk one session: "Loose pen" on two shapes, whether the main page fits, a small fill of at most 100 marks, undo, redo, a Replace over it, and one large fill.
+- **Built:** 1.0.11 (versionCode 30), 2026-12-23, 08:24, and copied to `MyStyle` on the tablet. Edwin still has to install it there.
+- **Next:** Edwin walks one session on 1.0.11: "Loose pen" on two shapes, whether the main page fits, a small fill of at most 100 marks, undo, redo, a Replace over it, and one large fill.
 - **Then read the log:** the `TFTIME trial:` lines and `made … through Kotlin`, and search the whole log for "treat as host identity". The table "What the trial decides" in the [plan](../PLAN.md) says what follows.
 - **Watch the undo.** The trial reads the page's last element right after the small fill (`getLastElement`). If undo fails on that fill and works on the large one, that reading is the first suspect.
 - **Never commit with this task:** the changed files under `.claude/`, `.project-os-sync`, `tools/adapters/claude-code/ADAPTER.md`, `tools/scripts/generate-adapters.py` and `tools/scripts/test-handover.sh`. They were there before.
