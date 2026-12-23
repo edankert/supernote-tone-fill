@@ -35,3 +35,4 @@ The picture of the whole area (the *overview*) and the sample beside it become 5
 - **It goes into build 1.0.11,** together with [[TASK-0079-Kotlin-Works-Out-The-Lines-Of-Shape-Tone]].
 - **On the tablet, 1.0.11, 2026-12-23:** the log shows two lists that still scroll, by 161 and 63 layout units. In 1.0.10 there were three, by 197, 99 and 32. The shortest, read as the main page, no longer scrolls. Whether both boxes are still large enough is for Edwin to say.
 - **Checked on the Mac, 2026-12-23:** 866 jest tests in 15 suites, tsc and lint, all without a failure. The README names no size, and TST-0010 now says 4.5 cm. The tablet box is open.
+- **Edwin, 2026-12-23, on the size of the two boxes:** "The boxes are great size". What is left of the last box above is a look at whether the main page of Shape tone fits without "▼ More below".

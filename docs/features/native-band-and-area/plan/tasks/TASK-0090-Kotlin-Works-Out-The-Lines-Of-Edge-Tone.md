@@ -75,3 +75,7 @@ The plugin's Kotlin module now works out Edge tone's lines, and the background's
 ## Notes
 - **On the tablet, 1.0.20, 2026-12-23, 13:14 to 13:16** (the comparison off, the lines still in JavaScript): Edge tone opened on the big shape in 6.3 s with the pattern Lines, of which 0.9 s for the lines. With Along the lines took 2.8 s (Size Medium), 3.2 s (Fine) and 4.0 s (Fine, Density 40) after a tap. With a new band they took 7.9 s and 7.3 s. These are the numbers to compare 1.0.21 with.
 - The feature left the lines out on purpose, and named them as the follow-up when they turned out to be the next slow step. They now are.
+- **Edwin, 2026-12-23, still on 1.0.20:** "the edge fill feels slower then the shape fill, could this be the case?" and "Also in the preview it feels slower". The log agrees. With Along, Edge tone took 3.3 to 4.6 s from a tap to the result, and Shape tone 1.1 s. The lines were the difference: JavaScript worked out Edge tone's, Kotlin Shape tone's.
+
+## Handoff (2026-12-23, 13:19)
+Build 1.0.21 (versionCode 40) is in `MyStyle` on the tablet and pushed. Nobody has run it yet. Left to do: install it, open Edge tone with Along on the big shape, and read "marks native" and the opening time in the log.
