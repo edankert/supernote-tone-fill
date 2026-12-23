@@ -26,7 +26,7 @@ The picture of the whole area (the *overview*) and the sample beside it become 5
 - [x] On a narrower screen the boxes shrink as before, so the text keeps at least 230 layout units. The unit tests cover the A5 X2 and a screen of 749 layout units.
 - [x] Every place in the README and in the tablet checks that names the old size says the new one.
 - [x] `npm test`, `npx tsc --noEmit` and `npm run lint` pass.
-- [ ] On the tablet: the main page of Shape tone fits without "▼ More below", and Edwin finds both boxes still large enough.
+- [x] On the tablet: the main page of Shape tone fits without "▼ More below", and Edwin finds both boxes still large enough. Evidence: a screenshot of 1.0.23 (2026-12-23, 15:57) shows every row down to Layer with room left under it; Edwin, 2026-12-23: "The boxes are great size".
 
 ## Notes
 - **Why 532.** The log of 1.0.10 shows three lists that do not fit, by 197, 99 and 32 layout units ([[TASK-0078-Kotlin-Draws-The-Tone-In-Both-Pictures]]). Making the boxes 68 page pixels smaller gives back 36 layout units, which is just enough for the shortest of the three. That this one is the main page is a reading of the log, which does not name the pages. 532 is also a whole number of cells of 4 pixels.
