@@ -49,21 +49,21 @@ counters:
   CHG:
     last_date: 0
   DES: 0
-  FEAT: 14
+  FEAT: 15
   ISS: 5
   PHASE: 0
   REQ: 0
   RISK: 5
   REL: 1
-  TASK: 91
-  TST: 12
+  TASK: 94
+  TST: 13
   WF: 0
 
 # Current focus (set when something is actively being worked).
 focus:
   phase: ""        # Active development phase (PHASE-### note link/ID preferred)
-  feature: "FEAT-0014"
-  task: "TASK-0091"
+  feature: "FEAT-0015"
+  task: "TASK-0092"
   issue: ""
   release: ""
 
@@ -71,6 +71,11 @@ focus:
 items:
   # Pruned by retention policy (ADR-0018); the notes remain the archive.
   features:
+    FEAT-0015:
+      file: "docs/features/supernotes-look/FEAT-0015-The-Screens-Look-Like-Supernotes-Own-Plugin.md"
+      title: "The screens look like Supernote's own plugin, with Cancel and Fill in the title bar"
+      status: doing
+      owner: "user:edwin"
     FEAT-0001:
       file: "docs/features/tone-fill-first-version/FEAT-0001-Tone-Fill-First-Version.md"
       title: "Tone Fill, first version: fill a lassoed outline with lines, crossed lines or dots"
@@ -178,6 +183,18 @@ items:
       tests: ["TST-0001", "TST-0012"]
       risks: ["RISK-0001", "RISK-0004", "RISK-0005"]
   tasks:
+    TASK-0092:
+      file: docs/features/supernotes-look/plan/tasks/TASK-0092-The-New-Title-Bar-And-The-Message-Band.md
+      status: doing
+      parent: FEAT-0015
+    TASK-0093:
+      file: docs/features/supernotes-look/plan/tasks/TASK-0093-The-Question-Mark-And-The-Help-Page.md
+      status: backlog
+      parent: FEAT-0015
+    TASK-0094:
+      file: docs/features/supernotes-look/plan/tasks/TASK-0094-The-New-Look-Runs-On-The-Tablet.md
+      status: backlog
+      parent: FEAT-0015
     TASK-0091:
       file: docs/features/faster-fill/plan/tasks/TASK-0091-Nearby-Tone-Goes-Back-Without-Being-Copied.md
       status: doing
@@ -648,11 +665,11 @@ items:
 
 metrics:
   counts:
-    features_total: 14
+    features_total: 15
     features_done: 6
     phases_total: 1
     phases_done: 0
-    tasks_total: 91
+    tasks_total: 94
     tasks_done: 53
     tests_total: 1
     tests_passing: 0

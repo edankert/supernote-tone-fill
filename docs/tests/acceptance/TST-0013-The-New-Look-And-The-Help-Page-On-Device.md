@@ -1,0 +1,58 @@
+---
+type: "[[test]]"
+id: TST-0013
+title: "The new title bar, the message band and the help page, on a Supernote"
+status: draft
+owner: user:edwin
+created: 2026-12-23
+updated: 2026-12-23
+source: ["Edwin, 2026-12-23: \"Update the edge fill and shape fill pages to support the new way the fill / cancel button location, the new status location and the how to/help functionality.\""]
+scope: feature
+level: acceptance
+entrypoint: "Shape tone and Edge tone lasso buttons"
+command: ""
+last_verified: ""
+covers: ["[[FEAT-0015-The-Screens-Look-Like-Supernotes-Own-Plugin]]"]
+issues: []
+tasks: ["[[TASK-0092-The-New-Title-Bar-And-The-Message-Band]]", "[[TASK-0093-The-Question-Mark-And-The-Help-Page]]", "[[TASK-0094-The-New-Look-Runs-On-The-Tablet]]"]
+artifacts: []
+adequacy: ""
+mutation_score: ""
+reviewed_by: ""
+review_date: ""
+review_verdict: ""
+review_round: ""
+related: ["[[TST-0002-Tone-Fill-On-Device]]", "[[TST-0009-Drop-Downs-And-The-More-Below-Bar-On-Device]]"]
+area: "The screens"
+after: []
+---
+
+# The new title bar, the message band and the help page, on a Supernote
+
+## Purpose
+Shows that Cancel and Fill work from the title bar, that a fill can't be left halfway, that the messages are where a person looks for them, and that the smaller text can be read.
+
+## Setup
+The build of [[TASK-0094-The-New-Look-Runs-On-The-Tablet]] is installed. Work on a COPY of a note. On a page, draw a closed outline about half the page wide and, beside it, one bent line.
+
+## Steps
+1. Lasso the outline and tap "Shape tone". Read the whole screen at the distance you normally hold the tablet.
+2. Tap the Tone row, change the Pattern, and tap ‹. Do the same with Shading and Layer.
+3. Tap "?". Read the page to its end, and tap ‹.
+4. Tap "Cancel".
+5. Lasso the outline, tap "Shape tone", and tap "Fill". While it draws, tap "Cancel" once.
+6. Lasso the bent line, tap "Edge tone", tap "?", tap ‹, and tap "Fill".
+7. Lasso the bent line alone and tap "Shape tone".
+
+## Expect
+1. A black bar has "Cancel", "Shape Tone" and "Fill". Right under it, one line says what was found and what the fill costs, with a round "?" at its right end. Nothing is at the bottom. All text can be read. The two boxes are as large as before.
+2. Each page has a white bar with a black ‹. On Tone and Shading a line under the bar says what the fill costs. The changed Pattern shows in the Tone row.
+3. The page is called "Tone Fill Help". The pictures show what the steps say. After ‹ the settings are as they were.
+4. The screen closes and nothing is drawn.
+5. The title says "Filling…", and the step and the squares stand right under it. "Cancel" is grey and does nothing. The screen closes by itself with the tone drawn.
+6. The same bar with "Edge Tone". The help page is the same one. The tone lies beside the line.
+7. The band says that the outline has a gap, and "Fill" is grey. The "?" is there.
+
+## Judging the steps
+- **Step 1, the bold names.** Bold is a trial in all the plugins. A "no" is not a failure of the step.
+- **Step 1, "▼ More below".** Write down whether it shows. Either is fine.
