@@ -63,7 +63,7 @@ counters:
 focus:
   phase: ""        # Active development phase (PHASE-### note link/ID preferred)
   feature: "FEAT-0015"
-  task: "TASK-0092"
+  task: "TASK-0094"
   issue: ""
   release: ""
 
@@ -197,7 +197,7 @@ items:
       parent: FEAT-0015
     TASK-0094:
       file: docs/features/supernotes-look/plan/tasks/TASK-0094-The-New-Look-Runs-On-The-Tablet.md
-      status: backlog
+      status: doing
       parent: FEAT-0015
     TASK-0091:
       file: docs/features/faster-fill/plan/tasks/TASK-0091-Nearby-Tone-Goes-Back-Without-Being-Copied.md
