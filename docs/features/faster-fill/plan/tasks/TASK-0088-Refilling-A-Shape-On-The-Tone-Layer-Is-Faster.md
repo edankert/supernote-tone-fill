@@ -28,17 +28,42 @@ When a shape and its old tone are on the same layer, filling it again took 20.4 
 4. When one check fails, a call is refused, or there are more runs than a small limit, the page is read as it is today.
 
 ## Definition of Done
-- [ ] A Replace whose lasso holds old tone and something of the user's does not call `getElements` and does not select the area a second time. The old tone goes with one `deleteElements` call.
-- [ ] The rule that names old tone (`toneElementsToRemove`, `replaceRule`) is unchanged. Nothing else is ever in the list of numbers: a jest test has the user's pen stroke, another plugin's line, nearby tone outside the area and a mark on another layer in the lasso, under both rules.
-- [ ] The first and last number of every run are checked in the file before the delete, as in step 3. When the check does not agree, nothing has been deleted yet and today's way runs from the page reading on, with today's checks and messages. Jest tests: a number that points at the user's stroke, a refused call, too many runs.
-- [ ] Taking the check out of the code makes a test fail. Tried once, put back, and written in Notes.
-- [ ] Every other reason for 'unsure' still reads the page: no page number, no layer, the same mark twice, points that cannot be read, a refused lasso.
-- [ ] The elements `getElement` hands out are released after use.
-- [ ] The log has one line that says the page was not read and why, how many old marks and runs there are, and how long the checks took.
-- [ ] `npm test`, `npx tsc --noEmit` and `npm run lint` pass, and [[TST-0001-Unit-Tests]] has the run.
+- [x] A Replace whose lasso holds old tone and something of the user's does not call `getElements` and does not select the area a second time. The old tone goes with one `deleteElements` call.
+- [x] The rule that names old tone (`toneElementsToRemove`, `replaceRule`) is unchanged. Nothing else is ever in the list of numbers: a jest test has the user's pen stroke, another plugin's line, nearby tone outside the area and a mark on another layer in the lasso, under both rules.
+- [x] The first and last number of every run are checked in the file before the delete, as in step 3. When the check does not agree, nothing has been deleted yet and today's way runs from the page reading on, with today's checks and messages. Jest tests: a number that points at the user's stroke, a refused call, too many runs.
+- [x] Taking the check out of the code makes a test fail. Tried once, put back, and written in Notes.
+- [x] Every other reason for 'unsure' still reads the page: no page number, no layer, the same mark twice, points that cannot be read, a refused lasso.
+- [x] The elements `getElement` hands out are released after use.
+- [x] The log has one line that says the page was not read and why, how many old marks and runs there are, and how long the checks took.
+- [x] `npm test`, `npx tsc --noEmit` and `npm run lint` pass, and [[TST-0001-Unit-Tests]] has the run.
 - [ ] On the tablet: the same refill, with its time in Notes, the outline still there and the old tone gone.
 
 ## Notes
 - **What cannot be known on the Mac:** how long one `getElement` call takes on a page of 3,600 items. If it is slow, the log line shows it.
 - **Why the numbers can be trusted at all:** in every Replace logged so far, the numbers of the held items matched the numbers of the page listing (`compared by numInPage`). The check covers the case where they do not.
 - **Times of the refill, 1.0.16, 09:55:** making and sticker 0.6 s, first lasso 1.0 s, `getElements` 6.0 s, points 3.4 s, second lasso 1.1 s, `deleteElements` 2.7 s, making again 1.2 s, `insertElements` 2.6 s, reload 0.7 s.
+
+### Built and checked on the Mac, 2026-12-23
+- `npx jest --silent` ran 15 suites and 936 tests, 0 failed. `npx tsc --noEmit`, `npm run lint` and `bash tools/scripts/validate-docs.sh` are clean.
+- **The evidence for the boxes** is in the describe block "Refilling a shape on the layer of its tone does not read the page (TASK-0088)" in `__tests__/draw.test.ts`, and in the `heldVerdict` tests in `__tests__/plan.test.ts`. They cover the single `deleteElements` call, the numbers it gets, a number that points at the user's stroke, each field of the check, a refused call, too many runs, the released elements and the log line.
+- **Tried once and put back:** with the call to `checkOldNumbers` taken out, 12 tests failed. Among them was "reads the page, and keeps the user's stroke, when a number of the lasso points at it in the note's file".
+- **Every other reason for 'unsure'** still reads the page. The tests of [[TASK-0085-Replace-Reads-Only-What-The-Lasso-Holds]] for them pass unchanged.
+- **Two older tests were changed.** The `heldVerdict` test that expected 'unsure' for old tone held with the user's things now expects the new answer. The test of the device log line for the lasso held a stroke of the user's, so it now refuses the first lasso to reach the line it checks.
+
+### Decisions where this note said nothing
+- **The limit of runs is 8,** which is at most 16 `getElement` calls.
+- **When the closed selection does not go away,** no mark is asked for and the page is read, as for a failed check.
+- **The new answer is given only when something held is not Tone Fill's tone on the tone's layer.** A nearby mark of Tone Fill's that cannot be copied, with nothing of the user's in the lasso, still reads the page.
+- **The points are compared within 1 px,** because the device may round a point to a whole pixel between the two readings.
+
+## Outcome
+
+Built on the Mac. When the lasso holds old tone among the user's things, the plugin checks the old numbers with `getElement` and deletes them with one `deleteElements` call, without reading the page. Not yet run on the tablet, so the time of the refill is not known.
+
+## Handoff
+
+**2026-12-23, 10:10. Built and checked on the Mac, in 1.0.17; the tablet box is open.**
+
+- **Next, Edwin, on 1.0.17:** fill a shape on the layer "Tone" that already has tone, with Old tone on Replace.
+- **Next, here:** read the log for `replace: the page is not read, because …` with the number of runs and the time of the checks, and for the total time. When it says `replace: from the page, because …` instead, the reason is in that line. Then write the time in Notes and tick the last box.
+- **Edwin's words, 2026-12-23:** "yes, Fill itself should be faster too ... can we not read the page with kotlin as well?"

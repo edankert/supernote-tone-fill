@@ -4,6 +4,7 @@ import {
   DEFAULT_SETTINGS,
   LEFT_ON_LAYER_SENTENCE,
   MAX_MARKS,
+  MAX_CHECKED_RUNS,
   MISPLACED_SENTENCE,
   UNDO_REFUSED_SENTENCE,
   closesAfterFill,
@@ -311,6 +312,11 @@ jest.mock('sn-plugin-lib', () => ({
         return true;
       }),
     getElements: async () => answer('getElements', () => note.page.map(handOut)),
+    getElement: async (_f: string, _p: number, num: number) =>
+      answer('getElement', () => {
+        const found = note.page.find(e => e.numInPage === num);
+        return found && handOut(found);
+      }),
     getLastElement: async () => answer('getLastElement', () => handOut(note.page[note.page.length - 1])),
     insertElements: async (_f: string, _p: number, els: El[]) =>
       answer('insertElements', () => {
@@ -957,6 +963,8 @@ describe('a fill on the Supernote', () => {
   it('writes one device log line for the lasso: items held, items with the tag, expected, and the verdict', async () => {
     const log = console.log as jest.Mock;
     note.page = [oldMark(7, 200), oldMark(8, 220), userStroke(9)];
+    // With the lasso's answer alone the page is no longer read here (TASK-0088), so the first lasso is refused.
+    note.refuseTimes = {lassoElements: 1};
     await draw([group(some(3))], {oldTone: 'replace'});
     const lines = log.mock.calls.map(c => String(c[0]));
     expect(lines.some(l => /lasso holds 3 items, 2 carry Tone Fill's tag, Replace expected 2, compared by numInPage: not exactly the old tone, so nothing is deleted/.test(l))).toBe(true);
@@ -1390,6 +1398,160 @@ describe('Replace reads what the lasso holds, not the page (TASK-0085)', () => {
     await replace();
     expect(steps).toEqual(['save', 'make', 'remove', 'draw']);
     expect(shares).toEqual([...shares].sort((a, b) => a - b));
+  });
+});
+
+describe('Refilling a shape on the layer of its tone does not read the page (TASK-0088)', () => {
+  let log: jest.SpyInstance;
+  const logged = () => log.mock.calls.map(c => String(c[0]));
+  beforeEach(() => {
+    log = jest.spyOn(console, 'log').mockImplementation(() => undefined);
+    jest.spyOn(Vibration, 'vibrate').mockImplementation(() => undefined);
+    jest.spyOn(Vibration, 'cancel').mockImplementation(() => undefined);
+    jest.spyOn(global, 'setTimeout').mockImplementation(((fn: () => void) => {
+      Promise.resolve().then(fn);
+      return 0;
+    }) as never);
+    resetNote();
+  });
+  afterEach(() => jest.restoreAllMocks());
+
+  const replace = (outlineLayers: number[] = [TONE]) =>
+    drawTone([group(some(3))], FILE, {layer: {kind: 'existing', layerId: TONE}, oldTone: 'replace', region: REGION, outlineLayers});
+  const shape = (numInPage: number, at: number, userData = 'tf1|abc123|shape', layerNum = TONE): El => ({
+    numInPage,
+    layerNum,
+    userData,
+    type: 700,
+    geometry: {type: 'straightLine', points: [{x: at, y: at}, {x: at + 30, y: at + 40}], penColor: 157, penType: 10, penWidth: 300},
+  });
+  const fileApi = () => jest.requireMock('sn-plugin-lib').PluginFileAPI;
+  const commApi = () => jest.requireMock('sn-plugin-lib').PluginCommAPI;
+  const deleted = () => jest.spyOn(fileApi(), 'deleteElements');
+  /** The user's outline, drawn by hand on the layer of the tone. */
+  const outline = () => penMark(5, 100, 400, '');
+  const numbers = () => note.page.map(e => e.numInPage);
+  const calls = (name: string) => note.calls.filter(c => c === name).length;
+
+  it('deletes the old tone by the numbers the lasso gave, after checking both ends of the run', async () => {
+    note.page = [outline(), shape(7, 200), shape(8, 220), penMark(9, 240)];
+    const api = fileApi();
+    const real = api.getElement;
+    jest.spyOn(api, 'getElement').mockImplementation(async (...args: unknown[]) => {
+      const res: any = await real(...args);
+      return {...res, result: {...res.result, uuid: 'asked-' + res.result.numInPage}};
+    });
+    const del = deleted();
+    const report = await replace();
+    expect(report).toMatchObject({undo: 'refused', removed: 3, removeFailed: null, drawn: 3, reloaded: true});
+    expect(closesAfterFill(report, true)).toBe(true);
+    expect(note.calls).not.toContain('getElements');
+    expect(note.calls).not.toContain('deleteLassoElements');
+    expect(note.calls).not.toContain('insertSticker');
+    expect(calls('lassoElements')).toBe(1);
+    expect(calls('getElement')).toBe(2);
+    expect(del.mock.calls.map(c => c[2])).toEqual([[7, 8, 9]]);
+    expect(note.releasedIds).toEqual(expect.arrayContaining(['asked-7', 'asked-9']));
+    expect(numbers()).toContain(5);
+    expect(numbers()).not.toEqual(expect.arrayContaining([7]));
+    // The selection is closed before the note's file is changed.
+    expect(note.calls.indexOf('setLassoBoxState', note.calls.indexOf('getLassoElements'))).toBeLessThan(note.calls.indexOf('getElement'));
+    expect(logged().filter(l => /^TFTIME replace: the page is not read, because .*: 3 old marks in 1 runs, checked in \d+ ms$/.test(l))).toHaveLength(1);
+  });
+
+  it.each<[ReplaceRule, number[]]>([
+    ['all', [MAIN]],
+    ['tagged', [TONE]],
+  ])('never puts anything but the old tone in the numbers it deletes, rule %s', async (_rule, layers) => {
+    const nearby = shape(12, 370, 'tf1|zzzzzz|shape');
+    nearby.geometry.points = [{x: 370, y: 370}, {x: 900, y: 900}];
+    const elsewhere = shape(13, 300, 'tf1|abc123|shape', MAIN);
+    note.page = [outline(), shape(7, 200), shape(9, 300, 'fg1|k3x9a2|ball'), nearby, elsewhere];
+    // The lasso holds only the open layer on the device; here it is given the mark of another layer too.
+    const api = commApi();
+    const real = api.getLassoElements;
+    jest.spyOn(api, 'getLassoElements').mockImplementation(async () => {
+      const res: any = await real();
+      return {...res, result: [...res.result, {...elsewhere}]};
+    });
+    const del = deleted();
+    expect(await replace(layers)).toMatchObject({removed: 1, removeFailed: null});
+    expect(del.mock.calls.map(c => c[2])).toEqual([[7]]);
+    expect(note.calls).not.toContain('getElements');
+    expect(note.calls).not.toContain('deleteLassoElements');
+    expect(numbers()).toEqual(expect.arrayContaining([5, 9, 12, 13]));
+    expect(numbers()).not.toContain(7);
+    // The neighbour's mark is not taken, so there is no copy of it in a sticker.
+    expect(note.page.filter(e => e.userData === 'tf1|zzzzzz|shape')).toHaveLength(1);
+  });
+
+  it("reads the page, and keeps the user's stroke, when a number of the lasso points at it in the note's file", async () => {
+    note.page = [outline(), shape(7, 200)];
+    // The lasso calls the old mark 5, which in the file is the user's stroke, and the stroke 50.
+    const api = commApi();
+    const real = api.getLassoElements;
+    jest.spyOn(api, 'getLassoElements').mockImplementation(async () => {
+      const res: any = await real();
+      return {...res, result: res.result.map((e: El) => ({...e, numInPage: e.numInPage === 5 ? 50 : 5}))};
+    });
+    const del = deleted();
+    expect(await replace()).toMatchObject({removed: 1, removeFailed: null});
+    expect(note.calls).toContain('getElements');
+    expect(del.mock.calls.map(c => c[2])).toEqual([[7]]);
+    expect(numbers()).toContain(5);
+    expect(logged().some(l => l.startsWith("TFTIME replace: from the page, because mark 5 in the note's file is not the one the lasso held"))).toBe(true);
+  });
+
+  it.each<[string, (e: any) => any]>([
+    ['another number', e => ({...e, numInPage: 99})],
+    ['another layer', e => ({...e, layerNum: MAIN})],
+    ['another tag', e => ({...e, userData: 'tf1|qqqqqq|shape'})],
+    ['another kind', e => ({...e, geometry: {...e.geometry, type: 'GEO_polygon'}})],
+    ['another first point', e => ({...e, geometry: {...e.geometry, points: [{x: 202, y: 200}, e.geometry.points[1]]}})],
+    ['another last point', e => ({...e, geometry: {...e.geometry, points: [e.geometry.points[0], {x: 230, y: 242}]}})],
+  ])('reads the page when the last mark of a run has %s', async (_what, change) => {
+    note.page = [outline(), shape(6, 180), shape(7, 200)];
+    const api = fileApi();
+    const real = api.getElement;
+    jest.spyOn(api, 'getElement').mockImplementation(async (...args: unknown[]) => {
+      const res: any = await real(...args);
+      return args[2] === 7 ? {...res, result: change(res.result)} : res;
+    });
+    expect(await replace()).toMatchObject({removed: 2, removeFailed: null});
+    expect(calls('getElements')).toBe(1);
+    expect(numbers()).toContain(5);
+  });
+
+  it('reads the page when getElement is refused', async () => {
+    note.page = [outline(), shape(7, 200)];
+    note.refuse = ['getElement'];
+    const del = deleted();
+    expect(await replace()).toMatchObject({removed: 1, removeFailed: null});
+    expect(calls('getElements')).toBe(1);
+    expect(del.mock.calls.map(c => c[2])).toEqual([[7]]);
+    expect(note.calls.indexOf('getElements')).toBeLessThan(note.calls.indexOf('deleteElements'));
+    expect(numbers()).toContain(5);
+    expect(logged().some(l => l.startsWith('TFTIME replace: from the page, because getElement 7: refused'))).toBe(true);
+  });
+
+  it.each([
+    [MAX_CHECKED_RUNS, 0],
+    [MAX_CHECKED_RUNS + 1, 1],
+  ])('checks %i runs of numbers at most, and reads the page for more (getElements: %i)', async (runs, reads) => {
+    // Every other number, so each old mark is a run of its own.
+    note.page = [outline(), ...Array.from({length: runs}, (_, i) => shape(10 + 2 * i, 120 + 10 * i))];
+    expect(await replace()).toMatchObject({removed: runs, removeFailed: null});
+    expect(calls('getElements')).toBe(reads);
+    expect(calls('getElement')).toBe(reads ? 0 : runs);
+    expect(numbers()).toContain(5);
+  });
+
+  it('reads the page, without asking for single marks, when the selection does not go away', async () => {
+    Object.assign(note, {linger: 1000, page: [outline(), shape(7, 200)]});
+    expect(await replace()).toMatchObject({undo: 'refused', removed: 1, removeFailed: null});
+    expect(note.calls).not.toContain('getElement');
+    expect(calls('getElements')).toBe(1);
+    expect(numbers()).toContain(5);
   });
 });
 

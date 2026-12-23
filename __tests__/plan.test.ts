@@ -201,7 +201,7 @@ import {
   sampleLimits,
   sampleStart,
 } from '../src/plan';
-import {KEPT_WORK, forgetWork, heldVerdict, lassoRectForArea, lassoVerdict, markCopyOf, withListedPoints, type PageElement} from '../src/plan';
+import {KEPT_WORK, forgetWork, heldVerdict, lassoRectForArea, lassoVerdict, markCopyOf, markPrintOf, numberRuns, sameMark, withListedPoints, type PageElement} from '../src/plan';
 import {BUTTON_EDGE_TONE, BUTTON_TONE_FILL, REMOVED_BUTTON_ID} from '../src/buttons';
 import {
   DEFAULT_EDGE_SETTINGS,
@@ -4753,18 +4753,20 @@ describe('the lasso for Replace', () => {
       expect(heldVerdict([neighbour, {...hand, strokePoints: undefined}], TONE, region, rule)).toMatchObject({kind: 'none'});
     });
 
-    it.each(['tagged', 'all'] as const)('is unsure about old tone held with something that is not Tone Fill\'s, with the rule %s', rule => {
+    it.each(['tagged', 'all'] as const)('names only the old tone held among things that are not Tone Fill\'s, with the rule %s', rule => {
       for (const theirs of [
         pen(30, inside, {userData: ''}),
         pen(30, inside, {userData: 'tone-fill'}),
         mark(30, [{x: 115, y: 115}, {x: 140, y: 140}], {userData: 'fg1|k3x9a2|ball'}),
         penned(mark(30, [{x: 115, y: 115}, {x: 140, y: 140}], {layerNum: 0})),
       ]) {
-        expect(heldVerdict([a, theirs], TONE, region, rule)).toMatchObject({kind: 'unsure'});
+        const v = heldVerdict([a, theirs, c], TONE, region, rule);
+        expect(v).toMatchObject({kind: 'among-others', expected: 2});
+        expect(v.kind === 'among-others' && v.old.map(print => print.num)).toEqual([a.numInPage, c.numInPage]);
       }
       // A line of the user's with a pen, a colour and a width, so it could be copied: under 'tagged' it is theirs.
       const line = penned(mark(30, [{x: 115, y: 115}, {x: 140, y: 140}], {userData: ''}));
-      expect(heldVerdict([a, line], TONE, region, rule)).toMatchObject(rule === 'tagged' ? {kind: 'unsure'} : {kind: 'exact', expected: 2});
+      expect(heldVerdict([a, line], TONE, region, rule)).toMatchObject(rule === 'tagged' ? {kind: 'among-others', expected: 1} : {kind: 'exact', expected: 2});
     });
 
     it('is unsure when a mark that may be old tone does not hand over its points, or a page number is missing or twice', () => {
@@ -4778,6 +4780,21 @@ describe('the lasso for Replace', () => {
       expect(heldVerdict([noNumber(a)], TONE, region, 'tagged')).toMatchObject({kind: 'unsure', reason: 'a held item has no page number'});
       expect(heldVerdict([a, {...b, numInPage: 1}], TONE, region, 'tagged')).toMatchObject({kind: 'unsure', reason: 'it holds the same mark twice'});
     });
+  });
+
+  it('keeps of a mark what it is recognised by, and tells two marks apart', () => {
+    const print = markPrintOf(a)!;
+    expect(print).toEqual({num: 1, layer: TONE, kind: 'straightLine', userData: 'tf1|k3x9a2|shape', first: {x: 110, y: 110}, last: {x: 150, y: 150}});
+    expect(markPrintOf(pen(11, inside))).toMatchObject({num: 11, kind: 'stroke', first: inside[0], last: inside[inside.length - 1]});
+    expect(markPrintOf(pen(11, undefined))).toBeNull();
+    expect(markPrintOf(noNumber(a))).toBeNull();
+    expect(sameMark(print, {...print, first: {x: 111, y: 109}})).toBe(true);
+    expect(sameMark(print, {...print, last: {x: 151.5, y: 150}})).toBe(false);
+  });
+
+  it('sorts numbers into runs without a gap', () => {
+    expect(numberRuns([9, 3, 4, 5, 8, 11])).toEqual([{from: 3, to: 5}, {from: 8, to: 9}, {from: 11, to: 11}]);
+    expect(numberRuns([])).toEqual([]);
   });
 
   it('says not ok when nothing is expected or an item sits on another layer', () => {

@@ -58,6 +58,11 @@ import {
   type FillReport,
   type FillStage,
   type HeldVerdict,
+  MAX_CHECKED_RUNS,
+  markPrintOf,
+  numberRuns,
+  sameMark,
+  type MarkPrint,
   type Layer,
   type LayerChoice,
   type MarkCopy,
@@ -787,6 +792,42 @@ async function readStrokePoints(listed: PageElement[], layerId: number): Promise
 }
 
 /**
+ * Asks the note's file, by page number, for the first and last mark of every run of old numbers, and compares each with
+ * what the lasso held. Page numbers go in order, so when both ends of a run are the same marks, those between are too.
+ * Null when all agree; else why not. It changes nothing, and releases every element it was given.
+ */
+async function checkOldNumbers(page: {filePath: string; page: number}, old: MarkPrint[], layerId: number): Promise<string | null> {
+  const runs = numberRuns(old.map(print => print.num));
+  if (runs.length > MAX_CHECKED_RUNS) {
+    return `the ${old.length} old marks are in ${runs.length} runs of numbers, more than ${MAX_CHECKED_RUNS}`;
+  }
+  const prints = new Map(old.map(print => [print.num, print]));
+  const nums = runs.flatMap(run => (run.from === run.to ? [run.from] : [run.from, run.to]));
+  const got: PageElement[] = [];
+  try {
+    for (const num of nums) {
+      const res = (await PluginFileAPI.getElement(page.filePath, page.page, num)) as ApiResponse<PageElement>;
+      if (!res?.success || !res.result) {
+        return 'getElement ' + num + ': ' + describeError(res);
+      }
+      got.push(res.result);
+    }
+    await readStrokePoints(got, layerId);
+    for (let i = 0; i < nums.length; i++) {
+      const print = markPrintOf(got[i]);
+      if (!print || !sameMark(print, prints.get(nums[i])!)) {
+        return 'mark ' + nums[i] + " in the note's file is not the one the lasso held";
+      }
+    }
+    return null;
+  } catch (e) {
+    return 'getElement: ' + messageOf(e);
+  } finally {
+    await recycleAll(got);
+  }
+}
+
+/**
  * Builds one element for each copied mark of a neighbouring fill, as what it is, a shape or a pen stroke: the same points,
  * pen, colour, width and tag, on the given layer (the sticker's marks name the main layer, STICKER_LAYER; marks inserted through the file name the tone's layer).
  */
@@ -924,6 +965,8 @@ function startFillClock(holdForMs: number) {
  *    and before the new sticker goes in: lassoElements on the area's rectangle, getLassoElements, and
  *    deleteLassoElements only when the lasso holds old tone and nothing but Tone Fill's own tone (heldVerdict). The page
  *    is not read. Then undo takes two taps: the new tone, then the old.
+ *    When the lasso holds old tone among other marks, such as the outline, the old numbers are checked in the file
+ *    (getElement) and go with deleteElements, also without reading the page.
  *    When the lasso cannot decide, the page is read (getElements) and the lasso is judged against it (lassoVerdict).
  *    When the lasso then holds anything else, or a step is refused, the selection is closed and the fill takes the old
  *    way, which reads the page if it has not been read and removes the old tone with deleteElements. A failure to remove
@@ -1213,6 +1256,29 @@ async function drawToneTimed(
   };
 
   /**
+   * For old tone the lasso holds among marks that are not Tone Fill's: closes the selection and checks the old numbers in
+   * the note's file. When they agree, the numbers are left for removeThroughFile and `why` says why the lasso did not take
+   * them; the page is not read. Else `unsure` says why it has to be, and nothing has been deleted.
+   */
+  const takeByNumber = async (old: MarkPrint[], reason: string): Promise<{unsure: string} | {why: string}> => {
+    // The note's file is only read and changed with no selection open.
+    if (!(await clearSelection()).gone) {
+      return {unsure: SELECTION_STAYS};
+    }
+    const checking = Date.now();
+    const failed = await checkOldNumbers(page, old, target.layerId);
+    const counted = `${old.length} old marks in ${numberRuns(old.map(print => print.num)).length} runs, checked in ${Date.now() - checking} ms`;
+    if (failed !== null) {
+      return {unsure: failed + ' (' + counted + ')'};
+    }
+    logLine(`replace: the page is not read, because the lasso named the old tone among other marks (${reason}): ${counted}`);
+    // Nothing was listed: only removeThroughFile uses this, and it needs the numbers alone.
+    oldTone = {listed: [], nums: old.map(print => print.num).sort((a, b) => a - b)};
+    replacing = false;
+    return {why: 'it lies among marks that are not Tone Fill\'s own'};
+  };
+
+  /**
    * Takes the old tone away by what the lasso holds alone, without reading the page. `unsure` says the page has to be
    * read to decide. `why` says why old tone that was found could not be taken away; it is null when it went and when
    * there is none.
@@ -1239,6 +1305,9 @@ async function drawToneTimed(
     if (verdict.kind === 'unsure') {
       await closeLasso();
       return {unsure: verdict.reason};
+    }
+    if (verdict.kind === 'among-others') {
+      return takeByNumber(verdict.old, verdict.reason);
     }
     logLine(`replace: from the lasso, ${verdict.held} items held, ${verdict.tagged} tagged, ${verdict.expected} to remove, ${verdict.extras.length} nearby (rule ${rule})`);
     let why: string | null = null;

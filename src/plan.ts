@@ -3225,13 +3225,73 @@ export function lassoVerdict(held: unknown[], listed: PageElement[], layerId: nu
 }
 
 /**
+ * What one mark is recognised by when the note's file is asked for it by its page number: its number, layer, kind, tag
+ * and first and last point. Plain data, so it outlives the device's copy of the element.
+ */
+export type MarkPrint = {num: number; layer: number; kind: string; userData: string; first: Point; last: Point};
+
+/**
+ * The print of an element, or null when it does not hand over everything a print needs. A pen stroke's points are its
+ * `strokePoints`; a shape's are those of its geometry.
+ */
+export function markPrintOf(el: unknown): MarkPrint | null {
+  const e = el as PageElement | null | undefined;
+  if (!e || typeof e.numInPage !== 'number' || typeof e.layerNum !== 'number') {
+    return null;
+  }
+  const stroke = e.type === ELEMENT_STROKE;
+  const points = stroke ? e.strokePoints : e.geometry?.points;
+  const first = points?.[0];
+  const last = points?.[points.length - 1];
+  if (typeof first?.x !== 'number' || typeof first.y !== 'number' || typeof last?.x !== 'number' || typeof last.y !== 'number') {
+    return null;
+  }
+  const kind = stroke ? PEN_STROKE_COPY : String(e.geometry?.type);
+  return {num: e.numInPage, layer: e.layerNum, kind, userData: e.userData ?? '', first: {x: first.x, y: first.y}, last: {x: last.x, y: last.y}};
+}
+
+/**
+ * How far apart, in pixels, two readings of one point may lie. The lasso and the note's file hand out their own copies,
+ * and the device may round a point to a whole pixel on the way.
+ */
+const HELD_POINT_PX = 1;
+
+/** True when both prints are of the same mark. */
+export function sameMark(a: MarkPrint, b: MarkPrint): boolean {
+  const near = (p: Point, q: Point) => Math.abs(p.x - q.x) <= HELD_POINT_PX && Math.abs(p.y - q.y) <= HELD_POINT_PX;
+  return a.num === b.num && a.layer === b.layer && a.kind === b.kind && a.userData === b.userData && near(a.first, b.first) && near(a.last, b.last);
+}
+
+/** The numbers as runs without a gap, each given by its first and last number, in rising order. */
+export function numberRuns(nums: number[]): {from: number; to: number}[] {
+  const runs: {from: number; to: number}[] = [];
+  for (const n of [...nums].sort((a, b) => a - b)) {
+    const run = runs[runs.length - 1];
+    if (run && n === run.to + 1) {
+      run.to = n;
+    } else {
+      runs.push({from: n, to: n});
+    }
+  }
+  return runs;
+}
+
+/**
+ * The most runs of old numbers that are checked in the note's file, at two marks a run. With more, the page is read.
+ */
+export const MAX_CHECKED_RUNS = 8;
+
+/**
  * What the lasso holds, judged without a listing of the page ("Old tone: Replace" on the sticker way). 'none': there is
- * no old tone among the held items, so nothing is deleted. 'exact' and 'with-neighbours': as for LassoVerdict. 'unsure':
- * the held items cannot settle it, so the page is read.
+ * no old tone among the held items, so nothing is deleted. 'exact' and 'with-neighbours': as for LassoVerdict.
+ * 'among-others': there is old tone, held together with something that is not Tone Fill's, such as the outline. The lasso
+ * cannot delete it; `old` holds the prints of the old marks, and of nothing else, for the way through the note's file.
+ * 'unsure': the held items cannot settle it, so the page is read.
  */
 export type HeldVerdict =
   | {kind: 'unsure'; reason: string}
-  | {kind: 'none' | 'exact' | 'with-neighbours'; held: number; tagged: number; expected: number; extras: number[]};
+  | {kind: 'none' | 'exact' | 'with-neighbours'; held: number; tagged: number; expected: number; extras: number[]}
+  | {kind: 'among-others'; reason: string; held: number; tagged: number; expected: number; old: MarkPrint[]};
 
 /** True when a held item on the tone's layer may be old tone but does not hand over the points Replace goes by. */
 function cannotBeJudged(el: PageElement, rule: ReplaceRule): boolean {
@@ -3271,7 +3331,20 @@ export function heldVerdict(held: unknown[], layerId: number, region: Region, ru
   if (expected === 0) {
     return {kind: 'none', held: count, tagged, expected, extras};
   }
-  return v.kind === 'other' ? unsure(v.reason) : {kind: v.kind, held: count, tagged, expected, extras};
+  if (v.kind !== 'other') {
+    return {kind: v.kind, held: count, tagged, expected, extras};
+  }
+  const nums = new Set(toneElementsToRemove(marks, layerId, region, rule));
+  const theirs = (el: PageElement) =>
+    isOtherPluginElement(el) || !isToneElement(el) || el.layerNum !== layerId || (el.type === ELEMENT_STROKE && !isToneStroke(el));
+  if (!marks.some(el => !nums.has(el.numInPage as number) && theirs(el))) {
+    return unsure(v.reason);
+  }
+  const old = marks.filter(el => nums.has(el.numInPage as number)).map(markPrintOf);
+  if (old.some(print => print === null)) {
+    return unsure(v.reason);
+  }
+  return {kind: 'among-others', reason: v.reason, held: count, tagged, expected, old: old as MarkPrint[]};
 }
 
 // ---- Layers -----------------------------------------------------------------------------------------------------------
