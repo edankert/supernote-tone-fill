@@ -30,7 +30,7 @@ An edge fill with Replace should take about 3 to 4 seconds less when much other 
 - [x] **The next Replace checks the strokes for free.** After a fill the plugin remembers the points, pen, colour, width and tag of the nearby strokes that went back this way. The next Replace on the same page, which reads the points anyway, logs how many it finds unchanged, how many are missing among what the lasso held, and how many differ. It makes no device call of its own and never stops a fill.
 - [x] The log names the way: how many nearby strokes went back as held, how many were copied, and the time.
 - [x] `npm test`, `npx tsc --noEmit`, `npm run lint` and `validate-docs.sh` pass, and [[TST-0001-Unit-Tests]] has the run.
-- [ ] On the tablet: an edge fill with Replace on the big shape is about 3 s faster, the nearby tone looks the same, undo brings the old tone back, and the next Replace finds the nearby strokes unchanged.
+- [x] On the tablet: an edge fill with Replace on the big shape is about 3 s faster, the nearby tone looks the same, undo brings the old tone back, and the next Replace finds the nearby strokes unchanged.
 
 ## Notes
 - **Not known until the tablet shows it:** whether `convertElement2Sticker` takes an element that came from `getLassoElements`. The library names the element's lists by its `uuid`, and the held elements are in its cache.
@@ -55,4 +55,21 @@ The nearby pen strokes the lasso hands over now go into the sticker without bein
 - **The library's own check** passes a lassoed pen stroke with its unused fields null (`__tests__/held-element.test.ts`). It takes the null fields that it names off the object it is given, which is why the sticker gets its own copy of the element and of `stroke`.
 
 ## Handoff (2026-12-23)
-Build 1.0.22 (versionCode 41) holds this and is in `MyStyle` on the tablet. Nobody has run it yet. Left to do: on the test note, an edge fill with Replace on the big shape, then a second one. In the log read "nearby tone for the sticker", the total time, and in the second fill "nearby strokes that went back as held". Compare the nearby tone on a screenshot. The library's Java source in `node_modules/sn-plugin-lib` does not show whether a held stroke is accepted: `convertElement2Sticker` only passes the elements on to the Supernote's own app.
+Build 1.0.22 (versionCode 41) holds this and is in `MyStyle` on the tablet. Edwin ran it at 14:22; the results are in the next section. The code is finished. The task stays `doing` until [[TST-0012-Faster-Fill-On-Device]] is walked, like the other tasks of this feature. The library's Java source in `node_modules/sn-plugin-lib` does not show whether a held stroke is accepted: `convertElement2Sticker` only passes the elements on to the Supernote's own app.
+
+## On the tablet, 1.0.22 (2026-12-23, 14:22 to 14:23)
+Edwin drew two edge fills with Replace on the big shape, and was asked to look at the nearby tone and to tap undo. Their answer: "Done, all looks good".
+
+| | 1.0.21, 13:59 | 1.0.22, 14:22 | 1.0.22, 14:23 |
+|---|---|---|---|
+| New strokes | 1,371 | 1,371 | 1,489 |
+| Old strokes removed | 1,095 | 1,371 | 1,371 |
+| Nearby strokes | 1,310 | 1,310 | 1,310 |
+| Getting the nearby strokes ready | about 3.4 s | 0.09 s | 0.09 s |
+| Writing the sticker | 8.2 s | 6.2 s | 5.7 s |
+| Whole fill | 29.2 s | 23.8 s | 23.1 s |
+
+- **The Supernote takes strokes from `getLassoElements` in a sticker.** No write was refused and no copy was made.
+- **They come back unchanged.** The second fill logged "of the 1310 nearby strokes that went back as held, 1310 unchanged, 0 missing, 0 different".
+- **The sticker was also written faster,** by about 2 s. The reason is not known.
+- **What is left of the 23.1 s:** the sticker 5.7 s, reading the selection 3.6 s, placing 2.8 s, reading the points 2.6 s, making the new strokes 2.6 s, opening the layer 1.3 s, saving the note 1.2 s, selecting 0.9 s, and about 2.4 s of smaller steps. [[TASK-0081-Kotlin-Reads-The-Page-And-The-Old-Tone]] could take off part of the reading of the points.
