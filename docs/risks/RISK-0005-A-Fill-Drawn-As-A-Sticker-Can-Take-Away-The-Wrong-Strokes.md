@@ -5,12 +5,12 @@ title: "A fill drawn as a sticker can take the wrong strokes away with the lasso
 status: open
 owner: user:edwin
 created: 2026-12-18
-updated: 2026-12-22
+updated: 2026-12-23
 source: ["Edwin, 2026-12-18: \"Implement FEAT-0008, 0009 0010 and all the issues. (do not implement FEAT-0006 mark as larer, not really needed at the moment we will only do if this becomes an issue)\""]
 likelihood: medium
 impact: high
-mitigation: ["[[TASK-0062-Replace-Takes-Old-Tone-Away-With-A-Lasso]]", "[[TASK-0063-Run-Undo-Of-A-Fill-On-The-Tablet]]"]
-related: ["[[FEAT-0009-Undo-A-Fill-With-One-Tap]]", "[[TASK-0061-A-Fill-Goes-On-The-Page-As-One-Sticker]]", "[[RISK-0001-A-Fill-May-Take-Too-Long]]", "[[RISK-0002-Device-Calls-Not-Yet-Run]]", "[[TST-0008-Undo-A-Fill-On-Device]]"]
+mitigation: ["[[TASK-0062-Replace-Takes-Old-Tone-Away-With-A-Lasso]]", "[[TASK-0063-Run-Undo-Of-A-Fill-On-The-Tablet]]", "[[TASK-0082-The-Lasso-Check-Reads-Through-Kotlin]]"]
+related: ["[[FEAT-0014-Fill-Is-Much-Faster]]", "[[FEAT-0009-Undo-A-Fill-With-One-Tap]]", "[[TASK-0061-A-Fill-Goes-On-The-Page-As-One-Sticker]]", "[[RISK-0001-A-Fill-May-Take-Too-Long]]", "[[RISK-0002-Device-Calls-Not-Yet-Run]]", "[[TST-0008-Undo-A-Fill-On-Device]]"]
 ---
 # A fill drawn as a sticker can take the wrong strokes away with the lasso, or fail on a large fill
 
@@ -31,6 +31,7 @@ The plugin also writes one new file on the tablet: `tone.sticker` in its own fol
 - The deleted old tone is an undo step of its own, so a second tap brings it back.
 - A sticker that is refused, for size or for polygons, falls back to the old way ([[TASK-0061-A-Fill-Goes-On-The-Page-As-One-Sticker]]).
 - [[TST-0008-Undo-A-Fill-On-Device]] puts a stroke of the user's and a neighbouring fill next to old tone, and tries a fill of over 2000 marks ([[TASK-0063-Run-Undo-Of-A-Fill-On-The-Tablet]]).
+- Planned: Kotlin will read what the lasso holds ([[TASK-0082-The-Lasso-Check-Reads-Through-Kotlin]]). The rule that allows the delete stays in JavaScript and as strict as now. Kotlin hands over every item, and a list that is not whole deletes nothing.
 
 ## Triggers
 - A stroke of the user's, an outline or another plugin's line is gone after Replace.

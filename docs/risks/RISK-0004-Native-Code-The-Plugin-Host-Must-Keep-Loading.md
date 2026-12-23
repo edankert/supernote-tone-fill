@@ -5,12 +5,12 @@ title: "Tone Fill's speed rests on native code that the Supernote's plugin host 
 status: open
 owner: user:edwin
 created: 2026-12-18
-updated: 2026-12-22
+updated: 2026-12-23
 source: ["Edwin, 2026-12-18: \"we have done the probe in the persepective project write up the implementation feature instead\""]
 likelihood: low
 impact: medium
-mitigation: ["[[TASK-0051-A-Small-Native-Package-In-The-Build]]", "[[TASK-0052-The-Closed-Area-Search-In-Kotlin]]", "[[TASK-0053-The-Band-Beside-The-Lines-In-Kotlin]]", "[[TASK-0054-The-Screen-Uses-The-Native-Answer-Or-Falls-Back]]", "[[TASK-0055-Run-The-Native-Band-And-Area-On-The-Tablet]]"]
-related: ["[[FEAT-0010-Band-And-Area-Worked-Out-In-Native-Code]]", "[[RISK-0001-A-Fill-May-Take-Too-Long]]", "[[RISK-0002-Device-Calls-Not-Yet-Run]]"]
+mitigation: ["[[TASK-0051-A-Small-Native-Package-In-The-Build]]", "[[TASK-0052-The-Closed-Area-Search-In-Kotlin]]", "[[TASK-0053-The-Band-Beside-The-Lines-In-Kotlin]]", "[[TASK-0054-The-Screen-Uses-The-Native-Answer-Or-Falls-Back]]", "[[TASK-0055-Run-The-Native-Band-And-Area-On-The-Tablet]]", "[[TASK-0080-Kotlin-Makes-The-Strokes-And-Writes-The-Sticker]]"]
+related: ["[[FEAT-0014-Fill-Is-Much-Faster]]", "[[FEAT-0010-Band-And-Area-Worked-Out-In-Native-Code]]", "[[RISK-0001-A-Fill-May-Take-Too-Long]]", "[[RISK-0002-Device-Calls-Not-Yet-Run]]"]
 ---
 
 # Tone Fill's speed rests on native code that the Supernote's plugin host must keep loading
@@ -39,7 +39,16 @@ No new dependency, permission or setting. Two hazards are new.
 
 If the module or `Image` fails, the screen draws as before and logs `screen: pictures unavailable: <reason>`. The times and the memory are not measured on the tablet.
 
+## Scan for calls into the library (2026-12-23, FEAT-0014, planned)
+With [[FEAT-0014-Fill-Is-Much-Faster]] the plugin's Kotlin calls the module of `sn-plugin-lib` itself, to make strokes and to read the page. Nothing of it is built yet. Four hazards are new.
+
+- **The call could count as the host's, not ours.** The Supernote gives a plugin only its own tags, and how it works out whose call it is, is not known. With the wrong identity the tags come back empty or are stored under another id, and Replace no longer finds its tone. So Kotlin calls the library only on React's native modules thread, where calls from JavaScript arrive too. A trial on a small fill comes before the rest is built ([[TASK-0080-Kotlin-Makes-The-Strokes-And-Writes-The-Sticker]]).
+- **That thread is shared with the plugin's other calls.** Work on it goes in groups of about 100 strokes, so nothing waits for seconds.
+- **The class is not documented for plugins,** and the host's copy may be another version than the one the plugin is built with. Every failure, a missing method included, sends the step to JavaScript with the reason in the log.
+- **The library's cache of elements is limited.** Elements made or read in Kotlin have to be released, or the library refuses new ones.
+
 ## Triggers
+- The log says "treat as host identity" after a fill, or Replace leaves tone that Tone Fill drew.
 - The log says "TFTIME screen: pictures unavailable".
 - The log says "TFTIME screen: native unavailable" on a tablet that loaded the module before.
 - The band of the long line takes more than 5 s, or a Close gaps tap more than about half a second.

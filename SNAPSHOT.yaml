@@ -49,14 +49,14 @@ counters:
   CHG:
     last_date: 0
   DES: 0
-  FEAT: 13
+  FEAT: 14
   ISS: 4
   PHASE: 0
   REQ: 0
   RISK: 5
   REL: 1
-  TASK: 79
-  TST: 11
+  TASK: 83
+  TST: 12
   WF: 0
 
 # Current focus (set when something is actively being worked).
@@ -169,7 +169,31 @@ items:
       title: "Tone is drawn as pen strokes, so a fill takes about half the time"
       status: doing
       owner: "user:edwin"
+    FEAT-0014:
+      file: "docs/features/faster-fill/FEAT-0014-Fill-Is-Much-Faster.md"
+      title: "Fill is much faster: Kotlin makes the strokes and reads the page"
+      status: planned
+      owner: "user:edwin"
+      tasks: ["TASK-0080", "TASK-0081", "TASK-0082", "TASK-0083"]
+      tests: ["TST-0001", "TST-0012"]
+      risks: ["RISK-0001", "RISK-0004", "RISK-0005"]
   tasks:
+    TASK-0080:
+      file: docs/features/faster-fill/plan/tasks/TASK-0080-Kotlin-Makes-The-Strokes-And-Writes-The-Sticker.md
+      status: backlog
+      parent: FEAT-0014
+    TASK-0081:
+      file: docs/features/faster-fill/plan/tasks/TASK-0081-Kotlin-Reads-The-Page-And-The-Old-Tone.md
+      status: backlog
+      parent: FEAT-0014
+    TASK-0082:
+      file: docs/features/faster-fill/plan/tasks/TASK-0082-The-Lasso-Check-Reads-Through-Kotlin.md
+      status: backlog
+      parent: FEAT-0014
+    TASK-0083:
+      file: docs/features/faster-fill/plan/tasks/TASK-0083-Time-The-Faster-Fill-On-The-Tablet.md
+      status: backlog
+      parent: FEAT-0014
     TASK-0079:
       file: docs/features/native-band-and-area/plan/tasks/TASK-0079-Kotlin-Works-Out-The-Lines-Of-Shape-Tone.md
       status: doing
@@ -575,6 +599,10 @@ items:
       file: "docs/tests/acceptance/TST-0010-The-Sample-From-Your-Own-Drawing-On-Device.md"
       title: "The sample from your own drawing on a Supernote"
       status: draft
+    TST-0012:
+      file: "docs/tests/acceptance/TST-0012-Faster-Fill-On-Device.md"
+      title: "A faster Fill, on a Supernote"
+      status: draft
   releases:
     REL-0001:
       file: "docs/releases/REL-0001-v1.0.0.md"
@@ -588,11 +616,11 @@ items:
 
 metrics:
   counts:
-    features_total: 13
+    features_total: 14
     features_done: 6
     phases_total: 1
     phases_done: 0
-    tasks_total: 79
+    tasks_total: 83
     tasks_done: 53
     tests_total: 1
     tests_passing: 0

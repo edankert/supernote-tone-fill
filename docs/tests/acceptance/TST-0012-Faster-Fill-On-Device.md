@@ -1,0 +1,70 @@
+---
+type: "[[test]]"
+id: TST-0012
+title: "A faster Fill, on a Supernote"
+status: draft
+owner: user:edwin
+created: 2026-12-23
+updated: 2026-12-23
+source: ["Edwin, 2026-12-23, asked whether Fill, and not only the preview, should be faster: \"yes, Fill itself should be faster too ... can we not read the page with kotlin as well?\""]
+scope: feature
+level: acceptance
+entrypoint: "Shape tone lasso button, then Fill"
+command: ""
+last_verified: ""
+covers: ["[[FEAT-0014-Fill-Is-Much-Faster]]"]
+issues: []
+tasks: ["[[TASK-0080-Kotlin-Makes-The-Strokes-And-Writes-The-Sticker]]", "[[TASK-0081-Kotlin-Reads-The-Page-And-The-Old-Tone]]", "[[TASK-0082-The-Lasso-Check-Reads-Through-Kotlin]]", "[[TASK-0083-Time-The-Faster-Fill-On-The-Tablet]]"]
+artifacts: []
+adequacy: ""
+mutation_score: ""
+reviewed_by: ""
+review_date: ""
+review_verdict: ""
+review_round: ""
+related: ["[[TST-0008-Undo-A-Fill-On-Device]]", "[[TST-0011-Tone-Drawn-As-Pen-Strokes-On-Device]]", "[[RISK-0001-A-Fill-May-Take-Too-Long]]", "[[RISK-0004-Native-Code-The-Plugin-Host-Must-Keep-Loading]]", "[[RISK-0005-A-Fill-Drawn-As-A-Sticker-Can-Take-Away-The-Wrong-Strokes]]"]
+area: "Drawing the tone"
+after: ["[[TST-0011-Tone-Drawn-As-Pen-Strokes-On-Device]]"]
+---
+
+# A faster Fill, on a Supernote
+
+## Purpose
+Shows that a large fill with Replace is much faster than on build 1.0.10, that the tone looks the same, that handwriting stays, and that undo still works.
+
+## Setup
+The build of [[TASK-0083-Time-The-Faster-Fill-On-The-Tablet]] is installed. Work on a COPY of a note. On a page, draw a closed rectangle about half the page wide. Keep the Supernote on USB, so the log can be read after each fill. Have a watch at hand.
+
+## Steps
+1. Draw a small closed outline, lasso it, tap "Shape tone", set Pattern Lines, and Fill. Tap undo once, then redo.
+2. Lasso the same outline, set Pattern Dots and Old tone to Replace, and Fill.
+3. Lasso the rectangle and pick "Loose pen", Size Fine and a Density for which the line above Fill says about 2,700 lines. Tap Fill, watch the bar, and note the seconds.
+4. Write a word by hand on the layer "Tone", inside the rectangle and between its edges.
+5. Lasso the rectangle, set Pattern Dots and a Density for about 2,000 dots, set Old tone to Replace, and Fill. Note the seconds.
+6. Rub out the handwritten word, all of it. Lasso the rectangle, set Pattern Lines and Old tone to Replace, and Fill. Note the seconds the line above Fill says and the seconds it takes.
+7. Tap undo twice.
+8. Rub the eraser through part of the tone. Lasso the rectangle and Fill with Old tone on Replace.
+9. Close the note, open it again and look at the page.
+
+## Expect
+1. The lines are there. One undo takes them away and redo brings them back.
+2. The lines are gone and the dots are there.
+3. The bar keeps moving. The fill takes clearly less than the 29 s of build 1.0.10.
+4. The word is on the page.
+5. The word is still there and whole. The old lines are gone and the dots are there. The screen may say that undo cannot take this fill away, because the word was in the lasso. This fill may be slow for that reason.
+6. The fill takes about 15 s or less (35 s on build 1.0.10), and the line above Fill was at most a quarter off.
+7. The first tap takes the new lines away, the second brings the dots back.
+8. Recorded, not judged: pieces of partly erased tone may stay on the page, as on build 1.0.10.
+9. Nothing looks different. Lines and dots are as dark, as wide and in the same places as with build 1.0.10.
+
+## What the log has to show
+- After step 2: the strokes of step 1 were found by their tag and removed, and nowhere in the log stands "treat as host identity".
+- After steps 3, 5 and 6: the lines for making the strokes, writing the sticker, reading the page and reading the lasso, each with the time of the call and the time in Kotlin.
+- No line says that JavaScript took over.
+
+## Not this check
+- How pen strokes look in each pattern: [[TST-0011-Tone-Drawn-As-Pen-Strokes-On-Device]].
+- Undo in all its cases and on other layers: [[TST-0008-Undo-A-Fill-On-Device]].
+- How fast the preview answers: [[TST-0010-The-Sample-From-Your-Own-Drawing-On-Device]].
+
+## Evidence (fill after running)

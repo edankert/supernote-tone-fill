@@ -5,12 +5,12 @@ title: "A fill may take too long, above all with dots"
 status: open
 owner: user:edwin
 created: 2026-12-12
-updated: 2026-12-22
+updated: 2026-12-23
 source: ["Edwin, 2026-12-12, cockpit card cd31f679e47e in supernote-perspective-guides: its own plugin in a new repo, \"Yes, probe first\", and on what to fill: \"Not sure, what do the original manga apps do, I assume they draw on a lower layer and then how do they enable this can you review this? Also I am not sure how to actually select a free hand outline ... will need to test? We should be able to use dots ... not sure how to handle gradients as you suggest, I like the lines and crossed lines as well but we probably need to be able to select the density? I think we need lots of options for this to be useful.\"", "Edwin, 2026-12-12: \"Create the Tone Fill project and the initial plugin. (do not use any of the Palette code!)\""]
 likelihood: high
 impact: medium
-mitigation: ["[[TASK-0003-Tone-Fill-Button-Screen-And-Drawing]]", "[[TASK-0004-Run-The-First-Build-On-A-Supernote]]", "[[TASK-0010-Repeat-Tone-Menu-Item]]", "[[TASK-0028-A-Tap-Answers-At-Once]]"]
-related: ["[[FEAT-0001-Tone-Fill-First-Version]]", "[[FEAT-0002-Line-Styles]]", "[[FEAT-0003-Edge-Tone]]", "[[FEAT-0004-Shadows-And-The-Light]]", "[[FEAT-0005-Fixes-After-Trying-Build-0-1-11]]"]
+mitigation: ["[[TASK-0003-Tone-Fill-Button-Screen-And-Drawing]]", "[[TASK-0004-Run-The-First-Build-On-A-Supernote]]", "[[TASK-0010-Repeat-Tone-Menu-Item]]", "[[TASK-0028-A-Tap-Answers-At-Once]]", "[[TASK-0080-Kotlin-Makes-The-Strokes-And-Writes-The-Sticker]]", "[[TASK-0081-Kotlin-Reads-The-Page-And-The-Old-Tone]]", "[[TASK-0082-The-Lasso-Check-Reads-Through-Kotlin]]"]
+related: ["[[FEAT-0014-Fill-Is-Much-Faster]]", "[[FEAT-0001-Tone-Fill-First-Version]]", "[[FEAT-0002-Line-Styles]]", "[[FEAT-0003-Edge-Tone]]", "[[FEAT-0004-Shadows-And-The-Light]]", "[[FEAT-0005-Fixes-After-Trying-Build-0-1-11]]"]
 ---
 
 # A fill may take too long, above all with dots
@@ -19,6 +19,7 @@ related: ["[[FEAT-0001-Tone-Fill-First-Version]]", "[[FEAT-0002-Line-Styles]]", 
 Every line and every dot of tone is one element on the page, and the Supernote takes time for each. Perspective Guides measured about 63 ms to make one element, and 48 lines took 4.2 s in one batch. An area a third of the page wide holds about 45 medium lines at 30 %, so roughly 5 to 8 s. The same area in medium dots holds about 350 dots, so close to a minute, and fine dots almost three times that. Edwin asked for dots ("We should be able to use dots"), so slow dots would make the pattern he asked for hard to use. Many elements also make the page heavier for the Supernote to open and redraw; how much is not known.
 
 ## Mitigation
+- Planned: the plugin's Kotlin makes the strokes and reads the page, so a fill of 35 s should take about 15 s ([[FEAT-0014-Fill-Is-Much-Faster]], an estimate).
 - Under way: draw the marks as pen strokes instead of straight lines. In a test of 100 long lines that took 3.8 s instead of 9.9 s, with the same look ([[FEAT-0013-Tone-Drawn-As-Pen-Strokes]]; supernote-event-probe TST-0018, 2026-12-22).
 - The screen says before the fill how many marks it will draw and about how long that takes, and it refuses more than 3000 marks ([[TASK-0003-Tone-Fill-Button-Screen-And-Drawing]]).
 - The time of each step goes to the device log, so the real cost per mark can be read over USB after a fill ([[TASK-0004-Run-The-First-Build-On-A-Supernote]]).
