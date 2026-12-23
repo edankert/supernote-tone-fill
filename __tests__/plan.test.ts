@@ -4932,20 +4932,20 @@ describe('The two boxes of the Sample row and the overview (TASK-0077)', () => {
   const view = overviewView('fill', FOUND, [], BOX, SIDE) as OverviewView;
   const limits = FOUND.bounds;
 
-  it('is 600 page pixels a side on the A5 X2, and smaller on a screen of 749 layout units, so the text keeps 230', () => {
-    expect(SAMPLE_SIDE_PX).toBe(600);
-    expect(sampleSide(1024, 1.875)).toBe(600);
+  it('is 532 page pixels a side on the A5 X2, and smaller on a screen of 749 layout units, so the text keeps 230', () => {
+    expect(SAMPLE_SIDE_PX).toBe(532);
+    expect(sampleSide(1024, 1.875)).toBe(532);
     const small = sampleSide(749, 1.875);
     expect(small).toBe(396);
     expect(small % TONE_CELL).toBe(0);
-    for (const [screen, side] of [[1024, 600], [749, small]]) {
+    for (const [screen, side] of [[1024, SAMPLE_SIDE_PX], [749, small]]) {
       const boxes = 2 * (side / 1.875 + 2 * SAMPLE_FRAME + SAMPLE_GAP);
       expect(screen - 2 * ROW_MARGIN - boxes).toBeGreaterThanOrEqual(SAMPLE_TEXT_MIN_WIDTH);
     }
   });
 
   it('fits the made-up scenes in the square box', () => {
-    for (const side of [396, 600]) {
+    for (const side of [396, SAMPLE_SIDE_PX]) {
       const box = sampleBox(side);
       const {region: scene, outlines} = toneSampleScene(box);
       expect(scene.bounds.right).toBeLessThanOrEqual(side);

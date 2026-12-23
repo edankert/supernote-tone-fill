@@ -34,7 +34,7 @@ Shows on the tablet that the Sample row shows, in a square box, part of the user
 
 ## Setup
 The first build with [[TASK-0077-A-Square-Sample-Beside-A-Picture-Of-The-Whole-Area]] in it is in `MyStyle` and installed under Settings → Apps → Plugins. A note is open. On one page draw:
-- a closed outline about a third of the page wide (larger than the sample box, which is about 5 cm a side), with a small mark of your own near one edge inside it, so you can find that edge in the sample;
+- a closed outline about a third of the page wide (larger than the sample box, which is about 4.5 cm a side), with a small mark of your own near one edge inside it, so you can find that edge in the sample;
 - away from it, a small closed outline about 1 cm across (smaller than the sample box);
 - an open curved line about half the page long.
 
@@ -79,7 +79,7 @@ The Supernote is on USB, so screenshots can be taken with `adb exec-out screenca
 10. After the light change the sample shows the previous tone for about 2 s, then the tone on the other side of the line. The drag moves along the line and stops at the ends of the line and band.
 11. One line per drag, with where it ended and how many times the sample was drawn during it.
 12. The sample follows each tap in about 2 seconds or less, where build 1.0.8 took 7 to 14. Write the times into the Evidence.
-13. Both boxes are square and about 5 cm a side. The overview shows your whole outline and your small mark, centred, with a frame round the part the sample shows. The frame matches the sample.
+13. Both boxes are square and about 4.5 cm a side. The overview shows your whole outline and your small mark, centred, with a frame round the part the sample shows. The frame matches the sample.
 14. The frame centres on the place tapped, or stops at the edge of the outline's bounds, and the sample shows that place, with your mark.
 15. The frame goes with the finger. The sample is drawn again when you lift, and a few times at most while you move. The page does not scroll, and no smeared trail stays (note what you saw).
 16. The frame first jumps under the finger, then follows it.

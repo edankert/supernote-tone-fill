@@ -715,11 +715,11 @@ export function sampleGround(shade: number, background: number | null = null): s
 }
 
 /**
- * The side of the Sample row's two square boxes on the A5 X2, in page pixels (about 5 cm): the sample, and the overview
- * beside it (TASK-0077). Edwin found the earlier sample too small, so its size comes first, and some pages now scroll
- * under the row.
+ * The side of the Sample row's two square boxes on the A5 X2, in page pixels (4.5 cm): the sample, and the overview
+ * beside it (TASK-0077). At 600 the main page had to scroll by a few lines, so the boxes became this much smaller
+ * (TASK-0084). Some other pages still scroll under the row.
  */
-export const SAMPLE_SIDE_PX = 600;
+export const SAMPLE_SIDE_PX = 532;
 /** The margin each row keeps at the left and at the right of the screen, in layout units. */
 export const ROW_MARGIN = 28;
 /** The width of the frame round each of the two boxes, in layout units. */

@@ -2,7 +2,7 @@
 type: "[[task]]"
 id: TASK-0080
 title: "Kotlin makes the strokes and writes the sticker"
-status: backlog
+status: doing
 phase:
 owner: unassigned
 created: 2026-12-23

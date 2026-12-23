@@ -62,9 +62,9 @@ counters:
 # Current focus (set when something is actively being worked).
 focus:
   phase: ""        # Active development phase (PHASE-### note link/ID preferred)
-  feature: "FEAT-0010"
-  task: "TASK-0079"
-  issue: "ISS-0001"
+  feature: "FEAT-0014"
+  task: "TASK-0080"
+  issue: ""
   release: ""
 
 # Canonical state for tracked items.
@@ -172,7 +172,7 @@ items:
     FEAT-0014:
       file: "docs/features/faster-fill/FEAT-0014-Fill-Is-Much-Faster.md"
       title: "Fill is much faster: Kotlin makes the strokes and reads the page"
-      status: planned
+      status: doing
       owner: "user:edwin"
       tasks: ["TASK-0080", "TASK-0081", "TASK-0082", "TASK-0083"]
       tests: ["TST-0001", "TST-0012"]
@@ -180,11 +180,11 @@ items:
   tasks:
     TASK-0084:
       file: docs/features/sample-from-your-drawing/plan/tasks/TASK-0084-The-Two-Preview-Boxes-Are-A-Little-Smaller.md
-      status: backlog
+      status: doing
       parent: FEAT-0012
     TASK-0080:
       file: docs/features/faster-fill/plan/tasks/TASK-0080-Kotlin-Makes-The-Strokes-And-Writes-The-Sticker.md
-      status: backlog
+      status: doing
       parent: FEAT-0014
     TASK-0081:
       file: docs/features/faster-fill/plan/tasks/TASK-0081-Kotlin-Reads-The-Page-And-The-Old-Tone.md

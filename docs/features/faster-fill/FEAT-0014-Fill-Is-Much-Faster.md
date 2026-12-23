@@ -2,7 +2,7 @@
 type: "[[feature]]"
 id: FEAT-0014
 title: "Fill is much faster: Kotlin makes the strokes and reads the page"
-status: planned
+status: doing
 phase:
 owner: user:edwin
 created: 2026-12-23
