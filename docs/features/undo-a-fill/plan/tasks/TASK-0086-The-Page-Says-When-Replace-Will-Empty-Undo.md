@@ -26,21 +26,17 @@ When the outline is on the layer the tone goes on, Replace empties the Supernote
 - [x] After a fill for which the sentence was shown, the page closes by itself when the only thing to report is that undo is empty. Any other trouble still keeps it open with its message.
 - [x] A fill that loses undo without the sentence having been shown stays open and says so, as now.
 - [x] Unit tests for both rules. `npm test`, `npx tsc --noEmit` and `npm run lint` pass.
-- [ ] Seen on the tablet: the sentence with an outline on the tone's layer, and the page closing after Fill.
+- [x] Seen on the tablet: the sentence with an outline on the tone's layer, and the page closing after Fill.
 
 ## Notes
 - **How it is built:** `undoNotice` and `closesAfterFill` in `src/plan.ts`; `App.tsx` shows the sentence at the top of the main page. The sentence is worked out again whenever Old tone or the layer changes.
 - **Edwin's words cover the case that is announced.** An undo loss that could not be foreseen, for example a refused sticker, still keeps the page open. That is an assumption.
 - **This is the answer to [[ISS-0005-Replace-Empties-Undo-When-The-Outline-Is-On-The-Tone-Layer]],** by Edwin's decision. The small lassos of [[TASK-0087-Small-Lassos-Take-The-Tone-And-Leave-Your-Lines]] are not built.
 - **Drawing on the tone's layer is a normal way to work.** Edwin draws shade shapes there: shapes the size of an area or a shadow, made to be filled. So the sentence stops nothing. The first fill of such a shape can be undone, because there is no old tone to take away. Only filling it again with Replace empties undo.
-- **On the tablet, 1.0.16, 2026-12-23, 09:55:** Edwin filled a shape on the layer "Tone" a second time, which emptied undo. The plugin closed its page 40 ms after the fill ended. Whether the sentence showed is for Edwin to say; the log does not record it.
+- **On the tablet, 1.0.16, 2026-12-23, 09:55:** Edwin filled a shape on the layer "Tone" a second time, which emptied undo. The plugin closed its page 40 ms after the fill ended. Edwin, asked whether the sentence was at the top of the page: "The message shows."
 - **With Old tone on Keep there is no sentence,** because undo works then.
 - **Builds:** 1.0.13 showed the sentence only when the selection already held old tone. From 1.0.14 it shows whenever the outline is on that layer. 1.0.15 has the short sentence Edwin asked for. It says "Replacing the tone" and not "this fill", because the first fill of a shape can be undone.
 
 ## Handoff
 
-**2026-12-23, 09:25. Built and checked on the Mac; the tablet box is open.**
-
-- **Next, Edwin, on 1.0.15:** open "Shape tone" for an outline on the layer "Tone" with Old tone on Replace, read the sentence, and Fill. The page closes.
-- **Then:** tick the last box, set this task `done` and [[ISS-0005-Replace-Empties-Undo-When-The-Outline-Is-On-The-Tone-Layer]] `fixed`, and go on with the tablet box of [[TASK-0085-Replace-Reads-Only-What-The-Lasso-Holds]].
-- **Not a question any more:** opening the tone's layer and the user's layer again each seems to be a step in the undo list. Edwin: "Don't worry about the undo functionality, you are doing everything right there".
+**2026-12-23, 10:00. Everything in the Definition of Done is met.** The task stays `doing` only because [[TST-0008-Undo-A-Fill-On-Device]] has not been walked, and a finished task needs its tests passing. The same goes for [[ISS-0005-Replace-Empties-Undo-When-The-Outline-Is-On-The-Tone-Layer]].
