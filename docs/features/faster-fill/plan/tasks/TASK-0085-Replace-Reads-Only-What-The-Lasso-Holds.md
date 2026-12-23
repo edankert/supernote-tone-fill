@@ -71,7 +71,11 @@ A fill with Replace reads every item on the page before it does anything else, a
 - **A first fill of a shape on the layer "Tone", 58 lines:** the tone landed in the shape. The whole fill took 4.7 s; a fill of 52 lines on this page took 12.5 s before this task. The log: `from the lasso, 1 items held, 0 tagged, 0 to remove`, `no selection is reported any more, after 4 asks`, sticker box `0,0 to 402,329`, moved to its place, `undo works`.
 - **The same shape filled again, 52 lines:** the old 58 lines went, the outline stayed, and the page closed by itself. It took 20.4 s, because the outline in the lasso sends Replace to the page. [[TASK-0088-Refilling-A-Shape-On-The-Tone-Layer-Is-Faster]] mends that.
 - **A Replace over a large fill with the outline on Main Layer, 09:57:** 1,537 old strokes went and 1,904 new ones came, in 21.5 s. The log: `from the lasso, 1537 items held, 1537 tagged, 1537 to remove, 0 nearby (rule all)` and `undo works`. The page was not read. Making took 5.7 s, the sticker 6.2 s, opening the layer and its wait 1.3 s, `lassoElements` 0.5 s, `getLassoElements` 1.3 s, the points 1.4 s, the delete 0.3 s, placing 2.6 s and saving 1.0 s. The same area took 26.4 s at 08:43, with fewer new strokes (1,537) and more old ones (2,005).
-- **Not tried yet:** a Replace with nearby tone. Whether undo brings the old tone back has not been confirmed for any of these fills.
+- **Not tried yet:** a Replace with nearby tone.
+
+### On the tablet, 1.0.17, 2026-12-23, 10:19
+- **A Replace with the outline on Main Layer, then undo:** 67 new lines for 93 old ones in 7.1 s, without reading the page. A Replace of the same area took 17.7 s at 09:06 (93 new for 88 old). Edwin: "undo brought the old tone back".
+- **It took three taps on undo.** The undo list went 5, 4, 3, 2: the change back to Main Layer, the new tone, and then the old tone's removal. A fourth tap took back the opening of the layer "Tone".
 
 ### What only the tablet can show
 - What `lassoElements` answers when the rectangle holds nothing. If it refuses, a fill without old tone on an empty spot still reads the whole page and is no faster. The log line `replace: from the page, because lassoElements: …` shows it.
@@ -90,11 +94,12 @@ Built on the Mac. The first run on the tablet, on 2026-12-23, put the tone in th
 **2026-12-23, 09:50. The tone in the middle of the page is mended in 1.0.16; the tablet box is open.**
 
 - **Done, Edwin, on 1.0.16:** a first fill and a second fill of a shape on the layer "Tone", and a Replace over a large fill with the outline on Main Layer. All three are right in the log.
-- **Next, Edwin:** undo after a large Replace, undo after a first fill on the layer "Tone", and a Replace with nearby tone.
+- **Done, Edwin, on 1.0.17:** a Replace with the outline on Main Layer, and undo brought the old tone back.
+- **Next, Edwin:** a Replace with nearby tone. The big shape on the test page is right for it: the misplaced tone of 09:39 still lies half over it.
 - **Next, here:** read the log for `no selection is reported any more, after N asks`, the sticker box (it starts at 0,0), and `replace: from the lasso` or `replace: from the page, because`.
 - **Done on 1.0.11:** Edwin's Replace over the small fill at 08:56. All 52 strokes made through Kotlin came back with their tag, so the trial has passed ([[TASK-0080-Kotlin-Makes-The-Strokes-And-Writes-The-Sticker]]).
 - **Found by that Replace:** it emptied the undo list, because the outline lay on the tone's own layer. That is [[ISS-0005-Replace-Empties-Undo-When-The-Outline-Is-On-The-Tone-Layer]]. This task does not change it: old tone together with the outline in the lasso still goes through the note's file.
-- **Waiting for Edwin:** whether the lost undo is the problem he meant, and whether he opened the layer "Tone" himself or undoing a fill opened it. Also still open: whether undo worked on the large fill, and whether the smaller boxes are big enough ([[TASK-0084-The-Two-Preview-Boxes-Are-A-Little-Smaller]]).
+- **Waiting for Edwin:** whether the smaller boxes are big enough ([[TASK-0084-The-Two-Preview-Boxes-Are-A-Little-Smaller]]).
 - **Set aside:** reading the page through Kotlin, because it takes as long as through JavaScript. The rest is in [[FEAT-0014-Fill-Is-Much-Faster]], "Set aside".
 - **Never commit with this task:** the changed files under `.claude/`, `.project-os-sync`, `tools/adapters/claude-code/ADAPTER.md`, `tools/scripts/generate-adapters.py` and `tools/scripts/test-handover.sh`. They were there before.
 - **Edwin's words, 2026-12-23:** "yes, Fill itself should be faster too ... can we not read the page with kotlin as well?" And after the small Replace: "there was an issue with the latest draw, please check".

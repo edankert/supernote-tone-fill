@@ -36,12 +36,18 @@ When a shape and its old tone are on the same layer, filling it again took 20.4 
 - [x] The elements `getElement` hands out are released after use.
 - [x] The log has one line that says the page was not read and why, how many old marks and runs there are, and how long the checks took.
 - [x] `npm test`, `npx tsc --noEmit` and `npm run lint` pass, and [[TST-0001-Unit-Tests]] has the run.
-- [ ] On the tablet: the same refill, with its time in Notes, the outline still there and the old tone gone.
+- [x] On the tablet: the same refill, with its time in Notes, the outline still there and the old tone gone.
 
 ## Notes
 - **What cannot be known on the Mac:** how long one `getElement` call takes on a page of 3,600 items. If it is slow, the log line shows it.
 - **Why the numbers can be trusted at all:** in every Replace logged so far, the numbers of the held items matched the numbers of the page listing (`compared by numInPage`). The check covers the case where they do not.
 - **Times of the refill, 1.0.16, 09:55:** making and sticker 0.6 s, first lasso 1.0 s, `getElements` 6.0 s, points 3.4 s, second lasso 1.1 s, `deleteElements` 2.7 s, making again 1.2 s, `insertElements` 2.6 s, reload 0.7 s.
+
+### On the tablet, 1.0.17, 2026-12-23, 10:18
+- **The same shape filled again, 58 new lines for 52 old ones, took 12.8 s** in place of 20.4 s. The old tone is gone and the outline is still there (screenshot of the page after the test).
+- **The page was not read.** The log: `the page is not read, because the lasso named the old tone among other marks […]: 52 old marks in 1 runs, checked in 502 ms`.
+- **The estimate of 9 s was too low.** `deleteElements` took 3.6 s and `insertElements` 3.7 s, against 2.7 s and 2.6 s the time before. The rest: making and sticker 0.7 s, lasso and its points 0.9 s, closing the selection 0.8 s, the check 0.5 s, making again 1.2 s, reload 0.8 s.
+- **What is left is mostly the Supernote's own time.** About 8 s of the 12.8 s are `deleteElements`, `insertElements` and `reloadFile`.
 
 ### Built and checked on the Mac, 2026-12-23
 - `npx jest --silent` ran 15 suites and 936 tests, 0 failed. `npx tsc --noEmit`, `npm run lint` and `bash tools/scripts/validate-docs.sh` are clean.
@@ -58,12 +64,8 @@ When a shape and its old tone are on the same layer, filling it again took 20.4 
 
 ## Outcome
 
-Built on the Mac. When the lasso holds old tone among the user's things, the plugin checks the old numbers with `getElement` and deletes them with one `deleteElements` call, without reading the page. Not yet run on the tablet, so the time of the refill is not known.
+When the lasso holds old tone among the user's things, the plugin checks the old numbers with `getElement` and deletes them with one `deleteElements` call, without reading the page. On the tablet the same refill takes 12.8 s in place of 20.4 s (1.0.17, 2026-12-23).
 
 ## Handoff
 
-**2026-12-23, 10:10. Built and checked on the Mac, in 1.0.17; the tablet box is open.**
-
-- **Next, Edwin, on 1.0.17:** fill a shape on the layer "Tone" that already has tone, with Old tone on Replace.
-- **Next, here:** read the log for `replace: the page is not read, because …` with the number of runs and the time of the checks, and for the total time. When it says `replace: from the page, because …` instead, the reason is in that line. Then write the time in Notes and tick the last box.
-- **Edwin's words, 2026-12-23:** "yes, Fill itself should be faster too ... can we not read the page with kotlin as well?"
+**2026-12-23, 10:20. Everything in the Definition of Done is met.** The task stays `doing` only because [[TST-0012-Faster-Fill-On-Device]], the tablet check of the whole feature, has not been walked.
