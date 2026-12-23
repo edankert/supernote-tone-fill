@@ -23,7 +23,7 @@ Edwin gets a build with the new title bar, the message band and the help page, a
 
 ## Definition of Done
 - [x] A build made with `npm run build:plugin` is in `MyStyle` on the tablet with the same md5 as here. Evidence: 1.0.23 (versionCode 42), md5 `cd141af9b3aec31784415dd23530a4cb` on both, 2026-12-23, 14:55.
-- [x] Edwin has walked [[TST-0013-The-New-Look-And-The-Help-Page-On-Device]]. Evidence: a pass in `docs/releases/ledgers/WORKING-supernote.json`, 2026-12-23, and the Evidence section there.
+- [x] Edwin has walked [[TST-0013-The-New-Look-And-The-Help-Page-On-Device]]. Evidence: the entry in `docs/releases/ledgers/WORKING-supernote.json`, 2026-12-23, and the Evidence section there. All steps held but step 6, which was not walked as written.
 - [x] It is written down whether Shape tone's main page fits without "▼ More below", which [[TASK-0084-The-Two-Preview-Boxes-Are-A-Little-Smaller]] waits for.
 - [x] Opening Shape tone and Edge tone takes no longer than on 1.0.22. Evidence: Edge tone 3.2 s against 4.0 s with Lines, and 2.6 s against 5.8 s with Along. Shape tone 2.7 s with Along; it was not opened on 1.0.22, and the nearest earlier opening, on an older build the same day at 13:16, took 4.5 s.
 

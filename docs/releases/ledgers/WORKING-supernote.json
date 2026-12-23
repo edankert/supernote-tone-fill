@@ -10,10 +10,11 @@
     },
     {
       "check": "TST-0013",
-      "result": "pass",
+      "result": "partial",
       "date": "2026-12-23",
       "method": "manual",
-      "by": "user:edwin"
+      "by": "user:edwin",
+      "reason": "Steps 1 to 5 and 7 held on 1.0.23. Step 6 was not walked as written: Edge tone was used on a closed shape instead of a bent line, and its question mark was not reported."
     }
   ]
 }

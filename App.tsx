@@ -944,6 +944,13 @@ function App(): React.JSX.Element {
     }
   }, [page, fillNow, settings, shownPattern, layerChoice, outline, emptiesUndo]);
 
+  /** Closes the screen, but never once a fill has started: `filling` is set before the word turns grey. */
+  const leave = () => {
+    if (!filling.current) {
+      closeScreen();
+    }
+  };
+
   const choiceButton = (key: string, label: string, on: boolean, onPress: () => void) => (
     <Pressable key={key} accessibilityLabel={label} style={[styles.choice, on && styles.choiceOn]} onPress={onPress}>
       <Text style={[styles.choiceText, on && styles.choiceOnText]}>{label}</Text>
@@ -1318,7 +1325,7 @@ function App(): React.JSX.Element {
     <View style={styles.container}>
       <TitleBar
         title={busy ? FILLING_TITLE : SCREEN_TITLES[kind]}
-        leave={{label: leftOpen ? CLOSE_WORD : CANCEL_WORD, on: !busy, onPress: () => closeScreen()}}
+        leave={{label: leftOpen ? CLOSE_WORD : CANCEL_WORD, on: !busy, onPress: leave}}
         action={{label: FILL_WORD, on: canFill, onPress: fill}}
       />
       <StatusBand text={band.text} squares={band.squares} onHelp={busy ? undefined : () => setSubPage('help')} />

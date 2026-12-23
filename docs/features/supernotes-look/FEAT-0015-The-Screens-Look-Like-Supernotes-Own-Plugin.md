@@ -10,7 +10,7 @@ updated: 2026-12-23
 source: ["Edwin, 2026-12-23, cockpit card 459911c9d164 in supernote-perspective-guides: \"As Supernote does (Recommended)\" and \"All of them before we release them.\"", "Edwin, 2026-12-23: \"Update the edge fill and shape fill pages to support the new way the fill / cancel button location, the new status location and the how to/help functionality.\""]
 goal: "Someone who knows Supernote's own Sticker plugin finds the same title bar, sizes and lines here."
 requirements: []
-tasks: ["[[TASK-0092]]", "[[TASK-0093]]", "[[TASK-0094]]"]
+tasks: ["[[TASK-0092]]", "[[TASK-0093]]", "[[TASK-0094]]", "[[TASK-0096]]"]
 release: ""
 acceptance_exception: ""
 acceptance: ""
@@ -19,7 +19,7 @@ reviewed_by: ""
 review_date: ""
 review_verdict: ""
 review_round: ""
-tests: ["[[TST-0013-The-New-Look-And-The-Help-Page-On-Device]]"]
+tests: ["[[TST-0013-The-New-Look-And-The-Help-Page-On-Device]]", "[[TST-0001-Unit-Tests]]"]
 related: ["[[ISS-0004-Back-Button-Smaller-Than-Close-And-System-Back]]", "[[FEAT-0008-Tone-Fill-1-0-1]]", "[[FEAT-0011-Drop-Downs-And-A-Line-Over-More-Below]]"]
 ---
 
@@ -29,6 +29,14 @@ related: ["[[ISS-0004-Back-Button-Smaller-Than-Close-And-System-Back]]", "[[FEAT
 "Cancel" is at the left of the black title bar and "Fill" at its right, as in Supernote's own Sticker plugin. The ✕ and the wide button at the bottom are gone. The messages and the progress squares stand in one band right under the title bar, and nothing is left at the bottom. Text, lines and margins get Supernote's sizes. A round "?" at the right end of the band opens a page that shows how to use the plugin.
 
 **This has to be in the plugin before its next release (1.0.1).** Edwin decided that for all five plugins on 2026-12-23, and asked for it here the same day.
+
+## Acceptance criteria
+1. Shape tone and Edge tone have "Cancel" at the left and "Fill" at the right of the black title bar, and nothing at the bottom.
+2. What was found, the cost, the reasons and the progress stand in the band right under the title bar.
+3. From the moment a fill starts until it ends, no tap closes the screen or starts a second fill.
+4. After a fill that left the screen open the left word is "Close"; the next opening shows "Cancel".
+5. "?" opens "Tone Fill Help" from both screens, and ‹ comes back with every setting as it was. No tone for its pictures is worked out before it is first opened.
+6. Edwin can read the text on the tablet and finds the preview boxes large enough.
 
 ## The rules and the shared file
 - The rules for all plugins are in `../supernote-plugins-common/docs/reference/REF-0008-Screens-Shared-By-The-Plugins.md`, the first lists and "Matching Supernote's own plugin". What was measured on Supernote's screens is in REF-0018 there.
@@ -52,7 +60,23 @@ related: ["[[ISS-0004-Back-Button-Smaller-Than-Close-And-System-Back]]", "[[FEAT
 1. [[TASK-0092-The-New-Title-Bar-And-The-Message-Band]]
 2. [[TASK-0093-The-Question-Mark-And-The-Help-Page]]
 3. [[TASK-0094-The-New-Look-Runs-On-The-Tablet]]
+4. [[TASK-0096-The-Reviews-Findings-On-The-New-Look]]
 
 ## Verification
 - 2026-12-23, on the Mac, tree of cd077a8 plus notes: `npx jest --silent`: 22 passed, 22 total suites; 1044 passed, 1044 total tests. `npx tsc --noEmit` and `npm run lint` clean.
-- 2026-12-23, on the tablet, build 1.0.23: Edwin walked [[TST-0013-The-New-Look-And-The-Help-Page-On-Device]], pass.
+- 2026-12-23, on the tablet, build 1.0.23: Edwin walked [[TST-0013-The-New-Look-And-The-Help-Page-On-Device]]. All steps held but step 6, which was not walked as written.
+- 2026-12-23, on the Mac, after TASK-0096: `npx jest --silent`: 22 suites; 1046 tests, 0 failed. `npx tsc --noEmit` and `npm run lint` clean.
+
+## Review
+**Round 1, 2026-12-23, on eab15ec, two reviewers at once in their own copies: changes-requested.** Neither found a fault a user would notice. Refuted claims:
+1. **The note states acceptance criteria.** It had none. Fixed: section above.
+2. **TST-0001 fails when a second fill can start.** Taking `filling.current` out of `fill` in `App.tsx` left every screen test passing. Fixed: a test taps "Fill" twice in the same moment.
+3. **TST-0001 fails when the help page is worked out before it is opened** (one reviewer; the other showed that only loading the file was tested). Fixed: the screen test counts the calls of `helpTopics`.
+4. **TST-0013 passed.** Step 6 was not walked as written. Fixed: the ledger says "partial" with that reason, until Edwin has walked step 6.
+5. **"Nothing" of the help page is worked out before it is opened.** Two small circles, 52 points, are. Fixed in words: "no tone".
+
+Observations taken up: "Cancel" now does nothing once a fill has started, also before it turns grey; TST-0001 and this note name each other; TST-0001 no longer says there are four suites.
+Observations left as they are:
+- "Close gaps", "Inner shapes" and "Old tone" take taps during a fill. The fill has its marks and its Old tone choice from the start, so a tap changes only the next fill.
+- If the screen is opened again during a fill that then fails, it shows "Close". That is right: something may be on the page.
+- `shared-files.test.ts` can't see that a shared file has changed in the other repo. That is for the common docs, not this feature.

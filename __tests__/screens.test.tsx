@@ -81,6 +81,19 @@ import App from '../App';
 import {BUTTON_EDGE_TONE, BUTTON_TONE_FILL} from '../src/buttons';
 import {SLEEP_NOTICE} from '../src/plan';
 
+/** How often the screen asked for the help page's words and pictures. */
+let mockHelpAsked = 0;
+jest.mock('../src/helpTopics', () => {
+  const real = jest.requireActual('../src/helpTopics');
+  return {
+    ...real,
+    helpTopics: () => {
+      mockHelpAsked++;
+      return real.helpTopics();
+    },
+  };
+});
+
 let tree: TestRenderer.ReactTestRenderer;
 const tick = () =>
   act(async () => {
@@ -122,6 +135,7 @@ const open = async (id: number) => {
 const bar = /^[■□]{20}$/;
 
 beforeEach(() => {
+  mockHelpAsked = 0;
   Object.assign(mockDevice, {closes: 0, pageReads: 0, fills: 0, gap: false, level: false, log: [], holdPage: null, holdFill: false, endFill: null, undo: 'works'});
 });
 afterEach(() => act(() => tree.unmount()));
@@ -161,6 +175,23 @@ describe.each([
     expect(byLabel('Help')).toBeUndefined();
     act(() => mockDevice.awake!({asked: true, sleptWhileHeld: false}));
     expect(bands()).toHaveLength(1);
+    act(() => mockDevice.endFill!.done());
+    await settle();
+    expect([mockDevice.fills, mockDevice.closes]).toEqual([1, 1]);
+  });
+
+  it('two taps on "Fill" and one on "Cancel" in the same moment start one fill and do not close the screen', async () => {
+    mockDevice.holdFill = true;
+    await open(id);
+    await until(costShown);
+    act(() => {
+      const [fill, cancel] = [byLabel('Fill')!.props.onPress, byLabel('Cancel')!.props.onPress];
+      fill();
+      fill();
+      cancel();
+    });
+    await settle();
+    expect([mockDevice.fills, mockDevice.closes]).toEqual([1, 0]);
     act(() => mockDevice.endFill!.done());
     await settle();
     expect([mockDevice.fills, mockDevice.closes]).toEqual([1, 1]);
@@ -206,7 +237,9 @@ describe.each([
     await settle();
     const look = () => JSON.stringify([texts(tree.root), tree.root.findAllByType(View).map(v => StyleSheet.flatten(v.props.style))]);
     const before = look();
+    expect(mockHelpAsked).toBe(0);
     await press('Help');
+    expect(mockHelpAsked).toBeGreaterThan(0);
     expect(title()).toBe('Tone Fill Help');
     expect(byTestId('help-page')).toHaveLength(1);
     expect(byTestId('help-picture')).toHaveLength(9);
