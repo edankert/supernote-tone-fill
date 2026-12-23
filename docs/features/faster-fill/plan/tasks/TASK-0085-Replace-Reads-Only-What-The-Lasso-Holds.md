@@ -84,7 +84,7 @@ A fill with Replace reads every item on the page before it does anything else, a
 ### Edge tone with Replace on a filled shape, 1.0.18, 2026-12-23, 10:48
 - **853 new strokes in 19.0 s:** 1,535 items held, 724 to remove, 811 nearby, `undo works`. The 811 are the dots of the same shape outside the band. They go back in the sticker.
 - **Halfway through undo the shape looks almost empty.** Edwin saw it: "when undoing I can get to a situation where most of the old dots are gone but not all". The undo steps are the switch back to Main Layer, the sticker with the 853 new strokes and the 811 dots, and the delete of all 1,535. After the second tap only the dots outside the lasso's rectangle are left. The third tap brings the rest back. The Supernote records the delete and the sticker apart, so the steps cannot be joined. The README now says to tap undo once more.
-- **An Edge tone fill with Replace on a filled shape always has nearby tone,** so it gains most from [[TASK-0089-Replace-Looks-At-The-Old-Tone-First]]: the second sticker took 4.0 s of the 19.0 s.
+- **An Edge tone fill with Replace on a filled shape always has nearby tone,** but it gains little from [[TASK-0089-Replace-Looks-At-The-Old-Tone-First]]. The write that goes away is the first one, with the 853 new strokes (1.6 s). The one with the 811 dots in it stays (4.0 s). So about 17.4 s is expected in place of 19.0 s.
 
 ### What only the tablet can show
 - What `lassoElements` answers when the rectangle holds nothing. If it refuses, a fill without old tone on an empty spot still reads the whole page and is no faster. The log line `replace: from the page, because lassoElements: …` shows it.
