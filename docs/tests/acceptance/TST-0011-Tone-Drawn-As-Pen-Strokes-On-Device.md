@@ -68,4 +68,4 @@ Each is read from the log lines after the step, and none blocks the code:
 - Whether each pattern is the right one for its settings: [[TST-0002-Tone-Fill-On-Device]] and [[TST-0003-Line-Styles-On-Device]].
 
 ## Evidence (fill after running)
-- Not run yet.
+- Part of steps 3, 4 and 7, 2026-12-23, 07:44 to 07:48, build 1.0.10 (versionCode 29), Edwin's own fills on other settings than the steps ask, read from the log and a screenshot of the page: Along with "Loose pen" on the big curved outline (1,119 strokes, 17.1 s, 616 old strokes replaced), and on the rectangle (2,713 strokes, 29.1 s). Then Dots with Replace on the rectangle (2,005 strokes, 35.0 s, 2,713 old strokes replaced). The dots are round and evenly spaced, and no line of the old tone is left between them. The lasso held exactly the old tone both times. Undo was not tapped, and the steps are not walked as written, so the check stays open.
