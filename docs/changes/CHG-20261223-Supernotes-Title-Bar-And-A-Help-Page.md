@@ -30,7 +30,8 @@ Shape tone and Edge tone have the same title bar as Supernote's own Sticker plug
 - **Help.** A round "?" opens "Tone Fill Help", one page for both screens.
 - **The pages behind the rows** have a white bar with ‹.
 - **Edge tone opens with two empty boxes** until the user's own drawing is there. The made-up ball and line are gone. On the big test shape with Along it opens in 2.6 s; it took 5.8 s on 1.0.22, with a higher density.
-- **After 1.0.23:** the help picture of Edge tone shows lines that follow the drawn line. It comes with the next build.
+- **After 1.0.23:** the help picture of Edge tone shows lines that follow the drawn line. It is in 1.0.24.
+- **In 1.0.26:** the help page opens right after the tap on "?", with its words first and its pictures a moment later ([[TASK-0098-The-Help-Page-Opens-At-Once]]). The small sun in Shape tone's sample has a white patch behind it ([[TASK-0097-A-White-Patch-Behind-The-Small-Sun]]).
 
 ## Verification
 - `npx jest`: 22 suites, 1044 passed; `npx tsc --noEmit` and `npm run lint` clean ([[TST-0001-Unit-Tests]]).

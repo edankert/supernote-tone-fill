@@ -10,7 +10,7 @@ updated: 2026-12-23
 source: ["Edwin, 2026-12-23, cockpit card 459911c9d164 in supernote-perspective-guides: \"As Supernote does (Recommended)\" and \"All of them before we release them.\"", "Edwin, 2026-12-23: \"Update the edge fill and shape fill pages to support the new way the fill / cancel button location, the new status location and the how to/help functionality.\""]
 goal: "Someone who knows Supernote's own Sticker plugin finds the same title bar, sizes and lines here."
 requirements: []
-tasks: ["[[TASK-0092]]", "[[TASK-0093]]", "[[TASK-0094]]", "[[TASK-0096]]"]
+tasks: ["[[TASK-0092]]", "[[TASK-0093]]", "[[TASK-0094]]", "[[TASK-0096]]", "[[TASK-0098]]"]
 release: ""
 acceptance_exception: ""
 acceptance: ""
@@ -63,6 +63,7 @@ related: ["[[ISS-0004-Back-Button-Smaller-Than-Close-And-System-Back]]", "[[FEAT
 2. [[TASK-0093-The-Question-Mark-And-The-Help-Page]]
 3. [[TASK-0094-The-New-Look-Runs-On-The-Tablet]]
 4. [[TASK-0096-The-Reviews-Findings-On-The-New-Look]]
+5. [[TASK-0098-The-Help-Page-Opens-At-Once]]
 
 ## Verification
 - 2026-12-23, on the Mac, tree of cd077a8 plus notes: `npx jest --silent`: 22 passed, 22 total suites; 1044 passed, 1044 total tests. `npx tsc --noEmit` and `npm run lint` clean.

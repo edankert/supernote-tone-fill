@@ -55,15 +55,15 @@ counters:
   REQ: 0
   RISK: 5
   REL: 1
-  TASK: 97
+  TASK: 98
   TST: 13
   WF: 0
 
 # Current focus (set when something is actively being worked).
 focus:
   phase: ""        # Active development phase (PHASE-### note link/ID preferred)
-  feature: "FEAT-0012"
-  task: "TASK-0097"
+  feature: "FEAT-0015"
+  task: "TASK-0098"
   issue: ""
   release: ""
 
@@ -183,6 +183,10 @@ items:
       tests: ["TST-0001", "TST-0012"]
       risks: ["RISK-0001", "RISK-0004", "RISK-0005"]
   tasks:
+    TASK-0098:
+      file: docs/features/supernotes-look/plan/tasks/TASK-0098-The-Help-Page-Opens-At-Once.md
+      status: doing
+      parent: FEAT-0015
     TASK-0097:
       file: docs/features/sample-from-your-drawing/plan/tasks/TASK-0097-A-White-Patch-Behind-The-Small-Sun.md
       status: doing
@@ -681,7 +685,7 @@ metrics:
     features_done: 6
     phases_total: 1
     phases_done: 0
-    tasks_total: 97
+    tasks_total: 98
     tasks_done: 57
     tests_total: 1
     tests_passing: 0

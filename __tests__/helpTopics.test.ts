@@ -1,7 +1,8 @@
 /** The words and pictures of the help page (TASK-0093). */
-import {readFileSync} from 'fs';
+import {readFileSync, writeFileSync} from 'fs';
 import {join} from 'path';
-import {PICTURE_SCALE, helpTopics} from '../src/helpTopics';
+import {HELP_TONE, type HelpToneName} from '../src/helpTone';
+import {helpTopics, withoutLines} from '../src/helpTopics';
 import {
   CLOSE_GAPS_CHOICES,
   EDGE_ROW_NAMES,
@@ -16,6 +17,7 @@ import {
   SHADOW_CHOICES,
 } from '../src/plan';
 import * as tone from '../src/tone';
+import {helpToneFile, makeHelpTone} from '../testing/helpToneMaker';
 
 jest.mock('../src/tone', () => {
   const actual = jest.requireActual('../src/tone');
@@ -24,13 +26,33 @@ jest.mock('../src/tone', () => {
 
 const worked = () => (tone.findInside as jest.Mock).mock.calls.length + (tone.findEdgeBand as jest.Mock).mock.calls.length;
 
-it('works out no tone when it is loaded, and once when the page is first opened', () => {
-  expect(worked()).toBe(0);
+it('works out no tone when it is loaded, nor when the page opens', () => {
   const first = helpTopics();
-  const calls = worked();
-  expect(calls).toBeGreaterThan(0);
   expect(helpTopics()).toBe(first);
-  expect(worked()).toBe(calls);
+  withoutLines(first);
+  expect(worked()).toBe(0);
+});
+
+it('has the tone that the plugin\'s own maths gives for the pictures\' outlines', () => {
+  const now = makeHelpTone();
+  if (process.env.UPDATE_HELP_TONE) {
+    writeFileSync(join(__dirname, '..', 'src', 'helpTone.ts'), helpToneFile(now));
+    return;
+  }
+  expect(Object.keys(HELP_TONE)).toEqual(Object.keys(now));
+  for (const name of Object.keys(now) as HelpToneName[]) {
+    expect([name, HELP_TONE[name].length]).toEqual([name, now[name].length]);
+    // A last digit can differ between versions of Node.
+    expect([name, HELP_TONE[name].filter((v, i) => Math.abs(v - now[name][i]) > 0.11)]).toEqual([name, []]);
+  }
+});
+
+it('has the same page without the lines: the same words, and pictures of the same size', () => {
+  const bare = (list: typeof first) => JSON.stringify(list.map(t => [t.name, t.steps, t.figures?.map(f => [f.text, f.picture.width, f.picture.height])]));
+  const first = helpTopics();
+  const empty = withoutLines(first);
+  expect(bare(empty)).toBe(bare(first));
+  expect(empty.flatMap(t => t.figures ?? []).flatMap(f => f.picture.lines)).toEqual([]);
 });
 
 const topics = () => helpTopics();
@@ -97,7 +119,6 @@ it('draws a modest number of lines, all inside their pictures, with tone where a
   const toned = figures.map(f => f.picture.lines.filter(l => l.tone === 'guide').length);
   // The two pictures with a lasso have no tone; every other picture has some.
   expect(toned.map(n => n > 0)).toEqual([false, true, false, true, true, true, true, true, true]);
-  expect(PICTURE_SCALE).toBe(2);
 });
 
 it('shows the three kinds of inner shapes as three different pictures', () => {

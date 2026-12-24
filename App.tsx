@@ -12,7 +12,7 @@ import {Dimensions, Image, PanResponder, PixelRatio, Pressable, StyleSheet, Text
 import {PluginManager} from 'sn-plugin-lib';
 import {DropDown, DropDownHost} from './src/DropDown';
 import {HelpPage} from './src/HelpPage';
-import {HELP_TITLE, helpTopics} from './src/helpTopics';
+import {HELP_TITLE, helpTopics, withoutLines} from './src/helpTopics';
 import {ListWindow} from './src/ListWindow';
 import {BLACK, FRAME, INDENT_SENTENCE_SIZE, LINE, MARGIN, OFF_OPACITY, SENTENCE_SIZE, StatusBand, TEXT_SIZE, Tick, TitleBar, WHITE} from './src/Look';
 import {
@@ -462,6 +462,24 @@ function SettingRow({
   );
 }
 
+/**
+ * The help page. It opens with its words and with room for the pictures, so that it is there right after the tap on "?".
+ * The pictures' many small lines are drawn after that (TASK-0098). `tappedAt` is the time of the tap, for the log.
+ */
+function Help({tappedAt, onBack}: {tappedAt: number; onBack: () => void}): React.JSX.Element {
+  const [pictures, setPictures] = useState(false);
+  useEffect(() => {
+    logLine('screen: help ' + (pictures ? 'pictures' : 'words') + ' ' + (Date.now() - tappedAt) + ' ms after the tap');
+    if (pictures) {
+      return;
+    }
+    const timer = setTimeout(() => setPictures(true), 50);
+    return () => clearTimeout(timer);
+  }, [pictures, tappedAt]);
+  const topics = helpTopics();
+  return <HelpPage title={HELP_TITLE} topics={pictures ? topics : withoutLines(topics)} onBack={onBack} />;
+}
+
 function App(): React.JSX.Element {
   const [subPage, setSubPage] = useState<'main' | 'tone' | 'fade' | 'shadow' | 'layer' | 'help'>('main');
   /** Which screen the last button press opened: Shape tone or Edge tone. */
@@ -624,6 +642,11 @@ function App(): React.JSX.Element {
   // worked out again.
   const selection = page && outline ? {strokes: outline.strokes, page: page.size} : null;
   const keys = workKeys(kind, settings, edge, opening);
+  const helpTappedAt = useRef(0);
+  const openHelp = () => {
+    helpTappedAt.current = Date.now();
+    setSubPage('help');
+  };
   // The help page changes nothing about the work: it goes on as on the main screen, so the help does not restart it.
   const workPage = subPage === 'help' ? 'main' : subPage;
   useEffect(() => {
@@ -1177,7 +1200,7 @@ function App(): React.JSX.Element {
   const subPageBand = <StatusBand text={subBand(fillNow, foundShown ?? null)} />;
 
   if (subPage === 'help') {
-    return <HelpPage title={HELP_TITLE} topics={helpTopics()} onBack={() => setSubPage('main')} />;
+    return <Help tappedAt={helpTappedAt.current} onBack={() => setSubPage('main')} />;
   }
 
   if (subPage === 'tone') {
@@ -1339,7 +1362,7 @@ function App(): React.JSX.Element {
         leave={{label: leftOpen ? CLOSE_WORD : CANCEL_WORD, on: !busy, onPress: leave}}
         action={{label: FILL_WORD, on: canFill, onPress: fill}}
       />
-      <StatusBand text={band.text} squares={band.squares} onHelp={busy ? undefined : () => setSubPage('help')} />
+      <StatusBand text={band.text} squares={band.squares} onHelp={busy ? undefined : openHelp} />
       {band.second !== undefined && <StatusBand text={band.second} />}
       {settingsShown && sampleRow}
       <ListWindow>

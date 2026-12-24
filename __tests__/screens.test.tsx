@@ -241,9 +241,16 @@ describe.each([
     const look = () => JSON.stringify([texts(tree.root), tree.root.findAllByType(View).map(v => StyleSheet.flatten(v.props.style))]);
     const before = look();
     expect([HELP_ASKED_AT_LOAD, helpAsked.times]).toEqual([0, 0]);
-    await press('Help');
+    const lines = () => byTestId('help-picture').map(p => p.findAll(n => n.type === View).length - 1);
+    const sizes = () => byTestId('help-picture').map(p => StyleSheet.flatten(p.props.style));
+    // Right after the tap, before any timer: the whole page with its words, and room for the pictures.
+    act(() => byLabel('Help')!.props.onPress());
     expect(helpAsked.times).toBeGreaterThan(0);
     expect(title()).toBe('Tone Fill Help');
+    expect([byTestId('help-topic').length, lines()]).toEqual([7, Array(9).fill(0)]);
+    const first = [texts(tree.root), sizes()];
+    await until(() => lines().every(n => n > 0));
+    expect([texts(tree.root), sizes()]).toEqual(first);
     expect(byTestId('help-page')).toHaveLength(1);
     expect(byTestId('help-picture')).toHaveLength(9);
     expect([bands(), byLabel('Fill'), byLabel('Cancel'), byLabel('Help')]).toEqual([[], undefined, undefined, undefined]);
