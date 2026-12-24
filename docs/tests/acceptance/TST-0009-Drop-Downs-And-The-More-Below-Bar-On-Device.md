@@ -73,4 +73,5 @@ Steps 10 to 13 need a list that runs past the bottom of the screen, and on the A
 - That the bar shows only while a row is hidden by more than 4 px: [[TST-0002-Tone-Fill-On-Device]], step 53.
 
 ## Evidence (fill after running)
-- Not run yet.
+- Steps 1 to 9, 2026-12-24, 13:35 to 14:13, build 1.0.27 (versionCode 46), Edwin's tablet (1920 × 2560), the one walk of [[TASK-0064-Build-1-0-1-And-Walk-Its-Tablet-Checks]], Edwin's answers with the recorded log. **Steps 1 to 9 held.** Edwin on walk step 4 (the lists, Etching and Hand Loose, Solid and Angle, Shading None and Reach): "yes, yes, yes, shading: yes". On walk step 11: "yes" four times. No screenshot was taken.
+  - Steps 10 to 13 were not run. They set the tablet to the Nomad's screen size, which needs Edwin's word first.

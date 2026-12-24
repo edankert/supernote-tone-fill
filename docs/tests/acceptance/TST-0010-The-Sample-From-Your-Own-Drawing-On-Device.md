@@ -98,4 +98,8 @@ The Supernote is on USB, so screenshots can be taken with `adb exec-out screenca
 - Where the window starts, how far it moves and what is cut, and how the overview is scaled: the unit tests of [[TASK-0068-The-Sample-Window-And-The-Cut-In-Plan]] and [[TASK-0077-A-Square-Sample-Beside-A-Picture-Of-The-Whole-Area]] in `__tests__/plan.test.ts`.
 
 ## Evidence (fill after running)
+- Steps 2 to 10, 12 to 20 and 24, 2026-12-24, 13:35 to 14:13, build 1.0.27 (versionCode 46), Edwin's tablet (1920 × 2560), the one walk of [[TASK-0064-Build-1-0-1-And-Walk-Its-Tablet-Checks]], Edwin's answers with the recorded log. **Held as far as walked.** Edwin on walk steps 3, 4, 7 and 11: "yes" to each.
+  - Drags on the sample logged "moved 0 times" or "moved 1 time". Drags on the overview logged "moved 1 time" to "moved 7 times", and one long drag "moved 17 times" (13:39:07). Edwin saw no smeared trail.
+  - Steps 12 and 22, the time of a tap: with crossed lines, Size Fine and Medium, on the large rectangle (14:01 to 14:03), "tap to result" took 557 to 1,486 ms, under the 2 s asked. Build 1.0.10 took 4,310 and 5,363 ms.
+  - Not walked as written: steps 1 and 23 (the tone on the page beside the two boxes), which the walk did not ask about.
 - Steps 12 and 22, 2026-12-23, 07:39 to 07:46, build 1.0.10 (versionCode 29), Edwin's tablet (1920 × 2560), read from the log: step 12 fails on time ("tap to result" 5,363 and 4,310 ms for the slow taps). The pictures load ("sample picture" 270 to 773 ms, "overview picture" 457 to 880 ms), and no line says "pictures unavailable". Whether the boxes blink and look like the page is Edwin's to say. [[TASK-0079-Kotlin-Works-Out-The-Lines-Of-Shape-Tone]] is the next step for the time.

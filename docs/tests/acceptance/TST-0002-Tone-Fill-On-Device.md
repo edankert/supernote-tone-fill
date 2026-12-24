@@ -196,6 +196,11 @@ The latest build is in `MyStyle` (`npm run install:device`) and installed under 
 Tone in PDFs and documents is not in this version.
 
 ## Evidence (fill after running)
+- Steps 54, 57 and 58, 2026-12-24, 13:35 to 14:13, build 1.0.27 (versionCode 46), Edwin's tablet (1920 × 2560), the one walk of [[TASK-0064-Build-1-0-1-And-Walk-Its-Tablet-Checks]], Edwin's answers with the recorded log.
+  - Step 54 (walk step 14): passed. Edwin: "yes, working as expected". The fill drew 128 of 128 lines on "Layer 2" in 6.9 s, "undo works".
+  - Step 57 (walk step 3): passed. Edwin: "yes". The second Small and the second Off logged "area kept", "marks kept" and "element count kept".
+  - Step 58 (walk step 10): passed. Edwin: "yes, yes". "5 outline lines, 373 points, on layers 0; 5 partly erased, 0 left out, read in 111 ms".
+  - Step 56 was not walked: Replace over tone drawn by 1.0.0 needs a note that still has some. Step 55 stands on Edwin's word of 2026-12-19; the sizes were not measured.
 - Steps 10, 12, 19, 20, 22, 32 and 35, 2026-12-17 from 14:19, build 1.0.0 (versionCode 19), Edwin's A5 X2, read by the coordinator from the live log copy and a screenshot. Every opening had code id 1797490245311, so the code was not loaded again.
   - Step 10: passed (Edwin). A Smart Straight Line outline filled with Along: 14 of 14 bent lines on the new layer "Tone", 3.3 s, asleep 0.
   - Step 20: passed (Edwin). First fill 15 of 15 marks on "Main Layer". Second fill, other settings: "replace: rule tagged, page has 34 elements, 29 tagged tone-fill, 15 removed", then 167 of 167 marks. The second fill removed exactly the 15 the first drew, found by their tag, so `userData` is kept on the device.

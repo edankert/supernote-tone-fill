@@ -80,4 +80,15 @@ Each is recorded in the Evidence from the steps above and the log; none blocks t
 - The order of the calls and the fallback: the stand-in tests of [[TASK-0061-A-Fill-Goes-On-The-Page-As-One-Sticker]] and [[TASK-0062-Replace-Takes-Old-Tone-Away-With-A-Lasso]] check them on the Mac.
 
 ## Evidence (fill after running)
-- Not run yet.
+- Steps 1 to 11, 2026-12-24, 13:35 to 14:13, build 1.0.27 (versionCode 46), Edwin's tablet (1920 × 2560), the one walk of [[TASK-0064-Build-1-0-1-And-Walk-Its-Tablet-Checks]], Edwin's answers with the recorded log. **Held, except that undo takes one tap more than Expect says when the outline is on another layer than the tone.**
+  - Step 1 (walk 1): Edwin: "works but undo and redo need 2 steps, since there is also a layer switch in the undo and redo". So Expect 1, "the first undo takes the whole fill away", does not hold: the first tap takes back the switch of layer. This answers "whether `modifyLayers` leaves the undo list alone": it does not. 182 lines, 5.7 s.
+  - Step 3 (walk 2): Edwin: "works as above and there is also an empty shape inbetween". After the new tone is undone the shape is empty; the next tap brings the old tone back. 1,006 dots over 182 lines, 9.2 s, "undo works".
+  - Steps 4 and 5 (walk 12): 2,787 lines went in as one sticker, twice: 17.1 s on "Main Layer" and 18.9 s on a new "Tone", "undo works".
+  - Step 6 (walk 6): "yes". 18 strokes with 1,203 points, so the bends were kept.
+  - Step 7 (walk 5): "yes, 2 undos". 958 marks, 9.8 s.
+  - Step 8 (walk 9): "yes". The first fill logged "undo works", the second "undo refused (old tone: it lies among marks that are not Tone Fill's own)", as Expect 8 has it.
+  - Step 9 (walk 8): "yes". 156 new, 19 old removed, 36 nearby strokes put back, "undo works".
+  - Step 10 (walk 7): "yes". 41 marks, 8.2 s.
+  - Step 11 (walk 11): "yes". 2,141 marks, 12.2 s, "undo works".
+  - Edwin on these undo steps, 2026-12-23: "Don't worry about the undo functionality, you are doing everything right there". They stay, and the README says how many taps it takes.
+  - Found besides: a word on the tone's layer inside the shape empties undo and leaves the screen open ([[ISS-0006-Handwriting-On-The-Tone-Layer-Keeps-The-Screen-Open-And-Empties-Undo]]). With nothing on the tone's layer in the area the plugin read the whole page ([[TASK-0099-A-New-Shape-Fills-Without-Reading-The-Page]]).

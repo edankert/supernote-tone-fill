@@ -68,3 +68,9 @@ The build of [[TASK-0083-Time-The-Faster-Fill-On-The-Tablet]] is installed. Work
 - How fast the preview answers: [[TST-0010-The-Sample-From-Your-Own-Drawing-On-Device]].
 
 ## Evidence (fill after running)
+- Steps 1 to 9, 2026-12-24, 13:35 to 14:13, build 1.0.27 (versionCode 46), Edwin's tablet (1920 × 2560), the one walk of [[TASK-0064-Build-1-0-1-And-Walk-Its-Tablet-Checks]], Edwin's answers with the recorded log. **Held, except that step 6 ran on fewer lines than it asks for.** Edwin: "Replace is fast enough".
+  - Steps 1 and 2: 182 lines in 5.7 s, then 1,006 dots over them in 9.2 s. "finds 182 of the 182 marks […] by their tag".
+  - Step 3: 2,787 lines in 17.1 and 18.9 s, against 29 s for 2,713 on build 1.0.10.
+  - Steps 4 and 5: the word stayed. 1,397 dots over 2,787 lines took 25.6 s by way of the note's file, and could not be undone ([[ISS-0006-Handwriting-On-The-Tone-Layer-Keeps-The-Screen-Open-And-Empties-Undo]]).
+  - Steps 6 to 8: 128 lines over 1,156 dots took 9.8 s, "undo works", and Edwin answered "yes" to undo bringing the dots back. The step asks for a large fill. It was one fill, not two: the rubbing and the Replace after it fell together.
+  - Step 9: "yes", nothing looked different after opening the note again.

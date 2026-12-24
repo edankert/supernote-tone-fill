@@ -64,4 +64,9 @@ A build from `npm run build:plugin` with the native module is installed (`npm ru
 - The fallback when the module is missing: the jest tests of [[TASK-0054-The-Screen-Uses-The-Native-Answer-Or-Falls-Back]] cover it, since a build without the module cannot be made by accident (the build stops).
 
 ## Evidence (fill after running)
-- Not run yet.
+- Steps 2 to 7, 2026-12-24, 13:35 to 14:13, build 1.0.27 (versionCode 46), Edwin's tablet (1920 × 2560), the one walk of [[TASK-0064-Build-1-0-1-And-Walk-Its-Tablet-Checks]], Edwin's answers with the recorded log. **Held in part.**
+  - Edwin on walk step 11 (Edge tone on the page-long line, four questions): "yes, yes, yes, yes". On step 3 (the choices of Shape tone): "yes".
+  - The long line had 2,005 points. Its band took 1,746 to 2,501 ms (limit 5,000). Width Wide and back to Narrow logged "band kept". No "native unavailable" was found in the log.
+  - The closed area took 20 to 420 ms (limit 500), except the first one after the plugin was loaded: 711 ms, of which 570 ms in Kotlin.
+  - A tap on the long line reached its result in 0.5 to 4.3 s; the choice itself turned black at once, by Edwin's answer.
+  - Not checked: the host's own load lines (step 1 and the first line of Expect), which were not recorded, and the comparison with the JavaScript, which was taken out of the build in 1.0.20.

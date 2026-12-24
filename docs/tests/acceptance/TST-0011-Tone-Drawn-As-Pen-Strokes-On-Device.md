@@ -68,4 +68,10 @@ Each is read from the log lines after the step, and none blocks the code:
 - Whether each pattern is the right one for its settings: [[TST-0002-Tone-Fill-On-Device]] and [[TST-0003-Line-Styles-On-Device]].
 
 ## Evidence (fill after running)
+- Steps 1 to 5 and 7 to 9, 2026-12-24, 13:35 to 14:13, build 1.0.27 (versionCode 46), Edwin's tablet (1920 × 2560), the one walk of [[TASK-0064-Build-1-0-1-And-Walk-Its-Tablet-Checks]], Edwin's answers with the recorded log. **Held as far as walked.**
+  - Walk steps 1, 2, 5, 6 and 13, Edwin: "works", "works as above", "yes", "yes", "yes". Undo takes one tap more than the steps say, because the switch of layer is a step of its own ([[TST-0008-Undo-A-Fill-On-Device]]).
+  - Step 1's time: 958 strokes took 9.8 s where the screen says 9 s, and 2,787 took 17.1 and 18.9 s where it says 17 s.
+  - Step 6 in part (walk 12): a handwritten word on "Tone" stayed when 2,787 pen strokes round it were replaced.
+  - Step 8, recorded: 1,156 of the 1,397 dots were still there after rubbing. All 1,156 carried their tag and were removed.
+  - Not walked: the comparison with tone from 1.0.6 or earlier (steps 2 and 6), which needs a note that still has some.
 - Part of steps 3, 4 and 7, 2026-12-23, 07:44 to 07:48, build 1.0.10 (versionCode 29), Edwin's own fills on other settings than the steps ask, read from the log and a screenshot of the page: Along with "Loose pen" on the big curved outline (1,119 strokes, 17.1 s, 616 old strokes replaced), and on the rectangle (2,713 strokes, 29.1 s). Then Dots with Replace on the rectangle (2,005 strokes, 35.0 s, 2,713 old strokes replaced). The dots are round and evenly spaced, and no line of the old tone is left between them. The lasso held exactly the old tone both times. Undo was not tapped, and the steps are not walked as written, so the check stays open.

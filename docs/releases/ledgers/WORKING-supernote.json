@@ -22,6 +22,62 @@
       "date": "2026-12-24",
       "method": "manual",
       "by": "user:edwin"
+    },
+    {
+      "check": "TST-0002",
+      "result": "partial",
+      "date": "2026-12-24",
+      "method": "manual",
+      "by": "user:edwin",
+      "reason": "Steps 54, 57 and 58 held on 1.0.27. Step 56 was not walked: it needs a note that still has tone drawn by 1.0.0."
+    },
+    {
+      "check": "TST-0007",
+      "result": "partial",
+      "date": "2026-12-24",
+      "method": "manual",
+      "by": "user:edwin",
+      "reason": "Steps 2 to 7 held on 1.0.27. The first area after loading took 711 ms against 500. The host's load lines were not recorded, and the comparison with the JavaScript is no longer in the build."
+    },
+    {
+      "check": "TST-0008",
+      "result": "partial",
+      "date": "2026-12-24",
+      "method": "manual",
+      "by": "user:edwin",
+      "reason": "Steps 1 to 11 held on 1.0.27, except that undo and redo take one tap more when the outline is on another layer than the tone. Edwin accepted these steps on 2026-12-23."
+    },
+    {
+      "check": "TST-0009",
+      "result": "partial",
+      "date": "2026-12-24",
+      "method": "manual",
+      "by": "user:edwin",
+      "reason": "Steps 1 to 9 held on 1.0.27. Steps 10 to 13, on the Nomad's screen size, were not run."
+    },
+    {
+      "check": "TST-0010",
+      "result": "partial",
+      "date": "2026-12-24",
+      "method": "manual",
+      "by": "user:edwin",
+      "reason": "Held on 1.0.27 as far as walked. Steps 1 and 23 were not asked about."
+    },
+    {
+      "check": "TST-0011",
+      "result": "partial",
+      "date": "2026-12-24",
+      "method": "manual",
+      "by": "user:edwin",
+      "reason": "Held on 1.0.27 as far as walked. The comparison with tone from 1.0.6 or earlier was not made."
+    },
+    {
+      "check": "TST-0012",
+      "result": "partial",
+      "date": "2026-12-24",
+      "method": "manual",
+      "by": "user:edwin",
+      "reason": "Held on 1.0.27, and Edwin finds Replace fast enough. Step 6 ran with 128 lines, not about 2,000."
     }
   ]
 }
