@@ -2,11 +2,11 @@
 type: "[[feature]]"
 id: FEAT-0015
 title: "The screens look like Supernote's own plugin, with Cancel and Fill in the title bar"
-status: doing
+status: done
 phase:
 owner: user:edwin
 created: 2026-12-23
-updated: 2026-12-23
+updated: 2026-12-24
 source: ["Edwin, 2026-12-23, cockpit card 459911c9d164 in supernote-perspective-guides: \"As Supernote does (Recommended)\" and \"All of them before we release them.\"", "Edwin, 2026-12-23: \"Update the edge fill and shape fill pages to support the new way the fill / cancel button location, the new status location and the how to/help functionality.\""]
 goal: "Someone who knows Supernote's own Sticker plugin finds the same title bar, sizes and lines here."
 requirements: []
@@ -15,12 +15,12 @@ release: ""
 acceptance_exception: ""
 acceptance: ""
 design: ""
-reviewed_by: "round 1: two independent-reviewer sessions (claude-opus-5-6), clean context; round 2: one independent-reviewer session (claude-opus-5-6), clean context; each in its own git worktree"
-review_date: "2026-12-23"
-review_verdict: "changes-requested"
+reviewed_by: "round 1: two independent-reviewer sessions (claude-opus-5-6), clean context; round 2: one independent-reviewer session (claude-opus-5-6), clean context; each in its own git worktree; verdict after round 2 by user:edwin"
+review_date: "2026-12-24"
+review_verdict: "approved"
 review_round: "2"
-review_response: "Round 2 left one gap, in a test: it did not see the help page being worked out while App.tsx loads. Fixed the same day, after the review; the test fails when that is tried. There is no third round, so Edwin decides whether the feature closes with it."
-review_response_date: "2026-12-23"
+review_response: "Round 2 left one gap, in a test: it did not see the help page being worked out while App.tsx loads. Fixed the same day, after the review; the test fails when that is tried. There is no third round. Edwin decided on 2026-12-24: \"yes, record it as approved and close it\"."
+review_response_date: "2026-12-24"
 tests: ["[[TST-0013-The-New-Look-And-The-Help-Page-On-Device]]", "[[TST-0001-Unit-Tests]]"]
 related: ["[[ISS-0004-Back-Button-Smaller-Than-Close-And-System-Back]]", "[[FEAT-0008-Tone-Fill-1-0-1]]", "[[FEAT-0011-Drop-Downs-And-A-Line-Over-More-Below]]"]
 ---
@@ -88,5 +88,7 @@ Observations left as they are:
 
 **Round 2, 2026-12-23, on aec556b, one reviewer: changes-requested, for one gap in a test.** Findings 1, 2, 4 and 5 are fixed, and so is "Cancel". Finding 3 was fixed only for the time the main screen is drawn: a call of `helpTopics` while `App.tsx` loads still passed, because the count was set to 0 after that. The plugin itself is right. Fixed after the round: `screens.test.tsx` now also keeps the count from the moment `App.tsx` is loaded. With such a call put in, 2 of its 21 tests fail; without it all pass. No reviewer has looked at this last change.
 
-## What is left (2026-12-24)
-All tasks are done and TST-0013 has passed. Edwin said "yes to both" on 2026-12-24, to closing the feature once the check passes although no reviewer has seen the last change to a test. The feature still says "doing" for one reason: the last review verdict is "changes-requested", the validator takes "done" only with "approved", and the author may not change a reviewer's verdict. Asked of Edwin on 2026-12-24: may the review be recorded as approved on Edwin's decision, which then also covers the change of [[TASK-0098-The-Help-Page-Opens-At-Once]] that no reviewer has seen? Advice: yes.
+**Edwin's decision, 2026-12-24.** Round 2 ended with "changes-requested" and there is no third round, so the verdict was Edwin's to give. Asked whether the review may be recorded as approved on Edwin's decision, also for the two changes no reviewer has seen (the fix of the test after round 2, and [[TASK-0098-The-Help-Page-Opens-At-Once]]): "yes, record it as approved and close it".
+
+## Outcome
+Closed on 2026-12-24 with build 1.0.26. All tasks are done and every step of [[TST-0013-The-New-Look-And-The-Help-Page-On-Device]] has held on the tablet.

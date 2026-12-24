@@ -6,7 +6,7 @@ status: open
 phase:
 owner: unassigned
 created: 2026-12-18
-updated: 2026-12-18
+updated: 2026-12-24
 source: ["Edwin, 2026-12-18: \"for this and other supernote projects, the back button icon < is not big enough, it seems to be significantly smaller than the usual back icon, can you review and raise issues in all the different supernote plugin projects?\""]
 reported_by: "user:edwin"
 question: ""
@@ -67,6 +67,7 @@ For whoever plans it; not decided.
 After the fix, take a tablet screenshot of a sub-page (the Tone page will do) and measure the ‹ against the ✕ on the main screen. Both should be about 41 px across at 1920 x 2560 px, and the ‹ should match the Supernote's own back icon.
 
 ## Next Actions
+Since build 1.0.23 the ‹ comes from the shared title bar of [[FEAT-0015-The-Screens-Look-Like-Supernotes-Own-Plugin]]: black on white, drawn after Supernote's own, and there is no ✕ to compare it with any more. This issue closes when step 55 of TST-0002 is walked.
 - [ ] Take the tablet screenshot of the Supernote's own back icon next to a Tone Fill sub-page, to fix the target size. Planned as part of [[TST-0002-Tone-Fill-On-Device]] step 55, walked in [[TASK-0064-Build-1-0-1-And-Walk-Its-Tablet-Checks]].
 - [x] Plan the fix under a feature for Tone Fill's next release: [[TASK-0060-A-Back-Button-As-Big-As-Close]] under [[FEAT-0008-Tone-Fill-1-0-1]] (2026-12-18).
 - [x] Add a step for the ‹ size to [[TST-0002-Tone-Fill-On-Device]]: step 55 (2026-12-18).

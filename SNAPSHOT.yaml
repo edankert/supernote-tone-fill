@@ -62,7 +62,7 @@ counters:
 # Current focus (set when something is actively being worked).
 focus:
   phase: ""        # Active development phase (PHASE-### note link/ID preferred)
-  feature: "FEAT-0015"
+  feature: "FEAT-0014"
   task: ""
   issue: ""
   release: ""
@@ -74,7 +74,7 @@ items:
     FEAT-0015:
       file: "docs/features/supernotes-look/FEAT-0015-The-Screens-Look-Like-Supernotes-Own-Plugin.md"
       title: "The screens look like Supernote's own plugin, with Cancel and Fill in the title bar"
-      status: doing
+      status: done
       owner: "user:edwin"
     FEAT-0001:
       file: "docs/features/tone-fill-first-version/FEAT-0001-Tone-Fill-First-Version.md"
@@ -682,7 +682,7 @@ items:
 metrics:
   counts:
     features_total: 15
-    features_done: 6
+    features_done: 7
     phases_total: 1
     phases_done: 0
     tasks_total: 98
