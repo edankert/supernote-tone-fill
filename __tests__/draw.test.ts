@@ -969,6 +969,16 @@ describe('a fill on the Supernote', () => {
     expect(good.some(l => /2 old marks taken away with a lasso/.test(l))).toBe(true);
   });
 
+  it('with Replace and nothing in the area on the tone\'s layer, does not read the page (TASK-0099)', async () => {
+    const far = {...oldMark(7, 200)};
+    note.page = [{...far, geometry: {...far.geometry, points: far.geometry.points.map((p: Pt) => ({x: p.x + 5000, y: p.y + 5000}))}}] as typeof note.page;
+    const report = await draw([group(some(5))], {oldTone: 'replace'});
+    expect(report).toMatchObject({undo: 'works', removed: 0, drawn: 5});
+    expect(note.calls).toContain('lassoElements');
+    expect(note.calls).not.toContain('getElements');
+    expect(fileCalls()).toEqual([]);
+  });
+
   it('with Replace and nothing to remove, goes in as a sticker', async () => {
     const report = await draw([group(some(5))], {oldTone: 'replace'});
     expect(report).toMatchObject({undo: 'works', removed: 0});

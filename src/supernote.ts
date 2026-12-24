@@ -1352,6 +1352,10 @@ async function drawToneTimed(
       return {why: SELECTION_STAYS};
     }
     const caught = await refusal('lassoElements ' + JSON.stringify(rect), () => PluginCommAPI.lassoElements(rect));
+    // A lasso with nothing under it answers false (TASK-0099). Any other refusal decides nothing.
+    if (caught === describeError({success: true, result: false})) {
+      return {held: [], box: null};
+    }
     if (caught !== null) {
       await closeLasso();
       return {why: 'lassoElements: ' + caught};
