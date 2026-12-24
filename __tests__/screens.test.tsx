@@ -330,6 +330,36 @@ describe('the two boxes before the drawing is there (TASK-0095)', () => {
   });
 });
 
+describe('the white patch under the small sun (TASK-0097)', () => {
+  /** The colours of the last ten things drawn in the sample: the patch and the sun's nine marks, when both show. */
+  const top = () =>
+    tree.root
+      .findAll(n => n.type === View && StyleSheet.flatten(n.props.style)?.overflow === 'hidden' && StyleSheet.flatten(n.props.style)?.borderWidth === 1)[1]
+      .findAll(n => n.type === View && StyleSheet.flatten(n.props.style)?.position === 'absolute')
+      .slice(-10)
+      .map(n => StyleSheet.flatten(n.props.style).backgroundColor);
+  const SUN_ON_PATCH = ['#ffffff', ...Array(9).fill('#000000')];
+
+  it('lies right under the sun in Shape tone, over all else, and goes when the sun goes', async () => {
+    await open(BUTTON_TONE_FILL);
+    await until(costShown);
+    await press('Change Shading');
+    await press('Form');
+    await until(() => byTestId('sun-patch').length > 0);
+    expect(byTestId('sun-patch')).toHaveLength(1);
+    expect(top()).toEqual(SUN_ON_PATCH);
+    await press('None');
+    await until(() => byTestId('sun-patch').length === 0);
+  }, 30000);
+
+  it('is not there in Edge tone', async () => {
+    await open(BUTTON_EDGE_TONE);
+    await until(costShown);
+    await until(() => drawn().every(n => n > 0));
+    expect(byTestId('sun-patch')).toEqual([]);
+  }, 30000);
+});
+
 describe('the pages behind the rows', () => {
   it.each([
     ['Tone', BUTTON_TONE_FILL],

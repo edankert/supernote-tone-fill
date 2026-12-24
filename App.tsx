@@ -160,7 +160,9 @@ import {
   pictureMarks,
   pictureParts,
   sampleSun,
+  sunPatch,
   SAMPLE_INK,
+  SAMPLE_PAPER,
   type BoxPictures,
   type PictureBox,
   type WantedPicture,
@@ -317,12 +319,14 @@ function BoxPicture({box, pictures, events}: {box: PictureBox; pictures: BoxPict
  * and the sun mark on the side the light comes from. It is drawn again only when one of these changes. `ground` is the
  * colour under the marks: dark grey for white tone with no background, as white would not show on white.
  * A `picture` lies over the marks and outlines and under the sun; once it is on the screen the screen passes no marks.
+ * `patch` is the white patch right under the sun, over everything else (TASK-0097).
  */
 const ToneSample = React.memo(function ToneSample({
   marks,
   shade,
   ground,
   outlines,
+  patch,
   sun,
   background,
   picture,
@@ -332,6 +336,7 @@ const ToneSample = React.memo(function ToneSample({
   shade: string;
   ground: string;
   outlines: SampleOutlines;
+  patch: ToneMark[];
   sun: ToneMark[];
   background?: {marks: ToneMark[]; colour: string};
 }): React.JSX.Element {
@@ -379,6 +384,9 @@ const ToneSample = React.memo(function ToneSample({
         <View key={'ink' + i} style={[styles.sampleMark, markStyle(mark, SAMPLE_INK)]} />
       ))}
       {picture}
+      {patch.map((mark, i) => (
+        <View key={'patch' + i} testID="sun-patch" style={[styles.sampleMark, markStyle(mark, SAMPLE_PAPER)]} />
+      ))}
       {sun.map((mark, i) => (
         <View key={'sun' + i} style={[styles.sampleMark, markStyle(mark, SAMPLE_INK)]} />
       ))}
@@ -769,6 +777,8 @@ function App(): React.JSX.Element {
   const underPicture = realViews ?? (hasReal && samplePictures.shown ? null : standIn);
   // An empty box has no sun.
   const sunShown = kind === 'edge' ? (realOn ? sun : NO_LINES) : hasReal ? sun : standIn.sun;
+  // Only Shape tone's sun has a patch: its sample is often full of tone.
+  const patchShown = useMemo(() => (kind === 'fill' ? sunPatch(sunShown) : NO_LINES), [kind, sunShown]);
   // The picture elements are kept until a picture changes, so that the memoised boxes are not drawn again without need.
   const {shown: sampleNew, loading: sampleLoading} = samplePictures;
   const samplePicture = useMemo(
@@ -1154,6 +1164,7 @@ function App(): React.JSX.Element {
           shade={(underPicture ?? standIn).shade}
           ground={(underPicture ?? standIn).ground}
           outlines={underPicture?.outlines ?? NO_OUTLINES}
+          patch={patchShown}
           sun={sunShown}
           background={underPicture?.background}
           picture={samplePicture}

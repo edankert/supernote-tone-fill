@@ -263,6 +263,7 @@ import {
   sampleBox,
   straightPieces,
   sunMarks,
+  sunPatch,
   sunPlace,
   toneFillLines,
   toneSampleLight,
@@ -2651,6 +2652,23 @@ describe('Samples that show what will be drawn (TASK-0027)', () => {
     }
     expect(sunPlace(BOX, null)).toBeNull();
     expect(sunMarks(BOX, null)).toEqual([]);
+  });
+
+  it('puts a round patch under the whole sun, a little larger than it and inside the box, and none without a sun (TASK-0097)', () => {
+    for (const light of LIGHT_PAD.flat().map(cell => cell.value)) {
+      const at = sunPlace(BOX, light)!;
+      const patch = sunPatch(sunMarks(BOX, light));
+      expect(patch).toHaveLength(1);
+      const bar = sampleBar(patch[0]);
+      const reach = bar.height / 2;
+      expect(reach).toBeGreaterThan(SUN_RADIUS_PX);
+      expect(reach).toBeLessThanOrEqual(SUN_RADIUS_PX + 3);
+      // Round: as wide as high, but for the dot's own length of 1.
+      expect(bar.width - bar.height).toBeCloseTo(1);
+      expect(Math.abs(bar.left + bar.width / 2 - at.x)).toBeLessThanOrEqual(1);
+      expect(bar.top + reach).toBeCloseTo(at.y);
+    }
+    expect(sunPatch(sunMarks(BOX, null))).toEqual([]);
   });
 
   it('shows the sun in Shape tone only with Flat and Form (since TASK-0031)', () => {

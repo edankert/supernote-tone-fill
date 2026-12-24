@@ -55,15 +55,15 @@ counters:
   REQ: 0
   RISK: 5
   REL: 1
-  TASK: 96
+  TASK: 97
   TST: 13
   WF: 0
 
 # Current focus (set when something is actively being worked).
 focus:
   phase: ""        # Active development phase (PHASE-### note link/ID preferred)
-  feature: "FEAT-0015"
-  task: ""
+  feature: "FEAT-0012"
+  task: "TASK-0097"
   issue: ""
   release: ""
 
@@ -166,7 +166,7 @@ items:
       title: "The sample shows part of your own drawing at actual size, and a drag moves it"
       status: doing
       owner: "user:edwin"
-      tasks: ["TASK-0068", "TASK-0069", "TASK-0070", "TASK-0077", "TASK-0078", "TASK-0084", "TASK-0095"]
+      tasks: ["TASK-0068", "TASK-0069", "TASK-0070", "TASK-0077", "TASK-0078", "TASK-0084", "TASK-0095", "TASK-0097"]
       tests: ["TST-0001", "TST-0010"]
       risks: ["RISK-0001", "RISK-0004"]
     FEAT-0013:
@@ -183,6 +183,10 @@ items:
       tests: ["TST-0001", "TST-0012"]
       risks: ["RISK-0001", "RISK-0004", "RISK-0005"]
   tasks:
+    TASK-0097:
+      file: docs/features/sample-from-your-drawing/plan/tasks/TASK-0097-A-White-Patch-Behind-The-Small-Sun.md
+      status: doing
+      parent: FEAT-0012
     TASK-0096:
       file: docs/features/supernotes-look/plan/tasks/TASK-0096-The-Reviews-Findings-On-The-New-Look.md
       status: done
@@ -677,7 +681,7 @@ metrics:
     features_done: 6
     phases_total: 1
     phases_done: 0
-    tasks_total: 96
+    tasks_total: 97
     tasks_done: 57
     tests_total: 1
     tests_passing: 0

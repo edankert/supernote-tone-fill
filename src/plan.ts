@@ -932,6 +932,15 @@ export function sunMarks(box: Size, light: Light | null): ToneMark[] {
   return marks;
 }
 
+/** How far the white patch under the sun mark reaches past its rays. */
+const SUN_PATCH_EDGE_PX = 2;
+
+/**
+ * The round patch under a sun mark, for the screen to draw in SAMPLE_PAPER over the tone, so that the sun can be seen on
+ * it (TASK-0097). It is made from the sun's own marks, so it always lies where the sun is. None without a sun.
+ */
+export const sunPatch = (sun: ToneMark[]): ToneMark[] => sun.slice(0, 1).map(dot => ({...dot, widthPx: 2 * (SUN_RADIUS_PX + SUN_PATCH_EDGE_PX)}));
+
 /** The light the sun mark of Shape tone's sample shows: the light for Flat and Form, else none. */
 export const toneSampleLight = (settings: Pick<ToneSettings, 'shading' | 'light'>): Light | null => (settings.shading === 'none' ? null : settings.light);
 
@@ -1373,6 +1382,8 @@ export const PICTURE_MARKS_GONE = 'E_TONE_MARKS_GONE';
 
 /** The colour of the user's own lines, the sun mark and the overview's frame. */
 export const SAMPLE_INK = '#000000';
+/** The colour of the patch under the sun mark. */
+export const SAMPLE_PAPER = '#ffffff';
 
 /**
  * The fill's marks and the user's lines for the module. Each width is what the pen draws (sampleBar's rule). A bent line
