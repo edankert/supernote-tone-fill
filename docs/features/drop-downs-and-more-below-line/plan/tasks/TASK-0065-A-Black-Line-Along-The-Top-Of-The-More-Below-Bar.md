@@ -6,7 +6,7 @@ status: doing
 phase:
 owner: unassigned
 created: 2026-12-19
-updated: 2026-12-19
+updated: 2026-12-24
 source: ["Edwin, 2026-12-19: \"Read /Users/Edwin/Dev/repos/supernote-plugins-common/docs/reference/REF-0009-Screen-Sizes-And-The-Supernote-Models.md (\"More below\") and REF-0008-Screens-Shared-By-The-Plugins.md (\"The drop-down\") in the same folder. Give the \"More below\" bar its top line, then copy src/DropDown.tsx and its test from supernote-composition-guides and use it for Preset, Pattern, Angle and Reach.\"","supernote-plugins-common REF-0009 Screen sizes and the Supernote models, \"The rule: on a smaller screen a page may scroll\" (/Users/Edwin/Dev/repos/supernote-plugins-common/docs/reference/REF-0009-Screen-Sizes-And-The-Supernote-Models.md)"]
 parent: "[[FEAT-0011-Drop-Downs-And-A-Line-Over-More-Below]]"
 effort: "XS"
@@ -44,3 +44,6 @@ Tone Fill has all of this since [[TASK-0038-Background-Covers-On-The-Shading-Pag
 ## Handoff
 - 2026-12-19 14:40: the line is built and pushed (b8fb15f, CI green), so the code boxes are ticked. The task stays `doing` until the tablet shows the line in TST-0009 (steps 10–13), on the next build. Next: after Edwin's 1.0.2 checks, build 1.0.3 with FEAT-0011 and the native comparison off, then walk TST-0009. Edwin has not yet said whether steps 10–13 may shrink the tablet's screen with `adb shell wm size 1404x1872` (and `wm size reset` after); until then they are recorded as not run. Set aside: nothing.
 - 2026-12-19 16:47: Edwin said "build 1.0.3 now". 1.0.3 (versionCode 22) carries this line and is in MyStyle on the tablet (md5 07355b13e1c7b99929f09e1375e39f52). Next: Edwin walks TST-0009 on 1.0.3; steps 10–13 still wait for his yes to `adb shell wm size 1404x1872`.
+
+## Close-out check, 2026-12-24
+All boxes are ticked, but [[TST-0009-Drop-Downs-And-The-More-Below-Bar-On-Device]] steps 10 to 13, which show the line over "More below", were not run. They need Edwin's word to set the Nomad's screen size.

@@ -2,11 +2,11 @@
 type: "[[issue]]"
 id: ISS-0005
 title: "Replace empties the undo list when the outline is on the same layer as the tone"
-status: open
+status: fixed
 phase:
 owner: unassigned
 created: 2026-12-23
-updated: 2026-12-23
+updated: 2026-12-24
 source: ["Edwin, 2026-12-23, after a small Replace on 1.0.11: \"there was an issue with the latest draw, please check\"", "Edwin, 2026-12-23: \"yes, the lost undo is what I meant\" and \"I do think people accidentally or not might write on the tone layer and we need to be able to handle this\""]
 reported_by: "user:edwin"
 question: ""
@@ -57,3 +57,6 @@ Edwin, 2026-12-23: "Don't worry about the undo functionality, you are doing ever
 - **The page says so when it opens,** whenever the outline is on the layer the tone goes on and Old tone is on Replace. The user can put the outline on another layer, or fill and know that undo will not work. After the fill the page closes as usual ([[TASK-0086-The-Page-Says-When-Replace-Will-Empty-Undo]]). Edwin decided this on 2026-12-23 and saw it work on 1.0.16: "The message shows." Replace still empties undo there. The issue stays open until [[TST-0008-Undo-A-Fill-On-Device]] has been walked.
 - **Not built:** several small lassos inside the outline, which would touch only tone ([[TASK-0087-Small-Lassos-Take-The-Tone-And-Leave-Your-Lines]]).
 - **Not possible:** deleting the outline with the tone and drawing a copy back. The copy would not be the user's own stroke any more.
+
+## Close-out, 2026-12-24
+Fixed by the warning, on Edwin's decision of 2026-12-23. Replace with the outline on the tone's layer still empties undo; the page now says so beforehand. [[TST-0008-Undo-A-Fill-On-Device]] step 8 held on the walk on build 1.0.27, 2026-12-24.

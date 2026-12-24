@@ -2,11 +2,11 @@
 type: "[[task]]"
 id: TASK-0061
 title: "A fill goes on the page as one sticker, so one tap on the Supernote's undo takes it away"
-status: doing
+status: done
 phase: 
 owner: unassigned
 created: 2026-12-18
-updated: 2026-12-18
+updated: 2026-12-24
 source: ["Edwin, 2026-12-18: \"Implement FEAT-0008, 0009 0010 and all the issues. (do not implement FEAT-0006 mark as larer, not really needed at the moment we will only do if this becomes an issue)\""]
 parent: "[[FEAT-0009-Undo-A-Fill-With-One-Tap]]"
 effort: "L"
@@ -67,3 +67,6 @@ Readings chosen:
 - **The user's open selection** is closed with `setLassoBoxState(2)` before `insertSticker`, every time. The log line "closed the selection that was open" says whether it was one; the tablet run settles whether that is an undo step.
 - **Polygons.** Pieces are tried when the conversion is refused and when `insertSticker` is refused; not when `modifyLayers` is refused.
 - A sticker that has no selection box is taken away with `deleteLassoElements` first, as when it cannot be resized.
+
+## Close-out, 2026-12-24
+[[TST-0008-Undo-A-Fill-On-Device]] held on the walk on build 1.0.27, 2026-12-24. Undo is one tap for the tone itself, and one tap more when the outline is on another layer, because switching layers is an undo step. Edwin accepted that on 2026-12-23.

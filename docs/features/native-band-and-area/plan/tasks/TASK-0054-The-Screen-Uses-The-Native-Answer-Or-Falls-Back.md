@@ -2,11 +2,11 @@
 type: "[[task]]"
 id: TASK-0054
 title: "The screen uses the native answer, or falls back to the JavaScript and says why"
-status: doing
+status: done
 phase:
 owner: unassigned
 created: 2026-12-18
-updated: 2026-12-18
+updated: 2026-12-24
 source: ["Edwin, 2026-12-18: \"we have done the probe in the persepective project write up the implementation feature instead\""]
 parent: "[[FEAT-0010-Band-And-Area-Worked-Out-In-Native-Code]]"
 effort: "M"
@@ -28,7 +28,7 @@ With this task the Edge tone and Shape tone screens ask the Kotlin module for th
 - [x] Fill and the cost line use only an answer that belongs to the settings on the screen (`fillStateOf`), as today.
 - [x] **jest tests through a fake module,** as Perspective Guides' `__tests__/native-decode.test.ts` does: the module's answer is used and the JavaScript search does not run; a missing, rejecting, old-version or mismatched module falls back and logs "native unavailable"; an answer that arrives after a change of settings is not shown; a dropped band id makes the band be worked out again.
 - [x] Breaking the fallback once (for example skipping it on a rejected call) makes a jest test fail; tried once and restored, written in Notes.
-- [ ] `npm test`, `npx tsc --noEmit`, `npm run lint` and `npm run build:plugin` pass. Edwin is told the new version.
+- [x] `npm test`, `npx tsc --noEmit`, `npm run lint` and `npm run build:plugin` pass. Edwin is told the new version. Evidence: On 2026-12-24 at 8d4fe9c, `npm test` ran 22 suites and 1056 tests with 0 failed, and `npx tsc --noEmit` and `npm run lint` were clean. `npm run build:plugin` made 1.0.1 ([[TASK-0064-Build-1-0-1-And-Walk-Its-Tablet-Checks]], Notes, with the version) and every build up to 1.0.28 (commit 8d4fe9c).
 
 ## Notes
 - Every device call lives in `src/supernote.ts`, and `NativeModules` counts as one. `src/plan.ts` and `src/tone.ts` stay pure, so the async piece receives the wrapper as a function, and tests give it the fake.
@@ -61,3 +61,6 @@ Notes:
 - **The area fixture one-off, explained (2026-12-20).** Run as `node --always-turbofan node_modules/jest/bin/jest.js -i __tests__/area-fixture.test.ts -t nested-squares`, about 1 run in 80 to 250 fails with the same diff, so V8's optimising compiler is the cause, not the app's code (a plain node script of `findInsideBoth` and the round trip, 60000 repeats under the same flag, never fails). Adding a check inside the test showed the wrong values are made by the test's own helper `nativeRegionOf` in `__tests__/area-fixture.test.ts`: the module's answer already had every part's `originX` and bounds from the last part, while the JavaScript's own regions stayed right. The helper was recursive (`parts.map(nativeRegionOf)`) and built its object with a conditional spread; rewriting only the spread did not help (2 failures in 156 runs), but splitting it into a non-recursive `nativeOne` plus a plain loop gave 0 failures in 500 runs under `--always-turbofan` with 10 jest processes in parallel. The app does not call that helper and runs on Hermes, which has no optimising compiler, so no app output can be wrong from this; `regionFromNative` in `src/tone.ts` (also recursive through `map`) was not seen to fail and is left as it is. The test's expectation was not weakened.
 - **Results.** `npm test`: 9 suites, 662 tests, 0 failed. `npx tsc --noEmit`: no output. `npm run lint`: no output.
 - Not done here: `npm run build:plugin` and telling Edwin the new version; the tablet run (TASK-0055). [[TST-0001-Unit-Tests]] does not list the new tests yet; the closer adds them.
+
+## Close-out, 2026-12-24
+The tablet ran the native path: [[TST-0007-Band-And-Area-Worked-Out-Natively-On-Device]] steps 2 to 7 held on the walk on build 1.0.27, 2026-12-24 with no "native unavailable" in the log, and the comparison had logged "differ 0" for areas and bands.

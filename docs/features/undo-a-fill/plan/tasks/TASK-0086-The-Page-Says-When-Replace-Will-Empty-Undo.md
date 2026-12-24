@@ -2,11 +2,11 @@
 type: "[[task]]"
 id: TASK-0086
 title: "The page says when Replace will empty undo, and closes after the fill"
-status: doing
+status: done
 phase:
 owner: unassigned
 created: 2026-12-23
-updated: 2026-12-23
+updated: 2026-12-24
 source: ["Edwin, 2026-12-23: \"I do think people accidentally or not might write on the tone layer and we need to be able to handle this.\"", "Edwin, 2026-12-23: \"Otherwise just tell me the reason, we can inform the user when they bring up the tone page and do not need to do it when they press draw and then we confuse them by keeping the page visible\"", "Edwin, 2026-12-23: \"The cause as described makes sense, so whenever the user puts an outline on the tone layer, and selects this to be filled, they should see that message when they open the fill page they can rectify this or otherwise they will know that when they draw that they cannot undo, so draw can simply exit normally.\"", "Edwin, 2026-12-23: \"Note: there might be times when this is a legitimate solution, in that case you create shade shapes to fill in (shapes sized to a certain area or shadow etc .. similar to what was done in manga a couple of decades ago).\"", "Edwin, 2026-12-23, on the sentence of 1.0.14: \"That is a ridiculous text. Just tell the user their outline is on the tone layer and the say that this action cannot be undone. (but in better wording)\""]
 parent: "[[FEAT-0009-Undo-A-Fill-With-One-Tap]]"
 effort: "S"
@@ -40,3 +40,6 @@ When the outline is on the layer the tone goes on, Replace empties the Supernote
 ## Handoff
 
 **2026-12-23, 10:00. Everything in the Definition of Done is met.** The task stays `doing` only because [[TST-0008-Undo-A-Fill-On-Device]] has not been walked, and a finished task needs its tests passing. The same goes for [[ISS-0005-Replace-Empties-Undo-When-The-Outline-Is-On-The-Tone-Layer]].
+
+## Close-out, 2026-12-24
+[[TST-0008-Undo-A-Fill-On-Device]] step 8 held on the walk on build 1.0.27, 2026-12-24.

@@ -2,11 +2,11 @@
 type: "[[issue]]"
 id: ISS-0002
 title: "Shape tone's Close gaps and Inner shapes take 2 to 3 seconds to turn black"
-status: open
+status: fixed
 phase:
 owner: unassigned
 created: 2026-12-17
-updated: 2026-12-18
+updated: 2026-12-24
 source: ["Edwin, 2026-12-17, during TST-0002 step 35: \"Close gaps and Inner shapes, choices turned black lateish\""]
 reported_by: "user:Edwin"
 question: ""
@@ -41,4 +41,7 @@ Each tap finds the closed area again (`screen: area`), 1.6 to 2.7 s for an outli
 - The same fault on Edge tone, slower, is [[ISS-0001-Edge-Tone-Slow-On-A-Long-Line]]. Its fixes (1) and (4) cover this issue too: work the area out in slices that give the screen a turn, and keep earlier areas by their settings.
 
 ## Next Actions
-- [ ] In 1.0.1 (planned 2026-12-18): the area is found in native code on its own thread ([[TASK-0052-The-Closed-Area-Search-In-Kotlin]], [[TASK-0054-The-Screen-Uses-The-Native-Answer-Or-Falls-Back]]), so a tap turns black at once while it works, and a choice already tried is kept ([[TASK-0058-Areas-And-Bands-Kept-For-Choices-Already-Tried]]). ISS-0001's fix (1), the slices, is not built. Then on the tablet: [[TST-0002-Tone-Fill-On-Device]] steps 35 and 57, and [[TST-0007-Band-And-Area-Worked-Out-Natively-On-Device]] step 6.
+- [x] In 1.0.1 (planned 2026-12-18): the area is found in native code on its own thread ([[TASK-0052-The-Closed-Area-Search-In-Kotlin]], [[TASK-0054-The-Screen-Uses-The-Native-Answer-Or-Falls-Back]]), so a tap turns black at once while it works, and a choice already tried is kept ([[TASK-0058-Areas-And-Bands-Kept-For-Choices-Already-Tried]]). ISS-0001's fix (1), the slices, is not built. Then on the tablet: [[TST-0002-Tone-Fill-On-Device]] steps 35 and 57, and [[TST-0007-Band-And-Area-Worked-Out-Natively-On-Device]] step 6. Evidence: [[TST-0002-Tone-Fill-On-Device]] step 57 and [[TST-0007-Band-And-Area-Worked-Out-Natively-On-Device]] step 6 held on the walk on build 1.0.27, 2026-12-24 ("each choice turns black at once"). Step 35 was not walked again as written; the part of it that failed, choices turning black late on Close gaps and Inner shapes, is what that walk step tapped.
+
+## Close-out, 2026-12-24
+Fixed. See the box above.

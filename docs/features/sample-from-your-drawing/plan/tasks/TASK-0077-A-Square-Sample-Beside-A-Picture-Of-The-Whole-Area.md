@@ -2,11 +2,11 @@
 type: "[[task]]"
 id: TASK-0077
 title: "A square sample beside a picture of the whole area, at the top of the page"
-status: doing
+status: done
 phase: 
 owner: unassigned
 created: 2026-12-22
-updated: 2026-12-22
+updated: 2026-12-24
 source: ["Edwin, 2026-12-22: \"The intention was to have a square (or close to a square) sample and an image of the full sample to guide what is visible in the view port and allow navigation, like was suggested previously (these can be shown at the top?\""]
 parent: "[[FEAT-0012-The-Sample-Shows-Part-Of-Your-Own-Drawing]]"
 effort: "M"
@@ -42,7 +42,7 @@ Constraints: other plugins are named only in notes under `docs/`, never in the c
 - [x] The README's two sample paragraphs, and the steps and expectations of [[TST-0010-The-Sample-From-Your-Own-Drawing-On-Device]], describe the two boxes. Lines in TST-0002, TST-0004, TST-0005 and TST-0009 that say something else about the sample's shape or place are corrected.
 - [x] The comments that explain the 180-pixel strip are replaced. No code that only the strip needed is left.
 - [x] `npm test`, `npx tsc --noEmit` and `npm run lint` pass.
-- [ ] On the tablet: the steps of [[TST-0010-The-Sample-From-Your-Own-Drawing-On-Device]] for the overview.
+- [x] On the tablet: the steps of [[TST-0010-The-Sample-From-Your-Own-Drawing-On-Device]] for the overview. Evidence: [[TST-0010-The-Sample-From-Your-Own-Drawing-On-Device]], Evidence, the walk on build 1.0.27, 2026-12-24: steps 13 to 20 held, and the drags on the overview logged "moved 1 time" to "moved 17 times" (step 21).
 
 ## Decided, with the reason
 - **600 page pixels a side, though some pages will then scroll.** The row grows from about 216 to about 356 layout units. The Tone page of Edge tone was already full, so about one or two of its rows go under "▼ More below". The two boxes stay in sight while the rows scroll. Edwin said on 2026-12-20 that the sample is not big enough, so its size comes first. One constant changes it.

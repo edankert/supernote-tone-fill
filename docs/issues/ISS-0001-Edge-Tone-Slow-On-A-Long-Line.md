@@ -2,11 +2,11 @@
 type: "[[issue]]"
 id: ISS-0001
 title: "Edge tone shows Working out the tone for up to a minute on a long line"
-status: open
+status: fixed
 phase:
 owner: unassigned
 created: 2026-12-15
-updated: "2026-12-18"
+updated: 2026-12-24
 source: []
 reported_by: "user:Edwin"
 question: ""
@@ -101,7 +101,7 @@ Handoff, 2026-12-17 (11:00): Edwin asked to remove the leftover cockpit workers.
 
 2026-12-15, handoff: 1.0.0 is published with this issue as a known issue (Edwin: "Ship, fix in 1.0.1"). No work on the fix has started. Next: write a task under FEAT-0003 for fixes 1 and 2 above (the band worked out in slices that yield, and one pass for both grounds), then hand it to an implementer. Separately, cockpit card 00443445286f (filed under this issue because it is the focus) asks Edwin whether FEAT-0007 closes with an exception for six old commits that cite scratchpad paths; on his answer, record it in FEAT-0007 and run review round 2 with one reviewer.
 - [x] Edwin decided on 2026-12-15 (cockpit card 1267643013fa): "Ship, fix in 1.0.1: Publish 1.0.0 now with this as a known issue in the release note; fix it in 1.0.1." It is listed under Known Issues in [[REL-0001-v1.0.0]].
-- [ ] In 1.0.1 (planned 2026-12-18, under [[FEAT-0008-Tone-Fill-1-0-1]]): fix (2) is [[TASK-0057-One-Pass-For-The-Marks-Band-And-The-Backgrounds-Band]] and fix (4) is [[TASK-0058-Areas-And-Bands-Kept-For-Choices-Already-Tried]]. The native band of [[FEAT-0010-Band-And-Area-Worked-Out-In-Native-Code]] runs off the JavaScript thread, so taps answer while it works, and fix (1), the slices, is not built; the assumption is in FEAT-0008, Findings. The tablet check is [[TST-0007-Band-And-Area-Worked-Out-Natively-On-Device]].
+- [x] In 1.0.1 (planned 2026-12-18, under [[FEAT-0008-Tone-Fill-1-0-1]]): fix (2) is [[TASK-0057-One-Pass-For-The-Marks-Band-And-The-Backgrounds-Band]] and fix (4) is [[TASK-0058-Areas-And-Bands-Kept-For-Choices-Already-Tried]]. The native band of [[FEAT-0010-Band-And-Area-Worked-Out-In-Native-Code]] runs off the JavaScript thread, so taps answer while it works, and fix (1), the slices, is not built; the assumption is in FEAT-0008, Findings. The tablet check is [[TST-0007-Band-And-Area-Worked-Out-Natively-On-Device]]. Evidence: [[TASK-0057-One-Pass-For-The-Marks-Band-And-The-Backgrounds-Band]] and [[TASK-0058-Areas-And-Bands-Kept-For-Choices-Already-Tried]] are done, and [[TST-0007-Band-And-Area-Worked-Out-Natively-On-Device]] steps 2 to 7 held on the walk on build 1.0.27, 2026-12-24: the band of a 2,005-point line took 1.7 to 2.5 s.
 - [x] Find which setting changes make the band be worked out again, and whether the band could be kept between them: the settings are those `workReads` names for the 'band' piece in `src/plan.ts`, and keeping the band for choices already tried is [[TASK-0058-Areas-And-Bands-Kept-For-Choices-Already-Tried]].
 
 ## Decision record
@@ -113,3 +113,6 @@ Handoff, 2026-12-17 (11:00): Edwin asked to remove the leftover cockpit workers.
 > [!note] Answered in the bar, asked by agent:claude — 2026-12-17 (user:edwin)
 > Which leftover workers should I remove? Nothing of the old cockpit is still running: its 20 helper processes stopped with it. This session has no sub-agents still running either. (any number may be chosen)
 > → Accept — option 3: Something else: Tell me what the cockpit shows, and where.; Both worker cards without sessions and with stale / idle sessions and also close the idle sessions.
+
+## Close-out, 2026-12-24
+Fixed. On the walk on build 1.0.27, 2026-12-24 a tap on a 2,005-point line reached its result in 0.5 to 4.3 s and the choice turned black at once.

@@ -2,11 +2,11 @@
 type: "[[task]]"
 id: TASK-0062
 title: "Replace takes the old tone away with a lasso, so undo can bring it back"
-status: doing
+status: done
 phase: 
 owner: unassigned
 created: 2026-12-18
-updated: 2026-12-18
+updated: 2026-12-24
 source: ["Edwin, 2026-12-18: \"Implement FEAT-0008, 0009 0010 and all the issues. (do not implement FEAT-0006 mark as larer, not really needed at the moment we will only do if this becomes an issue)\""]
 parent: "[[FEAT-0009-Undo-A-Fill-With-One-Tap]]"
 effort: "M"
@@ -56,3 +56,6 @@ Readings chosen:
 - **The rectangle** is the box round the cells of the area plus the two-cell slack of `toneElementsToRemove`, not the whole grid, so the lasso catches as few neighbours as it can.
 - **"Nothing is removed when the sticker file could not be written"** means no lasso call is made. The old way then removes the old tone through the file, as before this task, because the fill still has to replace it.
 - **When the old tone is gone by lasso and the sticker is then refused,** the fill is drawn the old way over the removed tone; the old tone is not put back.
+
+## Close-out, 2026-12-24
+[[TST-0008-Undo-A-Fill-On-Device]] steps 2 and 3 held on the walk on build 1.0.27, 2026-12-24: undo brings the old tone back. A switch of layer adds one tap, which Edwin accepted on 2026-12-23.

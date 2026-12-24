@@ -2,11 +2,11 @@
 type: "[[task]]"
 id: TASK-0059
 title: "No new layer is offered on a page that already has five layers, and a failed new layer shows a plain sentence"
-status: doing
+status: done
 phase: 
 owner: unassigned
 created: 2026-12-18
-updated: 2026-12-18
+updated: 2026-12-24
 source: ["Edwin, 2026-12-18: \"Implement FEAT-0008, 0009 0010 and all the issues. (do not implement FEAT-0006 mark as larer, not really needed at the moment we will only do if this becomes an issue)\""]
 parent: "[[FEAT-0008-Tone-Fill-1-0-1]]"
 effort: "S"
@@ -46,3 +46,6 @@ A note page holds at most five layers: the Background Layer (id −1), Main Laye
 - Mutation check: `freeLayerId` changed to the highest id plus one made 2 tests fail; put back.
 - Assumption: a page whose layer list holds only the background has no pickable layer to start on, so `layerChoiceFor` still returns a new layer there.
 - Left for the tablet: [[TST-0002-Tone-Fill-On-Device]] (a full page shows the greyed row and fills on an existing layer).
+
+## Close-out, 2026-12-24
+[[TST-0002-Tone-Fill-On-Device]] step 54, the full page, passed on the walk on build 1.0.27, 2026-12-24.

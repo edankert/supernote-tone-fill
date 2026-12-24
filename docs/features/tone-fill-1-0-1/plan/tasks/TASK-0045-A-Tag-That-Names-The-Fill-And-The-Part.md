@@ -6,7 +6,7 @@ status: doing
 phase:
 owner: unassigned
 created: 2026-12-16
-updated: 2026-12-17
+updated: 2026-12-24
 source: ["Edwin, 2026-12-16, in the Layer Tools project: \"We can update the other plugins, please suggest\"; and to the question whether Tone Fill and Perspective Guides take the shared tag: \"1. yes\""]
 parent: "[[FEAT-0008-Tone-Fill-1-0-1]]"
 effort: "S"
@@ -51,7 +51,7 @@ When the tone layer holds none of the outline, Replace uses the rule 'all' and r
 - [x] `isToneElement` is true for the new tag and for `tone-fill`, and false for everything else.
 - [x] `toneElementsToRemove` leaves a line with another plugin's tag alone, also with the rule 'all'; unit tests for both rules.
 - [x] The `replace:` line in the device log says how many marks have the new tag and how many the old one.
-- [ ] `npm test`, `npx tsc --noEmit` and `npm run lint` pass.
+- [x] `npm test`, `npx tsc --noEmit` and `npm run lint` pass. Evidence: On 2026-12-24 at 8d4fe9c, `npm test` ran 22 suites and 1056 tests with 0 failed, and `npx tsc --noEmit` and `npm run lint` were clean.
 - [ ] On the Supernote: a fill with a background, then Replace over it and over a fill drawn by 1.0.0. Both are removed, and the log shows both tags.
 
 ## Steps
@@ -72,3 +72,6 @@ Every mark of a fill now carries `tf1|<fill id>|<part>`, and Replace still remov
 - `isToneElement` accepts `tf1|…` and `tone-fill`. `toneElementsToRemove` skips a line whose `userData` has the shared form with another mark (`fg1|…`, `pg1|…`) under both rules. `TONE_TAG` is still `'tone-fill'`.
 - The `replace:` log line now reads "N tagged tf1, M tagged tone-fill".
 - Left for the tablet: the last Definition of Done line. The second try with pieces is not covered by a unit test, because the fake page accepts every polygon; it shares the id by construction (one `fillId` per `drawTone` call).
+
+## Close-out check, 2026-12-24
+The box about the Supernote stays open: Replace over tone drawn by 1.0.0 was not walked.

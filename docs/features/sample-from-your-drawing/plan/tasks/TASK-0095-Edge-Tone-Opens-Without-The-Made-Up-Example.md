@@ -2,11 +2,11 @@
 type: "[[task]]"
 id: TASK-0095
 title: "Edge tone opens without the made-up example"
-status: doing
+status: done
 phase:
 owner: unassigned
 created: 2026-12-23
-updated: 2026-12-23
+updated: 2026-12-24
 source: ["Edwin, 2026-12-23: \"I agree that edge tone should no longer open the made-up ball and line in the preview.\""]
 parent: "[[FEAT-0012-The-Sample-Shows-Part-Of-Your-Own-Drawing]]"
 effort: "S"
@@ -45,3 +45,6 @@ The README said that the example stood in when no tone lands, and the first vers
 
 ## Outcome
 Edge tone works out nothing for a made-up example, and its two boxes are empty until the user's own drawing is there. Checked by tests on the Mac only. The time to open on the big shape with Along waits for the tablet.
+
+## Close-out, 2026-12-24
+The tablet time is in the last box above.

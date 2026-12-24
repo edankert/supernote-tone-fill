@@ -2,11 +2,11 @@
 type: "[[task]]"
 id: TASK-0089
 title: "Replace looks at the old tone before it makes the new tone"
-status: doing
+status: done
 phase:
 owner: unassigned
 created: 2026-12-23
-updated: 2026-12-23
+updated: 2026-12-24
 source: ["Edwin, 2026-12-23: \"yes, Fill itself should be faster too ... can we not read the page with kotlin as well?\"", "The tablet's log of 1.0.18, 2026-12-23, 10:41 to 10:43"]
 parent: "[[FEAT-0014-Fill-Is-Much-Faster]]"
 effort: "M"
@@ -43,7 +43,7 @@ A fill without Replace, or on a new layer, keeps its order.
 - [x] The progress bar never goes back, and the step names on the screen fit the new order.
 - [x] The code that writes the sticker a second time is gone.
 - [x] `npm test`, `npx tsc --noEmit` and `npm run lint` pass, and [[TST-0001-Unit-Tests]] has the run.
-- [ ] On the tablet: a large Replace with nearby tone, with its time in Notes, the nearby tone still there, and undo bringing the old tone back.
+- [x] On the tablet: a large Replace with nearby tone, with its time in Notes, the nearby tone still there, and undo bringing the old tone back. Evidence: 20.3 s and 25.9 s on 1.0.19 (Notes), with the nearby tone still there; on 1.0.22 Edwin was asked to look at the nearby tone and to tap undo and answered "Done, all looks good" ([[TASK-0091-Nearby-Tone-Goes-Back-Without-Being-Copied]], "On the tablet"); [[TST-0008-Undo-A-Fill-On-Device]] step 9 held on the walk on build 1.0.27, 2026-12-24.
 
 ## Notes
 - **What it should save (estimate):** the fill of 26.0 s would take about 21.6 s, and the one of 20.2 s about 17.8 s.

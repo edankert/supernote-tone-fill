@@ -6,7 +6,7 @@ status: doing
 phase:
 owner: unassigned
 created: 2026-12-18
-updated: 2026-12-18
+updated: 2026-12-24
 source: ["Edwin, 2026-12-18: \"we have done the probe in the persepective project write up the implementation feature instead\""]
 parent: "[[FEAT-0010-Band-And-Area-Worked-Out-In-Native-Code]]"
 effort: "S"
@@ -35,7 +35,7 @@ Compared on 2026-12-18 with supernote-perspective-guides (its `buildPlugin.sh`, 
 - [x] JUnit runs: `cd android && ./gradlew :app:testDebugUnitTest` runs at least one test of the module's plain Kotlin code. The command is written into [[TST-0001-Unit-Tests]] with its count.
 - [ ] `npm run build:plugin` succeeds. The `.snplg` holds `app.npk`, and its `PluginConfig.json` has `"nativeCodePackage": "/app.npk"` and the package under `reactPackages`. The sizes of `app.npk` and the `.snplg`, and the build time with and without gradle, are written in Notes. Edwin is told the new version.
 - [x] `docs/ARCHITECTURE.md` says what `android/` now holds, and names the Kotlin files.
-- [ ] `npm test`, `npx tsc --noEmit` and `npm run lint` pass.
+- [x] `npm test`, `npx tsc --noEmit` and `npm run lint` pass. Evidence: On 2026-12-24 at 8d4fe9c, `npm test` ran 22 suites and 1056 tests with 0 failed, and `npx tsc --noEmit` and `npm run lint` were clean.
 
 ## Notes
 - Name the module and its Kotlin package after Tone Fill alone. All plugins run in one host process, and whether two plugins with the same module name clash has not been tried (supernote-plugins-common REF-0013).
@@ -53,3 +53,6 @@ Done on 2026-12-18, without running `npm run build:plugin` (the main session bui
 - **JUnit:** `cd android && ./gradlew :app:testDebugUnitTest` ran 2 tests, 0 failed (`ToneFillNativeTest`). The command and count are in TST-0001.
 - **Still to do by the main session:** run `npm run build:plugin`; check the `.snplg` holds `app.npk` and that its `PluginConfig.json` has `"nativeCodePackage": "/app.npk"` and `com.tonefill.ToneFillGridPackage` under `reactPackages`; write the sizes and the build time with and without gradle into Notes; tell Edwin the new version. Waiting for the tablet: nothing in this task; the module is first called on the device by TASK-0054 and TASK-0055.
 - `npm run lint` reports 34 errors, all in `tools/cockpit/.../static/*.js` (not this task); `npx eslint src App.tsx index.js __tests__`, the command TST-0001 records, is clean.
+
+## Close-out check, 2026-12-24
+The build box stays open: no build time without gradle is recorded, and the sizes are in TASK-0064, Notes, not here.

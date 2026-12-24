@@ -6,7 +6,7 @@ status: doing
 phase: 
 owner: unassigned
 created: 2026-12-22
-updated: 2026-12-22
+updated: 2026-12-24
 source: ["Edwin, 2026-12-22: \"The intention was to have a square (or close to a square) sample and an image of the full sample to guide what is visible in the view port and allow navigation, like was suggested previously (these can be shown at the top?\""]
 parent: "[[FEAT-0012-The-Sample-Shows-Part-Of-Your-Own-Drawing]]"
 effort: "M"
@@ -71,3 +71,6 @@ A picture of 600 × 600 pixels takes about 1.4 MB while it is drawn, in the proc
 - **Edwin's words:** 2026-12-22: "The intention was to have a square (or close to a square) sample and an image of the full sample to guide what is visible in the view port and allow navigation, like was suggested previously (these can be shown at the top?" 2026-12-23, after using 1.0.10: "I am pretty happy but we could make the preview section a little smaller if this makes it faster?"
 - **Would smaller boxes be faster?** Hardly. The lines are worked out for the whole area, whatever the size of the boxes, and that is 1.8 to 5.4 s. Drawing the sample's picture took 95 to 226 ms in Kotlin, so boxes a little smaller save a few hundredths of a second. They would shorten the scrolling: the list that is 32 layout units too tall fits with boxes of 532 page pixels, about 45 mm.
 - **Set aside:** drawing the marks as screen elements in the square sample, because the strip already took 0.5 to 1.4 seconds for that. Making the squares small enough that no page scrolls (about 345 page pixels), because Edwin found the sample too small.
+
+## Close-out check, 2026-12-24
+The box stays open: the time is met, but [[TST-0010-The-Sample-From-Your-Own-Drawing-On-Device]] steps 1 and 23, whether the boxes show the tone Fill draws, were not asked about.

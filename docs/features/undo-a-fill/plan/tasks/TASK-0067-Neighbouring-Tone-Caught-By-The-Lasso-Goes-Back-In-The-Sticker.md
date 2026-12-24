@@ -2,11 +2,11 @@
 type: "[[task]]"
 id: TASK-0067
 title: "Tone of a neighbouring fill caught by the lasso goes back in the new sticker, so Replace keeps undo"
-status: doing
+status: done
 phase: 
 owner: unassigned
 created: 2026-12-20
-updated: 2026-12-20
+updated: 2026-12-24
 source: ["Edwin, 2026-12-20: \"The undo functionality is not working, check against the other implementations.\""]
 parent: "[[FEAT-0009-Undo-A-Fill-With-One-Tap]]"
 effort: "M"
@@ -59,3 +59,6 @@ Readings chosen:
 
 ## Handoff
 - 2026-12-20 11:35: built into 1.0.4 (versionCode 23), in MyStyle on the tablet; pushed, CI green (66ef486). Stays `doing` until the tablet shows it. Next: Edwin tries a Replace next to another fill and a fill with no old tone, then undo; read `adb logcat -d -v time | rg TFTIME` right after each. Look for "go back in the sticker" (worked), "cannot be drawn again" (the lasso gives no pen, colour or width) or a refused sticker. Set aside: keeping the strict "exactly the old tone" rule the other plugins use, because tone areas lie side by side far more often than guides. Open with Edwin: the real-sample proposal for the screen (a 1:1 crop of the area, or the crop beside the made-up scene); nothing filed until he picks.
+
+## Close-out, 2026-12-24
+On 1.0.18 the nearby marks went back in the sticker with "undo works" ([[TASK-0085-Replace-Reads-Only-What-The-Lasso-Holds]], Notes), and [[TST-0008-Undo-A-Fill-On-Device]] step 9 held on the walk on build 1.0.27, 2026-12-24.

@@ -2,11 +2,11 @@
 type: "[[task]]"
 id: TASK-0080
 title: "Kotlin makes the strokes and writes the sticker"
-status: doing
+status: done
 phase:
 owner: unassigned
 created: 2026-12-23
-updated: 2026-12-23
+updated: 2026-12-24
 source: ["Edwin, 2026-12-23, asked whether Fill, and not only the preview, should be faster: \"yes, Fill itself should be faster too ... can we not read the page with kotlin as well?\""]
 parent: "[[FEAT-0014-Fill-Is-Much-Faster]]"
 effort: "L"
@@ -124,3 +124,6 @@ Steps 1 and 2 are done, and the trial passed on the tablet with 1.0.11 (2026-12-
 - **Never commit with this task:** the changed files under `.claude/`, `.project-os-sync`, `tools/adapters/claude-code/ADAPTER.md`, `tools/scripts/generate-adapters.py` and `tools/scripts/test-handover.sh`. They were there before.
 - **Set aside:** see [[FEAT-0014-Fill-Is-Much-Faster]], "Set aside".
 - **Edwin's words, 2026-12-23:** "yes, Fill itself should be faster too ... can we not read the page with kotlin as well?" and "Make sure to consult the common plugin docs for more information which has been gathered over the last couple of days."
+
+## Close-out, 2026-12-24
+[[TST-0012-Faster-Fill-On-Device]] was walked on 2026-12-24 (steps 1 to 9; step 6 on 128 lines, not about 2,000), and Edwin found the tone right on 1.0.22 ("Done, all looks good").

@@ -2,11 +2,11 @@
 type: "[[task]]"
 id: TASK-0088
 title: "Refilling a shape on the tone layer no longer reads the whole page"
-status: doing
+status: done
 phase:
 owner: unassigned
 created: 2026-12-23
-updated: 2026-12-23
+updated: 2026-12-24
 source: ["Edwin's second fill on 1.0.16, 2026-12-23, 09:55: 20.4 s for 52 lines, of which about 11 s went into reading the page and selecting the area again", "Edwin, 2026-12-23: \"yes, Fill itself should be faster too ... can we not read the page with kotlin as well?\"", "Edwin, 2026-12-23, on a shape on the same layer as the tone: \"there might be times when this is a legitimate solution, in that case you create shade shapes to fill in\""]
 parent: "[[FEAT-0014-Fill-Is-Much-Faster]]"
 effort: "S"
@@ -69,3 +69,6 @@ When the lasso holds old tone among the user's things, the plugin checks the old
 ## Handoff
 
 **2026-12-23, 10:20. Everything in the Definition of Done is met.** The task stays `doing` only because [[TST-0012-Faster-Fill-On-Device]], the tablet check of the whole feature, has not been walked.
+
+## Close-out, 2026-12-24
+[[TST-0012-Faster-Fill-On-Device]] was walked on 2026-12-24 (step 6 on 128 lines, not about 2,000).

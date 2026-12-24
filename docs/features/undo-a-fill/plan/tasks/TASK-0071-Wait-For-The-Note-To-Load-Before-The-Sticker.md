@@ -2,11 +2,11 @@
 type: "[[task]]"
 id: TASK-0071
 title: "Wait for the note to load after opening the tone's layer, and send the sticker again when no box comes"
-status: doing
+status: done
 phase: 
 owner: unassigned
 created: 2026-12-20
-updated: 2026-12-20
+updated: 2026-12-24
 source: ["Edwin, 2026-12-20: \"The fill failed can you check whY?\""]
 parent: "[[FEAT-0009-Undo-A-Fill-With-One-Tap]]"
 effort: "S"
@@ -39,3 +39,6 @@ So the sticker went in while the note was loading again after the change of laye
 
 ## Handoff
 - 2026-12-20 12:40: in 1.0.6 (versionCode 25), in MyStyle on the tablet. Next: Edwin fills a new area and a Replace next to another fill, then undoes each; read `adb logcat -d -v time | rg TFTIME` right after. Look for "layer: opened", "sticker box after", "sent again" and the final "undo" words. Edwin still needs to hear that a sticker of 740 marks takes about 47 s to make, as slow as the old way.
+
+## Close-out, 2026-12-24
+The wait after opening the layer ran on the tablet (1.3 s with the opening, [[TASK-0085-Replace-Reads-Only-What-The-Lasso-Holds]], Notes), and [[TST-0008-Undo-A-Fill-On-Device]] held on the walk on build 1.0.27, 2026-12-24. The second send of a sticker was not seen on the tablet; only the stand-in tests cover it.

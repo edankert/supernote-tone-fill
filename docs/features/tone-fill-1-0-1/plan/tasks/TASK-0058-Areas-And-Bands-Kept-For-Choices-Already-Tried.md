@@ -2,11 +2,11 @@
 type: "[[task]]"
 id: TASK-0058
 title: "Areas and bands already worked out in this opening are kept, so going back to a choice already tried answers at once"
-status: doing
+status: done
 phase: 
 owner: unassigned
 created: 2026-12-18
-updated: 2026-12-18
+updated: 2026-12-24
 source: ["Edwin, 2026-12-18: \"Implement FEAT-0008, 0009 0010 and all the issues. (do not implement FEAT-0006 mark as larer, not really needed at the moment we will only do if this becomes an issue)\""]
 parent: "[[FEAT-0008-Tone-Fill-1-0-1]]"
 effort: "S"
@@ -29,7 +29,7 @@ On Shape tone's main screen, tapping Close gaps Small, then Off, then Small agai
 - [x] jest tests: Close gaps Small, Off, Small works the area out twice, not three times. Edge tone Width Narrow, Wide, Narrow works the band out twice. A fifth key drops the first.
 - [x] Fill and the cost line still use only work for the settings on the screen (`fillStateOf`). The "tap to result" line of [[TASK-0028-A-Tap-Answers-At-Once]] still measures from the first tap to the screen's answer, also when the answer is a kept one.
 - [x] **Memory.** The size of one kept band for the page-long line (1594 points, about 600,000 cells) is estimated from its arrays and written in Notes. If four bands would take more than about 100 MB, keep fewer bands and say so.
-- [ ] `npm test` (619 passed), `npx tsc --noEmit` (clean) and `npm run lint` pass. Lint waits on the two messages in `src/tone.ts` named in the Outcome.
+- [x] `npm test` (619 passed), `npx tsc --noEmit` (clean) and `npm run lint` pass. Lint waits on the two messages in `src/tone.ts` named in the Outcome. Evidence: On 2026-12-24 at 8d4fe9c, `npm test` ran 22 suites and 1056 tests with 0 failed, and `npx tsc --noEmit` and `npm run lint` were clean. The two lint messages in `src/tone.ts` are gone.
 
 ## Notes
 - [[TASK-0054-The-Screen-Uses-The-Native-Answer-Or-Falls-Back]] comes later. With the native module, a kept band holds the module's id for its grids, and going back to it asks the module only for the band's share. This task does not need to know about the module.
@@ -46,3 +46,6 @@ Going back to a choice already tried on Shape tone or Edge tone now takes the ke
 - Tests: four plan tests under "answers kept for choices already tried (TASK-0058)": Close gaps Small, Off, Small works the area out twice; Width Narrow, Wide, Narrow works the band out twice; a third width drops the first band; a fifth area key drops the first; a new opening starts empty; Fill's marks are never taken from other settings.
 - `npm run lint` scans only the plugin's code now. At the time of writing it reports one error and one warning, both in `src/tone.ts` (an unused `pow` and a shadowed `d`), in code another task was editing; nothing in the files of this task. The last Definition of Done line stays open until that is fixed.
 - Left for the tablet: the "area kept" line in the device log and the time to a kept answer (TST-0002, TST-0007).
+
+## Close-out, 2026-12-24
+On the walk on build 1.0.27, 2026-12-24 the log said "area kept" ([[TST-0002-Tone-Fill-On-Device]] step 57) and "band kept" ([[TST-0007-Band-And-Area-Worked-Out-Natively-On-Device]]).

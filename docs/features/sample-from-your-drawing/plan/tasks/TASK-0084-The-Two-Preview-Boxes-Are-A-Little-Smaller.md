@@ -2,11 +2,11 @@
 type: "[[task]]"
 id: TASK-0084
 title: "The two preview boxes are a little smaller, 45 mm a side"
-status: doing
+status: done
 phase: 
 owner: unassigned
 created: 2026-12-23
-updated: 2026-12-23
+updated: 2026-12-24
 source: ["Edwin, 2026-12-23, about 1.0.10: \"yes, the picture with the movable frame covers exactly that, the text was for a previous version, but I think we can make the preview + overview area a little smaller, especially since the overview section is already quite good to look at.\""]
 parent: "[[FEAT-0012-The-Sample-Shows-Part-Of-Your-Own-Drawing]]"
 effort: "S"
@@ -36,3 +36,6 @@ The picture of the whole area (the *overview*) and the sample beside it become 5
 - **On the tablet, 1.0.11, 2026-12-23:** the log shows two lists that still scroll, by 161 and 63 layout units. In 1.0.10 there were three, by 197, 99 and 32. The shortest, read as the main page, no longer scrolls. Whether both boxes are still large enough is for Edwin to say.
 - **Checked on the Mac, 2026-12-23:** 866 jest tests in 15 suites, tsc and lint, all without a failure. The README names no size, and TST-0010 now says 4.5 cm. The tablet box is open.
 - **Edwin, 2026-12-23, on the size of the two boxes:** "The boxes are great size". What is left of the last box above is a look at whether the main page of Shape tone fits without "▼ More below".
+
+## Close-out, 2026-12-24
+[[TST-0010-The-Sample-From-Your-Own-Drawing-On-Device]] was walked on the walk on build 1.0.27, 2026-12-24.

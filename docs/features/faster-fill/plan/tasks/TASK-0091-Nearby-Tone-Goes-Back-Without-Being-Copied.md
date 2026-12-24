@@ -2,11 +2,11 @@
 type: "[[task]]"
 id: TASK-0091
 title: "Nearby tone goes back without being copied"
-status: doing
+status: done
 phase:
 owner: unassigned
 created: 2026-12-23
-updated: 2026-12-23
+updated: 2026-12-24
 source: ["Edwin, 2026-12-23: \"the edge fill feels slower then the shape fill, could this be the case?\"; earlier the same day: \"yes, Fill itself should be faster too\""]
 parent: "[[FEAT-0014-Fill-Is-Much-Faster]]"
 effort: "S"
@@ -73,3 +73,6 @@ Edwin drew two edge fills with Replace on the big shape, and was asked to look a
 - **They come back unchanged.** The second fill logged "of the 1310 nearby strokes that went back as held, 1310 unchanged, 0 missing, 0 different".
 - **The sticker was also written faster,** by about 2 s. The reason is not known.
 - **What is left of the 23.1 s:** the sticker 5.7 s, reading the selection 3.6 s, placing 2.8 s, reading the points 2.6 s, making the new strokes 2.6 s, opening the layer 1.3 s, saving the note 1.2 s, selecting 0.9 s, and about 2.4 s of smaller steps. [[TASK-0081-Kotlin-Reads-The-Page-And-The-Old-Tone]] could take off part of the reading of the points.
+
+## Close-out, 2026-12-24
+[[TST-0012-Faster-Fill-On-Device]] was walked on 2026-12-24 (step 6 on 128 lines, not about 2,000). The nearby strokes had come back unchanged on 1.0.22.

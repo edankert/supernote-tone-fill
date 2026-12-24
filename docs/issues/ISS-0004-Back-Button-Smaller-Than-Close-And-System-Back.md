@@ -72,3 +72,6 @@ Since build 1.0.23 the ‹ comes from the shared title bar of [[FEAT-0015-The-Sc
 - [x] Plan the fix under a feature for Tone Fill's next release: [[TASK-0060-A-Back-Button-As-Big-As-Close]] under [[FEAT-0008-Tone-Fill-1-0-1]] (2026-12-18).
 - [x] Add a step for the ‹ size to [[TST-0002-Tone-Fill-On-Device]]: step 55 (2026-12-18).
 - [x] Risk scan: no trigger applies (no new dependency, setting, path, long step or exposure).
+
+## Close-out check, 2026-12-24
+Stays open: no screenshot of Supernote's back icon and no sizes were taken.

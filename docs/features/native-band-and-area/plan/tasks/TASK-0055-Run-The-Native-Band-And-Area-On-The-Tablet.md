@@ -6,7 +6,7 @@ status: doing
 phase:
 owner: unassigned
 created: 2026-12-18
-updated: 2026-12-18
+updated: 2026-12-24
 source: ["Edwin, 2026-12-18: \"we have done the probe in the persepective project write up the implementation feature instead\""]
 parent: "[[FEAT-0010-Band-And-Area-Worked-Out-In-Native-Code]]"
 effort: "S"
@@ -22,8 +22,8 @@ tests: ["[[TST-0007-Band-And-Area-Worked-Out-Natively-On-Device]]"]
 The figures of this feature are estimates until Edwin runs a build on the tablet. This task makes a build that also compares the native answer with the JavaScript one once, hands it to Edwin, reads the device log, and then takes the comparison out again. It follows Perspective Guides' TASK-0098 and TASK-0099.
 
 ## Definition of Done
-- [ ] A build for this run does, once after each plugin start, the JavaScript band and area beside the native ones, and logs "TFTIME screen: band compare cells native N, js N, differ D" and the same for the area. It also logs the JavaScript's time. That first band costs about 30 s more on the long line; the screen says "Working out the tone…" meanwhile.
-- [ ] The build is installed with `npm run install:device`, and Edwin is told its version. It is the build of [[TASK-0064-Build-1-0-1-And-Walk-Its-Tablet-Checks]], so this run shares one sitting with the other 1.0.1 checks.
+- [x] A build for this run does, once after each plugin start, the JavaScript band and area beside the native ones, and logs "TFTIME screen: band compare cells native N, js N, differ D" and the same for the area. It also logs the JavaScript's time. That first band costs about 30 s more on the long line; the screen says "Working out the tone…" meanwhile. Evidence: the builds from 1.0.1 had `COMPARE_NATIVE_WITH_JS` on until 1.0.20, and logged "differ 0" (Notes below; the JavaScript time is part of the 16.4 s named there).
+- [x] The build is installed with `npm run install:device`, and Edwin is told its version. It is the build of [[TASK-0064-Build-1-0-1-And-Walk-Its-Tablet-Checks]], so this run shares one sitting with the other 1.0.1 checks. Evidence: build 1.0.1 was made, put in `MyStyle` and named to Edwin ([[TASK-0064-Build-1-0-1-And-Walk-Its-Tablet-Checks]], Notes); [[TST-0002-Tone-Fill-On-Device]] Evidence, step 54, was run on it.
 - [ ] Edwin runs [[TST-0007-Band-And-Area-Worked-Out-Natively-On-Device]]. The host log and the TFTIME lines are read over USB (`adb logcat -d | rg 'TFTIME|nativeCodePackage|getPackages|ClassNotFound|Failed to load'`) soon after, since the tablet's log keeps only a minute or two. The result goes into TST-0007's Evidence and the working ledger.
 - [ ] **Pass:** the host loads `app.npk` and finds Tone Fill's package; "differ 0" for the band and the area; the band native under 5000 ms on the long line; the area native under 500 ms on the 872-point outline; taps answer within a second during the work. **Miss on time only:** [[TASK-0056-Use-The-Tablets-Four-Cores-Optional]] is put to Edwin with the measured figures. **Differ above 0:** the cells that differ are logged by position, and the cause is fixed in Kotlin before anything ships.
 - [ ] The comparison is removed, and `npm test`, `npx tsc --noEmit`, `npm run lint` and `npm run build:plugin` pass.
@@ -35,3 +35,6 @@ The figures of this feature are estimates until Edwin runs a build on the tablet
 - **The code of the comparison stays,** behind `COMPARE_NATIVE_WITH_JS` (now false), so a later change to the Kotlin can be compared again. So the box "The comparison is removed" is not ticked.
 - Read the module's own time (K in "in Kotlin K ms") beside the whole time (N). A large gap means the bridge or the unpacking costs too much, which [[TASK-0052-The-Closed-Area-Search-In-Kotlin]] then revisits.
 - Record the "marks" step's time too. If it is now the slowest step of the screen, that is a follow-up, not part of this feature.
+
+## Close-out check, 2026-12-24
+Still open: the host's load lines were not recorded; the first area after loading took 711 ms against 500, so [[TASK-0056-Use-The-Tablets-Four-Cores-Optional]] is Edwin's to decide; the comparison is switched off, not removed; RISK-0004 has no tablet load lines, times or memory.

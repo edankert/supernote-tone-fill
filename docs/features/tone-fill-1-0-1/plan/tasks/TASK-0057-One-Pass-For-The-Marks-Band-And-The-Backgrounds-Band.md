@@ -2,11 +2,11 @@
 type: "[[task]]"
 id: TASK-0057
 title: "The band for the marks and the band for the background are found in one pass"
-status: doing
+status: done
 phase: 
 owner: unassigned
 created: 2026-12-18
-updated: 2026-12-18
+updated: 2026-12-24
 source: ["Edwin, 2026-12-18: \"Implement FEAT-0008, 0009 0010 and all the issues. (do not implement FEAT-0006 mark as larer, not really needed at the moment we will only do if this becomes an issue)\""]
 parent: "[[FEAT-0008-Tone-Fill-1-0-1]]"
 effort: "M"
@@ -54,3 +54,6 @@ Notes on the Definition of Done:
 - **Breaking it once:** making `forInk` return the marks' own rule (`forInk: () => groundFor(ownInk)`) failed three tests (both equality tests and the wider-under-ink test). Put back. Taking the ink rule out of `plainCells` alone changes nothing, because no ink cell has a share above 0 at its centre; the difference between the rules is in the cells added under the ink, so that is what the tests catch.
 - **Left as it was:** `fillMarks` (the direct path used by tests) still calls `edgeBandOf` and `insideOf` twice. The screen works through `workOut`, which is the one that matters; `fillMarks` is not on the tablet's path.
 - **Waits for the tablet:** the 58.7 s to about 29.5 s check on a page-long line with Shade White and a Dark grey background.
+
+## Close-out, 2026-12-24
+The tablet check named under Notes is covered: [[TST-0007-Band-And-Area-Worked-Out-Natively-On-Device]] walked a long line with Shade White and a Dark grey background on the walk on build 1.0.27, 2026-12-24, and the band took 1.7 to 2.5 s.

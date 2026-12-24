@@ -2,11 +2,11 @@
 type: "[[task]]"
 id: TASK-0066
 title: "Drop-downs for Preset, Pattern, Angle and Reach"
-status: doing
+status: done
 phase:
 owner: unassigned
 created: 2026-12-19
-updated: 2026-12-19
+updated: 2026-12-24
 source: ["Edwin, 2026-12-19: \"Read /Users/Edwin/Dev/repos/supernote-plugins-common/docs/reference/REF-0009-Screen-Sizes-And-The-Supernote-Models.md (\"More below\") and REF-0008-Screens-Shared-By-The-Plugins.md (\"The drop-down\") in the same folder. Give the \"More below\" bar its top line, then copy src/DropDown.tsx and its test from supernote-composition-guides and use it for Preset, Pattern, Angle and Reach.\"","supernote-plugins-common REF-0008 Screens shared by the plugins, \"The drop-down: one value from a list, picked in place\" (/Users/Edwin/Dev/repos/supernote-plugins-common/docs/reference/REF-0008-Screens-Shared-By-The-Plugins.md)"]
 parent: "[[FEAT-0011-Drop-Downs-And-A-Line-Over-More-Below]]"
 effort: "M"
@@ -62,3 +62,6 @@ The rule is supernote-plugins-common REF-0008, "The drop-down: one value from a 
 - **Removed.** Nothing needs more than four buttons in a row any more, so `EDGE_PATTERN_PER_ROW`, `CHOICES_PER_ROW`, `MAX_CHOICES_IN_ONE_ROW`, `choicesPerRow` and `choiceRows` are gone from `src/plan.ts`, and `choiceGroup` has one path. Two unit tests were renamed and rewritten to check the choice lists (Strokes last in Edge tone; every button row has at most four choices); three other tests lost a `choiceRows` line that only re-checked the same lists.
 - **Counts.** `npm test`: 712 passed before (726 less the 14 copied drop-down tests), 726 passed after, 11 suites. `npx tsc --noEmit` and `npm run lint` clean.
 - **Docs.** TST-0002 Expect 24, TST-0003 steps 6 and 9 with their Expects and the quoted test name, TST-0004 Expect 1 and the quoted test name, and the README's Preset and Pattern lines now describe lists. The README's Reach line did not speak of tapping buttons, so it is unchanged.
+
+## Close-out, 2026-12-24
+[[TST-0009-Drop-Downs-And-The-More-Below-Bar-On-Device]] steps 1 to 9 held on the walk on build 1.0.27, 2026-12-24.

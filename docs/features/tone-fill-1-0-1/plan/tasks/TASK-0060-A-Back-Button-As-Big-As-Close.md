@@ -2,11 +2,11 @@
 type: "[[task]]"
 id: TASK-0060
 title: "The back button on the sub-pages is drawn as big as ✕"
-status: doing
+status: done
 phase: 
 owner: unassigned
 created: 2026-12-18
-updated: 2026-12-18
+updated: 2026-12-24
 source: ["Edwin, 2026-12-18: \"Implement FEAT-0008, 0009 0010 and all the issues. (do not implement FEAT-0006 mark as larer, not really needed at the moment we will only do if this becomes an issue)\""]
 parent: "[[FEAT-0008-Tone-Fill-1-0-1]]"
 effort: "S"
@@ -27,7 +27,7 @@ The cause: ‹ is a text character, a quotation mark, drawn at the ✕'s font si
 - [x] The tap area stays at least `styles.barButton` (72 units high, 20 units of padding each side), and `accessibilityLabel="Back"` stays.
 - [x] Every sub-page shows the new arrow: Tone, Shading, Shadow and Layer.
 - [x] `npm test`, `npx tsc --noEmit` and `npm run lint` pass.
-- [ ] On the tablet: [[TST-0002-Tone-Fill-On-Device]] step 55 (the main session walks it with Edwin in [[TASK-0064-Build-1-0-1-And-Walk-Its-Tablet-Checks]]).
+- [x] On the tablet: [[TST-0002-Tone-Fill-On-Device]] step 55 (the main session walks it with Edwin in [[TASK-0064-Build-1-0-1-And-Walk-Its-Tablet-Checks]]). Evidence: Edwin on 1.0.1, 2026-12-19, "The back arrow looks good for all additional pages" ([[TST-0002-Tone-Fill-On-Device]], Evidence, step 55). No screenshot was taken and no size was measured.
 
 ## Outcome
 `TitleBar` in `App.tsx` now draws the back button as a `View` styled `styles.backChevron` (22 × 22, white left and bottom border of 2, turned 45 degrees, `marginLeft: 8`). The Pressable is unchanged, so the tap area (`styles.barButton`) and `accessibilityLabel="Back"` stay. All four sub-pages use `TitleBar`, so all show the new arrow. The tablet step 55 of TST-0002 is still open; if the arrow looks too big or small there, only the numbers change.
@@ -37,3 +37,6 @@ The cause: ‹ is a text character, a quotation mark, drawn at the ✕'s font si
 - The rule for the shared title bar is in supernote-plugins-common `docs/reference/REF-0008-Screens-Shared-By-The-Plugins.md`, "The back button ‹ is too small".
 - Not measured yet: the Supernote's own back icon. Step 55 of TST-0002 compares the two on the tablet; if the arrow then looks too big or too small, only the numbers in the style change.
 - Files: `App.tsx` only (`TitleBar` about line 158, `styles.barIcon` and a new style about line 1121).
+
+## Close-out, 2026-12-24
+The button was later redrawn after Supernote's own (build 1.0.23). [[ISS-0004-Back-Button-Smaller-Than-Close-And-System-Back]] stays open because no size was measured.

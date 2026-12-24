@@ -2,11 +2,11 @@
 type: "[[task]]"
 id: TASK-0052
 title: "The closed-area search in Kotlin, giving the same cells as the JavaScript"
-status: doing
+status: done
 phase:
 owner: unassigned
 created: 2026-12-18
-updated: 2026-12-18
+updated: 2026-12-24
 source: ["Edwin, 2026-12-18: \"we have done the probe in the persepective project write up the implementation feature instead\""]
 parent: "[[FEAT-0010-Band-And-Area-Worked-Out-In-Native-Code]]"
 effort: "M"
@@ -29,7 +29,7 @@ Shape tone looks for the closed area again on every tap on Close gaps or Inner s
 - [x] **A fixture shared by jest and JUnit,** as Perspective Guides' TASK-0102 did it. A checked-in file under `android/app/src/test/resources/` holds several inputs (a closed outline; one with a small gap, with Close gaps Off, Small and Large; nested shapes with Inner shapes Fill, Skip and Each; a stroke wider than the gap) and the JavaScript's answer for each as a hash and a count of cells. A jest test fails if the JavaScript no longer gives that answer; a JUnit test fails if the Kotlin does not. An environment variable regenerates the file after a deliberate rule change, as `UPDATE_INK_FIXTURE=1` does there.
 - [x] JUnit tests also check the edges: an outline at the page's edge, a gap exactly the Close gaps width, an area of just under and just at the smallest area kept.
 - [x] Breaking the rule once in Kotlin (for example the smallest area by one cell) makes a JUnit test fail; this is tried once and restored, and written in Notes.
-- [ ] `cd android && ./gradlew :app:testDebugUnitTest`, `npm test`, `npx tsc --noEmit` and `npm run lint` pass. [[TST-0001-Unit-Tests]] lists the new tests and counts, and covers [[FEAT-0010-Band-And-Area-Worked-Out-In-Native-Code]].
+- [x] `cd android && ./gradlew :app:testDebugUnitTest`, `npm test`, `npx tsc --noEmit` and `npm run lint` pass. [[TST-0001-Unit-Tests]] lists the new tests and counts, and covers [[FEAT-0010-Band-And-Area-Worked-Out-In-Native-Code]]. Evidence: On 2026-12-24 at 8d4fe9c, `npm test` ran 22 suites and 1056 tests with 0 failed, and `npx tsc --noEmit` and `npm run lint` were clean. The JUnit run of 2026-12-23 13:16 (`android/app/build/test-results/testDebugUnitTest/`) had 43 tests and 0 failed, and nothing under `android/` changed after it (last commit ba7cb28). [[TST-0001-Unit-Tests]] now lists the area tests and covers FEAT-0010.
 
 ## Notes
 - The screen does not call the module yet; [[TASK-0054-The-Screen-Uses-The-Native-Answer-Or-Falls-Back]] does.
@@ -60,3 +60,6 @@ Results:
 Fix after CI failed on Node 20: sine and cosine differ in their last digits between Node versions, so the fixture's generated coordinates did not match the file written on the Mac. `fixtureCases` now rounds every coordinate and width to 3 decimals before they are used for the expected answers and written to the file, so the inputs are exact numbers on every platform. `area-fixture.txt` was regenerated; JavaScript and Kotlin still check the same answers.
 
 Left open: [[TST-0001-Unit-Tests]] does not list the new tests yet (the closer adds them), and `npm run lint` was not run because it also scans `tools/`, where it already fails; the same lint over the code folders is clean.
+
+## Close-out, 2026-12-24
+The comparison on the tablet logged "differ 0" for seven areas ([[TASK-0055-Run-The-Native-Band-And-Area-On-The-Tablet]], Notes).

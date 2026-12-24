@@ -22,10 +22,10 @@ All of 1.0.1 reaches the tablet in one build, so Edwin can check it in one sitti
 
 ## Definition of Done
 - [ ] Every task before this one in the order of FEAT-0008's `plan/PLAN.md` is done, except [[TASK-0055-Run-The-Native-Band-And-Area-On-The-Tablet]] and [[TASK-0063-Run-Undo-Of-A-Fill-On-The-Tablet]], which run in this sitting.
-- [ ] `npm run build:plugin` makes the build, with the one-time comparison of [[TASK-0055-Run-The-Native-Band-And-Area-On-The-Tablet]] in it. `npm run install:device` puts it on the tablet, and Edwin is told the version.
+- [x] `npm run build:plugin` makes the build, with the one-time comparison of [[TASK-0055-Run-The-Native-Band-And-Area-On-The-Tablet]] in it. `npm run install:device` puts it on the tablet, and Edwin is told the version. Evidence: Notes, 2026-12-18 22:41, build 1.0.1 with the comparison on, put in `MyStyle`.
 - [ ] Edwin walks, in this order: [[TST-0002-Tone-Fill-On-Device]] steps 54 to 57 (the full page, the back button, the tag, the kept area), [[TST-0007-Band-And-Area-Worked-Out-Natively-On-Device]] (the native band and area, and the one pass), and [[TST-0008-Undo-A-Fill-On-Device]] (undo). The log is read after each check, as each check says.
-- [ ] Each result goes into the check's Evidence and the working ledger (`docs/releases/ledgers/`).
-- [ ] A step that fails gets its fix under the task that built it, and only that step is walked again on a new build.
+- [x] Each result goes into the check's Evidence and the working ledger (`docs/releases/ledgers/`). Evidence: the 2026-12-24 entries in TST-0002, 0007 and 0008 and in `docs/releases/ledgers/WORKING-supernote.json` (commit 4d3e582).
+- [x] A step that fails gets its fix under the task that built it, and only that step is walked again on a new build. Evidence: step 54 failed on 1.0.1, was fixed under [[TASK-0061-A-Fill-Goes-On-The-Page-As-One-Sticker]] and passed on 1.0.27 ([[TST-0002-Tone-Fill-On-Device]], Evidence).
 - [ ] After the sitting, [[TASK-0055-Run-The-Native-Band-And-Area-On-The-Tablet]] takes the comparison out, and the build without it is the 1.0.1 candidate. Edwin is told its version.
 
 ## The one walk on 1.0.27 (versionCode 46)
@@ -64,3 +64,6 @@ Not in the walk: tone from 1.0.6 or earlier (TST-0002 step 56, TST-0011 steps 2 
 - 2026-12-20 11:27: built 1.0.4 (versionCode 23) with TASK-0067 (a Replace keeps undo when the lasso also catches nearby tone), COMPARE_NATIVE_WITH_JS still on. `ToneFill.snplg` is 940,455 bytes, md5 5e137785aa5e5884961a20201a3fafba; the same md5 is in /sdcard/MyStyle/ToneFill.snplg.
 - 2026-12-20 12:01: built 1.0.5 (versionCode 24) with FEAT-0012 (the sample shows part of the user's own area, and a drag moves it), COMPARE_NATIVE_WITH_JS still on. `ToneFill.snplg` is 942,399 bytes, md5 019bb3666712ad195b969ad720cd0305; the same md5 is in /sdcard/MyStyle/ToneFill.snplg.
 - 2026-12-20 12:38: built 1.0.6 (versionCode 25) with TASK-0071 (wait 1000 ms after opening the tone's layer; the sticker sent again when no box comes) and the bigger sample of TASK-0069, COMPARE_NATIVE_WITH_JS still on. `ToneFill.snplg` is 942,641 bytes, md5 52933b9078c51956b2a85eee772195e4; the same md5 is in /sdcard/MyStyle/ToneFill.snplg.
+
+## Close-out check, 2026-12-24
+Still open: not every earlier task is done, TST-0002 step 56 was not walked, and the comparison is switched off rather than taken out.

@@ -6,7 +6,7 @@ status: doing
 phase:
 owner: unassigned
 created: 2026-12-20
-updated: 2026-12-20
+updated: 2026-12-24
 source: ["Edwin, 2026-12-20: \"Replace the made up example but I am not sure if a crop is going to work but let's try. Any chance the person could move/pan/scroll the crop to an area of interest?\""]
 parent: "[[FEAT-0012-The-Sample-Shows-Part-Of-Your-Own-Drawing]]"
 effort: "M"
@@ -57,3 +57,6 @@ Constraints: other plugins are named only in notes under `docs/`: never in the c
 Done in `App.tsx`. `sampleShown` is the real sample (`realSample`) when the latest marks of this opening hold marks, else the made-up one; the Sample row's text comes from `sampleDescription`. The window's place is one state (`dragged`: the opening and the corner); it counts only for the opening it was set in, so a new lasso starts at the middle. The drag is a `PanResponder` on a `View` round the sample: it claims the touch, refuses to give it up, keeps the corner in a ref while the finger moves, draws again at most every `SAMPLE_DRAG_REDRAW_MS`, and sets the corner when the finger lifts. A touch under 8 layout units is a tap; two taps that `isDoubleTap` accepts clear the corner. A drag's end writes `sample: at x, y, moved n times` to the device log. The row's footer comment and the work comments were updated.
 
 Not checked here: the box about a drop-down list open over the page. `src/DropDown.tsx` draws its backdrop as a full-size `Pressable` in the host, so it should take the tap before the sample does, but only the tablet shows it (TST-0009 step 4, and TST-0010). Nothing about the drag, the redraw rate or the list staying still can be checked off the tablet.
+
+## Close-out check, 2026-12-24
+The open box stays: the walk asked Edwin to tap outside the open list, and no record says the tap was on the sample.

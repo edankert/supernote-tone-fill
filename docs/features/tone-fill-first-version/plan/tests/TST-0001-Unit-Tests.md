@@ -5,14 +5,14 @@ title: "Unit tests"
 status: active
 owner: user:edwin
 created: 2026-12-12
-updated: 2026-12-22
+updated: 2026-12-24
 source: ["Edwin, 2026-12-12: \"Create the Tone Fill project and the initial plugin. (do not use any of the Palette code!)\""]
 scope: feature
 level: unit
 entrypoint: "npm test"
 command: "npm test"
 last_verified: ""
-covers: ["[[FEAT-0001-Tone-Fill-First-Version]]", "[[FEAT-0002-Line-Styles]]", "[[FEAT-0003-Edge-Tone]]", "[[FEAT-0004-Shadows-And-The-Light]]", "[[FEAT-0005-Fixes-After-Trying-Build-0-1-11]]", "[[FEAT-0015-The-Screens-Look-Like-Supernotes-Own-Plugin]]"]
+covers: ["[[FEAT-0001-Tone-Fill-First-Version]]", "[[FEAT-0002-Line-Styles]]", "[[FEAT-0003-Edge-Tone]]", "[[FEAT-0004-Shadows-And-The-Light]]", "[[FEAT-0005-Fixes-After-Trying-Build-0-1-11]]", "[[FEAT-0010-Band-And-Area-Worked-Out-In-Native-Code]]", "[[FEAT-0015-The-Screens-Look-Like-Supernotes-Own-Plugin]]"]
 issues: []
 tasks: ["[[TASK-0001-New-Repo-Build-Scaffold-And-Icons]]", "[[TASK-0002-Inside-Of-An-Outline-And-Tone-Marks]]", "[[TASK-0003-Tone-Fill-Button-Screen-And-Drawing]]", "[[TASK-0005-More-Fades-On-A-Fade-Page]]", "[[TASK-0006-Tone-Page-And-Named-Values]]", "[[TASK-0007-Tidy-The-Main-Screen]]", "[[TASK-0008-Replace-Removes-Only-Tone-The-Plugin-Drew]]", "[[TASK-0009-Solid-Pattern-And-White-Shade]]", "[[TASK-0010-Repeat-Tone-Menu-Item]]", "[[TASK-0011-Replace-Uses-The-Old-Rule-On-A-Separate-Tone-Layer]]", "[[TASK-0012-Fades-That-Follow-The-Outline]]", "[[TASK-0013-Lines-That-Run-Along-The-Walls]]", "[[TASK-0014-Hand-Row-And-Lines-That-Break-Up-Toward-The-Light]]", "[[TASK-0015-Layered-Pattern]]", "[[TASK-0016-Style-Row]]", "[[TASK-0017-Each-Enclosed-Area-Shaded-As-Its-Own-Form]]", "[[TASK-0018-Round-Zones-For-The-Outline-Fade]]", "[[TASK-0019-Edge-Tone-Band-And-Its-Fade]]", "[[TASK-0020-Strokes-Pattern]]", "[[TASK-0021-Edge-Tone-Lasso-Item-And-Screen]]", "[[TASK-0022-Shadow-Profile-Reach-Boundary-And-Core]]", "[[TASK-0023-Edge-Tone-Reads-The-Light-Form-And-Cast]]", "[[TASK-0024-The-Light-And-Shadow-Rows-On-The-Screen]]", "[[TASK-0025-Presets-Stay-Chosen-When-The-Pattern-Changes]]", "[[TASK-0026-A-Picture-For-Each-Lasso-Item-And-No-Repeat-Tone]]", "[[TASK-0027-Samples-That-Show-What-Will-Be-Drawn]]", "[[TASK-0028-A-Tap-Answers-At-Once]]", "[[TASK-0029-Settings-Kept-Between-Runs-Of-The-Plugin]]"]
 artifacts: []
@@ -37,7 +37,7 @@ The tone maths, the screen's rules and the version script behave as their task n
 2. Run `cd android && ./gradlew :app:testDebugUnitTest` for the Kotlin module's tests (JDK 21 and the Android SDK needed; `JAVA_HOME` and `ANDROID_HOME` set).
 
 ## Expect
-Every suite in `__tests__/` passes, 22 on 2026-12-23. The oldest four are `__tests__/tone.test.ts` (the inside of an outline and the marks), `__tests__/plan.test.ts` and `__tests__/outline.test.ts` (the screen's rules and shapes as outlines), and `__tests__/bumpVersion.test.ts` (the version raise before a build).
+Every suite in `__tests__/` passes, 22 on 2026-12-23. The oldest four are `__tests__/tone.test.ts` (the inside of an outline and the marks), `__tests__/plan.test.ts` and `__tests__/outline.test.ts` (the screen's rules and shapes as outlines), and `__tests__/bumpVersion.test.ts` (the version raise before a build). The closed area in Kotlin ([[FEAT-0010-Band-And-Area-Worked-Out-In-Native-Code]]) is checked by `__tests__/area-fixture.test.ts` and, on the same fixture, by the 8 JUnit tests of `ToneFillAreaTest`.
 
 ## Not this check
 Nothing here runs on a Supernote. What the device does is [[TST-0002-Tone-Fill-On-Device]].

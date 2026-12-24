@@ -2,11 +2,11 @@
 type: "[[task]]"
 id: TASK-0085
 title: "Replace reads only what the lasso holds, not the whole page"
-status: doing
+status: done
 phase:
 owner: unassigned
 created: 2026-12-23
-updated: 2026-12-23
+updated: 2026-12-24
 source: ["Edwin, 2026-12-23, asked whether Fill, and not only the preview, should be faster: \"yes, Fill itself should be faster too ... can we not read the page with kotlin as well?\"", "The trial on the tablet with 1.0.11, 2026-12-23: getElements takes 3.2 to 3.4 s for 3,314 items through Kotlin as well as through JavaScript"]
 parent: "[[FEAT-0014-Fill-Is-Much-Faster]]"
 effort: "M"
@@ -41,7 +41,7 @@ A fill with Replace reads every item on the page before it does anything else, a
 - [x] The log says `replace: from the lasso, …` with the items held, tagged, to remove and nearby, or `replace: from the page, because …`.
 - [x] `npm test`, `npx tsc --noEmit` and `npm run lint` pass, and [[TST-0001-Unit-Tests]] has the run.
 - [x] **The new tone never takes the place of an old selection.** Before the sticker goes on the page, the plugin waits until the tablet no longer reports the selection it closed. When that selection does not go away, the sticker is not sent and the fill goes through the note's file. The stand-in for the tablet in the jest tests keeps reporting a closed selection for a while, as the tablet does.
-- [ ] On the tablet: a Replace over a large fill, a Replace with nearby tone, a Replace with the outline on the tone's layer and a fill without old tone all give the right page, undo brings the old tone back, and the times are in Notes.
+- [x] On the tablet: a Replace over a large fill, a Replace with nearby tone, a Replace with the outline on the tone's layer and a fill without old tone all give the right page, undo brings the old tone back, and the times are in Notes. Evidence: Notes, "On the tablet" for 1.0.16 to 1.0.18, has the right page and the times for a first fill, a large Replace and two Replaces with nearby tone, and Edwin saw undo bring the old tone back on 1.0.17; [[TST-0008-Undo-A-Fill-On-Device]] steps 2, 3 and 9 held on the walk on build 1.0.27, 2026-12-24. With the outline on the tone's layer the page is right and undo is emptied, which the screen says beforehand ([[TASK-0086-The-Page-Says-When-Replace-Will-Empty-Undo]]). Undo takes one tap more when the outline is on another layer.
 
 ## Notes
 - **Where the time went, 1.0.11, 2026-12-23** (Dots, 1,537 new strokes, 2,005 old ones, 3,837 items): `getElements` 5.7 s, points of 3,647 strokes 3.8 s, making 4.8 s, sticker 3.5 s, opening the layer and its wait 1.1 s, `lassoElements` 0.5 s, `getLassoElements` 1.8 s, comparing 0.6 s, delete 0.3 s, placing 2.3 s, saving 0.8 s. The whole fill took 26.4 s.
