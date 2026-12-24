@@ -69,6 +69,8 @@ related: ["[[ISS-0004-Back-Button-Smaller-Than-Close-And-System-Back]]", "[[FEAT
 - 2026-12-23, on the Mac, tree of cd077a8 plus notes: `npx jest --silent`: 22 passed, 22 total suites; 1044 passed, 1044 total tests. `npx tsc --noEmit` and `npm run lint` clean.
 - 2026-12-23, on the tablet, build 1.0.23: Edwin walked [[TST-0013-The-New-Look-And-The-Help-Page-On-Device]]. All steps held but step 6, which was not walked as written.
 - 2026-12-23, on the Mac, after TASK-0096: `npx jest --silent`: 22 suites; 1046 tests, 0 failed. `npx tsc --noEmit` and `npm run lint` clean.
+- 2026-12-24, on the Mac, after TASK-0098: 22 suites; 1051 tests, 0 failed. `npx tsc --noEmit` and `npm run lint` clean.
+- 2026-12-24, on the tablet, build 1.0.26: Edwin walked step 6 of TST-0013, so every step has held. The help page is ready 0.16 s after the tap, its pictures after 0.64 s.
 
 ## Review
 **Round 1, 2026-12-23, on eab15ec, two reviewers at once in their own copies: changes-requested.** Neither found a fault a user would notice. Refuted claims:
@@ -87,5 +89,4 @@ Observations left as they are:
 **Round 2, 2026-12-23, on aec556b, one reviewer: changes-requested, for one gap in a test.** Findings 1, 2, 4 and 5 are fixed, and so is "Cancel". Finding 3 was fixed only for the time the main screen is drawn: a call of `helpTopics` while `App.tsx` loads still passed, because the count was set to 0 after that. The plugin itself is right. Fixed after the round: `screens.test.tsx` now also keeps the count from the moment `App.tsx` is loaded. With such a call put in, 2 of its 21 tests fail; without it all pass. No reviewer has looked at this last change.
 
 ## What is left (2026-12-24)
-1. Edwin installs 1.0.26 and walks step 6 of [[TST-0013-The-New-Look-And-The-Help-Page-On-Device]]: a bent line, "Edge tone", "?", ‹, "Fill". Then the ledger gets a new entry. That walk also shows whether the help page now opens at once ([[TASK-0098-The-Help-Page-Opens-At-Once]]).
-2. After that the feature closes. Edwin, 2026-12-24: "yes to both", to closing it once the check passes although no reviewer has seen the last change to a test, and to the white patch behind the small sun ([[TASK-0097-A-White-Patch-Behind-The-Small-Sun]]). TASK-0098 came after that yes and no reviewer has seen it either, so Edwin is told so when the feature closes.
+All tasks are done and TST-0013 has passed. Edwin said "yes to both" on 2026-12-24, to closing the feature once the check passes although no reviewer has seen the last change to a test. The feature still says "doing" for one reason: the last review verdict is "changes-requested", the validator takes "done" only with "approved", and the author may not change a reviewer's verdict. Asked of Edwin on 2026-12-24: may the review be recorded as approved on Edwin's decision, which then also covers the change of [[TASK-0098-The-Help-Page-Opens-At-Once]] that no reviewer has seen? Advice: yes.

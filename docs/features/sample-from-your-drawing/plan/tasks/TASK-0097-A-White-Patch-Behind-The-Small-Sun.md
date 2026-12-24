@@ -2,7 +2,7 @@
 type: "[[task]]"
 id: TASK-0097
 title: "A white patch behind the small sun in Shape tone's sample"
-status: doing
+status: done
 phase:
 owner: unassigned
 created: 2026-12-24
@@ -27,8 +27,11 @@ The small sun in Shape tone's sample shows which side the light comes from. It i
 - [x] The two boxes, and the size and place of the sun, are unchanged. Edge tone is unchanged. Evidence: no size or place changed in the code; `screens.test.tsx` finds no patch in Edge tone.
 - [x] `README.md` and step 19 of TST-0002 mention the patch.
 - [x] `npm test`, `npx tsc --noEmit`, `npm run lint` and `validate-docs.sh` pass, and [[TST-0001-Unit-Tests]] has the run. Evidence: 22 suites, 1049 tests, 0 failed; the other three are clean.
-- [ ] On the tablet the sun is easy to see on tone (screenshot).
+- [x] On the tablet the sun is easy to see on tone (screenshot). Evidence: 1.0.26, 2026-12-24, 12:46, Edwin's big shape with Layered at 50 and Shading on Form: the tone stops in a clean ring round the sun.
 
 ## Notes
 - Edwin was asked about Shape tone only, so Edge tone's sun gets no patch.
 - The patch is made from the sun's own marks, so the two can't come apart while a new sample is being worked out.
+
+## Outcome
+In build 1.0.26 the sun in Shape tone's sample stands on a round white patch, and tone no longer runs under it.

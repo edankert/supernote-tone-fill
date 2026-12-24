@@ -2,7 +2,7 @@
 type: "[[task]]"
 id: TASK-0098
 title: "The help page opens at once"
-status: doing
+status: done
 phase:
 owner: unassigned
 created: 2026-12-24
@@ -29,15 +29,15 @@ After a tap on "?" the help page stayed away long enough for the tap to seem los
 - [x] `src/HelpPage.tsx` is unchanged, because it is a shared file. Evidence: `shared-files.test.ts`.
 - [x] The log has the time from the tap to the page and to the pictures. Evidence: "screen: help words … ms after the tap" and "screen: help pictures … ms after the tap".
 - [x] `npm test`, `npx tsc --noEmit`, `npm run lint` and `validate-docs.sh` pass, and [[TST-0001-Unit-Tests]] has the run. Evidence: 22 suites, 1051 tests, 0 failed; the other three are clean.
-- [ ] On the tablet the page opens at once after the tap.
+- [x] On the tablet the page opens at once after the tap. Evidence: 1.0.26, 2026-12-24, 12:44: the words were ready 163 ms after the tap and the pictures after 637 ms (from the log; the time the screen itself needs to show them is not in it).
 
 ## Notes
 - Measured on the Mac with 1.0.24's code: 215 ms for the tone of the pictures. The tablet runs JavaScript without a compiler and is many times slower. Its own time was not logged.
 - The page draws about 530 small lines, 275 of them tone. That takes time too, so the words come first.
 - The first full test run stopped one file, `erased.test.ts`, because its Node process crashed (SIGSEGV). No test failed, and the same run again was clean.
 
-## Handoff (2026-12-24)
-- **Done:** the code, its tests and build 1.0.26 (versionCode 45, md5 `6a621932719b2eb9af4e0dd7e30f1029`), which is in `MyStyle`. Pushed as bec3805, CI green.
-- **Next:** Edwin opens "Edge tone" on a bent line with 1.0.26, taps "?", goes back with ‹ and taps "Fill". Then read the two "screen: help" lines in the tablet's log and tick the last box. The same walk is step 6 of [[TST-0013-The-New-Look-And-The-Help-Page-On-Device]]: give the ledger a new entry. A screenshot of Shape tone with Shading on Form settles the last box of [[TASK-0097-A-White-Patch-Behind-The-Small-Sun]].
-- **Then:** close FEAT-0015. Edwin, 2026-12-24: "yes to both". Tell Edwin that no reviewer has seen this task's change.
-- **Set aside:** working the pictures out in the background after the main screen is drawn. It would slow the main screen for a page that is rarely opened, and the pictures never change.
+## Set aside
+Working the pictures out in the background after the main screen is drawn. It would slow the main screen for a page that is rarely opened, and the pictures never change.
+
+## Outcome
+In build 1.0.26 the help page is there right after the tap on "?". Pushed as bec3805, CI green. No reviewer has seen this change: it came after round 2 of the review of [[FEAT-0015-The-Screens-Look-Like-Supernotes-Own-Plugin]].
