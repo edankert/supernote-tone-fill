@@ -86,7 +86,6 @@ Observations left as they are:
 
 **Round 2, 2026-12-23, on aec556b, one reviewer: changes-requested, for one gap in a test.** Findings 1, 2, 4 and 5 are fixed, and so is "Cancel". Finding 3 was fixed only for the time the main screen is drawn: a call of `helpTopics` while `App.tsx` loads still passed, because the count was set to 0 after that. The plugin itself is right. Fixed after the round: `screens.test.tsx` now also keeps the count from the moment `App.tsx` is loaded. With such a call put in, 2 of its 21 tests fail; without it all pass. No reviewer has looked at this last change.
 
-## What is left (2026-12-23)
-1. Edwin installs 1.0.24 and walks step 6 of [[TST-0013-The-New-Look-And-The-Help-Page-On-Device]]: a bent line, "Edge tone", "?", ‹, "Fill". Then the ledger gets a new entry.
-2. Edwin decides whether the feature closes with the test change no reviewer has seen (Review, round 2). Asked on 2026-12-23, with the advice to close.
-3. Edwin decides on a white patch behind the small sun in Shape tone's sample, which is hard to see on tone. Asked on 2026-12-23, with the advice to add it. A yes gets its own task.
+## What is left (2026-12-24)
+1. Edwin installs 1.0.26 and walks step 6 of [[TST-0013-The-New-Look-And-The-Help-Page-On-Device]]: a bent line, "Edge tone", "?", ‹, "Fill". Then the ledger gets a new entry. That walk also shows whether the help page now opens at once ([[TASK-0098-The-Help-Page-Opens-At-Once]]).
+2. After that the feature closes. Edwin, 2026-12-24: "yes to both", to closing it once the check passes although no reviewer has seen the last change to a test, and to the white patch behind the small sun ([[TASK-0097-A-White-Patch-Behind-The-Small-Sun]]). TASK-0098 came after that yes and no reviewer has seen it either, so Edwin is told so when the feature closes.
