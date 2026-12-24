@@ -29,5 +29,6 @@ Filling a new shape on a page that has tone elsewhere takes about 2 to 4 seconds
 - [x] `npm test`, `npx tsc --noEmit`, `npm run lint` and `validate-docs.sh` pass, and [[TST-0001-Unit-Tests]] has the run. Evidence: 2026-12-24, 22 suites, 1,056 tests, 0 failed.
 
 ## Notes
+- **Handoff, 2026-12-24:** 1.0.28 (versionCode 47), md5 `1c1b1843706644c464dd0b902f8831e5`, has the fix. One fill of a new shape on a page with tone elsewhere settles the tablet box above; read the log for "from the lasso, 0 items held".
 - **Seen five times on 1.0.27, 2026-12-24** (13:42:59, 13:44:40, 13:47:00, 13:54:37, 14:13:00). Each time the page was read and held no old tone in the area. 18 strokes took 8.3 s, of which `getElements` 1.7 s and the points of 1,964 strokes elsewhere on the page 1.8 s. The screen had said about 5 s.
 - **What is assumed:** `false` means that nothing lies in the rectangle. The SDK's text says only "update failed". Straight after it the Supernote answers that there is no selection (code 904), which fits. Replace only removes marks that lie wholly inside the lasso's rectangle (`toneElementsToRemove`, `lassoRectForArea`), so a long stroke that merely crosses it is left alone on both routes. If `false` ever came with old tone in the area, the old tone would stay under the new. Nothing would be lost, and undo would take the new tone away.
