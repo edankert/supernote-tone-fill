@@ -35,6 +35,8 @@ Every line and every dot of tone is one element on the page, and the Supernote t
 - If dots are too slow, look for a cheaper dot: one element that draws several dots, or a picture of the tone inserted as an image. Neither is known to work; each would be its own task.
 
 ## Measured
+The newest figures, for pen strokes on builds 1.0.19 to 1.0.26, are in [[TASK-0083-Time-The-Faster-Fill-On-The-Tablet]], Notes: 785 strokes in 8.8 s without old tone, 2,190 in 20.3 s with Replace. What follows is older and about shapes.
+
 Three fills are timed so far. The first, read from the Supernote's log on 2026-12-12 (fill at 17:38): 800 marks with "Old tone: Replace".
 
 | Step | Time |

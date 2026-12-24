@@ -22,6 +22,7 @@ const mockDevice = {
   fills: 0,
   gap: false,
   level: false,
+  toneLayer: false,
   log: [] as string[],
   progress: null as ((...a: unknown[]) => void) | null,
   awake: null as ((news: {asked: boolean; sleptWhileHeld: boolean}) => void) | null,
@@ -57,6 +58,7 @@ jest.mock('../src/supernote', () => ({
     return {strokes: [{points, widthPx: 4}], shapesOnly: false, layers: [0], unread: 0};
   },
   readLayers: async () => [
+    ...(mockDevice.toneLayer ? [{layerId: 1, name: 'Tone'}] : []),
     {layerId: 0, name: 'Main Layer'},
     {layerId: -1, name: 'Background Layer'},
   ],
@@ -139,7 +141,7 @@ const bar = /^[■□]{20}$/;
 
 beforeEach(() => {
   helpAsked.times = 0;
-  Object.assign(mockDevice, {closes: 0, pageReads: 0, fills: 0, gap: false, level: false, log: [], holdPage: null, holdFill: false, endFill: null, undo: 'works'});
+  Object.assign(mockDevice, {closes: 0, pageReads: 0, fills: 0, gap: false, level: false, toneLayer: false, log: [], holdPage: null, holdFill: false, endFill: null, undo: 'works'});
 });
 afterEach(() => act(() => tree.unmount()));
 
@@ -162,6 +164,24 @@ describe.each([
     expect(byLabel('Close')).toBeUndefined();
     await press('Cancel');
     expect([mockDevice.closes, mockDevice.fills]).toEqual([1, 0]);
+  });
+
+  it('the time of the fill: both times with Replace on a layer that is there already, else one (TASK-0083)', async () => {
+    const both = /, about \d+ seconds, or \d+ seconds when it replaces old tone\.$/;
+    await open(id);
+    await until(costShown);
+    await press('Replace');
+    expect(bands()[0][0]).not.toMatch(both);
+    act(() => tree.unmount());
+    mockDevice.toneLayer = true;
+    await open(id);
+    await until(costShown);
+    expect(bands()[0][0]).toMatch(both);
+    await press('Keep');
+    expect(bands()[0][0]).toMatch(/, about \d+ seconds\.$/);
+    expect(bands()[0][0]).not.toMatch(both);
+    await press('Replace');
+    expect(bands()[0][0]).toMatch(both);
   });
 
   it('during a fill: "Filling…", both words grey, the step with the squares, the sleep notice under it, no "?"', async () => {

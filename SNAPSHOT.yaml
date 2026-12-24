@@ -63,7 +63,7 @@ counters:
 focus:
   phase: ""        # Active development phase (PHASE-### note link/ID preferred)
   feature: "FEAT-0014"
-  task: ""
+  task: TASK-0083
   issue: ""
   release: ""
 
@@ -257,7 +257,7 @@ items:
       parent: FEAT-0014
     TASK-0083:
       file: docs/features/faster-fill/plan/tasks/TASK-0083-Time-The-Faster-Fill-On-The-Tablet.md
-      status: backlog
+      status: doing
       parent: FEAT-0014
     TASK-0079:
       file: docs/features/native-band-and-area/plan/tasks/TASK-0079-Kotlin-Works-Out-The-Lines-Of-Shape-Tone.md

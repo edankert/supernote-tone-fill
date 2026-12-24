@@ -8,7 +8,7 @@ Tone Fill is a plugin for Supernote tablets that fills an area of your drawing w
 
 ## Why tone is made of lines and dots
 
-A Supernote page has no fill and only four pen shades: black, dark grey, light grey and white. So a grey area has to be made the way printed manga makes it: from many small marks that read as grey from a distance. Each line and each dot is one pen stroke on the page, and the Supernote needs a moment for each. The screen tells you before you fill how many marks there will be and about how long it takes. A fill of 300 marks is expected to take about 22 seconds, and the time grows with the number of marks.
+A Supernote page has no fill and only four pen shades: black, dark grey, light grey and white. So a grey area has to be made the way printed manga makes it: from many small marks that read as grey from a distance. Each line and each dot is one pen stroke on the page, and the Supernote needs a moment for each. The screen tells you before you fill how many marks there will be and about how long it takes. A fill of 1,000 marks takes about 9 seconds, and about 17 seconds when it replaces old tone. The time grows with the number of marks. With "Old tone: Replace" the screen gives both times, because the plugin finds out only during the fill whether there is old tone.
 
 ## Fill an outline
 
@@ -75,7 +75,7 @@ Under it the main screen has six rows: Tone, Shading, Close gaps, Inner shapes, 
 
 While a fill runs, a bar of squares shows how far it is.
 
-The Supernote goes to sleep 20 seconds after the last touch, even while a fill runs, with the screen still showing. Nothing runs while it sleeps, so the fill waits until a touch or the pen wakes the tablet. A fill of 1,823 lines took almost 13 minutes instead of about 2½ because the tablet slept for more than half of it.
+The Supernote goes to sleep 20 seconds after the last touch, even while a fill runs, with the screen still showing. Nothing runs while it sleeps, so the fill waits until a touch or the pen wakes the tablet. In an early version a fill of 1,823 lines took almost 13 minutes instead of about 2½, because the tablet slept for more than half of it.
 
 The plugin asks the tablet to stay awake during a fill by itself. It asks the tablet's vibration service to play a pattern that is silent for the length of the fill, and the service keeps the tablet awake while a pattern plays. The Supernote has no vibration motor, so nothing is felt or heard. When the fill ends, the plugin stops the pattern, and the tablet may sleep again. If the plugin's code stops in the middle of a fill, the pattern ends by itself within 10 minutes.
 

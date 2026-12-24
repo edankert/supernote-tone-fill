@@ -1900,31 +1900,48 @@ export function foundSentence(result: InsideResult): string {
 /**
  * The seconds one mark takes to be made and to be written to the page, for each way a mark can be drawn (DrawAs).
  *
- * Pen strokes: from one fill timed on 2026-12-22 on the author's Supernote (TASK-0074): 1,707 strokes of 3,763 points,
- * made in 10,960 ms (6.4 ms each) and put on the page as one sticker in 6,998 ms (4.1 ms each), 19.8 s in all.
+ * Pen strokes: from the seven fills of 2026-12-23 and 2026-12-24 that made their strokes in Kotlin and looked at the old
+ * tone first (TASK-0083): 785 to 2,190 strokes, made in 1.9 to 2.2 ms each and written to the sticker in 2.0 to 2.3 ms
+ * each when little nearby tone went into it too.
  *
  * Shapes (polygons and straight pieces): from one fill timed on 2026-12-14, on a page of 5,931 elements: 316 straight
  * lines, made in 1,791 ms (5.7 ms each) and inserted in 22,978 ms (72.7 ms each), 36.2 s in all. The fills of 2026-12-12,
  * on smaller pages, took 62 to 64 ms a mark and 2.9 s for the part that does not grow with the marks. A polygon counts as
  * one mark at the straight-line rate: its own time is not yet measured on the device.
  *
- * Writing is the same figure for a sticker as for the note's file: a pen stroke's is measured for a sticker only.
+ * A pen stroke's writing is measured for a sticker only, a shape's for the note's file only.
  */
 export const MARK_SECONDS: Record<DrawAs, {make: number; write: number}> = {
-  stroke: {make: 0.0064, write: 0.0041},
+  stroke: {make: 0.002, write: 0.0023},
   polygon: {make: 0.0057, write: 0.0727},
   pieces: {make: 0.0057, write: 0.0727},
 };
 /**
- * The part of a fill that does not grow with the marks, from the fill of 2026-12-14: reading the page's elements
- * (7.3 s), removing the old tone (2.9 s) and reloading the note (1.0 s). Reading the page and removing the old tone grow
- * with what is on the page, so a page with less on it fills faster.
+ * The part of a fill that does not grow with the marks. Pen strokes: opening the tone's layer, placing the sticker and
+ * saving the note (TASK-0083). Shapes, from the fill of 2026-12-14: reading the page's elements (7.3 s), removing the
+ * old tone (2.9 s) and reloading the note (1.0 s).
  */
-export const FILL_FIXED_SECONDS = 11;
+export const FILL_FIXED_SECONDS: Record<DrawAs, number> = {stroke: 5, polygon: 11, pieces: 11};
+/**
+ * What a fill of pen strokes takes longer when there is old tone to replace: selecting it, reading it and taking it away.
+ * It took 6 to 13 s in the six timed fills that did, for 1,323 to 2,741 strokes in the selection. The screen does not
+ * know how many there are before the fill, so it is one figure.
+ */
+export const REPLACE_SECONDS = 8;
+/** The part of the drawing step that does not grow with the marks: placing the sticker and saving the note (TASK-0083). */
+export const DRAW_FIXED_SECONDS: Record<DrawAs, number> = {stroke: 3.5, polygon: 0, pieces: 0};
 
 /** The seconds a fill of this many marks is expected to take when they are drawn as `as` says: by default, as this build draws them. */
 export function fillSeconds(count: number, as: DrawAs = DRAW_AS): number {
-  return FILL_FIXED_SECONDS + count * (MARK_SECONDS[as].make + MARK_SECONDS[as].write);
+  return FILL_FIXED_SECONDS[as] + count * (MARK_SECONDS[as].make + MARK_SECONDS[as].write);
+}
+/** The seconds the drawing step of such a fill is expected to take, for the progress bar. */
+export function drawSeconds(count: number, as: DrawAs = DRAW_AS): number {
+  return DRAW_FIXED_SECONDS[as] + count * MARK_SECONDS[as].write;
+}
+/** Whether a fill looks for old tone to replace: Old tone is on Replace and the layer is there already. */
+export function looksForOldTone(oldTone: OldTone, target: {exists: boolean} | null): boolean {
+  return oldTone === 'replace' && target !== null && target.exists;
 }
 /** The most marks one fill may draw. */
 export const MAX_MARKS = 3000;
@@ -1958,9 +1975,11 @@ export function aboutTime(seconds: number): string {
  * The cost line of the band under the title bar, and whether "Fill" is on. For example "45 lines, about 6 seconds". `count` is every
  * element the fill draws; `backgroundCount` is how many of them are the background's, named apart: "412 marks, 96 of
  * them the background, about 43 seconds" (TASK-0034). Over MAX_MARKS the fill is refused. With no marks at all there is
- * nothing to draw, so Fill is off too.
+ * nothing to draw, so Fill is off too. When the fill looks for old tone (`replacing`, looksForOldTone) the line gives both
+ * times, because only the fill itself finds out whether there is any: "45 lines, about 5 seconds, or 13 seconds when it
+ * replaces old tone".
  */
-export function costLine(count: number, pattern: EdgePattern, backgroundCount: number = 0): {text: string; canFill: boolean} {
+export function costLine(count: number, pattern: EdgePattern, backgroundCount: number = 0, replacing: boolean = false): {text: string; canFill: boolean} {
   if (count > MAX_MARKS) {
     return {text: `Too many marks (${count}). Choose a coarser Size or a lower Density.`, canFill: false};
   }
@@ -1968,7 +1987,9 @@ export function costLine(count: number, pattern: EdgePattern, backgroundCount: n
     return {text: 'No marks fit in this area. Choose a finer Size or a higher Density.', canFill: false};
   }
   const what = backgroundCount > 0 ? `${countOf(count, pattern, true)}, ${backgroundCount} of them the background` : countOf(count, pattern);
-  return {text: `${what}, ${aboutTime(fillSeconds(count))}`, canFill: true};
+  const time = aboutTime(fillSeconds(count));
+  const longer = replacing ? `, or ${aboutTime(fillSeconds(count) + REPLACE_SECONDS).replace('about ', '')} when it replaces old tone` : '';
+  return {text: `${what}, ${time}${longer}`, canFill: true};
 }
 
 /**
@@ -2184,10 +2205,11 @@ export function stepLabel(stage: FillStage, count: number): string {
 }
 
 /**
- * The share of the progress bar each step of a fill has, from where it starts to where it ends. Making the marks and
- * drawing them take most of a fill (MARK_SECONDS), so they have large shares.
+ * The share of the progress bar each step of a fill has, from where it starts to where it ends. They follow the fills
+ * timed for TASK-0083: drawing takes about 40 % of a fill, and looking at old tone and reading it 35 to 45 % when there is
+ * much of it.
  */
-export const STAGE_SHARES: Record<FillStage, [number, number]> = {save: [0, 0.05], remove: [0.05, 0.2], make: [0.2, 0.5], draw: [0.5, 1]};
+export const STAGE_SHARES: Record<FillStage, [number, number]> = {save: [0, 0.1], remove: [0.1, 0.4], make: [0.4, 0.6], draw: [0.6, 1]};
 
 /**
  * How far the whole fill is, from 0 to 1, for the one progress bar. `fraction` is the share of the step done, when the
@@ -2213,12 +2235,12 @@ export const DRAW_SHARE_HOLD = 0.95;
 
 /**
  * The share of the drawing step that is probably done after this many milliseconds awake. The device draws the marks in
- * one or two calls (insertCalls) and reports nothing until a call ends, so the bar goes by the time a mark took when it
- * was measured, and stops at DRAW_SHARE_HOLD until the last call ends. The time the tablet slept is left out
+ * one or two calls (insertCalls) and reports nothing until a call ends, so the bar goes by the seconds the step is
+ * expected to take (drawSeconds), and stops at DRAW_SHARE_HOLD until the last call ends. The time the tablet slept is left out
  * (awakeSince): nothing is drawn while it sleeps.
  */
-export function drawShareAfter(elapsedMs: number, count: number, secondsPerMark: number = MARK_SECONDS[DRAW_AS].write): number {
-  const expectedMs = Math.max(1, count) * secondsPerMark * 1000;
+export function drawShareAfter(elapsedMs: number, expectedSeconds: number): number {
+  const expectedMs = Math.max(0.001, expectedSeconds) * 1000;
   return Math.max(0, Math.min(DRAW_SHARE_HOLD, elapsedMs / expectedMs));
 }
 
@@ -2840,11 +2862,12 @@ export function edgeCostLine(
   pattern: EdgePattern,
   shadowOf: {shadow: Shadow; light: Light},
   backgroundCount: number = 0,
+  replacing: boolean = false,
 ): {text: string; canFill: boolean} {
   if (!(band.areaPx > 0)) {
     return {text: emptyBandMessage(shadowOf.shadow, shadowOf.light), canFill: false};
   }
-  return costLine(count, pattern, backgroundCount);
+  return costLine(count, pattern, backgroundCount, replacing);
 }
 
 export const EDGE_SAMPLE_LINE_PX = 4;
@@ -4593,8 +4616,8 @@ export type FillState =
   | {state: 'error'; error: string}
   | {state: 'ready'; cost: {text: string; canFill: boolean}; marks: ToneLine[]; groups: FillGroup[]; region: Region; count: number};
 
-/** Where the marks stand, from the current pieces (currentWork). */
-export function fillStateOf(kind: ScreenKind, current: Partial<WorkValues>, settings: ToneSettings, edge: EdgeSettings): FillState {
+/** Where the marks stand, from the current pieces (currentWork). `replacing`: the fill looks for old tone (looksForOldTone). */
+export function fillStateOf(kind: ScreenKind, current: Partial<WorkValues>, settings: ToneSettings, edge: EdgeSettings, replacing: boolean = false): FillState {
   const found = kind === 'edge' ? current.bandShare : current.area;
   if (!found) {
     return {state: 'working'};
@@ -4618,7 +4641,7 @@ export function fillStateOf(kind: ScreenKind, current: Partial<WorkValues>, sett
     const judged = edgeBackgroundSettings(settings, edge.strokes);
     const background = marks.background ?? [];
     const groups = fillGroups(marks.marks, background, judged, 'edge');
-    const cost = edgeCostLine(band, count, judged.pattern, {shadow: edge.shadow, light: settings.light}, groups.length > 1 ? drawnElements(background).length : 0);
+    const cost = edgeCostLine(band, count, judged.pattern, {shadow: edge.shadow, light: settings.light}, groups.length > 1 ? drawnElements(background).length : 0, replacing);
     // Replace looks for old tone in the wider of the two bands: the one that reaches under the ink.
     const own = 'background' in found ? found.background : undefined;
     const region = own && own.ok && 'band' in own && backgroundUnderInk(judged) === true ? own.band : band;
@@ -4626,7 +4649,7 @@ export function fillStateOf(kind: ScreenKind, current: Partial<WorkValues>, sett
   }
   const background = marks.background ?? [];
   const groups = fillGroups(marks.marks, background, settings);
-  const cost = costLine(count, settings.pattern, groups.length > 1 ? drawnElements(background).length : 0);
+  const cost = costLine(count, settings.pattern, groups.length > 1 ? drawnElements(background).length : 0, replacing);
   // Replace looks for old tone in the wider of the two areas: the one that reaches under the ink.
   const own = 'background' in found ? found.background : undefined;
   const region = own && own.ok && 'region' in own && backgroundUnderInk(settings) === true ? own.region : found.result.region;

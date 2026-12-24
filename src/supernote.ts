@@ -72,7 +72,7 @@ import {
   type PageElement,
   type ReplaceRule,
   DRAW_AS,
-  MARK_SECONDS,
+  drawSeconds,
   fallbackKinds,
 } from './plan';
 import {newFillId, readTag, writeTag} from './tag';
@@ -935,7 +935,7 @@ type ClockStep = FillStage | 'layer' | 'reload';
 function startFillClock(holdForMs: number) {
   let clock = startSleepClock(Date.now());
   let step: ClockStep = 'save';
-  let draw: {since: ClockMark; count: number; secondsPerMark: number} | null = null;
+  let draw: {since: ClockMark; count: number; expectedSeconds: number} | null = null;
   let stopped = false;
   /** When the pattern playing now ends; null when no request is in force. */
   let heldUntil: number | null = null;
@@ -969,7 +969,7 @@ function startFillClock(holdForMs: number) {
       ask(now);
     }
     if (draw) {
-      say('draw', draw.count, drawShareAfter(awakeSince(clock, draw.since, now), draw.count, draw.secondsPerMark));
+      say('draw', draw.count, drawShareAfter(awakeSince(clock, draw.since, now), draw.expectedSeconds));
     }
     return {atMs: now, asleepMs: clock.asleepMs};
   };
@@ -979,11 +979,11 @@ function startFillClock(holdForMs: number) {
      * Ticks at once, so a sleep is put down to the step it happened in, then moves on to the next step. The bar keeps
      * moving through the reload, which the screen shows as part of the drawing step.
      */
-    step(next: ClockStep, drawCount: number = 0, secondsPerMark: number = MARK_SECONDS[DRAW_AS].write): void {
+    step(next: ClockStep, drawCount: number = 0, as: DrawAs = DRAW_AS): void {
       const at = tick();
       step = next;
       if (next === 'draw') {
-        draw = {since: at, count: drawCount, secondsPerMark};
+        draw = {since: at, count: drawCount, expectedSeconds: drawSeconds(drawCount, as)};
       } else if (next !== 'reload') {
         draw = null;
       }
@@ -1596,7 +1596,7 @@ async function drawToneTimed(
           logLine(`fill: made ${words} in ${made} ms, ${perElement(made, drawn.length)} ms per element`);
           // While old tone waits to be deleted, the bar stays in the making step, so it never goes back from drawing.
           if (!removal) {
-            clock.step('draw', drawn.length, MARK_SECONDS[as].write);
+            clock.step('draw', drawn.length, as);
             say('draw', drawn.length);
           }
           const t1 = Date.now();
@@ -1671,7 +1671,7 @@ async function drawToneTimed(
       } else if (ready && attempt?.path != null) {
         if (removal) {
           removal = null;
-          clock.step('draw', attempt.drawn.length, MARK_SECONDS[kinds[tried - 1]].write);
+          clock.step('draw', attempt.drawn.length, kinds[tried - 1]);
           say('draw', attempt.drawn.length);
         }
         const t2 = Date.now();
@@ -2100,7 +2100,7 @@ async function drawThroughFile(
     const took = Date.now() - t0;
     made += took;
     logLine(`fill: made ${elementKinds(marks.map(m => m.element))} in ${took} ms, ${perElement(took, marks.length)} ms per element`);
-    clock.step('draw', marks.length, MARK_SECONDS[as].write);
+    clock.step('draw', marks.length, as);
     say('draw', marks.length);
     const pass = await insert(marks, elements);
     await recycleAll(elements);

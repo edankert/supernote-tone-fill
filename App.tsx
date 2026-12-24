@@ -92,6 +92,7 @@ import {
   recallSettings,
   rememberEdgeSettings,
   rememberSettings,
+  looksForOldTone,
   resolveLayerChoice,
   rowApplies,
   rowDescription,
@@ -708,8 +709,11 @@ function App(): React.JSX.Element {
     );
   }, [kind, settings, edge, page, outline, workPage, opening]);
 
+  /** The layer the tone goes on, as chosen in the layer row. */
+  const layerChoice: LayerChoice = useMemo(() => (layerPick === 'new' ? {kind: 'new', name: newName} : {kind: 'existing', layerId: layerPick}), [layerPick, newName]);
+  const layerTarget = layers ? resolveLayerChoice(layers, layerChoice) : null;
   /** The marks Fill draws, ready only when every piece belongs to the settings on the screen. */
-  const fillNow: FillState = fillStateOf(kind, currentWork(work.current, keys), settings, edge);
+  const fillNow: FillState = fillStateOf(kind, currentWork(work.current, keys), settings, edge, looksForOldTone(settings.oldTone, layerTarget));
   // The first line and the sample show the latest ones worked out in this opening until the new ones are ready, so a
   // tap does not blank them first and draw them again after. The cost line and Fill never use them.
   const foundShown: InsideRead | EdgeRead | undefined = kind === 'edge' ? latestWork(work.current, 'bandShare', kind, opening) : latestWork(work.current, 'area', kind, opening);
@@ -918,9 +922,6 @@ function App(): React.JSX.Element {
     }),
   ).current;
 
-  /** The layer the tone goes on, as chosen in the layer row. */
-  const layerChoice: LayerChoice = useMemo(() => (layerPick === 'new' ? {kind: 'new', name: newName} : {kind: 'existing', layerId: layerPick}), [layerPick, newName]);
-  const layerTarget = layers ? resolveLayerChoice(layers, layerChoice) : null;
   /** Said in the band before a fill, so the page need not stay open after it. */
   const emptiesUndo = undoNotice(outline ? outline.layers : null, layerTarget, settings.oldTone);
   const verdict = layersVerdict(layers);
