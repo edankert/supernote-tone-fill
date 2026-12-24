@@ -1,7 +1,7 @@
 ---
 type: "[[plan]]"
 title: "Supernote's look and the help page: delivery plan"
-status: active
+status: done
 owner: user:edwin
 created: 2026-12-23
 updated: 2026-12-23
