@@ -6,7 +6,7 @@ status: doing
 phase: 
 owner: unassigned
 created: 2026-12-18
-updated: 2026-12-18
+updated: 2026-12-24
 source: ["Edwin, 2026-12-18: \"Implement FEAT-0008, 0009 0010 and all the issues. (do not implement FEAT-0006 mark as larer, not really needed at the moment we will only do if this becomes an issue)\""]
 parent: "[[FEAT-0008-Tone-Fill-1-0-1]]"
 effort: "S"
@@ -27,6 +27,33 @@ All of 1.0.1 reaches the tablet in one build, so Edwin can check it in one sitti
 - [ ] Each result goes into the check's Evidence and the working ledger (`docs/releases/ledgers/`).
 - [ ] A step that fails gets its fix under the task that built it, and only that step is walked again on a new build.
 - [ ] After the sitting, [[TASK-0055-Run-The-Native-Band-And-Area-On-The-Tablet]] takes the comparison out, and the build without it is the 1.0.1 candidate. Edwin is told its version.
+
+## The one walk on 1.0.27 (versionCode 46)
+These steps cover every device check that is still open, so Edwin walks them once. The check each step answers is in brackets. The agent records the log over USB meanwhile. Work on a copy of a note.
+
+First page:
+1. Draw one loose pen stroke, then a closed outline about a third of the page wide. Lasso the outline, "Shape tone", Lines, Old tone Keep, Layer "Tone", Fill. Undo: only the tone goes. Redo: it is back. Undo twice: the tone and the stroke are gone. Redo twice. The open layer is still your own. [TST-0008 steps 1, 2; TST-0011 step 2; TST-0012 step 1]
+2. Lasso it again, Dots, Old tone Replace, Fill. Undo: the dots go. Undo again: the lines are back. Redo twice. [TST-0008 step 3; TST-0011 step 7; TST-0012 step 2]
+3. Lasso it again, "Shape tone". Tap Close gaps Small, Off, Small, Off, then Inner shapes Skip and Fill: each choice turns black at once. Drag on the sample, drag and tap on the overview, tap the sample twice quickly: the frame and the sample go together, nothing smears, the page does not scroll. [TST-0002 step 57; TST-0007 step 6; TST-0010 steps 3 to 7, 13 to 17]
+4. On the Tone page open the Pattern list and tap outside it: it closes and nothing changes. Pick the preset Etching, then Hand Loose: the Preset box is empty. Pick Solid: Angle is grey. On the Shading page set Shading None: Reach is grey. Go back: the two boxes do not stay empty. Cancel. [TST-0009 steps 1 to 8; TST-0010 steps 2, 18, 24; TST-0002 step 55 from a screenshot]
+5. On a new outline: Dots, Shade White, Background Black, Fill. The white dots lie on the black. One undo takes both away. [TST-0008 step 7; TST-0011 steps 3, 5]
+6. Draw a bent pipe, Pattern Along, Fill. The bends are smooth. Undo, redo. [TST-0008 step 6; TST-0011 step 4]
+7. Draw a small outline, about 1 cm, that touches the edge of the page. Both boxes show it whole. Fill: the tone is in the right place. Undo once. [TST-0008 step 10; TST-0010 steps 8, 20]
+8. Fill two outlines that touch, then one of them again with Replace: the other keeps its tone. [TST-0008 step 9]
+9. On a new outline set Layer to "Main Layer" and Old tone Replace. Fill twice with different patterns. The page says beforehand that it can't be undone, and the outline stays. [TST-0008 step 8]
+10. Draw a rectangle from four straight lines that stick out past the corners, and rub the ends off. Close gaps Off, Fill: it fills up to the lines. Rub 1 cm out of one line and open "Shape tone": it says there is a gap. [TST-0002 step 58]
+
+Second page:
+11. Draw a curved line from the top of the page to the bottom. "Edge tone", and tap Width while it still says "Working out the tone…": the choice turns black within a second. Set Shade White and Background Dark grey, then on the Shadow page Width Wide and back to Narrow. Turn the light to the other side and drag along the line. Fill, undo, redo. [TST-0007 steps 2 to 5, 7; TST-0008 step 11; TST-0009 step 9; TST-0010 steps 9, 10]
+
+Third page:
+12. Draw a large rectangle. "Loose pen", Size Fine, a Density that gives about 2,700 lines, Fill, and watch the bar. Then write a word by hand on the layer "Tone" inside it. Lasso the rectangle, Dots, about 2,000, Replace, Fill: the word stays. [TST-0008 steps 4, 5; TST-0011 steps 1, 6; TST-0012 steps 3 to 5]
+13. Rub out the word. Lasso the rectangle, Lines, Replace, Fill. Undo twice: the dots are back. Then rub through part of the tone and Fill with Replace again. Close the note and open it: nothing looks different. [TST-0011 steps 8, 9; TST-0012 steps 6 to 9]
+
+A page of its own:
+14. Add layers until the Supernote allows no more, none named "Tone". Lasso an outline, "Shape tone", pick a layer on the Layer page, and Fill. Undo once. [TST-0002 step 54]
+
+Not in the walk: tone from 1.0.6 or earlier (TST-0002 step 56, TST-0011 steps 2 and 6 in part), which needs a note that still has some; the Nomad-sized screen (TST-0009 steps 10 to 13), which needs Edwin's word first; and the cell-by-cell comparison of TST-0007, which was taken out of the build in 1.0.20.
 
 ## Notes
 - 2026-12-18 22:41: build 1.0.1 (versionCode 20) made with `npm run build:plugin`, with `COMPARE_NATIVE_WITH_JS` on for the one-time comparison. `app.npk` is 710,852 bytes and holds `com.tonefill.ToneFillGridPackage`; the `.snplg` is 937,879 bytes and its `PluginConfig.json` names `"nativeCodePackage": "/app.npk"` and the package under `reactPackages`. The build took 17 s. Each build raises the version, so the build without the comparison will be 1.0.2.

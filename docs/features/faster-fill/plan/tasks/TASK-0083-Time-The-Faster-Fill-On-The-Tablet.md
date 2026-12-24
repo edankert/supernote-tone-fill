@@ -22,7 +22,7 @@ tests: ["[[TST-0012-Faster-Fill-On-Device]]", "[[TST-0008-Undo-A-Fill-On-Device]
 Edwin's fills on the new build show whether Fill is fast enough. The goal is about 15 s or less for a fill that took 35 s: Dots with Replace, about 2,000 new strokes, about 2,700 old ones and about 4,000 items on the page. That number is an estimate. The run also gives the figures for the seconds the screen shows before a fill, which are too high today.
 
 ## Definition of Done
-- [ ] A new version is built with `npm run build:plugin` and installed with `npm run install:device`, without the extra timing of the trial. Edwin is told its version.
+- [x] A new version is built with `npm run build:plugin` and installed with `npm run install:device`, without the extra timing of the trial. Edwin is told its version. Evidence: 1.0.27 (versionCode 46), md5 `40f1730fd781f22723489430e2a35f55`.
 - [ ] Edwin walks [[TST-0012-Faster-Fill-On-Device]]. The log is read right after each fill (`adb logcat -d -v time | rg TFTIME`), because the tablet keeps only the last minute or two.
 - [~] At least three fills are timed: a small one, a large one without old tone, and a large one with Replace. Seven are timed (Notes); a large one without old tone on the current way of filling is not among them, the largest is 785 strokes. Each step's time, with the call and Kotlin apart, is in [[RISK-0001-A-Fill-May-Take-Too-Long]], "Measured", beside the times of build 1.0.10.
 - [ ] The goal is met. If it is not, the note says which step holds the time and whether the library call or the plugin takes it, and the question goes to Edwin.
@@ -34,6 +34,7 @@ Edwin's fills on the new build show whether Fill is fast enough. The goal is abo
 - [x] `npm test`, `npx tsc --noEmit` and `npm run lint` pass, and [[TST-0001-Unit-Tests]] has the run.
 
 ## Notes
+- **Handoff, 2026-12-24:** waiting for Edwin's walk on 1.0.27. The steps are in [[TASK-0064-Build-1-0-1-And-Walk-Its-Tablet-Checks]], "The one walk"; steps 1, 2, 12 and 13 are this task's. Then compare each fill's time in the log with what the screen said.
 - **What the screen says now (2026-12-24):** 5 s, plus 4.3 ms a stroke, plus 8 s when the fill replaces old tone. With Replace on a layer that is there already it gives both times: "1119 lines, about 10 seconds, or 18 seconds when it replaces old tone". With Keep, or on a new layer, it gives the first only. The plugin cannot know before the fill whether there is old tone: that needs the tone's layer opened and a lasso, about 2 s on a tap that is not yet a fill.
 - **The fills it was fitted to**, all made in Kotlin with the old tone looked at first. Each is within a quarter, and a test in `__tests__/plan.test.ts` checks that:
 
