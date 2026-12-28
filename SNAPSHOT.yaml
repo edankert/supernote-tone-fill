@@ -49,28 +49,35 @@ counters:
   CHG:
     last_date: 0
   DES: 0
-  FEAT: 15
+  FEAT: 16
   ISS: 6
   PHASE: 0
   REQ: 0
   RISK: 5
-  REL: 1
-  TASK: 110
-  TST: 13
+  REL: 2
+  TASK: 111
+  TST: 14
   WF: 0
 
 # Current focus (set when something is actively being worked).
 focus:
   phase: ""        # Active development phase (PHASE-### note link/ID preferred)
-  feature: ""
-  task: ""
+  feature: "FEAT-0016"
+  task: "TASK-0111"
   issue: ""
-  release: ""
+  release: "REL-0002"
 
 # Canonical state for tracked items.
 items:
   # Pruned by retention policy (ADR-0018); the notes remain the archive.
   features:
+    FEAT-0016:
+      file: "docs/features/tone-fill-1-1-0-release/FEAT-0016-Tone-Fill-1-1-0-Release.md"
+      title: "Tone Fill 1.1.0 is on GitHub and InkHub"
+      status: doing
+      owner: "user:edwin"
+      tasks: ["TASK-0111"]
+      tests: ["TST-0014"]
     FEAT-0015:
       file: "docs/features/supernotes-look/FEAT-0015-The-Screens-Look-Like-Supernotes-Own-Plugin.md"
       title: "The screens look like Supernote's own plugin, with Cancel and Fill in the title bar"
@@ -183,6 +190,10 @@ items:
       tests: ["TST-0001", "TST-0012"]
       risks: ["RISK-0001", "RISK-0004", "RISK-0005"]
   tasks:
+    TASK-0111:
+      file: docs/features/tone-fill-1-1-0-release/plan/tasks/TASK-0111-Prepare-And-Publish-Tone-Fill-1-1-0.md
+      status: doing
+      parent: FEAT-0016
     TASK-0109:
       file: docs/features/tone-fill-1-0-1/plan/tasks/TASK-0109-The-Findings-Of-The-1-0-1-Review.md
       status: done
@@ -713,6 +724,11 @@ items:
       title: "A faster Fill, on a Supernote"
       status: active
   releases:
+    REL-0002:
+      file: "docs/releases/REL-0002-v1.1.0.md"
+      title: "Tone Fill 1.1.0"
+      status: draft
+      version: "1.1.0"
     REL-0001:
       file: "docs/releases/REL-0001-v1.0.0.md"
       title: "Tone Fill 1.0.0"
@@ -725,11 +741,11 @@ items:
 
 metrics:
   counts:
-    features_total: 15
+    features_total: 16
     features_done: 14
     phases_total: 1
     phases_done: 0
-    tasks_total: 110
+    tasks_total: 111
     tasks_done: 106
     tests_total: 1
     tests_passing: 0
@@ -737,5 +753,5 @@ metrics:
     issues_open: 0
     issues_triage: 0
     risks_open: 4
-    releases_total: 1
+    releases_total: 2
     decisions_total: 0
