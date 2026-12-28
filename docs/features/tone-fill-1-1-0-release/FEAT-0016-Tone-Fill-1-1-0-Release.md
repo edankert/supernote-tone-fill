@@ -26,6 +26,6 @@ Everyone who has Tone Fill 1.0.0 can get the work done since then. The route is 
 Out of scope: any change to what the plugin does.
 
 ## Acceptance
-- [ ] The GitHub release 1.1.0 is public, and its `ToneFill.snplg` is the build Edwin tried.
-- [ ] The downloaded file installs on the Supernote and fills an outline ([[TST-0014-Tone-Fill-1-1-0-Installs-From-The-Release-Page]]).
+- [x] The GitHub release 1.1.0 is public, and its `ToneFill.snplg` is the build Edwin tried.
+- [x] The downloaded file installs on the Supernote and fills an outline ([[TST-0014-Tone-Fill-1-1-0-Installs-From-The-Release-Page]]).
 - [ ] The InkHub description and pictures show 1.1.0.

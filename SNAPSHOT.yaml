@@ -65,7 +65,7 @@ focus:
   feature: "FEAT-0016"
   task: "TASK-0111"
   issue: ""
-  release: "REL-0002"
+  release: ""
 
 # Canonical state for tracked items.
 items:
@@ -727,7 +727,7 @@ items:
     REL-0002:
       file: "docs/releases/REL-0002-v1.1.0.md"
       title: "Tone Fill 1.1.0"
-      status: draft
+      status: released
       version: "1.1.0"
     REL-0001:
       file: "docs/releases/REL-0001-v1.0.0.md"

@@ -11,7 +11,7 @@ scope: feature
 level: acceptance
 entrypoint: "GitHub release page, then Settings → Apps → Plugins"
 command: ""
-last_verified: ""
+last_verified: "2026-12-28"
 covers: ["[[FEAT-0016-Tone-Fill-1-1-0-Release]]"]
 issues: []
 tasks: ["[[TASK-0111-Prepare-And-Publish-Tone-Fill-1-1-0]]"]
@@ -44,4 +44,5 @@ Release v1.1.0 is published on GitHub. The Supernote is connected to the Mac by 
 5. The tone is in the outline, and the screen closed by itself.
 
 ## Evidence
-Not run yet: the release is not published.
+- 2026-12-28, steps 1 and 2, by the coordinator: the file downloaded from the release page has md5 2666884558f3e8b9333b05b1e3e800c1, the build's. It was copied to `MyStyle` and has the same md5 there.
+- 2026-12-28, steps 3 to 5, Edwin ("done, read the log"): run from 16:35 to 16:38, before publishing, with a file of that same md5. The device log shows Tone Fill, version 1.1.0, versionCode 52, author "Edwin Dankert", and a fill of 120 of 120 lines. They were not repeated with the downloaded copy, because it is the same file byte for byte.

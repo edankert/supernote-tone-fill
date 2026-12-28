@@ -142,6 +142,14 @@
       "method": "manual",
       "by": "user:edwin",
       "reason": "Release exception for 1.1.0, accepted by Edwin. Step 16, the bottom of three pages, last passed on 1.0.0 on 2026-12-17."
+    },
+    {
+      "check": "TST-0014",
+      "result": "pass",
+      "date": "2026-12-28",
+      "method": "manual",
+      "by": "user:edwin",
+      "reason": "Edwin installed 1.1.0 and filled an outline before publishing. The file downloaded from the release page has the same md5."
     }
   ]
 }
