@@ -118,6 +118,14 @@
       "method": "manual",
       "by": "user:edwin",
       "reason": "Held on 1.0.27 as far as walked. The comparison with tone from 1.0.6 or earlier in steps 2 and 6 was not run: Edwin accepted on 2026-12-28 that it stays untested."
+    },
+    {
+      "check": "TST-0002",
+      "result": "partial",
+      "date": "2026-12-28",
+      "method": "manual",
+      "by": "user:edwin",
+      "reason": "Steps 54, 57 and 58 held on 1.0.27, and step 56 on 1.0.29 for a fill with a background and Replace over it. The part of step 56 with tone from 1.0.0 was not run: Edwin accepted on 2026-12-28 that it stays untested."
     }
   ]
 }

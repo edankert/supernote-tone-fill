@@ -52,7 +52,7 @@ When the tone layer holds none of the outline, Replace uses the rule 'all' and r
 - [x] `toneElementsToRemove` leaves a line with another plugin's tag alone, also with the rule 'all'; unit tests for both rules.
 - [x] The `replace:` line in the device log says how many marks have the new tag and how many the old one.
 - [x] `npm test`, `npx tsc --noEmit` and `npm run lint` pass. Evidence: On 2026-12-24 at 8d4fe9c, `npm test` ran 22 suites and 1056 tests with 0 failed, and `npx tsc --noEmit` and `npm run lint` were clean.
-- [~] On the Supernote: a fill with a background, then Replace over it and over a fill drawn by 1.0.0. Both are removed, and the log shows both tags. Accepted as untested on the tablet: Edwin on 2026-12-28, "just accept", so no Replace over tone from 1.0.0 will be run. No record shows a fill with a background and then Replace over it on a build with the `tf1` tag either. The unit tests cover both tags (`__tests__/tag.test.ts`, `__tests__/plan.test.ts`).
+- [~] On the Supernote: a fill with a background, then Replace over it and over a fill drawn by 1.0.0. Both are removed, and the log shows both tags. Accepted as untested on the tablet: Edwin on 2026-12-28, "just accept", so no Replace over tone from 1.0.0 will be run. A fill with a background and then Replace over it held on 1.0.29, 2026-12-28: Edwin: "which worked", and the log shows 343 of 343 tagged marks removed ([[TST-0002-Tone-Fill-On-Device]], Evidence, step 56). The unit tests cover both tags (`__tests__/tag.test.ts`, `__tests__/plan.test.ts`).
 
 ## Steps
 - [x] Give each `FillGroup` its part, from the screen (`kind` in `App.tsx`) and from whether the group is the background, and carry it to `makeElements` in `src/supernote.ts`, where `userData` is set.
@@ -74,4 +74,4 @@ Every mark of a fill now carries `tf1|<fill id>|<part>`, and Replace still remov
 - Left for the tablet: the last Definition of Done line. The second try with pieces is not covered by a unit test, because the fake page accepts every polygon; it shares the id by construction (one `fillId` per `drawTone` call).
 
 ## Close-out, 2026-12-28
-Closed with the tablet box accepted as not checked.
+Closed with the tablet check of tone from 1.0.0 accepted as not run. Replace over a fill with a background held on 1.0.29 the same day.
