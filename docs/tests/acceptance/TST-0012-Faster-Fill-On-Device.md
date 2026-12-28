@@ -70,6 +70,10 @@ Taps on undo: when the outline is on another layer than the tone, the first tap 
 - How fast the preview answers: [[TST-0010-The-Sample-From-Your-Own-Drawing-On-Device]].
 
 ## Evidence (fill after running)
+- One fill and one Replace, 2026-12-28, 15:26 to 15:27, build 1.0.31 (versionCode 50), Edwin's tablet, read from the recorded log. It is the first build with the fixes of [[TASK-0105-The-Findings-Of-The-Faster-Fill-Review]]. **Held.** Both used a 1,664-point outline.
+  - The fill: 201 lines on a new layer "Tone", 8.5 s from the tap on Fill, "undo works". Making the strokes took 0.5 s and the sticker 3.6 s.
+  - The Replace: 201 of 201 old marks found by their tag and taken away, 1,557 dots drawn, 13.3 s, "undo works". Making the strokes took 2.8 s and the sticker 3.1 s.
+  - All strokes were made through Kotlin. Edwin did not report on undo here; "undo works" is what the log says.
 - Steps 1 to 9, 2026-12-24, 13:35 to 14:13, build 1.0.27 (versionCode 46), Edwin's tablet (1920 × 2560), the one walk of [[TASK-0064-Build-1-0-1-And-Walk-Its-Tablet-Checks]], Edwin's answers with the recorded log. **Held, except that step 6 ran on fewer lines than it asks for.** Edwin: "Replace is fast enough".
   - Steps 1 and 2: 182 lines in 5.7 s, then 1,006 dots over them in 9.2 s. "finds 182 of the 182 marks […] by their tag".
   - Step 3: 2,787 lines in 17.1 and 18.9 s, against 29 s for 2,713 on build 1.0.10.

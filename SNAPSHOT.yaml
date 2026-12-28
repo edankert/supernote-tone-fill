@@ -62,7 +62,7 @@ counters:
 # Current focus (set when something is actively being worked).
 focus:
   phase: ""        # Active development phase (PHASE-### note link/ID preferred)
-  feature: "FEAT-0014"
+  feature: "FEAT-0010"
   task: ""
   issue: ""
   release: ""
@@ -177,7 +177,7 @@ items:
     FEAT-0014:
       file: "docs/features/faster-fill/FEAT-0014-Fill-Is-Much-Faster.md"
       title: "Fill is much faster: Kotlin makes the strokes, and Replace no longer reads the page"
-      status: doing
+      status: done
       owner: "user:edwin"
       tasks: ["TASK-0080", "TASK-0081", "TASK-0082", "TASK-0083", "TASK-0085", "TASK-0088", "TASK-0089", "TASK-0091", "TASK-0099", "TASK-0105"]
       tests: ["TST-0001", "TST-0012"]
@@ -722,7 +722,7 @@ items:
 metrics:
   counts:
     features_total: 15
-    features_done: 10
+    features_done: 11
     phases_total: 1
     phases_done: 0
     tasks_total: 109

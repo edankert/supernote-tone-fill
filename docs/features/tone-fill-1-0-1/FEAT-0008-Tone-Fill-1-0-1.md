@@ -79,7 +79,7 @@ The full run of 2026-12-28 is the last line of [[TST-0001-Unit-Tests]]: 22 suite
 | [[TST-0001-Unit-Tests]] fails when a full page is offered a new layer again | refuted for the Layer page itself; holds for the rules behind it | A test on the real screen, [[TASK-0109-The-Findings-Of-The-1-0-1-Review]] |
 | A tap on "Cancel" answers while the tone is worked out | not checked | To be tried on build 1.0.31 |
 | ‹ is about as big as the Supernote's own back icon | not checked: no size was recorded here | The sizes are under Verification now, from the code and an earlier measurement |
-| On the tablet the band takes no longer with a background | not checked: the log of the walk was not read for it | A test counts one search for both bands. The time is read from the log of build 1.0.31 |
+| On the tablet the band takes no longer with a background | not checked: the log of the walk was not read for it | A test counts one search for both bands. On 1.0.31 the band took 584 ms without and 578 ms with a background, on a 941-point line ([[TST-0007-Band-And-Area-Worked-Out-Natively-On-Device]]) |
 | Every other criterion, scope line and issue | holds | |
 
 What was tried, in short: fills drawn in five ways all had the right tag and one id. Replace over new, old and other plugins' tags removed only Tone Fill's. A page that became full after opening got no marks and no new layer. In 1,280 bands and 135 areas the shared search gave the same cells as two searches. In 3,052 single changes of a setting no kept answer belonged to other settings.

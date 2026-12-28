@@ -1,10 +1,10 @@
 ---
 type: "[[plan]]"
 title: "Faster Fill: delivery plan"
-status: active
+status: done
 owner: user:edwin
 created: 2026-12-23
-updated: 2026-12-23
+updated: 2026-12-28
 source: ["Edwin, 2026-12-23, asked whether Fill, and not only the preview, should be faster: \"yes, Fill itself should be faster too ... can we not read the page with kotlin as well?\""]
 implements: ["[[FEAT-0014-Fill-Is-Much-Faster]]"]
 related: ["[[RISK-0001-A-Fill-May-Take-Too-Long]]", "[[RISK-0004-Native-Code-The-Plugin-Host-Must-Keep-Loading]]", "[[RISK-0005-A-Fill-Drawn-As-A-Sticker-Can-Take-Away-The-Wrong-Strokes]]"]
