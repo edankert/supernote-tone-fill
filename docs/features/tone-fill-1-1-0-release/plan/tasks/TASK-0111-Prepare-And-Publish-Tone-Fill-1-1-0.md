@@ -2,7 +2,7 @@
 type: "[[task]]"
 id: TASK-0111
 title: "Prepare and publish Tone Fill 1.1.0 on GitHub and InkHub"
-status: doing
+status: done
 phase:
 owner: user:edwin
 created: 2026-12-28
@@ -30,7 +30,7 @@ Everyone who has Tone Fill 1.0.0 can get the work done since then. This task wri
 - [x] Edwin has said that it can be published, quoted here. Asked "May I publish it on GitHub if these three steps go well?", Edwin, 2026-12-28: "done, read the log, yes to both".
 - [x] The tag and the GitHub release are up, and the downloaded file has the build's md5. Evidence: https://github.com/edankert/supernote-tone-fill/releases/tag/v1.1.0, 2026-12-28.
 - [x] [[TST-0014-Tone-Fill-1-1-0-Installs-From-The-Release-Page]] has passed for 1.1.0.
-- [ ] Edwin has uploaded 1.1.0 to InkHub, or this note says why not.
+- [x] Edwin has uploaded 1.1.0 to InkHub, or this note says why not. Evidence: Edwin, 2026-12-28: "uploaded, close the release task and start the review".
 
 ## The InkHub description
 ```text
@@ -68,6 +68,5 @@ The files are under `docs/images/`. They are on the tablet in `Document/ToneFill
 5. `flat-shading.png`: still true.
 6. `each-area.png`: still true.
 
-## Handoff
-2026-12-28. Tone Fill 1.1.0 is on GitHub. The downloaded file is the build Edwin tried.
-- **Next:** Edwin uploads 1.1.0 to InkHub: the package is in `MyStyle`, the pictures are in `Document/ToneFill-InkHub`, and the description is above. Then this task is done, and [[FEAT-0016-Tone-Fill-1-1-0-Release]] gets its review and closes.
+## Outcome
+Tone Fill 1.1.0 is on GitHub since 2026-12-28, and Edwin uploaded it to InkHub the same day. The new description was typed into the InkHub form over USB and read back; it was the text above, letter for letter. Edwin changed the package and the fourth picture, and tapped Upload. The listing was not looked at after the upload.

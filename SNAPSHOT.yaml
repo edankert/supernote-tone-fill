@@ -63,7 +63,7 @@ counters:
 focus:
   phase: ""        # Active development phase (PHASE-### note link/ID preferred)
   feature: "FEAT-0016"
-  task: "TASK-0111"
+  task: ""
   issue: ""
   release: ""
 
@@ -192,7 +192,7 @@ items:
   tasks:
     TASK-0111:
       file: docs/features/tone-fill-1-1-0-release/plan/tasks/TASK-0111-Prepare-And-Publish-Tone-Fill-1-1-0.md
-      status: doing
+      status: done
       parent: FEAT-0016
     TASK-0109:
       file: docs/features/tone-fill-1-0-1/plan/tasks/TASK-0109-The-Findings-Of-The-1-0-1-Review.md
@@ -746,7 +746,7 @@ metrics:
     phases_total: 1
     phases_done: 0
     tasks_total: 111
-    tasks_done: 106
+    tasks_done: 107
     tests_total: 1
     tests_passing: 0
     tests_failing: 0
