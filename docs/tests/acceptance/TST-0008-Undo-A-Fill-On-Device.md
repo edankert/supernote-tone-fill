@@ -84,6 +84,7 @@ Each is recorded in the Evidence from the steps above and the log; none blocks t
 - The order of the calls and the fallback: the stand-in tests of [[TASK-0061-A-Fill-Goes-On-The-Page-As-One-Sticker]] and [[TASK-0062-Replace-Takes-Old-Tone-Away-With-A-Lasso]] check them on the Mac.
 
 ## Evidence (fill after running)
+- The look of the warning in step 8, 2026-12-28, build 1.0.32 (versionCode 51), Edwin's tablet. Asked to look for bold text behind a triangle with "!", above what was found, and gone with Old tone on Keep, Edwin: "the warning shows as described". No fill was asked for.
 - "What only the tablet can show", answered 2026-12-28 from the walk of 2026-12-24 (build 1.0.27) and step 13 (1.0.29):
   - `modifyLayers`: opening "Tone" and going back does not leave undo alone. The switch of layer is an undo step of its own (step 1).
   - `insertLayer`: it left undo working, and the new empty layer stayed after the tone was undone (step 13).

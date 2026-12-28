@@ -62,8 +62,8 @@ counters:
 # Current focus (set when something is actively being worked).
 focus:
   phase: ""        # Active development phase (PHASE-### note link/ID preferred)
-  feature: "FEAT-0015"
-  task: "TASK-0110"
+  feature: ""
+  task: ""
   issue: ""
   release: ""
 
@@ -217,7 +217,7 @@ items:
       parent: FEAT-0013
     TASK-0110:
       file: docs/features/supernotes-look/plan/tasks/TASK-0110-A-Warning-Has-A-Triangle-And-Bold-Text.md
-      status: doing
+      status: done
       parent: FEAT-0015
     TASK-0100:
       file: docs/features/undo-a-fill/plan/tasks/TASK-0100-A-New-Layer-Is-Open-Before-The-Sticker.md
@@ -730,7 +730,7 @@ metrics:
     phases_total: 1
     phases_done: 0
     tasks_total: 110
-    tasks_done: 105
+    tasks_done: 106
     tests_total: 1
     tests_passing: 0
     tests_failing: 0

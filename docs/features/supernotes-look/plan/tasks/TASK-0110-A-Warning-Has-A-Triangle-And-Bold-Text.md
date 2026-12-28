@@ -2,7 +2,7 @@
 type: "[[task]]"
 id: TASK-0110
 title: "The warning about undo has a triangle and bold text"
-status: doing
+status: done
 phase:
 owner: unassigned
 created: 2026-12-28
@@ -35,9 +35,7 @@ These stay ordinary messages:
 - [x] `src/Look.tsx` is the same file as in Perspective Guides, and `__tests__/look.test.tsx` has its new tests. The new hashes are in `__tests__/shared-files.test.ts`.
 - [x] The sentence about undo stands on the first line, with the triangle, on both screens. It goes when Old tone is set to Keep, and it does not show during a fill. A test on the real screen checks this and fails when the sentence is an ordinary message again. Evidence: "an outline on the tone layer: the warning…" on both screens in `__tests__/screens.test.tsx`; it failed when `App.tsx` did not hand the warning to the band.
 - [x] `npm test`, `npx tsc --noEmit` and `npm run lint` pass, and [[TST-0001-Unit-Tests]] has the run. Evidence: 1114 tests in 22 suites, 0 failed, on 2026-12-28.
-- [ ] On the tablet, in the next build: the warning shows as chosen.
+- [x] On the tablet, in the next build: the warning shows as chosen. Evidence: Edwin on build 1.0.32, 2026-12-28: "the warning shows as described".
 
-## Handoff
-2026-12-28. The warning is in build 1.0.32 (versionCode 51), copied to the tablet at 15:46. Edwin: "yes, commit and push the warning, and make the new build".
-- **Next:** Edwin installs 1.0.32 and looks at the warning: an outline on the tone layer, with Old tone on Replace. Then this task is done.
-- **Set aside:** a warning style for lines that could not be read and for the sleep notice. They are no warnings by the shared rule.
+## Outcome
+The warning is in build 1.0.32 (versionCode 51), and Edwin saw it on the tablet on 2026-12-28: "done, the warning shows as described, close the task". Lines that could not be read and the sleep notice stay ordinary messages, because they are no warnings by the shared rule.
