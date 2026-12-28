@@ -108,7 +108,7 @@ Not followed up:
 
 **Round 2, 2026-12-28, on 018889a: approved.** One reviewer in a clean context (`model:claude-opus-5-6`) found both refuted claims fixed. With the old drag code back in, two of the new tests failed. Six other breaks in the touch handling each made one test fail.
 
-**Still open before this closes:** one drag on the sample away and back, on the next build.
+**Still open before this closes:** one drag on the sample away and back, on build 1.0.31.
 
 ## Findings
 - **Impact analysis, 2026-12-20.** The project has no requirement notes, so the check read the features and tasks that describe the sample and the work after a tap. One documented rule changes; nothing else conflicts.

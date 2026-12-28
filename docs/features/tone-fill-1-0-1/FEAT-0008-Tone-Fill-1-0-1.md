@@ -16,10 +16,10 @@ release: ""
 acceptance_exception: ""
 acceptance: ""
 design: ""
-reviewed_by: "model:claude-opus-5-6 (round 1: two reviewers)"
+reviewed_by: "model:claude-opus-5-6 (round 1: two reviewers; round 2: one)"
 review_date: "2026-12-28"
-review_verdict: "changes-requested"
-review_round: 1
+review_verdict: "approved"
+review_round: 2
 related: ["[[FEAT-0001-Tone-Fill-First-Version]]", "[[FEAT-0003-Edge-Tone]]", "[[FEAT-0007-First-Public-Release]]", "[[REL-0001-v1.0.0]]", "[[FEAT-0009-Undo-A-Fill-With-One-Tap]]", "[[FEAT-0010-Band-And-Area-Worked-Out-In-Native-Code]]", "[[FEAT-0006-Saved-Tones-On-A-Page-Of-The-Note]]"]
 ---
 
@@ -66,7 +66,7 @@ The device checks are [[TST-0002-Tone-Fill-On-Device]] steps 54 to 57, [[TST-000
 - **A full page and choices already tried** (steps 54 and 57): passed on 2026-12-24 with build 1.0.27.
 - **The tag** (step 56): a Replace over a fill with a background removed all 343 marks of that fill on 2026-12-28, build 1.0.29. Replace over tone drawn by 1.0.0 was not tried on the tablet; Edwin accepted that on 2026-12-28. The unit tests cover the old tag.
 - **The back button** (step 55): passed on Edwin's word of 2026-12-19, "The back arrow looks good for all additional pages". No screenshot was measured. By the numbers in `src/Look.tsx` the ‹ is about 13 × 25 layout units. The Supernote's own back icon is 14 × 24.5, measured on its Sticker page on 2026-12-23 (supernote-plugins-common, REF-0008).
-- **Taps while the tone is worked out:** a tap on a setting held in the walk ([[TST-0007-Band-And-Area-Worked-Out-Natively-On-Device]]). A tap on "Cancel" at that moment is still to be tried, on the next build.
+- **Taps while the tone is worked out:** a tap on a setting held in the walk ([[TST-0007-Band-And-Area-Worked-Out-Natively-On-Device]]). A tap on "Cancel" at that moment is still to be tried, on build 1.0.31.
 
 The full run of 2026-12-28 is the last line of [[TST-0001-Unit-Tests]]: 22 suites and 1108 tests, 0 failed, with `npx tsc --noEmit` and `npm run lint` clean.
 
@@ -77,12 +77,14 @@ The full run of 2026-12-28 is the last line of [[TST-0001-Unit-Tests]]: 22 suite
 | --- | --- | --- |
 | Going back to any choice already tried answers at once | refuted: Edge tone keeps two bands and Shape tone four areas | The Scope says so now |
 | [[TST-0001-Unit-Tests]] fails when a full page is offered a new layer again | refuted for the Layer page itself; holds for the rules behind it | A test on the real screen, [[TASK-0109-The-Findings-Of-The-1-0-1-Review]] |
-| A tap on "Cancel" answers while the tone is worked out | not checked | To be tried on the next build |
+| A tap on "Cancel" answers while the tone is worked out | not checked | To be tried on build 1.0.31 |
 | ‹ is about as big as the Supernote's own back icon | not checked: no size was recorded here | The sizes are under Verification now, from the code and an earlier measurement |
-| On the tablet the band takes no longer with a background | not checked: the log of the walk was not read for it | A test counts one search for both bands. The time is read from the log of the next build |
+| On the tablet the band takes no longer with a background | not checked: the log of the walk was not read for it | A test counts one search for both bands. The time is read from the log of build 1.0.31 |
 | Every other criterion, scope line and issue | holds | |
 
 What was tried, in short: fills drawn in five ways all had the right tag and one id. Replace over new, old and other plugins' tags removed only Tone Fill's. A page that became full after opening got no marks and no new layer. In 1,280 bands and 135 areas the shared search gave the same cells as two searches. In 3,052 single changes of a setting no kept answer belonged to other settings.
+
+**Round 2, 2026-12-28, on 933861d: approved.** One reviewer in a clean context (`model:claude-opus-5-6`) read the corrected sentence against the code, and broke the Layer page in three ways. The new test failed each time.
 
 ## Findings
 - **2026-12-18, the release scope (assumption, recorded here because Edwin did not answer the question itself).** [[FEAT-0010-Band-And-Area-Worked-Out-In-Native-Code]] asked whether 1.0.1 waits for native code and drops fix (1), or ships fixes (1), (2) and (4) in JavaScript first. Edwin did not answer it directly. His request "Implement FEAT-0008, 0009 0010 and all the issues" is read as taking the recommendation: FEAT-0010 goes into 1.0.1 with fixes (2) and (4), and fix (1), the slices, is not built. The reason: the module runs on its own thread, so the screen answers taps while it works, which is what the slices were for. They would help only on the fallback path, when the module is missing, and the build cannot ship without it. If Edwin wants the slices after all, they become a task of their own here.

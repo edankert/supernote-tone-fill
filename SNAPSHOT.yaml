@@ -62,8 +62,8 @@ counters:
 # Current focus (set when something is actively being worked).
 focus:
   phase: ""        # Active development phase (PHASE-### note link/ID preferred)
-  feature: "FEAT-0008"
-  task: "TASK-0109"
+  feature: "FEAT-0014"
+  task: ""
   issue: ""
   release: ""
 
@@ -185,7 +185,7 @@ items:
   tasks:
     TASK-0109:
       file: docs/features/tone-fill-1-0-1/plan/tasks/TASK-0109-The-Findings-Of-The-1-0-1-Review.md
-      status: doing
+      status: done
       parent: FEAT-0008
     TASK-0108:
       file: docs/features/drop-downs-and-more-below-line/plan/tasks/TASK-0108-The-Findings-Of-The-Drop-Down-Review.md
@@ -726,7 +726,7 @@ metrics:
     phases_total: 1
     phases_done: 0
     tasks_total: 109
-    tasks_done: 104
+    tasks_done: 105
     tests_total: 1
     tests_passing: 0
     tests_failing: 0

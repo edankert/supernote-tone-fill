@@ -2,7 +2,7 @@
 type: "[[task]]"
 id: TASK-0109
 title: "The review of the 1.0.1 work, and what it finds"
-status: doing
+status: done
 phase:
 owner: unassigned
 created: 2026-12-28

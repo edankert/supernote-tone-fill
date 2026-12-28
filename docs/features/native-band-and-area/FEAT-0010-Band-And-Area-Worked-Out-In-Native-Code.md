@@ -153,7 +153,7 @@ Not followed up:
 
 **Round 2, 2026-12-28, on d0108a5: approved.** One reviewer in a clean context (`model:claude-opus-5-6`) found every refuted claim fixed. With the old rule for the current answer back in, two tests failed; with the band's second sweep left out in Kotlin, `ToneFillBandTest` failed. The change to `buildPlugin.sh` was checked by reading.
 
-**Still open before this closes:** a tap on "Cancel" while the band is worked out, on the next build. No recorded walk names it.
+**Still open before this closes:** a tap on "Cancel" while the band is worked out, on build 1.0.31. No recorded walk names it.
 
 ## Links
 - Plan: `plan/PLAN.md`. The order across all of 1.0.1 is in FEAT-0008's `plan/PLAN.md`.
