@@ -65,7 +65,7 @@ Out of scope:
 
 | Claim | Verdict | What follows |
 | --- | --- | --- |
-| When a fill cannot be undone, the user is told | refuted for three refusals by the Supernote | [[TASK-0101-The-Screen-Says-When-Undo-Or-Old-Tone-Is-Lost]] |
+| When a fill cannot be undone, the user is told | refuted for three refusals by the Supernote | The claim is taken back: Edwin wants the screen to close after every fill, without a message ([[TASK-0104-The-Screen-Always-Closes-After-Fill]]). The reason is in the device log. Closing the selection is now tried twice ([[TASK-0101-The-Screen-Says-When-Undo-Or-Old-Tone-Is-Lost]]) |
 | The unit tests notice wrong undo taps | refuted: the stand-in did not count a change of layer | [[TASK-0101-The-Screen-Says-When-Undo-Or-Old-Tone-Is-Lost]] |
 | After Replace, one more tap brings the old tone back | refuted as worded; it depends on the outline's layer | Acceptance reworded |
 | Replace never removes a stroke that is not old tone | refuted for the user's own straight lines on a separate tone layer | Edwin's own rule (TASK-0011); Acceptance reworded |
