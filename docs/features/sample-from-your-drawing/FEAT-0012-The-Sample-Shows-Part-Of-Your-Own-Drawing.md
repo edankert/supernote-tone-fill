@@ -6,7 +6,7 @@ status: doing
 phase:
 owner: user:edwin
 created: 2026-12-20
-updated: 2026-12-20
+updated: 2026-12-28
 source: ["Edwin, 2026-12-20: \"Replace the made up example but I am not sure if a crop is going to work but let's try. Any chance the person could move/pan/scroll the crop to an area of interest?\"", "Edwin, 2026-12-22: \"The intention was to have a square (or close to a square) sample and an image of the full sample to guide what is visible in the view port and allow navigation, like was suggested previously (these can be shown at the top?\""]
 goal: "The Sample row shows a square piece of the user's own lassoed drawing at actual size, with their lines in black and the tone the current settings would draw. Beside it a small picture of the whole area shows, with a frame, which piece that is. A drag on either one, or a tap on the small picture, moves the piece."
 requirements: []
@@ -41,7 +41,7 @@ On 2026-12-20 Edwin was answering the main session's proposal of the turn before
 
 ## Scope
 In scope:
-- **Which piece of the drawing the sample shows** ([[TASK-0068-The-Sample-Window-And-The-Cut-In-Plan]]). The sample box keeps its size (`SAMPLE_BOX`, as wide as the other rows' buttons and 140 page pixels high). Call the part of the page it shows the *window* (a box-sized rectangle on the page). For Shape tone the window starts centred on the area. When the area is smaller than the box, the whole area shows, centred in the box. For Edge tone the window starts centred halfway along the lassoed line, so the line and the tone beside it both show.
+- **Which piece of the drawing the sample shows** ([[TASK-0068-The-Sample-Window-And-The-Cut-In-Plan]]). The sample box was first as wide as the other rows' buttons and 140 page pixels high. Since [[TASK-0077-A-Square-Sample-Beside-A-Picture-Of-The-Whole-Area]] and [[TASK-0084-The-Two-Preview-Boxes-Are-A-Little-Smaller]] it is a square of 532 page pixels, 45 mm (`SAMPLE_SIDE_PX`). Call the part of the page it shows the *window* (a box-sized rectangle on the page). For Shape tone the window starts centred on the area. When the area is smaller than the box, the whole area shows, centred in the box. For Edge tone the window starts centred halfway along the lassoed line, so the line and the tone beside it both show.
 - **What the sample draws in the window** ([[TASK-0068-The-Sample-Window-And-The-Cut-In-Plan]]). The tone's marks and the background's marks are cut from the marks the screen works out for the count and Fill (the `marks` piece), with no new tone maths. The user's lassoed strokes are drawn in black at their own width, cut to the window. The small sun still marks the side the light comes from.
 - **The pages that show the sample work out the whole fill** ([[TASK-0069-The-Screen-Draws-The-Real-Sample-And-A-Drag-Moves-It]]). Today only the main screen works out the area or band and its marks; the Tone, Shading and Shadow pages work out only the made-up sample. To show the real tone after a tap on those pages, they must work out the area or band and the marks too, once the selection has been read. A side effect: those pages' footer then shows the fill's count and time after each change, in place of saying it will be worked out on the main screen.
 - **Moving the piece shown** ([[TASK-0069-The-Screen-Draws-The-Real-Sample-And-A-Drag-Moves-It]]), as set out below.
@@ -76,13 +76,18 @@ Out of scope:
 - After a drag, changing a setting keeps the same piece of the drawing in the sample.
 - A double tap on the sample brings back the starting piece.
 - Closing the screen and lassoing something else starts the sample at the new area's middle.
-- While the area or line is still being read, and when none was found, the sample shows the made-up scene as today.
+- While the area is still being read, and when none was found, Shape tone's sample shows the made-up ball and rectangle. Edge tone's boxes are empty then ([[TASK-0095-Edge-Tone-Opens-Without-The-Made-Up-Example]]).
 - The Sample row's text says the sample is part of the user's area (or line) at actual size, and that it can be dragged. It is no longer than `ROW_DESCRIPTION_MAX` (85 characters).
 - No code, comment, README line or screen text names another plugin, and none says "shape tool".
 - `npm test`, `npx tsc --noEmit` and `npm run lint` pass.
 
 ## Verification
-Not started. The tablet check is [[TST-0010-The-Sample-From-Your-Own-Drawing-On-Device]].
+The tablet check is [[TST-0010-The-Sample-From-Your-Own-Drawing-On-Device]]. Edwin walked steps 2 to 10, 12 to 20 and 24 on 2026-12-24 with build 1.0.27, and all held as far as walked. On 2026-12-28, with build 1.0.29, the tone on the page looked the same as in the two boxes (step 23).
+
+- **Time:** a tap was shown after 557 to 1,486 ms on the large rectangle, with crossed lines at Size Fine and Medium. With the preset "Loose pen", which the Acceptance names, build 1.0.11 took 1,377 ms at Size Medium and 1,627 ms at Size Fine ([[TASK-0079-Kotlin-Works-Out-The-Lines-Of-Shape-Tone]]).
+- **Not walked:** step 1, what the boxes show while the area is still being read.
+
+The code that runs without a tablet is covered by `__tests__/plan.test.ts`, `__tests__/pictures.test.ts` and `__tests__/screens.test.tsx`. The full run of 2026-12-28 is the last line of [[TST-0001-Unit-Tests]]: 22 suites and 1093 tests, 0 failed, with `npx tsc --noEmit` and `npm run lint` clean.
 
 ## Findings
 - **Impact analysis, 2026-12-20.** The project has no requirement notes, so the check read the features and tasks that describe the sample and the work after a tap. One documented rule changes; nothing else conflicts.

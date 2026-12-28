@@ -2,7 +2,7 @@
 type: "[[test]]"
 id: TST-0010
 title: "The sample from your own drawing on a Supernote"
-status: draft
+status: active
 owner: user:edwin
 created: 2026-12-20
 updated: 2026-12-28
