@@ -1,7 +1,7 @@
 ---
 type: "[[plan]]"
 title: "Undo a fill with one tap: delivery plan"
-status: active
+status: done
 owner: user:edwin
 created: 2026-12-18
 updated: 2026-12-18
