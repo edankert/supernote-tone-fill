@@ -817,10 +817,9 @@ function countKotlinFill(items: unknown[], from: 'lasso' | 'page', page: {filePa
 const STROKE_READS_AT_ONCE = 25;
 
 /**
- * Reads the points of each pen stroke of Tone Fill's tone on the layer, and puts them on the element (from the page
- * listing or from the lasso) as plain data
- * (`strokePoints`). No other stroke is read, so handwriting costs nothing. A stroke whose points cannot be read whole, or
- * that has none, stays without them.
+ * Reads the points of each pen stroke of Tone Fill's tone on the layer. The strokes come from the page listing or from
+ * the lasso. The points are put on the element as plain data (`strokePoints`). No other stroke is read, so handwriting
+ * costs nothing. A stroke stays without points when it has none or they cannot be read whole.
  */
 async function readStrokePoints(listed: PageElement[], layerId: number): Promise<void> {
   const strokes = listed.filter(el => el?.layerNum === layerId && isToneStroke(el)) as (PageElement & {stroke?: any})[];
@@ -886,8 +885,9 @@ async function checkOldNumbers(page: {filePath: string; page: number}, old: Mark
 }
 
 /**
- * Builds one element for each copied mark of a neighbouring fill, as what it is, a shape or a pen stroke: the same points,
- * pen, colour, width and tag, on the given layer (the sticker's marks name the main layer, STICKER_LAYER; marks inserted through the file name the tone's layer).
+ * Builds one element for each copied mark of a neighbouring fill. A copy is what the mark was, a shape or a pen stroke.
+ * It has the same points, pen, colour, width and tag, and is put on the given layer. For a sticker that is the main layer
+ * (STICKER_LAYER). For marks inserted through the note's file it is the tone's layer.
  */
 async function makeCopies(copies: MarkCopy[], pageNum: number, layerId: number): Promise<Record<string, unknown>[]> {
   return makeInOrder(
@@ -1040,8 +1040,9 @@ function startFillClock(holdForMs: number) {
  *    step) and opens the user's layer again. The note is never reloaded on this way, because a reload empties the undo
  *    list. When the device refuses every way to draw before the sticker is on the page, or a later step, or the old tone
  *    cannot be taken away, the marks go in the old way: insertElements and reloadFile. A sticker that is on the page and
- *    cannot be placed is taken away first; when that fails too, the report says 'lost'. The report's `undo` and one device
- *    log line say which way ran and why.
+ *    cannot be placed is taken away first; when that fails too, the report says 'lost'. A selection that does not close
+ *    is closed once more; a second refusal costs only the undo step, so it goes to the log alone. The report's `undo` and
+ *    one device log line say which way ran and why.
  *    The old way inserts in one or two calls (insertCalls; the device log gives each call's time and time per mark). When
  *    the second call fails, the report says how many marks went in.
  * The marks are drawn as this build draws them (DRAW_AS): each a pen stroke. When the device refuses that while the page
@@ -1054,7 +1055,8 @@ function startFillClock(holdForMs: number) {
  * From start to end the fill's clock watches for the tablet's sleep (startFillClock); the report and the last log line
  * give the time asleep. Before its first device call the fill asks the tablet's vibration service to hold the tablet
  * awake for holdMs of the expected count, and it gives the hold back in every ending.
- * Throws when nothing could be drawn before any mark went in; a failed insert is reported in `error`.
+ * Throws when nothing could be drawn and no old tone was removed. After old tone was removed, a failure to make or insert
+ * the new marks is reported in `error`, as a failed insert always is.
  */
 export async function drawTone(
   groups: FillGroup[],
@@ -1311,9 +1313,9 @@ async function drawToneTimed(
         logLine(`fill: ${elements.length} ${elements.length === 1 ? 'mark' : 'marks'} of nearby tone put back through the note's file`);
         return null;
       }
-      return 'the nearby tone could not be put back: ' + describeError(res);
+      return 'Nearby tone could not be put back: ' + describeError(res);
     } catch (e) {
-      return 'the nearby tone could not be put back: ' + messageOf(e);
+      return 'Nearby tone could not be put back: ' + messageOf(e);
     }
   };
 
@@ -1722,7 +1724,7 @@ async function drawToneTimed(
         marks = attempt.drawn;
         pass = {count: marks.length, drawn: marks.length, made: makeMs, inserted: 0, failed: null};
         logLine(`fill: placed ${marks.length} marks in ${Date.now() - t2} ms, undo ${way}${undoWhy ? ' (' + undoWhy + ')' : ''}`);
-        if (kept && (way === 'works' || way === 'lost')) {
+        if (kept && way !== 'refused') {
           lastKotlinFill = {fillId, marks: marks.length, filePath: page.filePath, page: page.page};
         }
         if (way === 'works' && heldInSticker.length > 0) {
@@ -1734,7 +1736,7 @@ async function drawToneTimed(
     await releaseOwn();
     await releaseHeld();
 
-    if (way === 'works' || way === 'lost') {
+    if (way !== 'refused') {
       // The page holds marks that the file does not, so the note is saved before the layer changes in the file.
       clock.step('layer');
       const saved = !switched || (await refusal('saveCurrentNote', () => PluginNoteAPI.saveCurrentNote())) === null;
@@ -1750,7 +1752,16 @@ async function drawToneTimed(
         }
       }
       await removeThroughFile(undoWhy ?? 'unknown');
-      ({pass, marks} = await drawThroughFile(groups, page, target.layerId, fillId, clock));
+      try {
+        ({pass, marks} = await drawThroughFile(groups, page, target.layerId, fillId, clock));
+      } catch (e) {
+        // With the old tone gone, the fill ends in a report, so the note is reloaded and the user's layer opened again.
+        if (removed === 0) {
+          throw e;
+        }
+        marks = drawnGroups(groups, DRAW_AS);
+        pass = {count: marks.length, drawn: 0, made: 0, inserted: 0, failed: messageOf(e)};
+      }
       makeMs += pass.made;
       insertMs += pass.inserted;
     }
@@ -1762,7 +1773,7 @@ async function drawToneTimed(
     await releaseOwn();
     await releaseHeld();
     const stayed = switched && (await leave());
-    // A new layer is open from the moment it is made, so the user is told when theirs could not be opened again.
+    // A new layer is open from the moment it is made, so the error, and the device log with it, says when theirs could not be opened again.
     if (stayed && !target.exists && messageOf(e) !== layerNotOpenMessage(target.name)) {
       throw new Error(`${messageOf(e)} ${LEFT_ON_LAYER_SENTENCE}`);
     }
@@ -2025,6 +2036,7 @@ type Placed = {way: UndoWay; why: string | null; notOnPage: boolean};
 
 /**
  * Puts the marks of the sticker file on the open layer, in their place. That is one step of the Supernote's undo.
+ * 'works' with a `why`: the marks are in their place, but the selection did not close, so the undo step may be missing.
  * 'refused' with `notOnPage`: the device refused the sticker, nothing is on the page. 'refused' without it: the sticker
  * could not be placed and was taken away again. 'lost': marks are on the page that could be neither placed nor taken away.
  */
@@ -2062,13 +2074,17 @@ async function placeSticker(stickerPath: string, bounds: Rect | null, count: num
       return takeAway('resizeLassoRect: ' + moved);
     }
   }
-  const closed = await closeLasso();
+  // Closing the selection is what adds the undo step, so a refused close is tried once more.
+  let closed = await closeLasso();
   if (closed !== null) {
-    // The marks are in their place; whether undo takes them away is for the tablet run to show.
+    await wait(LASSO_WAIT_MS);
+    closed = await closeLasso();
+  }
+  if (closed !== null) {
     logLine('fill: the selection could not be closed, so the undo step may be missing: ' + closed);
   }
   await wait(SETTLE_MS);
-  return {way: 'works', why: null, notOnPage: false};
+  return {way: 'works', why: closed === null ? null : 'the selection could not be closed: ' + closed, notOnPage: false};
 }
 
 /** Reloads the open note after its file changed, so the page matches it. A failed reload is reported, not fatal. */

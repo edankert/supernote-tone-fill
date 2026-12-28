@@ -60,7 +60,7 @@ Taps on undo: opening another layer is an undo step of its own. When the outline
 6. The pipe's lines are bent as before, not straight pieces, and one undo takes them away. Recorded: whether the sticker took the polygons or the fill retried with straight pieces.
 7. The white dots lie over the black, as with 1.0.0. One undo takes both away.
 8. Before each fill the band under the title bar says "Your outline is on the tone layer. Replacing the tone can't be undone." The outline stays after both fills, and the page closes by itself after each (TASK-0086). The first fill can be undone when there was no old tone. After the second fill undo is empty.
-9. The tone of the other outline stays. Recorded, not judged: whether the second fill could be undone or took the old way with the sentence.
+9. The tone of the other outline stays. Recorded, not judged: whether the second fill could be undone or took the old way. The log says why.
 10. The tone reaches the page's edge in the right place, and one undo takes it away.
 11. One undo takes the Edge tone fill away, and redo brings it back.
 12. Every fill has a line saying whether it went in by sticker or the old way, and why.

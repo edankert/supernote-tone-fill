@@ -30,9 +30,16 @@ const mockDevice = {
   holdFill: false,
   endFill: null as null | {done: () => void; fail: (e: Error) => void},
   undo: 'works',
+  report: {} as Record<string, unknown>,
+  closeFails: false,
 };
 jest.mock('../src/supernote', () => ({
-  closeScreen: () => mockDevice.closes++,
+  closeScreen: async () => {
+    mockDevice.closes++;
+    if (mockDevice.closeFails) {
+      throw new Error('no view');
+    }
+  },
   logLine: (line: string) => mockDevice.log.push(line),
   setProgressListener: (l: ((...a: unknown[]) => void) | null) => {
     mockDevice.progress = l;
@@ -71,7 +78,7 @@ jest.mock('../src/supernote', () => ({
   drawTone: (groups: {lines: unknown[]}[]) => {
     mockDevice.fills++;
     const count = groups.length;
-    const report = {requested: count, drawn: count, removed: 0, removeFailed: null, reloaded: true, undo: mockDevice.undo, leftOnLayer: false, error: null, asleepMs: 0, totalMs: 1000, layerName: 'Tone'};
+    const report = {requested: count, drawn: count, removed: 0, removeFailed: null, reloaded: true, undo: mockDevice.undo, leftOnLayer: false, error: null, asleepMs: 0, totalMs: 1000, layerName: 'Tone', ...mockDevice.report};
     if (!mockDevice.holdFill) {
       return Promise.resolve(report);
     }
@@ -99,11 +106,29 @@ jest.mock('../src/helpTopics', () => {
 const helpAsked = (jest.requireMock('../src/helpTopics') as {asked: {times: number}}).asked;
 const HELP_ASKED_AT_LOAD = helpAsked.times;
 
+// On a busy Mac the first test can need more than jest's 5 s: React Native loads its parts on first use, during that test.
+jest.setTimeout(60_000);
+
 let tree: TestRenderer.ReactTestRenderer;
-const tick = () =>
-  act(async () => {
-    await new Promise<void>(resolve => setTimeout(resolve, 5));
-  });
+/** The wait inside act() that is running now. */
+let waiting: Promise<void> = Promise.resolve();
+/** True from the end of a test until the next one starts. */
+let testOver = false;
+/**
+ * Runs `wait` inside act(). A test that ran out of time goes on running. It must stop before the next test calls act():
+ * two act() calls that overlap leave React holding back every later update, so all the tests after it fail too. So the
+ * wait throws once its test is over.
+ */
+const inAct = async (wait: () => Promise<void>) => {
+  waiting = (async () => {
+    await act(wait);
+  })();
+  await waiting;
+  if (testOver) {
+    throw new Error('this test is over');
+  }
+};
+const tick = () => inAct(() => new Promise<void>(resolve => setTimeout(resolve, 5)));
 const settle = async () => {
   for (let i = 0; i < 10; i++) {
     await tick();
@@ -140,10 +165,15 @@ const open = async (id: number) => {
 const bar = /^[■□]{20}$/;
 
 beforeEach(() => {
+  testOver = false;
   helpAsked.times = 0;
-  Object.assign(mockDevice, {closes: 0, pageReads: 0, fills: 0, gap: false, level: false, toneLayer: false, log: [], holdPage: null, holdFill: false, endFill: null, undo: 'works'});
+  Object.assign(mockDevice, {closes: 0, pageReads: 0, fills: 0, gap: false, level: false, toneLayer: false, log: [], holdPage: null, holdFill: false, endFill: null, undo: 'works', report: {}, closeFails: false});
 });
-afterEach(() => act(() => tree.unmount()));
+afterEach(async () => {
+  testOver = true;
+  await waiting.catch(() => {});
+  act(() => tree.unmount());
+});
 
 describe.each([
   ['Shape tone', BUTTON_TONE_FILL, 'Shape Tone'],
@@ -220,36 +250,63 @@ describe.each([
     expect([mockDevice.fills, mockDevice.closes]).toEqual([1, 1]);
   });
 
-  it('after a fill that failed: what went wrong and "Close", until a setting changes the band and the next opening the word', async () => {
+  /** A second opening, as from the lasso menu, once the fill is over. */
+  const reopened = async () => {
+    act(() => mockPress({id}));
+    await settle();
+    await until(costShown);
+    expect(title()).toBe(heading);
+    expect(bands()).toHaveLength(1);
+    expect(bands()[0][0]).toMatch(/^Found /);
+    expect([off('Cancel'), off('Fill'), byLabel('Close')]).toEqual([false, false, undefined]);
+  };
+
+  it('closes after a fill that failed, logs why and says nothing on the screen (TASK-0104)', async () => {
     mockDevice.holdFill = true;
     await open(id);
     await until(costShown);
     await press('Fill');
     act(() => mockDevice.endFill!.fail(new Error('The Supernote said no.')));
     await settle();
-    expect(title()).toBe(heading);
-    expect(bands()).toEqual([['The tone was not drawn. The Supernote said no.']]);
-    expect(byLabel('Cancel')).toBeUndefined();
-    expect(off('Close')).toBe(false);
-    await press('Keep');
-    await until(costShown);
-    expect(bands()[0][0]).toMatch(/^Found /);
-    expect(byLabel('Close')).toBeDefined();
-    await press('Close');
     expect(mockDevice.closes).toBe(1);
-    act(() => mockPress({id}));
-    await settle();
-    expect([byLabel('Cancel') !== undefined, byLabel('Close')]).toEqual([true, undefined]);
+    expect(mockDevice.log).toContain('screen: the fill failed: The Supernote said no.');
+    expect(bands().flat().join(' ')).not.toContain('The Supernote said no.');
+    await reopened();
+    mockDevice.holdFill = false;
+    await press('Fill');
+    expect([mockDevice.fills, mockDevice.closes]).toEqual([2, 2]);
   });
 
-  it('offers "Close" after a fill that was drawn and left the screen open', async () => {
-    mockDevice.undo = 'refused';
+  it.each<[string, Record<string, unknown>]>([
+    ['every mark went in as a sticker', {}],
+    ['only undo was lost', {undo: 'refused'}],
+    ['the tablet slept', {asleepMs: 406_000}],
+    ['nothing was drawn', {drawn: 0, error: 'busy'}],
+    ['the old tone is gone', {drawn: 0, removed: 3, error: 'busy'}],
+    ['a part was drawn', {requested: 9, error: 'busy'}],
+    ['the old tone stayed', {removeFailed: 'busy'}],
+    ['nearby tone is gone', {removed: 1, removeFailed: 'Nearby tone could not be put back: busy'}],
+    ['the tone is misplaced', {undo: 'lost'}],
+    ['the note was not reloaded', {undo: 'refused', reloaded: false}],
+    ['the tone\'s layer is still open', {leftOnLayer: true}],
+  ])('closes when %s (TASK-0104)', async (_why, report) => {
+    mockDevice.report = report;
     await open(id);
     await until(costShown);
     await press('Fill');
-    expect(mockDevice.closes).toBe(0);
-    expect(byLabel('Close')).toBeDefined();
-    expect(bands()[0][0]).toContain('Drew');
+    expect(mockDevice.closes).toBe(1);
+    await reopened();
+  });
+
+  it('stays usable when the screen cannot be closed, and logs that (TASK-0104)', async () => {
+    mockDevice.closeFails = true;
+    await open(id);
+    await until(costShown);
+    await press('Fill');
+    expect(mockDevice.log).toContain('screen: could not be closed: no view');
+    expect([title(), off('Cancel'), off('Fill')]).toEqual([heading, false, false]);
+    await press('Fill');
+    expect(mockDevice.fills).toBe(2);
   });
 
   it('"?" opens the help, and ‹ comes back with the choices, the band and the sample as they were', async () => {
@@ -310,7 +367,7 @@ describe('the two boxes before the drawing is there (TASK-0095)', () => {
   /** Lets the lasso and the layers be read, without letting a timer run: the Sample row shows, no work is done yet. */
   const readOnly = async () => {
     act(() => mockDevice.holdPage!());
-    await act(async () => {
+    await inAct(async () => {
       for (let k = 0; k < 20; k++) {
         await Promise.resolve();
       }
@@ -346,7 +403,7 @@ describe('the two boxes before the drawing is there (TASK-0095)', () => {
     expect(sampleLines()).toEqual([]);
     await press('Change Shadow');
     await press('Top left');
-  }, 30000);
+  });
 
   it('show Shape tone\'s ball and rectangle as before', async () => {
     mockDevice.holdPage = () => {};
@@ -377,14 +434,14 @@ describe('the white patch under the small sun (TASK-0097)', () => {
     expect(top()).toEqual(SUN_ON_PATCH);
     await press('None');
     await until(() => byTestId('sun-patch').length === 0);
-  }, 30000);
+  });
 
   it('is not there in Edge tone', async () => {
     await open(BUTTON_EDGE_TONE);
     await until(costShown);
     await until(() => drawn().every(n => n > 0));
     expect(byTestId('sun-patch')).toEqual([]);
-  }, 30000);
+  });
 });
 
 describe('the pages behind the rows', () => {

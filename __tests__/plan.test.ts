@@ -24,10 +24,7 @@ import {
   NO_FADE_NOTE,
   MARK_SECONDS,
   DRAW_SHARE_HOLD,
-  LEFT_ON_LAYER_SENTENCE,
-  MISPLACED_SENTENCE,
   fallbackKinds,
-  UNDO_REFUSED_SENTENCE,
   boundsOfMarks,
   boxFor,
   lassoBox,
@@ -66,13 +63,11 @@ import {
   drawnElements,
   elementKinds,
   polygonPoints,
-  closesAfterFill,
   costLine,
   fadeApplies,
   fadeOf,
   fadeRowApplies,
   fadeSummary,
-  fillMessage,
   barShare,
   fillProgress,
   fillSeconds,
@@ -115,7 +110,6 @@ import {
   INSERT_PROBE_MIN,
   SLEEP_GAP_MS,
   SLEEP_NOTICE,
-  SWITCH_OFF_SENTENCE,
   AWAKE_RELEASED_LINE,
   HOLD_MAX_MS,
   HOLD_MIN_MS,
@@ -131,12 +125,9 @@ import {
   asleepBetween,
   awakeSince,
   insertCalls,
-  minutesAndSeconds,
   sleepLine,
-  sleptSentence,
   startSleepClock,
   tickSleepClock,
-  type FillReport,
   type RowKey,
   type ToneSettings,
 } from '../src/plan';
@@ -935,54 +926,7 @@ describe('the steps of a fill', () => {
   });
 });
 
-describe('after a fill', () => {
-  const ok: FillReport = {
-    requested: 45,
-    drawn: 45,
-    removed: 12,
-    removeFailed: null,
-    reloaded: true,
-    undo: 'works',
-    leftOnLayer: false,
-    layerName: 'Tone',
-    layerCreated: false,
-    makeMs: 3000,
-    insertMs: 2000,
-    totalMs: 6800,
-    error: null,
-    asleepMs: 0,
-  };
-  it('closes the screen after a clean fill', () => {
-    expect(closesAfterFill(ok)).toBe(true);
-  });
-  it('stays open and says what failed', () => {
-    const failed = {...ok, drawn: 0, error: 'insertElements failed: busy (code 7)'};
-    expect(closesAfterFill(failed)).toBe(false);
-    expect(fillMessage(failed, 'lines')).toBe('The tone was not drawn. insertElements failed: busy (code 7)');
-    const notRemoved = {...ok, removed: 0, removeFailed: 'getElements failed: no response'};
-    expect(closesAfterFill(notRemoved)).toBe(false);
-    expect(fillMessage(notRemoved, 'dots')).toBe(
-      'Drew 45 dots on the layer "Tone". Could not remove the old tone, so the new tone was added to it. getElements failed: no response',
-    );
-    const notReloaded: FillReport = {...ok, undo: 'refused', reloaded: false};
-    expect(closesAfterFill(notReloaded)).toBe(false);
-    expect(fillMessage(notReloaded, 'lines')).toBe(
-      'Drew 45 lines on the layer "Tone". Could not reload the note; close and reopen it to see the tone. ' + UNDO_REFUSED_SENTENCE,
-    );
-  });
-  it('closes after a sticker fill whatever the reload says, and stays open with a sentence after the old way', () => {
-    expect(closesAfterFill({...ok, reloaded: false})).toBe(true);
-    const oldWay: FillReport = {...ok, undo: 'refused'};
-    expect(closesAfterFill(oldWay)).toBe(false);
-    expect(fillMessage(oldWay, 'lines')).toBe('Drew 45 lines on the layer "Tone". Undo can\'t take this fill away.');
-  });
-  it('closes after the old way when the page said beforehand that undo would be emptied, and only then', () => {
-    const oldWay: FillReport = {...ok, undo: 'refused'};
-    expect(closesAfterFill(oldWay, true)).toBe(true);
-    for (const trouble of [{reloaded: false}, {leftOnLayer: true}, {removeFailed: 'busy'}, {drawn: 3}, {error: 'busy'}, {undo: 'lost' as const}, {asleepMs: 9000}]) {
-      expect(closesAfterFill({...oldWay, ...trouble}, true)).toBe(false);
-    }
-  });
+describe('around a fill', () => {
   it('says before the fill that Replace empties undo when the outline is on the layer the tone goes on', () => {
     const tone = {layerId: 1, exists: true};
     expect(undoNotice([1], tone, 'replace')).toBe(
@@ -996,16 +940,6 @@ describe('after a fill', () => {
     // Not known yet, or not known at all: nothing is claimed.
     expect(undoNotice([1], null, 'replace')).toBeNull();
     expect(undoNotice(null, tone, 'replace')).toBeNull();
-  });
-  it('says the tone may be in the wrong place when the sticker could be neither placed nor taken away', () => {
-    const lost: FillReport = {...ok, undo: 'lost'};
-    expect(closesAfterFill(lost)).toBe(false);
-    expect(fillMessage(lost, 'lines')).toBe(MISPLACED_SENTENCE);
-  });
-  it('stays open and says so when the user\'s own layer could not be opened again', () => {
-    const left: FillReport = {...ok, leftOnLayer: true};
-    expect(closesAfterFill(left)).toBe(false);
-    expect(fillMessage(left, 'lines')).toBe('Drew 45 lines on the layer "Tone". ' + LEFT_ON_LAYER_SENTENCE);
   });
   it('places a sticker by the middle of its marks, at the box\'s own size', () => {
     const box = {left: 900, top: 1200, right: 1020, bottom: 1360};
@@ -1022,21 +956,6 @@ describe('after a fill', () => {
     expect(boundsOfMarks([penStroke])).toEqual({left: 10, top: 20, right: 700, bottom: 900});
     expect(boundsOfMarks([line([100, 200], [300, 150]), poly])).toEqual({left: 10, top: 20, right: 700, bottom: 900});
     expect(boundsOfMarks([])).toBeNull();
-  });
-  it('stays open after a fill the tablet slept through, and says how long it slept', () => {
-    // The fill of 2026-12-14: 773 s in all, about 406 s of it asleep.
-    const slept = {...ok, requested: 1823, drawn: 1823, totalMs: 773_000, asleepMs: 406_000};
-    expect(closesAfterFill(slept)).toBe(false);
-    expect(fillMessage(slept, 'lines')).toBe('Drew 1823 lines on the layer "Tone". The tablet slept for 6 min 46 s of the 12 min 53 s. ' + SWITCH_OFF_SENTENCE);
-    const sleptAndFailed = {...slept, drawn: 0, error: 'insertElements failed: busy (code 7)'};
-    expect(fillMessage(sleptAndFailed, 'lines')).toBe(
-      'The tone was not drawn. insertElements failed: busy (code 7) The tablet slept for 6 min 46 s of the 12 min 53 s. ' + SWITCH_OFF_SENTENCE,
-    );
-  });
-  it('says how many marks went in when the second insert call fails', () => {
-    const partial = {...ok, requested: 400, drawn: 50, error: 'insertElements failed: busy (code 7)'};
-    expect(closesAfterFill(partial)).toBe(false);
-    expect(fillMessage(partial, 'dots')).toBe('Drew 50 of 400 dots on the layer "Tone"; the rest were not drawn. insertElements failed: busy (code 7)');
   });
 });
 
@@ -1076,27 +995,10 @@ describe("the tablet's sleep during a fill", () => {
     expect(sleepLine(298_940, 'draw')).toBe('sleep: 298.9 s asleep during draw');
     expect(sleepLine(2001, 'reload')).toBe('sleep: 2.0 s asleep during reload');
   });
-  it('gives lengths of time in minutes and seconds', () => {
-    expect(minutesAndSeconds(0)).toBe('0 s');
-    expect(minutesAndSeconds(46_400)).toBe('46 s');
-    expect(minutesAndSeconds(59_600)).toBe('1 min');
-    expect(minutesAndSeconds(406_000)).toBe('6 min 46 s');
-    expect(minutesAndSeconds(773_000)).toBe('12 min 53 s');
-  });
-  it('says after a fill how long the tablet slept, and nothing when it did not', () => {
-    expect(sleptSentence(406_000, 773_000)).toBe(
-      'The tablet slept for 6 min 46 s of the 12 min 53 s. To stop that, switch off "No Load Shutdown" in the tablet\'s Settings, under Battery.',
-    );
-    expect(sleptSentence(0, 773_000)).toBe('');
-  });
   it('says during a fill that the tablet sleeps when not touched and how to keep it going', () => {
     expect(SLEEP_NOTICE).toBe(
       'The tablet goes to sleep when it is not touched for 20 seconds, and the fill waits while it sleeps. Keep the pen near the screen, or switch off "No Load Shutdown" in the tablet\'s Settings, under Battery.',
     );
-  });
-  it('names the Settings switch that stops the sleep after a fill the tablet slept through', () => {
-    expect(SWITCH_OFF_SENTENCE).toBe('To stop that, switch off "No Load Shutdown" in the tablet\'s Settings, under Battery.');
-    expect(sleptSentence(406_000, 773_000).endsWith(' ' + SWITCH_OFF_SENTENCE)).toBe(true);
   });
 });
 
@@ -2180,12 +2082,10 @@ describe('Edge tone, the third lasso item (TASK-0021)', () => {
     expect(foundLine({result: {ok: false, reason: 'open'}})).toBe(OPEN_MESSAGE);
   });
 
-  it('counts strokes as strokes in the cost line and in the message after a fill', () => {
+  it('counts strokes as strokes in the cost line', () => {
     expect(costLine(131, 'strokes')).toEqual({text: '131 strokes, about 6 seconds', canFill: true});
     expect(costLine(1, 'strokes').text).toMatch(/^1 stroke, /);
     expect(costLine(MAX_MARKS + 1, 'strokes').canFill).toBe(false);
-    const report: FillReport = {requested: 5, drawn: 5, removed: 0, removeFailed: null, reloaded: false, undo: 'refused', leftOnLayer: false, layerName: 'Tone', layerCreated: false, makeMs: 0, insertMs: 0, totalMs: 0, error: null, asleepMs: 0};
-    expect(fillMessage(report, 'strokes')).toMatch(/^Drew 5 strokes on the layer "Tone"\./);
   });
 
   it('says so and keeps Fill off when no tone lands beside the lines with this light', () => {
@@ -3731,24 +3631,6 @@ describe('A Background row: a solid colour under the marks of Shape tone (TASK-0
     expect(now.groups).toEqual(fillGroups(made.lines, made.background, s));
     expect(now.count).toBe(made.background.length + drawnElements(made.lines).length);
     expect(now.cost.text).toBe(`${now.count} marks, ${made.background.length} of them the background, ${aboutTime(fillSeconds(now.count))}`);
-    const report: FillReport = {
-      requested: 412,
-      drawn: 412,
-      removed: 0,
-      removeFailed: null,
-      reloaded: false,
-      undo: 'refused',
-      leftOnLayer: false,
-      layerName: 'Tone',
-      layerCreated: false,
-      makeMs: 0,
-      insertMs: 0,
-      totalMs: 0,
-      error: null,
-      asleepMs: 0,
-    };
-    expect(fillMessage(report, 'dots', true)).toBe('Drew 412 marks on the layer "Tone". Could not reload the note; close and reopen it to see the tone. ' + UNDO_REFUSED_SENTENCE);
-    expect(fillMessage(report, 'dots')).toBe('Drew 412 dots on the layer "Tone". Could not reload the note; close and reopen it to see the tone. ' + UNDO_REFUSED_SENTENCE);
   });
 
   it('works the sample and the marks out again on a tap on Background, and never gives Fill marks of another Background', () => {

@@ -6,14 +6,14 @@ status: open
 phase:
 owner: unassigned
 created: 2026-12-24
-updated: 2026-12-24
+updated: 2026-12-28
 source: ["Edwin, 2026-12-24, on step 12 of the walk on 1.0.27: \"yes but could not undo, which is probably expected, the page stayed open (capture this situation and create an issue, a future version we might want to fix that the page stays open)\""]
 reported_by: "user:edwin"
 question: ""
 severity: low
 component: "src/plan.ts (closesAfterFill, undoNotice), src/supernote.ts (drawToneTimed)"
 parent: "[[FEAT-0009-Undo-A-Fill-With-One-Tap]]"
-related: ["[[ISS-0005-Replace-Empties-Undo-When-The-Outline-Is-On-The-Tone-Layer]]", "[[TASK-0086-The-Page-Says-When-Replace-Will-Empty-Undo]]", "[[TASK-0087-Small-Lassos-Take-The-Tone-And-Leave-Your-Lines]]"]
+related: ["[[ISS-0005-Replace-Empties-Undo-When-The-Outline-Is-On-The-Tone-Layer]]", "[[TASK-0086-The-Page-Says-When-Replace-Will-Empty-Undo]]", "[[TASK-0087-Small-Lassos-Take-The-Tone-And-Leave-Your-Lines]]", "[[TASK-0104-The-Screen-Always-Closes-After-Fill]]"]
 tests: ["[[TST-0008-Undo-A-Fill-On-Device]]"]
 ---
 
@@ -46,6 +46,9 @@ The tablet's log, 1.0.27 (versionCode 46), 2026-12-24, 14:07:32 to 14:07:57:
 Deleting what the lasso holds would take the word too, so the plugin removes the old tone through the note's file. That is right, and it empties the undo list. The screen then stays open on purpose, so the user reads that undo does not work (`closesAfterFill`).
 
 For an outline on the tone's layer the screen says this before the fill, and can therefore close ([[TASK-0086-The-Page-Says-When-Replace-Will-Empty-Undo]]). For handwriting inside the shape it cannot say so yet: the plugin only sees the word during the fill, when it opens the tone's layer and lassos the area.
+
+## Decision
+Edwin, 2026-12-28: "I don't want the screen to stay open in any case […] having no undo is not such a big deal either." [[TASK-0104-The-Screen-Always-Closes-After-Fill]] closes the screen after every fill. That undo is empty after such a fill stays as it is.
 
 ## Ideas for a later version
 - Close the screen after such a fill too, and accept that nobody is told that undo is gone.

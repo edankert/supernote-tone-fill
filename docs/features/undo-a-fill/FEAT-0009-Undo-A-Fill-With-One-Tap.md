@@ -10,7 +10,7 @@ updated: 2026-12-28
 source: ["Edwin, 2026-12-17: \"Create a corresponding feature in the perspective guides project and tone-fill project. Let's implement this first on the composition guides project.\"", "Edwin, 2026-12-17: \"having each stroke to be undone is definitely not what we want but having a separate button goes to far\"", "Edwin, 2026-12-18: \"Implement FEAT-0008, 0009 0010 and all the issues. (do not implement FEAT-0006 mark as larer, not really needed at the moment we will only do if this becomes an issue)\""]
 goal: "After a fill, the Supernote's own undo takes the whole tone away at once, and the user's earlier strokes can still be undone."
 requirements: []
-tasks: ["[[TASK-0061-A-Fill-Goes-On-The-Page-As-One-Sticker]]", "[[TASK-0062-Replace-Takes-Old-Tone-Away-With-A-Lasso]]", "[[TASK-0063-Run-Undo-Of-A-Fill-On-The-Tablet]]", "[[TASK-0067-Neighbouring-Tone-Caught-By-The-Lasso-Goes-Back-In-The-Sticker]]", "[[TASK-0071-Wait-For-The-Note-To-Load-Before-The-Sticker]]", "[[TASK-0086-The-Page-Says-When-Replace-Will-Empty-Undo]]", "[[TASK-0087-Small-Lassos-Take-The-Tone-And-Leave-Your-Lines]]", "[[TASK-0100-A-New-Layer-Is-Open-Before-The-Sticker]]", "[[TASK-0101-The-Screen-Says-When-Undo-Or-Old-Tone-Is-Lost]]"]
+tasks: ["[[TASK-0061-A-Fill-Goes-On-The-Page-As-One-Sticker]]", "[[TASK-0062-Replace-Takes-Old-Tone-Away-With-A-Lasso]]", "[[TASK-0063-Run-Undo-Of-A-Fill-On-The-Tablet]]", "[[TASK-0067-Neighbouring-Tone-Caught-By-The-Lasso-Goes-Back-In-The-Sticker]]", "[[TASK-0071-Wait-For-The-Note-To-Load-Before-The-Sticker]]", "[[TASK-0086-The-Page-Says-When-Replace-Will-Empty-Undo]]", "[[TASK-0087-Small-Lassos-Take-The-Tone-And-Leave-Your-Lines]]", "[[TASK-0100-A-New-Layer-Is-Open-Before-The-Sticker]]", "[[TASK-0101-The-Screen-Says-When-Undo-Or-Old-Tone-Is-Lost]]", "[[TASK-0104-The-Screen-Always-Closes-After-Fill]]"]
 issues: ["[[ISS-0005-Replace-Empties-Undo-When-The-Outline-Is-On-The-Tone-Layer]]", "[[ISS-0006-Handwriting-On-The-Tone-Layer-Keeps-The-Screen-Open-And-Empties-Undo]]"]
 release: ""
 acceptance_exception: ""
@@ -32,7 +32,7 @@ On 2026-12-18 Edwin asked for this to be built now, in 1.0.1, together with [[FE
 
 ## Scope
 In scope:
-- **A fill goes on the page as one sticker** ([[TASK-0061-A-Fill-Goes-On-The-Page-As-One-Sticker]]). One tap on undo takes it away, and one redo brings it back. When a step of that way is refused, the fill is drawn the old way, and the screen stays open and says that undo cannot take this fill away.
+- **A fill goes on the page as one sticker** ([[TASK-0061-A-Fill-Goes-On-The-Page-As-One-Sticker]]). One tap on undo takes it away, and one redo brings it back. When a step of that way is refused, the fill is drawn the old way, and undo cannot take it away.
 - **Replace takes the old tone away with a lasso** ([[TASK-0062-Replace-Takes-Old-Tone-Away-With-A-Lasso]]), before the new tone comes in. The first undo takes the new tone away and the second brings the old tone back. The lasso's content is checked first, and anything that is not old tone sends the fill the old way. Marks of a neighbouring fill are the exception: they go back in the sticker ([[TASK-0067-Neighbouring-Tone-Caught-By-The-Lasso-Goes-Back-In-The-Sticker]]).
 - **A tablet run** ([[TASK-0063-Run-Undo-Of-A-Fill-On-The-Tablet]], check [[TST-0008-Undo-A-Fill-On-Device]]) in the 1.0.1 sitting.
 
@@ -54,7 +54,7 @@ Out of scope:
 - After a fill with Replace, the tap that removes the new tone is followed by one that brings the old tone back. When the outline is on another layer, the tap for the change of layer comes first, so it takes three. When the outline is on the tone's layer and there was old tone, undo is empty after the fill, and the page says so beforehand.
 - The tone lands in the same place, at the same width and in the same colours as with 1.0.0, and the background stays under the marks.
 - Replace never removes handwriting or another plugin's line, also when the lasso round the old tone catches one. A straight line or polygon of the user's own on the tone's layer stays when the outline is on that layer too. When the outline is on another layer, Replace takes it with the old tone; Edwin asked for that rule ([[TASK-0011-Replace-Uses-The-Old-Rule-On-A-Separate-Tone-Layer]]), and the README warns about it.
-- When a fill cannot be undone, the user is told. When it is known beforehand, because the outline is on the layer the tone goes on, the page says so when it opens and closes after the fill ([[TASK-0086-The-Page-Says-When-Replace-Will-Empty-Undo]]). Else the screen stays open and says so.
+- The screen closes after every fill. When it is known beforehand that undo will be emptied, because the outline is on the layer the tone goes on, the screen says so when it opens ([[TASK-0086-The-Page-Says-When-Replace-Will-Empty-Undo]]). Nothing is said after a fill; what went wrong is in the device log ([[TASK-0104-The-Screen-Always-Closes-After-Fill]]; Edwin, 2026-12-28).
 - The stand-in tests of [[TASK-0061-A-Fill-Goes-On-The-Page-As-One-Sticker]] and [[TASK-0062-Replace-Takes-Old-Tone-Away-With-A-Lasso]], `npm test`, `npx tsc --noEmit` and `npm run lint` pass.
 
 ## Verification
@@ -117,11 +117,11 @@ So a large fill takes about as long either way. The sticker way gives one undo s
 - tone of a neighbouring fill caught by the lasso ([[TASK-0067-Neighbouring-Tone-Caught-By-The-Lasso-Goes-Back-In-The-Sticker]]);
 - a sticker sent while the note was still loading after a change of layer ([[TASK-0071-Wait-For-The-Note-To-Load-Before-The-Sticker]]).
 
-The tablet run of 1.0.6 ([[TASK-0063-Run-Undo-Of-A-Fill-On-The-Tablet]], [[TST-0008-Undo-A-Fill-On-Device]]) decides. If fills there still lose their undo or fail, the sticker way is taken out and every fill goes the old way, with the screen saying undo cannot take it away. That is Edwin's decision to make when they see the result.
+The tablet run of 1.0.6 ([[TASK-0063-Run-Undo-Of-A-Fill-On-The-Tablet]], [[TST-0008-Undo-A-Fill-On-Device]]) decides. If fills there still lose their undo or fail, the sticker way is taken out and every fill goes the old way, without undo. That is Edwin's decision to make when they see the result.
 
 
 ## Open questions
-1. If the tablet refuses one sticker for a large fill, should such a fill take the old way (no undo, the screen says so), or go in as a few stickers that take a few taps to undo? Default until the tablet run: the old way. Asked only if [[TASK-0063-Run-Undo-Of-A-Fill-On-The-Tablet]] shows a refusal.
+1. If the tablet refuses one sticker for a large fill, should such a fill take the old way (no undo), or go in as a few stickers that take a few taps to undo? Default until the tablet run: the old way. Asked only if [[TASK-0063-Run-Undo-Of-A-Fill-On-The-Tablet]] shows a refusal.
 
 ## Links
 - Plan: `plan/PLAN.md`. The order of all 1.0.1 tasks is in FEAT-0008's `plan/PLAN.md`.

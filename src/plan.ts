@@ -2261,9 +2261,6 @@ export function progressBar(share: number): string {
  */
 export type UndoWay = 'works' | 'refused' | 'lost';
 
-/** The sentence after a fill drawn the old way. */
-export const UNDO_REFUSED_SENTENCE = "Undo can't take this fill away.";
-
 /**
  * The sentence in the main screen's band when the outline is on the layer the tone goes on and Old tone is on Replace,
  * else null. The lasso that takes old tone away would take the outline too, so Replace goes through the note's file
@@ -2281,10 +2278,7 @@ export function undoNotice(
   return "Your outline is on the tone layer. Replacing the tone can't be undone.";
 }
 
-/** The sentence when the sticker is on the page and could not be put in its place. */
-export const MISPLACED_SENTENCE = 'The tone may be in the wrong place. Close this screen, tap undo to take it away, and fill again.';
-
-/** The sentence when the layer the user was on could not be opened again. */
+/** What the error of a stopped fill adds for the device log when the layer the user was on could not be opened again. */
 export const LEFT_ON_LAYER_SENTENCE = 'The tone\'s layer is still the open one; open your own layer in the Layers panel.';
 
 /** What a fill did, as `drawTone` reports it. */
@@ -2294,10 +2288,13 @@ export type FillReport = {
   drawn: number;
   /** How many old marks were removed first. */
   removed: number;
-  /** Why the old tone could not be removed; null when it was removed, or nothing had to be. */
+  /**
+   * Why the old tone could not be removed; null when it was removed, or nothing had to be. With `removed` over 0: why the
+   * nearby tone that went with it could not be put back.
+   */
   removeFailed: string | null;
   /**
-   * False when the note could not be reloaded after a fill drawn by way of the file (`undo` is not 'works'), so the page
+   * False when the note could not be reloaded after a fill drawn by way of the file (`undo` is 'refused'), so the page
    * may not show the tone yet. A fill drawn as a sticker needs no reload and says true.
    */
   reloaded: boolean;
@@ -2316,62 +2313,6 @@ export type FillReport = {
   /** How long the tablet slept during the fill (SLEEP_GAP_MS), included in totalMs. */
   asleepMs: number;
 };
-
-/**
- * True when the screen closes by itself: every mark went in as a sticker, so one tap on undo takes the fill away, and
- * nothing happened that the user must read about. A fill drawn the old way stays open, so its sentence is read, unless
- * the page already said before the fill that undo would be emptied (`told`, undoNotice). A fill
- * the tablet slept through keeps the screen open, so its result line can say how long the tablet slept.
- */
-export function closesAfterFill(report: FillReport, told: boolean = false): boolean {
-  return (
-    report.error === null &&
-    report.requested > 0 &&
-    report.drawn === report.requested &&
-    report.removeFailed === null &&
-    (report.undo === 'works' || (told && report.undo === 'refused' && report.reloaded)) &&
-    !report.leftOnLayer &&
-    report.asleepMs === 0
-  );
-}
-
-/**
- * The sentences the screen shows when a fill leaves it open: what failed, what was drawn anyway, and how long the tablet
- * slept during the fill. When the second insert call fails, the first call's marks are on the page: the line says how many.
- * A fill with a background (`mixed`) counts "marks", since they are not all of the pattern.
- */
-export function fillMessage(report: FillReport, pattern: EdgePattern, mixed: boolean = false): string {
-  const slept = sleptSentence(report.asleepMs, report.totalMs);
-  if (report.drawn === 0) {
-    return [`The tone was not drawn. ${report.error ?? ''}`.trim(), slept].filter(s => s !== '').join(' ');
-  }
-  if (report.undo === 'lost') {
-    return [MISPLACED_SENTENCE, slept].filter(s => s !== '').join(' ');
-  }
-  const parts =
-    report.drawn < report.requested
-      ? [`Drew ${report.drawn} of ${countOf(report.requested, pattern, mixed)} on the layer "${report.layerName}"; the rest were not drawn.`]
-      : [`Drew ${countOf(report.drawn, pattern, mixed)} on the layer "${report.layerName}".`];
-  if (report.error !== null) {
-    parts.push(report.error);
-  }
-  if (report.removeFailed !== null) {
-    parts.push(`Could not remove the old tone, so the new tone was added to it. ${report.removeFailed}`.trim());
-  }
-  if (report.undo === 'refused') {
-    if (!report.reloaded) {
-      parts.push('Could not reload the note; close and reopen it to see the tone.');
-    }
-    parts.push(UNDO_REFUSED_SENTENCE);
-  }
-  if (report.leftOnLayer) {
-    parts.push(LEFT_ON_LAYER_SENTENCE);
-  }
-  if (slept !== '') {
-    parts.push(slept);
-  }
-  return parts.join(' ');
-}
 
 // ---- The tablet's sleep during a fill ---------------------------------------------------------------------------------
 
@@ -2417,39 +2358,10 @@ export function awakeSince(clock: SleepClock, since: ClockMark, nowMs: number): 
   return Math.max(0, nowMs - since.atMs - (clock.asleepMs - since.asleepMs));
 }
 
-/** A length of time in words, to the second: "46 s", "6 min 46 s", "12 min". */
-export function minutesAndSeconds(ms: number): string {
-  const seconds = Math.max(0, Math.round(ms / 1000));
-  const minutes = Math.floor(seconds / 60);
-  const rest = seconds % 60;
-  if (minutes === 0) {
-    return `${rest} s`;
-  }
-  return rest === 0 ? `${minutes} min` : `${minutes} min ${rest} s`;
-}
-
 /** The device log line for one sleep, for example "sleep: 298.9 s asleep during draw". */
 export function sleepLine(sleptMs: number, step: string): string {
   return `sleep: ${(sleptMs / 1000).toFixed(1)} s asleep during ${step}`;
 }
-
-/**
- * The sentences after a fill the tablet slept through: how long it slept, for example "The tablet slept for 6 min 46 s
- * of the 12 min 53 s.", then how to stop it (SWITCH_OFF_SENTENCE). Empty when it did not sleep.
- */
-export function sleptSentence(asleepMs: number, totalMs: number): string {
-  if (asleepMs <= 0) {
-    return '';
-  }
-  return `The tablet slept for ${minutesAndSeconds(asleepMs)} of the ${minutesAndSeconds(totalMs)}. ${SWITCH_OFF_SENTENCE}`;
-}
-
-/**
- * The second sentence after a fill the tablet slept through. The tablet's Settings switch "No Load Shutdown", on the
- * Battery page, puts the tablet to sleep after 20 seconds without a touch; switched off, the tablet stays awake
- * (TASK-0035).
- */
-export const SWITCH_OFF_SENTENCE = 'To stop that, switch off "No Load Shutdown" in the tablet\'s Settings, under Battery.';
 
 /**
  * The second band under the progress squares while a fill runs. It shows when the plugin could not ask the tablet to stay awake,
@@ -2579,8 +2491,6 @@ export const LASSO_NAMES: Record<ScreenKind, string> = {fill: 'Shape tone', edge
 /** The words at the two ends of the title bar, and the title while a fill runs. */
 export const FILL_WORD = 'Fill';
 export const CANCEL_WORD = 'Cancel';
-/** The left word after a fill that left the screen open: something may be on the page then. */
-export const CLOSE_WORD = 'Close';
 export const FILLING_TITLE = 'Filling…';
 export const READING_TEXT = 'Reading the selection…';
 

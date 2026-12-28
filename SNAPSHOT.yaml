@@ -55,7 +55,7 @@ counters:
   REQ: 0
   RISK: 5
   REL: 1
-  TASK: 103
+  TASK: 104
   TST: 13
   WF: 0
 
@@ -63,7 +63,7 @@ counters:
 focus:
   phase: ""        # Active development phase (PHASE-### note link/ID preferred)
   feature: "FEAT-0009"
-  task: "TASK-0101"
+  task: "TASK-0104"
   issue: ""
   release: ""
 
@@ -143,7 +143,7 @@ items:
       title: "Undo a fill with one tap"
       status: doing
       owner: "user:edwin"
-      tasks: ["TASK-0061", "TASK-0062", "TASK-0063", "TASK-0067", "TASK-0071", "TASK-0086", "TASK-0087", "TASK-0100", "TASK-0101"]
+      tasks: ["TASK-0061", "TASK-0062", "TASK-0063", "TASK-0067", "TASK-0071", "TASK-0086", "TASK-0087", "TASK-0100", "TASK-0101", "TASK-0104"]
       tests: ["TST-0001", "TST-0008"]
       risks: ["RISK-0005", "RISK-0001"]
     FEAT-0010:
@@ -183,13 +183,17 @@ items:
       tests: ["TST-0001", "TST-0012"]
       risks: ["RISK-0001", "RISK-0004", "RISK-0005"]
   tasks:
+    TASK-0104:
+      file: docs/features/undo-a-fill/plan/tasks/TASK-0104-The-Screen-Always-Closes-After-Fill.md
+      status: doing
+      parent: FEAT-0009
     TASK-0101:
       file: docs/features/undo-a-fill/plan/tasks/TASK-0101-The-Screen-Says-When-Undo-Or-Old-Tone-Is-Lost.md
-      status: doing
+      status: done
       parent: FEAT-0009
     TASK-0102:
       file: docs/features/tone-as-pen-strokes/plan/tasks/TASK-0102-A-Test-For-A-Fill-Refused-Halfway.md
-      status: doing
+      status: done
       parent: FEAT-0013
     TASK-0100:
       file: docs/features/undo-a-fill/plan/tasks/TASK-0100-A-New-Layer-Is-Open-Before-The-Sticker.md
@@ -701,8 +705,8 @@ metrics:
     features_done: 7
     phases_total: 1
     phases_done: 0
-    tasks_total: 103
-    tasks_done: 96
+    tasks_total: 104
+    tasks_done: 99
     tests_total: 1
     tests_passing: 0
     tests_failing: 0

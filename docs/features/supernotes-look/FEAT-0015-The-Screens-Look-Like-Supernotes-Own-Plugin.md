@@ -36,7 +36,7 @@ related: ["[[ISS-0004-Back-Button-Smaller-Than-Close-And-System-Back]]", "[[FEAT
 1. Shape tone and Edge tone have "Cancel" at the left and "Fill" at the right of the black title bar, and nothing at the bottom.
 2. What was found, the cost, the reasons and the progress stand in the band right under the title bar.
 3. From the moment a fill starts until it ends, no tap closes the screen or starts a second fill.
-4. After a fill that left the screen open the left word is "Close"; the next opening shows "Cancel".
+4. The screen closes after every fill, and the next opening shows "Cancel" ([[TASK-0104-The-Screen-Always-Closes-After-Fill]], which replaces the word "Close").
 5. "?" opens "Tone Fill Help" from both screens, and ‹ comes back with every setting as it was. No tone for its pictures is worked out before it is first opened.
 6. Edwin can read the text on the tablet and finds the preview boxes large enough.
 
@@ -52,7 +52,7 @@ related: ["[[ISS-0004-Back-Button-Smaller-Than-Close-And-System-Back]]", "[[FEAT
 
 ## Decisions
 1. **"Cancel" is grey while a fill runs**, as the shared rule has it. Edwin left ✕ on during a run on 2026-12-13 (card 0fa3f0e1fb09), and the earlier advice in this note was a "Close" that stays on. That advice assumed that a fill goes on after the screen closes. It does not any more: since [[FEAT-0009-Undo-A-Fill-With-One-Tap]] a fill waits on timers between its steps (`wait` in `src/supernote.ts`), and timers stand still while the screen is closed (REF-0019 in supernote-plugins-common). A screen closed at the wrong moment would leave the old tone gone and the new tone in the middle of the page. Edwin is told of this change with the build.
-2. **After a fill that failed and left the screen open, the left word is "Close".** Something may be on the page then, so "Cancel" would be wrong.
+2. **After a fill that failed and left the screen open, the left word is "Close".** Something may be on the page then, so "Cancel" would be wrong. Replaced on 2026-12-28 by [[TASK-0104-The-Screen-Always-Closes-After-Fill]]: the screen closes after every fill.
 3. **One help page for both screens**, "Tone Fill Help". Shape tone and Edge tone share the Tone page, the layer and undo, so two pages would repeat each other.
 4. **The two preview boxes keep their size.** Edwin, 2026-12-23: "The boxes are great size".
 5. **`src/ListWindow.tsx` differs from the shared file in its opening comment.** The shared one names another plugin, and this repo names other plugins only under `docs/` (Edwin, 2026-12-12).
@@ -83,7 +83,6 @@ related: ["[[ISS-0004-Back-Button-Smaller-Than-Close-And-System-Back]]", "[[FEAT
 Observations taken up: "Cancel" now does nothing once a fill has started, also before it turns grey; TST-0001 and this note name each other; TST-0001 no longer says there are four suites.
 Observations left as they are:
 - "Close gaps", "Inner shapes" and "Old tone" take taps during a fill. The fill has its marks and its Old tone choice from the start, so a tap changes only the next fill.
-- If the screen is opened again during a fill that then fails, it shows "Close". That is right: something may be on the page.
 - `shared-files.test.ts` can't see that a shared file has changed in the other repo. That is for the common docs, not this feature.
 
 **Round 2, 2026-12-23, on aec556b, one reviewer: changes-requested, for one gap in a test.** Findings 1, 2, 4 and 5 are fixed, and so is "Cancel". Finding 3 was fixed only for the time the main screen is drawn: a call of `helpTopics` while `App.tsx` loads still passed, because the count was set to 0 after that. The plugin itself is right. Fixed after the round: `screens.test.tsx` now also keeps the count from the moment `App.tsx` is loaded. With such a call put in, 2 of its 21 tests fail; without it all pass. No reviewer has looked at this last change.

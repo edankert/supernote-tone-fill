@@ -53,7 +53,6 @@ import {
   SHADOW_ROW_NAMES,
   SHAPES_ONLY_MESSAGE,
   CANCEL_WORD,
-  CLOSE_WORD,
   FILLING_TITLE,
   FILL_WORD,
   mainBand,
@@ -66,7 +65,6 @@ import {
   backgroundDescription,
   backgroundOn,
   changeRows,
-  closesAfterFill,
   coversApplies,
   coversDescription,
   edgePatternOf,
@@ -76,7 +74,6 @@ import {
   fadeOf,
   fadeRowApplies,
   fadeSummary,
-  fillMessage,
   barShare,
   freshLayerName,
   canMakeLayer,
@@ -498,8 +495,6 @@ function App(): React.JSX.Element {
   const [newName, setNewName] = useState('');
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
-  /** True after a fill that left the screen open, until the next opening: the left word is then "Close". */
-  const [leftOpen, setLeftOpen] = useState(false);
   /** The fill step running now, from the device code, with the share of it done when that is known. */
   const [step, setStep] = useState<{
     stage: FillStage;
@@ -594,7 +589,6 @@ function App(): React.JSX.Element {
         setOpening(n => n + 1);
         setSubPage('main');
         setMessage('');
-        setLeftOpen(false);
         setStep(null);
         setPage(null);
         setOutline(null);
@@ -922,7 +916,7 @@ function App(): React.JSX.Element {
     }),
   ).current;
 
-  /** Said in the band before a fill, so the page need not stay open after it. */
+  /** Said in the band before a fill: after it, lost undo is not said. */
   const emptiesUndo = undoNotice(outline ? outline.layers : null, layerTarget, settings.oldTone);
   const verdict = layersVerdict(layers);
   const noLayers = layers !== null && !verdict.canFill;
@@ -955,28 +949,26 @@ function App(): React.JSX.Element {
     filling.current = true;
     setBusy(true);
     setMessage('');
+    // The screen closes after every fill, however it ends, and says nothing: the device log has what went wrong.
     try {
-      const report = await drawTone(groups, page, {
+      await drawTone(groups, page, {
         layer: layerChoice,
         oldTone: settings.oldTone,
         region,
         outlineLayers: outline ? outline.layers : null,
       });
-      if (closesAfterFill(report, emptiesUndo !== null)) {
-        closeScreen();
-        return;
-      }
-      setLeftOpen(true);
-      setMessage(fillMessage(report, shownPattern, groups.length > 1));
     } catch (e) {
-      setLeftOpen(true);
-      setMessage('The tone was not drawn. ' + (e as Error).message);
-    } finally {
-      filling.current = false;
-      setBusy(false);
-      setStep(null);
+      logLine('screen: the fill failed: ' + (e as Error).message);
     }
-  }, [page, fillNow, settings, shownPattern, layerChoice, outline, emptiesUndo]);
+    try {
+      await closeScreen();
+    } catch (e) {
+      logLine('screen: could not be closed: ' + (e as Error).message);
+    }
+    filling.current = false;
+    setBusy(false);
+    setStep(null);
+  }, [page, fillNow, settings, layerChoice, outline]);
 
   /** Closes the screen, but never once a fill has started: `filling` is set before the word turns grey. */
   const leave = () => {
@@ -1360,7 +1352,7 @@ function App(): React.JSX.Element {
     <View style={styles.container}>
       <TitleBar
         title={busy ? FILLING_TITLE : SCREEN_TITLES[kind]}
-        leave={{label: leftOpen ? CLOSE_WORD : CANCEL_WORD, on: !busy, onPress: leave}}
+        leave={{label: CANCEL_WORD, on: !busy, onPress: leave}}
         action={{label: FILL_WORD, on: canFill, onPress: fill}}
       />
       <StatusBand text={band.text} squares={band.squares} onHelp={busy ? undefined : openHelp} />
