@@ -126,6 +126,22 @@
       "method": "manual",
       "by": "user:edwin",
       "reason": "Steps 54, 57 and 58 held on 1.0.27, and step 56 on 1.0.29 for a fill with a background and Replace over it. The part of step 56 with tone from 1.0.0 was not run: Edwin accepted on 2026-12-28 that it stays untested."
+    },
+    {
+      "check": "TST-0004",
+      "result": "excused",
+      "date": "2026-12-28",
+      "method": "manual",
+      "by": "user:edwin",
+      "reason": "Release exception for 1.1.0, accepted by Edwin. Step 7, five patterns in turn, last passed on 1.0.0 on 2026-12-17. On 1.1.0 one Edge tone fill was drawn, with Crossed."
+    },
+    {
+      "check": "TST-0005",
+      "result": "excused",
+      "date": "2026-12-28",
+      "method": "manual",
+      "by": "user:edwin",
+      "reason": "Release exception for 1.1.0, accepted by Edwin. Step 16, the bottom of three pages, last passed on 1.0.0 on 2026-12-17."
     }
   ]
 }

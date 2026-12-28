@@ -25,9 +25,9 @@ Everyone who has Tone Fill 1.0.0 can get the work done since then. This task wri
 ## Definition of Done
 - [x] [[REL-0002-v1.1.0]] is filled in: features, issues, what was not seen on the tablet, and the text for the release page.
 - [x] The build is made with `PLUGIN_VERSION=1.1.0 npm run build:plugin`, holds no local path and no e-mail address, and is on the tablet. Its md5 is in the release note.
-- [ ] Edwin has done the short check in the release note.
+- [x] Edwin has done the short check in the release note. All five steps held on 2026-12-28, 16:35 to 16:40.
 - [x] The InkHub pictures show the new screens. Evidence: the screenshot of 1.1.0 of 2026-12-28, 16:37.
-- [ ] Edwin has said that it can be published, quoted here.
+- [x] Edwin has said that it can be published, quoted here. Asked "May I publish it on GitHub if these three steps go well?", Edwin, 2026-12-28: "done, read the log, yes to both".
 - [ ] The tag and the GitHub release are up, and the downloaded file has the build's md5.
 - [ ] [[TST-0014-Tone-Fill-1-1-0-Installs-From-The-Release-Page]] has passed for 1.1.0.
 - [ ] Edwin has uploaded 1.1.0 to InkHub, or this note says why not.
@@ -69,7 +69,6 @@ The files are under `docs/images/`. They are on the tablet in `Document/ToneFill
 6. `each-area.png`: still true.
 
 ## Handoff
-2026-12-28. The note, the texts and the build 1.1.0 (versionCode 52) are ready, and the build is in `MyStyle`. Everything is committed on this computer and not pushed.
-- **Next:** Edwin does the short check in [[REL-0002-v1.1.0]]. Steps 1 and 2 held; steps 3 to 5 are left.
-- **Edwin's decisions still needed:** the release exceptions named in the release note, and the word to publish.
+2026-12-28. The short check held and Edwin gave the word to publish.
+- **Next:** push, tag, GitHub release, compare the downloaded file. Then Edwin uploads to InkHub.
 - **Do not build again** before publishing: the file on the release page has to be the one Edwin tried.
