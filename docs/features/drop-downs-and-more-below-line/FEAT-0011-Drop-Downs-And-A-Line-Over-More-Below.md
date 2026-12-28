@@ -2,7 +2,7 @@
 type: "[[feature]]"
 id: FEAT-0011
 title: "Drop-downs for Preset, Pattern, Angle and Reach, and a line over More below"
-status: doing
+status: done
 phase:
 owner: user:edwin
 created: 2026-12-19
@@ -15,10 +15,10 @@ release: ""
 acceptance_exception: ""
 acceptance: ""
 design: ""
-reviewed_by: "model:claude-opus-5-6 (round 1: two reviewers)"
+reviewed_by: "model:claude-opus-5-6 (round 1: two reviewers; round 2: one)"
 review_date: "2026-12-28"
-review_verdict: "changes-requested"
-review_round: 1
+review_verdict: "approved"
+review_round: 2
 related: ["[[TST-0009-Drop-Downs-And-The-More-Below-Bar-On-Device]]", "[[TASK-0038-Background-Covers-On-The-Shading-Page-And-A-List-That-Scrolls-To-Its-End]]", "[[TASK-0025-Presets-Stay-Chosen-When-The-Pattern-Changes]]", "[[TASK-0021-Edge-Tone-Lasso-Item-And-Screen]]", "[[TASK-0024-The-Light-And-Shadow-Rows-On-The-Screen]]", "[[TST-0002-Tone-Fill-On-Device]]", "[[TST-0003-Line-Styles-On-Device]]", "[[TST-0004-Edge-Tone-On-Device]]"]
 ---
 
@@ -78,6 +78,8 @@ Not followed up, all in the files shared with the other plugins:
 - A tap on the white bar goes through to a control under it.
 - A list cut short on a low screen does not show that more choices follow.
 - The list keeps its place when a message above it grows by a line while it is open.
+
+**Round 2, 2026-12-28, on c94f22a: approved.** One reviewer in a clean context (`model:claude-opus-5-6`) broke the rows, the greying and the bar in 20 ways. Each time at least one of the new tests failed.
 
 ## Findings
 - **Impact analysis, 2026-12-19.** The project has no requirement notes, so the check read the features and acceptance checks that describe these rows. No rule conflicts with this feature. Checked: [[FEAT-0001-Tone-Fill-First-Version]] ([[TASK-0038-Background-Covers-On-The-Shading-Page-And-A-List-That-Scrolls-To-Its-End]], the bar), [[FEAT-0002-Line-Styles]] and [[FEAT-0005-Fixes-After-Trying-Build-0-1-11]] ([[TASK-0025-Presets-Stay-Chosen-When-The-Pattern-Changes]], when no preset is chosen), [[FEAT-0003-Edge-Tone]] ([[TASK-0021-Edge-Tone-Lasso-Item-And-Screen]], seven patterns four to a row), [[FEAT-0004-Shadows-And-The-Light]] ([[TASK-0024-The-Light-And-Shadow-Rows-On-The-Screen]], Reach), and [[FEAT-0008-Tone-Fill-1-0-1]] ([[TASK-0060-A-Back-Button-As-Big-As-Close]] also edits `App.tsx`, in the title bar, not these rows). What does change: four acceptance checks describe these rows as buttons, and two unit test names describe the Pattern buttons' layout. [[TASK-0066-Drop-Downs-For-Preset-Pattern-Angle-And-Reach]] rewrites them; the list is in its Steps.

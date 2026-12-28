@@ -1,10 +1,10 @@
 ---
 type: "[[plan]]"
 title: "Drop-downs and a line over More below: delivery plan"
-status: active
+status: done
 owner: user:edwin
 created: 2026-12-19
-updated: 2026-12-19
+updated: 2026-12-28
 source: ["Edwin, 2026-12-19: \"Read /Users/Edwin/Dev/repos/supernote-plugins-common/docs/reference/REF-0009-Screen-Sizes-And-The-Supernote-Models.md (\"More below\") and REF-0008-Screens-Shared-By-The-Plugins.md (\"The drop-down\") in the same folder. Give the \"More below\" bar its top line, then copy src/DropDown.tsx and its test from supernote-composition-guides and use it for Preset, Pattern, Angle and Reach.\""]
 implements: ["[[FEAT-0011-Drop-Downs-And-A-Line-Over-More-Below]]"]
 related: ["[[TST-0009-Drop-Downs-And-The-More-Below-Bar-On-Device]]"]

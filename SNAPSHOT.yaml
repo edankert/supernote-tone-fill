@@ -55,15 +55,15 @@ counters:
   REQ: 0
   RISK: 5
   REL: 1
-  TASK: 108
+  TASK: 109
   TST: 13
   WF: 0
 
 # Current focus (set when something is actively being worked).
 focus:
   phase: ""        # Active development phase (PHASE-### note link/ID preferred)
-  feature: "FEAT-0011"
-  task: "TASK-0108"
+  feature: "FEAT-0008"
+  task: "TASK-0109"
   issue: ""
   release: ""
 
@@ -136,7 +136,7 @@ items:
       title: "Tone Fill 1.0.1: a faster Edge tone and Shape tone, undo for a fill, a tag on each fill, no new layer on a full page, and a full-size back button"
       status: doing
       owner: "user:edwin"
-      tasks: ["TASK-0045", "TASK-0057", "TASK-0058", "TASK-0059", "TASK-0060", "TASK-0064", "TASK-0075", "TASK-0076"]
+      tasks: ["TASK-0045", "TASK-0057", "TASK-0058", "TASK-0059", "TASK-0060", "TASK-0064", "TASK-0075", "TASK-0076", "TASK-0109"]
       tests: ["TST-0001", "TST-0002", "TST-0007"]
     FEAT-0009:
       file: "docs/features/undo-a-fill/FEAT-0009-Undo-A-Fill-With-One-Tap.md"
@@ -157,7 +157,7 @@ items:
     FEAT-0011:
       file: "docs/features/drop-downs-and-more-below-line/FEAT-0011-Drop-Downs-And-A-Line-Over-More-Below.md"
       title: "Drop-downs for Preset, Pattern, Angle and Reach, and a line over More below"
-      status: doing
+      status: done
       owner: "user:edwin"
       tasks: ["TASK-0065", "TASK-0066", "TASK-0108"]
       tests: ["TST-0001", "TST-0009"]
@@ -183,9 +183,13 @@ items:
       tests: ["TST-0001", "TST-0012"]
       risks: ["RISK-0001", "RISK-0004", "RISK-0005"]
   tasks:
+    TASK-0109:
+      file: docs/features/tone-fill-1-0-1/plan/tasks/TASK-0109-The-Findings-Of-The-1-0-1-Review.md
+      status: doing
+      parent: FEAT-0008
     TASK-0108:
       file: docs/features/drop-downs-and-more-below-line/plan/tasks/TASK-0108-The-Findings-Of-The-Drop-Down-Review.md
-      status: doing
+      status: done
       parent: FEAT-0011
     TASK-0107:
       file: docs/features/sample-from-your-drawing/plan/tasks/TASK-0107-The-Findings-Of-The-Review-Of-The-Sample.md
@@ -718,11 +722,11 @@ items:
 metrics:
   counts:
     features_total: 15
-    features_done: 9
+    features_done: 10
     phases_total: 1
     phases_done: 0
-    tasks_total: 108
-    tasks_done: 103
+    tasks_total: 109
+    tasks_done: 104
     tests_total: 1
     tests_passing: 0
     tests_failing: 0

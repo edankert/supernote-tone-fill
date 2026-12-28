@@ -2,7 +2,7 @@
 type: "[[task]]"
 id: TASK-0108
 title: "The review of the drop-downs, and what it finds"
-status: doing
+status: done
 phase:
 owner: unassigned
 created: 2026-12-28
