@@ -2,11 +2,11 @@
 type: "[[task]]"
 id: TASK-0069
 title: "The screen draws the real sample, and a drag moves it"
-status: doing
+status: done
 phase:
 owner: unassigned
 created: 2026-12-20
-updated: 2026-12-24
+updated: 2026-12-28
 source: ["Edwin, 2026-12-20: \"Replace the made up example but I am not sure if a crop is going to work but let's try. Any chance the person could move/pan/scroll the crop to an area of interest?\""]
 parent: "[[FEAT-0012-The-Sample-Shows-Part-Of-Your-Own-Drawing]]"
 effort: "M"
@@ -38,7 +38,7 @@ Constraints: other plugins are named only in notes under `docs/`: never in the c
 - [x] **The window's place** is held in one state, the corner in page pixels or null. Null means the starting place (`sampleStart`). It goes back to null when `opening` changes, and on a double tap. After a settings change the corner is moved back inside the new limits with `moveSample(at, 0, 0, limits, box)`; it is not reset (open question 3 of [[FEAT-0012-The-Sample-Shows-Part-Of-Your-Own-Drawing]]).
 - [x] **The drag.** A `PanResponder` (React Native's own; no new package) on the sample's `View`. It claims the touch at the start and refuses to hand it over (`onPanResponderTerminationRequest` false), so the page's list does not scroll during the drag. The finger's movement in layout units is turned into page pixels (times `PixelRatio.get()`, the inverse of `PAGE_PX`). During the drag the movement is kept in a ref, not in state. The corner is set in state when the finger lifts, and while it moves only when `redrawDuringDrag` says so (`SAMPLE_DRAG_REDRAW_MS`, 250 ms). Never once per move event.
 - [x] **The double tap.** A touch that ends with less than about 8 layout units of movement counts as a tap; two taps that `isDoubleTap` accepts put the window back at its start. A single tap does nothing.
-- [ ] **A drop-down list open over the page** still closes when the sample is tapped ([[TST-0009-Drop-Downs-And-The-More-Below-Bar-On-Device]], step 4). Check that the list's backdrop takes that tap before the sample's `PanResponder` sees it.
+- [x] **A drop-down list open over the page** still closes when the sample is tapped ([[TST-0009-Drop-Downs-And-The-More-Below-Bar-On-Device]], step 4). Check that the list's backdrop takes that tap before the sample's `PanResponder` sees it. Evidence: [[TST-0009-Drop-Downs-And-The-More-Below-Bar-On-Device]], Evidence, step 4 on 1.0.29, 2026-12-28, Edwin: "yes".
 - [x] Taps on settings still show at once ([[TASK-0028-A-Tap-Answers-At-Once]]): the extra work on the Tone, Shading and Shadow pages runs after the tap is drawn, as on the main screen.
 - [x] The device log gets one line when a drag ends, for example `sample: at 412, 830, moved 2 times`, so the tablet check can read how often the sample was drawn during a drag.
 - [x] `npm test`, `npx tsc --noEmit` and `npm run lint` pass. Record the test count here. Done, 2026-12-20: 749 tests in 11 suites pass; `npx tsc --noEmit` and `npm run lint` are clean.
@@ -58,5 +58,5 @@ Done in `App.tsx`. `sampleShown` is the real sample (`realSample`) when the late
 
 Not checked here: the box about a drop-down list open over the page. `src/DropDown.tsx` draws its backdrop as a full-size `Pressable` in the host, so it should take the tap before the sample does, but only the tablet shows it (TST-0009 step 4, and TST-0010). Nothing about the drag, the redraw rate or the list staying still can be checked off the tablet.
 
-## Close-out check, 2026-12-24
-The open box stays: the walk asked Edwin to tap outside the open list, and no record says the tap was on the sample.
+## Close-out, 2026-12-28
+The last box is met.

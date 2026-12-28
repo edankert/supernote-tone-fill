@@ -5,7 +5,7 @@ title: "Tone drawn as pen strokes, on a Supernote"
 status: draft
 owner: user:edwin
 created: 2026-12-22
-updated: 2026-12-23
+updated: 2026-12-28
 source: ["Edwin, 2026-12-22: \"Implement FEAT-0013 fully.\""]
 scope: feature
 level: acceptance
@@ -68,6 +68,7 @@ Each is read from the log lines after the step, and none blocks the code:
 - Whether each pattern is the right one for its settings: [[TST-0002-Tone-Fill-On-Device]] and [[TST-0003-Line-Styles-On-Device]].
 
 ## Evidence (fill after running)
+- Steps 2 and 6, the comparison with tone from 1.0.6 or earlier, 2026-12-28: not run, and accepted as untested on the tablet. Asked whether he still has a note with such tone, or else to accept that, Edwin: "just accept".
 - Steps 1 to 5 and 7 to 9, 2026-12-24, 13:35 to 14:13, build 1.0.27 (versionCode 46), Edwin's tablet (1920 × 2560), the one walk of [[TASK-0064-Build-1-0-1-And-Walk-Its-Tablet-Checks]], Edwin's answers with the recorded log. **Held as far as walked.**
   - Walk steps 1, 2, 5, 6 and 13, Edwin: "works", "works as above", "yes", "yes", "yes". Undo takes one tap more than the steps say, because the switch of layer is a step of its own ([[TST-0008-Undo-A-Fill-On-Device]]).
   - Step 1's time: 958 strokes took 9.8 s where the screen says 9 s, and 2,787 took 17.1 and 18.9 s where it says 17 s.

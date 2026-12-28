@@ -5,7 +5,7 @@ title: "A fill drawn as a sticker can take the wrong strokes away with the lasso
 status: open
 owner: user:edwin
 created: 2026-12-18
-updated: 2026-12-23
+updated: 2026-12-28
 source: ["Edwin, 2026-12-18: \"Implement FEAT-0008, 0009 0010 and all the issues. (do not implement FEAT-0006 mark as larer, not really needed at the moment we will only do if this becomes an issue)\""]
 likelihood: medium
 impact: high
@@ -44,3 +44,9 @@ The plugin also writes one new file on the tablet: `tone.sticker` in its own fol
 - Old tone is gone and new tone is not there.
 - Tone of a neighbouring fill is gone or thinner after Replace, or the log says that nearby strokes which went back as held are missing or different.
 - The log shows the sticker refused or taking much longer per mark than `insertElements` for large fills.
+
+## What the tablet showed (walk of 2026-12-24, build 1.0.27)
+- **A large fill:** 2,787 pen strokes went in as one sticker, twice. No sticker was refused.
+- **The wrong strokes:** none was reported gone. 36 nearby marks of Tone Fill's went back in the sticker. A handwritten word on the tone's layer stayed. Two fills went by way of the note's file because the old tone lay among marks that were not Tone Fill's.
+- **Rubbed tone:** the lasso held 1,156 dots, all with their tag and points, and all were removed. Whether a piece without points can stay is still not known.
+- **Still open:** [[ISS-0006-Handwriting-On-The-Tone-Layer-Keeps-The-Screen-Open-And-Empties-Undo]].

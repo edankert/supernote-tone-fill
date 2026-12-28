@@ -5,7 +5,7 @@ title: "Tone fill on a Supernote"
 status: active
 owner: user:edwin
 created: 2026-12-12
-updated: 2026-12-23
+updated: 2026-12-28
 source: ["Edwin, 2026-12-12: \"I have another idea for a plugin, this would fill a selection with a colour or a gradient, similar to how manga used to be 'coloured'. Review and suggest.\"", "Edwin, 2026-12-12, cockpit card cd31f679e47e in supernote-perspective-guides: its own plugin in a new repo, \"Yes, probe first\", and on what to fill: \"Not sure, what do the original manga apps do, I assume they draw on a lower layer and then how do they enable this can you review this? Also I am not sure how to actually select a free hand outline ... will need to test? We should be able to use dots ... not sure how to handle gradients as you suggest, I like the lines and crossed lines as well but we probably need to be able to select the density? I think we need lots of options for this to be useful.\"", "Edwin, 2026-12-12: \"Create the Tone Fill project and the initial plugin. (do not use any of the Palette code!)\"", "Edwin, 2026-12-12: \"Make sure to create a project icon\""]
 scope: feature
 level: acceptance
@@ -196,6 +196,7 @@ The latest build is in `MyStyle` (`npm run install:device`) and installed under 
 Tone in PDFs and documents is not in this version.
 
 ## Evidence (fill after running)
+- Step 56, 2026-12-28: not run, and accepted as untested on the tablet. Asked whether he still has a note with tone from 1.0.0, or from 1.0.6 or earlier, or else to accept that Replace over such old tone stays untested on the tablet, Edwin: "just accept". The unit tests cover the old tag `tone-fill` (`__tests__/tag.test.ts`, `__tests__/plan.test.ts`).
 - Steps 54, 57 and 58, 2026-12-24, 13:35 to 14:13, build 1.0.27 (versionCode 46), Edwin's tablet (1920 × 2560), the one walk of [[TASK-0064-Build-1-0-1-And-Walk-Its-Tablet-Checks]], Edwin's answers with the recorded log.
   - Step 54 (walk step 14): passed. Edwin: "yes, working as expected". The fill drew 128 of 128 lines on "Layer 2" in 6.9 s, "undo works".
   - Step 57 (walk step 3): passed. Edwin: "yes". The second Small and the second Off logged "area kept", "marks kept" and "element count kept".

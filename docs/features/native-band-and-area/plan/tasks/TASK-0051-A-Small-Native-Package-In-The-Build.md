@@ -2,11 +2,11 @@
 type: "[[task]]"
 id: TASK-0051
 title: "The build ships a small native package, app.npk, with Tone Fill's own Kotlin module"
-status: doing
+status: done
 phase:
 owner: unassigned
 created: 2026-12-18
-updated: 2026-12-24
+updated: 2026-12-28
 source: ["Edwin, 2026-12-18: \"we have done the probe in the persepective project write up the implementation feature instead\""]
 parent: "[[FEAT-0010-Band-And-Area-Worked-Out-In-Native-Code]]"
 effort: "S"
@@ -33,11 +33,12 @@ Compared on 2026-12-18 with supernote-perspective-guides (its `buildPlugin.sh`, 
 - [x] `android/app/build.gradle` has `slimNpk` for `com/tonefill`, and `buildPlugin.sh` has `verify_npk_has_native_package` for `Lcom/tonefill/<Package>;` and exits 1 when gradle fails. The code may be copied from supernote-perspective-guides, which is Edwin's own.
 - [x] Every class the new `classes.dex` refers to, outside `java.`, `android.`, `dalvik.` and `com.tonefill`, exists in the host's dex files (`/system_ext/app/PluginHost/PluginHost.apk`, as Perspective Guides' TASK-0103 checked). The list and the result are written in Notes.
 - [x] JUnit runs: `cd android && ./gradlew :app:testDebugUnitTest` runs at least one test of the module's plain Kotlin code. The command is written into [[TST-0001-Unit-Tests]] with its count.
-- [ ] `npm run build:plugin` succeeds. The `.snplg` holds `app.npk`, and its `PluginConfig.json` has `"nativeCodePackage": "/app.npk"` and the package under `reactPackages`. The sizes of `app.npk` and the `.snplg`, and the build time with and without gradle, are written in Notes. Edwin is told the new version.
+- [~] `npm run build:plugin` succeeds. The `.snplg` holds `app.npk`, and its `PluginConfig.json` has `"nativeCodePackage": "/app.npk"` and the package under `reactPackages`. The sizes of `app.npk` and the `.snplg`, and the build time with and without gradle, are written in Notes. Edwin is told the new version. `npm run build:plugin` succeeded for every version up to 1.0.29, the sizes are in the Notes below, and Edwin was told the versions. Cut: the build time without gradle can no longer be measured, because the build stops when the native package is missing.
 - [x] `docs/ARCHITECTURE.md` says what `android/` now holds, and names the Kotlin files.
 - [x] `npm test`, `npx tsc --noEmit` and `npm run lint` pass. Evidence: On 2026-12-24 at 8d4fe9c, `npm test` ran 22 suites and 1056 tests with 0 failed, and `npx tsc --noEmit` and `npm run lint` were clean.
 
 ## Notes
+- **Sizes and time (from [[TASK-0064-Build-1-0-1-And-Walk-Its-Tablet-Checks]], 2026-12-18, build 1.0.1):** `app.npk` 710,852 bytes, `ToneFill.snplg` 937,879 bytes, whose `PluginConfig.json` names `"nativeCodePackage": "/app.npk"` and the package under `reactPackages`. The build with gradle took 17 s.
 - Name the module and its Kotlin package after Tone Fill alone. All plugins run in one host process, and whether two plugins with the same module name clash has not been tried (supernote-plugins-common REF-0013).
 - No other plugin is named in the code, its comments, the README or the screen texts (`CLAUDE.md`). Citing Perspective Guides belongs in the notes under `docs/`.
 - The Mac had JDK 21 and the Android SDK at `/Users/edwin/Library/Android/sdk` on 2026-12-18 (Perspective Guides FEAT-0016, Findings). Tone Fill has never run gradle, so the first build downloads its dependencies.
@@ -54,5 +55,5 @@ Done on 2026-12-18, without running `npm run build:plugin` (the main session bui
 - **Still to do by the main session:** run `npm run build:plugin`; check the `.snplg` holds `app.npk` and that its `PluginConfig.json` has `"nativeCodePackage": "/app.npk"` and `com.tonefill.ToneFillGridPackage` under `reactPackages`; write the sizes and the build time with and without gradle into Notes; tell Edwin the new version. Waiting for the tablet: nothing in this task; the module is first called on the device by TASK-0054 and TASK-0055.
 - `npm run lint` reports 34 errors, all in `tools/cockpit/.../static/*.js` (not this task); `npx eslint src App.tsx index.js __tests__`, the command TST-0001 records, is clean.
 
-## Close-out check, 2026-12-24
-The build box stays open: no build time without gradle is recorded, and the sizes are in TASK-0064, Notes, not here.
+## Close-out, 2026-12-28
+Closed with the time without gradle cut.

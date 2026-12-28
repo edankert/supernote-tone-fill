@@ -2,11 +2,11 @@
 type: "[[task]]"
 id: TASK-0056
 title: "Use the tablet's four cores for the band (optional, only if the tablet run misses its targets)"
-status: backlog
+status: cancelled
 phase:
 owner: unassigned
 created: 2026-12-18
-updated: 2026-12-18
+updated: 2026-12-28
 source: ["Edwin, 2026-12-18: \"we have done the probe in the persepective project write up the implementation feature instead\""]
 parent: "[[FEAT-0010-Band-And-Area-Worked-Out-In-Native-Code]]"
 effort: "M"
@@ -33,3 +33,6 @@ This task is built only if [[TASK-0055-Run-The-Native-Band-And-Area-On-The-Table
 - [ ] The number of threads is at most four and the module's peak memory is written in Notes.
 - [ ] The tablet run of [[TST-0007-Band-And-Area-Worked-Out-Natively-On-Device]] is repeated, with "differ 0".
 - [ ] `cd android && ./gradlew :app:testDebugUnitTest`, `npm test`, `npx tsc --noEmit` and `npm run lint` pass.
+
+## Cancelled, 2026-12-28
+Asked whether about 0.7 seconds is fine for finding the first shape after the plugin loads, with the suggestion to accept it and drop this task, Edwin: "yes". The band, which this task was for, took 1.7 to 2.5 s on a 2,005-point line against a limit of 5 s ([[TST-0007-Band-And-Area-Worked-Out-Natively-On-Device]], Evidence).

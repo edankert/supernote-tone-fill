@@ -78,6 +78,46 @@
       "method": "manual",
       "by": "user:edwin",
       "reason": "Held on 1.0.27, and Edwin finds Replace fast enough. Step 6 ran with 128 lines, not about 2,000."
+    },
+    {
+      "check": "TST-0002",
+      "result": "partial",
+      "date": "2026-12-28",
+      "method": "manual",
+      "by": "user:edwin",
+      "reason": "Steps 54, 57 and 58 held on 1.0.27. Step 56 was not run: Edwin accepted on 2026-12-28 that Replace over tone from 1.0.0 stays untested on the tablet."
+    },
+    {
+      "check": "TST-0007",
+      "result": "partial",
+      "date": "2026-12-28",
+      "method": "manual",
+      "by": "user:edwin",
+      "reason": "Steps 2 to 7 held on 1.0.27. Edwin accepted 711 ms for the first area; on 1.0.29 it took 642 ms, then 155 ms. The host's load lines were not recorded, and the comparison with the JavaScript is not in the build."
+    },
+    {
+      "check": "TST-0009",
+      "result": "partial",
+      "date": "2026-12-28",
+      "method": "manual",
+      "by": "user:edwin",
+      "reason": "Steps 1 to 9 held, step 4 with the tap on the sample on 1.0.29. Steps 10 to 13 were not run: Edwin does not want the screen size changed."
+    },
+    {
+      "check": "TST-0010",
+      "result": "partial",
+      "date": "2026-12-28",
+      "method": "manual",
+      "by": "user:edwin",
+      "reason": "Steps 2 to 10, 12 to 20 and 24 held on 1.0.27, and step 23 on 1.0.29 with the pattern Lines. Step 1 was not asked about."
+    },
+    {
+      "check": "TST-0011",
+      "result": "partial",
+      "date": "2026-12-28",
+      "method": "manual",
+      "by": "user:edwin",
+      "reason": "Held on 1.0.27 as far as walked. The comparison with tone from 1.0.6 or earlier in steps 2 and 6 was not run: Edwin accepted on 2026-12-28 that it stays untested."
     }
   ]
 }

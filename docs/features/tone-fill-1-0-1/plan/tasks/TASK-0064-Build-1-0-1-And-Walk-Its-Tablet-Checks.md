@@ -2,11 +2,11 @@
 type: "[[task]]"
 id: TASK-0064
 title: "Build 1.0.1 and walk its tablet checks with Edwin in one sitting"
-status: doing
+status: done
 phase: 
 owner: unassigned
 created: 2026-12-18
-updated: 2026-12-24
+updated: 2026-12-28
 source: ["Edwin, 2026-12-18: \"Implement FEAT-0008, 0009 0010 and all the issues. (do not implement FEAT-0006 mark as larer, not really needed at the moment we will only do if this becomes an issue)\""]
 parent: "[[FEAT-0008-Tone-Fill-1-0-1]]"
 effort: "S"
@@ -21,12 +21,12 @@ tests: ["[[TST-0002-Tone-Fill-On-Device]]", "[[TST-0007-Band-And-Area-Worked-Out
 All of 1.0.1 reaches the tablet in one build, so Edwin can check it in one sitting. This task makes that build, installs it, and gathers the results of the three device checks. Publishing 1.0.1 is not part of it: that waits for Edwin ([[FEAT-0008-Tone-Fill-1-0-1]], Scope).
 
 ## Definition of Done
-- [ ] Every task before this one in the order of FEAT-0008's `plan/PLAN.md` is done, except [[TASK-0055-Run-The-Native-Band-And-Area-On-The-Tablet]] and [[TASK-0063-Run-Undo-Of-A-Fill-On-The-Tablet]], which run in this sitting.
+- [x] Every task before this one in the order of FEAT-0008's `plan/PLAN.md` is done, except [[TASK-0055-Run-The-Native-Band-And-Area-On-The-Tablet]] and [[TASK-0063-Run-Undo-Of-A-Fill-On-The-Tablet]], which run in this sitting. Evidence: tasks 1 to 11 of `plan/PLAN.md` are `done` as of 2026-12-28.
 - [x] `npm run build:plugin` makes the build, with the one-time comparison of [[TASK-0055-Run-The-Native-Band-And-Area-On-The-Tablet]] in it. `npm run install:device` puts it on the tablet, and Edwin is told the version. Evidence: Notes, 2026-12-18 22:41, build 1.0.1 with the comparison on, put in `MyStyle`.
-- [ ] Edwin walks, in this order: [[TST-0002-Tone-Fill-On-Device]] steps 54 to 57 (the full page, the back button, the tag, the kept area), [[TST-0007-Band-And-Area-Worked-Out-Natively-On-Device]] (the native band and area, and the one pass), and [[TST-0008-Undo-A-Fill-On-Device]] (undo). The log is read after each check, as each check says.
+- [~] Edwin walks, in this order: [[TST-0002-Tone-Fill-On-Device]] steps 54 to 57 (the full page, the back button, the tag, the kept area), [[TST-0007-Band-And-Area-Worked-Out-Natively-On-Device]] (the native band and area, and the one pass), and [[TST-0008-Undo-A-Fill-On-Device]] (undo). The log is read after each check, as each check says. Steps 54, 57 and 58 of TST-0002, steps 2 to 7 of TST-0007 and steps 1 to 11 of TST-0008 held on 1.0.27 with the log recorded, and step 55 stands on Edwin's word of 2026-12-19. Step 56 was accepted as untested: Edwin on 2026-12-28, "just accept".
 - [x] Each result goes into the check's Evidence and the working ledger (`docs/releases/ledgers/`). Evidence: the 2026-12-24 entries in TST-0002, 0007 and 0008 and in `docs/releases/ledgers/WORKING-supernote.json` (commit 4d3e582).
 - [x] A step that fails gets its fix under the task that built it, and only that step is walked again on a new build. Evidence: step 54 failed on 1.0.1, was fixed under [[TASK-0061-A-Fill-Goes-On-The-Page-As-One-Sticker]] and passed on 1.0.27 ([[TST-0002-Tone-Fill-On-Device]], Evidence).
-- [ ] After the sitting, [[TASK-0055-Run-The-Native-Band-And-Area-On-The-Tablet]] takes the comparison out, and the build without it is the 1.0.1 candidate. Edwin is told its version.
+- [~] After the sitting, [[TASK-0055-Run-The-Native-Band-And-Area-On-The-Tablet]] takes the comparison out, and the build without it is the 1.0.1 candidate. Edwin is told its version. Cut: the comparison was switched off in 1.0.20, before the walk, and its code stays on purpose ([[TASK-0055-Run-The-Native-Band-And-Area-On-The-Tablet]]). Edwin was told the versions.
 
 ## The one walk on 1.0.27 (versionCode 46)
 These steps cover every device check that is still open, so Edwin walks them once. The check each step answers is in brackets. The agent records the log over USB meanwhile. Work on a copy of a note.
@@ -65,5 +65,5 @@ Not in the walk: tone from 1.0.6 or earlier (TST-0002 step 56, TST-0011 steps 2 
 - 2026-12-20 12:01: built 1.0.5 (versionCode 24) with FEAT-0012 (the sample shows part of the user's own area, and a drag moves it), COMPARE_NATIVE_WITH_JS still on. `ToneFill.snplg` is 942,399 bytes, md5 019bb3666712ad195b969ad720cd0305; the same md5 is in /sdcard/MyStyle/ToneFill.snplg.
 - 2026-12-20 12:38: built 1.0.6 (versionCode 25) with TASK-0071 (wait 1000 ms after opening the tone's layer; the sticker sent again when no box comes) and the bigger sample of TASK-0069, COMPARE_NATIVE_WITH_JS still on. `ToneFill.snplg` is 942,641 bytes, md5 52933b9078c51956b2a85eee772195e4; the same md5 is in /sdcard/MyStyle/ToneFill.snplg.
 
-## Close-out check, 2026-12-24
-Still open: not every earlier task is done, TST-0002 step 56 was not walked, and the comparison is switched off rather than taken out.
+## Close-out, 2026-12-28
+Closed with step 56 accepted as untested and the removal of the comparison cut.

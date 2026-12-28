@@ -2,11 +2,11 @@
 type: "[[task]]"
 id: TASK-0090
 title: "Kotlin works out the lines of Edge tone"
-status: doing
+status: done
 phase:
 owner: unassigned
 created: 2026-12-23
-updated: 2026-12-24
+updated: 2026-12-28
 source: ["Edwin, 2026-12-23: \"Done ... It took very long to read the original page for edge tone, note along was selected as the fill pattern ...\""]
 parent: "[[FEAT-0010-Band-And-Area-Worked-Out-In-Native-Code]]"
 effort: "L"
@@ -91,5 +91,5 @@ Build 1.0.21 (versionCode 40) is in `MyStyle` on the tablet and pushed. It ran t
 - **The made-up example is now the largest part.** The screen works it out in JavaScript before it reads the selection, and shows it until the user's own drawing is ready. It took about 2.5 s here (its band 1.6 s, its lines 0.9 s), and the reading of the selection waited for it. On the first opening of the day, with the pattern Lines, it took 1.1 s.
 - **A way out, not decided:** leave the example out on opening, and leave the two boxes empty until the drawing is ready. Opening should then take about 3.3 s here. [[FEAT-0012-The-Sample-Shows-Part-Of-Your-Own-Drawing]] says the example shows meanwhile, so this is Edwin's choice. Edwin chose it the same day; [[TASK-0095-Edge-Tone-Opens-Without-The-Made-Up-Example]] does it.
 
-## Close-out check, 2026-12-24
-All boxes are ticked. It stays open because Edge tone's Kotlin lines were never compared with the JavaScript on the tablet; the comparison was off from 1.0.20.
+## Close-out, 2026-12-28
+All boxes are met. Edge tone's Kotlin lines were compared with JavaScript on the Mac only; the tablet comparison was off from 1.0.20.

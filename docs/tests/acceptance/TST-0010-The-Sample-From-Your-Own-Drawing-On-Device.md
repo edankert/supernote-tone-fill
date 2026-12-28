@@ -5,7 +5,7 @@ title: "The sample from your own drawing on a Supernote"
 status: draft
 owner: user:edwin
 created: 2026-12-20
-updated: 2026-12-23
+updated: 2026-12-28
 source: ["Edwin, 2026-12-20: \"Replace the made up example but I am not sure if a crop is going to work but let's try. Any chance the person could move/pan/scroll the crop to an area of interest?\""]
 scope: feature
 level: acceptance
@@ -98,6 +98,7 @@ The Supernote is on USB, so screenshots can be taken with `adb exec-out screenca
 - Where the window starts, how far it moves and what is cut, and how the overview is scaled: the unit tests of [[TASK-0068-The-Sample-Window-And-The-Cut-In-Plan]] and [[TASK-0077-A-Square-Sample-Beside-A-Picture-Of-The-Whole-Area]] in `__tests__/plan.test.ts`.
 
 ## Evidence (fill after running)
+- Step 23, 2026-12-28, build 1.0.29 (versionCode 48), Edwin's tablet, his fill of 10:38. Asked whether the tone on the page looked the same as in the two preview boxes, Edwin: "yes". The fill used the pattern Lines with the other settings at their start, not "Loose pen" as steps 22 and 23 set it. Step 1 is still not asked about.
 - Steps 2 to 10, 12 to 20 and 24, 2026-12-24, 13:35 to 14:13, build 1.0.27 (versionCode 46), Edwin's tablet (1920 × 2560), the one walk of [[TASK-0064-Build-1-0-1-And-Walk-Its-Tablet-Checks]], Edwin's answers with the recorded log. **Held as far as walked.** Edwin on walk steps 3, 4, 7 and 11: "yes" to each.
   - Drags on the sample logged "moved 0 times" or "moved 1 time". Drags on the overview logged "moved 1 time" to "moved 7 times", and one long drag "moved 17 times" (13:39:07). Edwin saw no smeared trail.
   - Steps 12 and 22, the time of a tap: with crossed lines, Size Fine and Medium, on the large rectangle (14:01 to 14:03), "tap to result" took 557 to 1,486 ms, under the 2 s asked. Build 1.0.10 took 4,310 and 5,363 ms.

@@ -2,11 +2,11 @@
 type: "[[task]]"
 id: TASK-0082
 title: "The lasso check reads through Kotlin, with the same rule"
-status: backlog
+status: cancelled
 phase:
 owner: unassigned
 created: 2026-12-23
-updated: 2026-12-23
+updated: 2026-12-28
 source: ["Edwin, 2026-12-23, asked whether Fill, and not only the preview, should be faster: \"yes, Fill itself should be faster too ... can we not read the page with kotlin as well?\""]
 parent: "[[FEAT-0014-Fill-Is-Much-Faster]]"
 effort: "M"
@@ -38,3 +38,6 @@ Before Replace deletes old tone, the plugin reads what the lasso holds and compa
 ## Notes
 - `lassoElements` also takes items that lie only partly in the rectangle (supernote-plugins-common REF-0004, "The lasso"). So handwriting and nearby tone can be in it at any time.
 - The waits stay as they are: 1 s after opening the layer, and the second try when no box comes for the sticker ([[FEAT-0014-Fill-Is-Much-Faster]], "What stays as it is").
+
+## Cancelled, 2026-12-28
+Edwin finds Replace fast enough ("Replace is fast enough", 2026-12-24), so the question of the goal in [[FEAT-0014-Fill-Is-Much-Faster]] is answered and no more time is spent on reading the old tone through Kotlin.

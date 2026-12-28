@@ -225,7 +225,7 @@ items:
       parent: FEAT-0014
     TASK-0090:
       file: docs/features/native-band-and-area/plan/tasks/TASK-0090-Kotlin-Works-Out-The-Lines-Of-Edge-Tone.md
-      status: doing
+      status: done
       parent: FEAT-0010
     TASK-0089:
       file: docs/features/faster-fill/plan/tasks/TASK-0089-Replace-Looks-At-The-Old-Tone-First.md
@@ -257,11 +257,11 @@ items:
       parent: FEAT-0014
     TASK-0081:
       file: docs/features/faster-fill/plan/tasks/TASK-0081-Kotlin-Reads-The-Page-And-The-Old-Tone.md
-      status: backlog
+      status: cancelled
       parent: FEAT-0014
     TASK-0082:
       file: docs/features/faster-fill/plan/tasks/TASK-0082-The-Lasso-Check-Reads-Through-Kotlin.md
-      status: backlog
+      status: cancelled
       parent: FEAT-0014
     TASK-0083:
       file: docs/features/faster-fill/plan/tasks/TASK-0083-Time-The-Faster-Fill-On-The-Tablet.md
@@ -269,7 +269,7 @@ items:
       parent: FEAT-0014
     TASK-0079:
       file: docs/features/native-band-and-area/plan/tasks/TASK-0079-Kotlin-Works-Out-The-Lines-Of-Shape-Tone.md
-      status: doing
+      status: done
       parent: FEAT-0010
     TASK-0077:
       file: docs/features/sample-from-your-drawing/plan/tasks/TASK-0077-A-Square-Sample-Beside-A-Picture-Of-The-Whole-Area.md
@@ -277,7 +277,7 @@ items:
       parent: FEAT-0012
     TASK-0078:
       file: docs/features/sample-from-your-drawing/plan/tasks/TASK-0078-Kotlin-Draws-The-Tone-In-Both-Pictures.md
-      status: doing
+      status: done
       parent: FEAT-0012
     TASK-0076:
       file: docs/features/tone-fill-1-0-1/plan/tasks/TASK-0076-The-Sample-Answers-Fast-With-Lines-Along-The-Outline.md
@@ -297,7 +297,7 @@ items:
       parent: FEAT-0013
     TASK-0074:
       file: docs/features/tone-as-pen-strokes/plan/tasks/TASK-0074-Build-Time-And-Look-At-Pen-Stroke-Tone-On-The-Tablet.md
-      status: doing
+      status: done
       parent: FEAT-0013
     TASK-0068:
       file: docs/features/sample-from-your-drawing/plan/tasks/TASK-0068-The-Sample-Window-And-The-Cut-In-Plan.md
@@ -305,17 +305,17 @@ items:
       parent: FEAT-0012
     TASK-0069:
       file: docs/features/sample-from-your-drawing/plan/tasks/TASK-0069-The-Screen-Draws-The-Real-Sample-And-A-Drag-Moves-It.md
-      status: doing
+      status: done
       parent: FEAT-0012
       depends: ["TASK-0068"]
     TASK-0070:
       file: docs/features/sample-from-your-drawing/plan/tasks/TASK-0070-README-And-Tablet-Checks-Describe-The-Real-Sample.md
-      status: doing
+      status: done
       parent: FEAT-0012
       depends: ["TASK-0069"]
     TASK-0065:
       file: docs/features/drop-downs-and-more-below-line/plan/tasks/TASK-0065-A-Black-Line-Along-The-Top-Of-The-More-Below-Bar.md
-      status: doing
+      status: done
       parent: FEAT-0011
     TASK-0066:
       file: docs/features/drop-downs-and-more-below-line/plan/tasks/TASK-0066-Drop-Downs-For-Preset-Pattern-Angle-And-Reach.md
@@ -359,17 +359,17 @@ items:
       depends: ["TASK-0062"]
     TASK-0063:
       file: docs/features/undo-a-fill/plan/tasks/TASK-0063-Run-Undo-Of-A-Fill-On-The-Tablet.md
-      status: doing
+      status: done
       parent: FEAT-0009
       depends: ["TASK-0061", "TASK-0062"]
     TASK-0064:
       file: docs/features/tone-fill-1-0-1/plan/tasks/TASK-0064-Build-1-0-1-And-Walk-Its-Tablet-Checks.md
-      status: doing
+      status: done
       parent: FEAT-0008
       depends: ["TASK-0045", "TASK-0057", "TASK-0058", "TASK-0059", "TASK-0060", "TASK-0054", "TASK-0062"]
     TASK-0051:
       file: docs/features/native-band-and-area/plan/tasks/TASK-0051-A-Small-Native-Package-In-The-Build.md
-      status: doing
+      status: done
       parent: FEAT-0010
     TASK-0052:
       file: docs/features/native-band-and-area/plan/tasks/TASK-0052-The-Closed-Area-Search-In-Kotlin.md
@@ -388,12 +388,12 @@ items:
       depends: ["TASK-0052", "TASK-0053"]
     TASK-0055:
       file: docs/features/native-band-and-area/plan/tasks/TASK-0055-Run-The-Native-Band-And-Area-On-The-Tablet.md
-      status: doing
+      status: done
       parent: FEAT-0010
       depends: ["TASK-0054"]
     TASK-0056:
       file: docs/features/native-band-and-area/plan/tasks/TASK-0056-Use-The-Tablets-Four-Cores-Optional.md
-      status: backlog
+      status: cancelled
       parent: FEAT-0010
       depends: ["TASK-0055"]
     TASK-0046:
@@ -402,7 +402,7 @@ items:
       parent: FEAT-0001
     TASK-0045:
       file: docs/features/tone-fill-1-0-1/plan/tasks/TASK-0045-A-Tag-That-Names-The-Fill-And-The-Part.md
-      status: doing
+      status: done
       parent: FEAT-0008
     TASK-0044:
       file: docs/features/first-public-release/plan/tasks/TASK-0044-Upload-Tone-Fill-To-InkHub.md
@@ -607,7 +607,7 @@ items:
     ISS-0004:
       file: "docs/issues/ISS-0004-Back-Button-Smaller-Than-Close-And-System-Back.md"
       title: "The back button ‹ in the title bar is much smaller than ✕ and the Supernote's own back icon"
-      status: open
+      status: fixed
   requirements: {}
   phases: {}
   risks:
@@ -694,11 +694,11 @@ metrics:
     phases_total: 1
     phases_done: 0
     tasks_total: 100
-    tasks_done: 84
+    tasks_done: 96
     tests_total: 1
     tests_passing: 0
     tests_failing: 0
-    issues_open: 2
+    issues_open: 1
     issues_triage: 0
     risks_open: 4
     releases_total: 1

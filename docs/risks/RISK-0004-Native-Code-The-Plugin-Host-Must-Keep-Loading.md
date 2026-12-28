@@ -5,7 +5,7 @@ title: "Tone Fill's speed rests on native code that the Supernote's plugin host 
 status: open
 owner: user:edwin
 created: 2026-12-18
-updated: 2026-12-23
+updated: 2026-12-28
 source: ["Edwin, 2026-12-18: \"we have done the probe in the persepective project write up the implementation feature instead\""]
 likelihood: low
 impact: medium
@@ -77,3 +77,10 @@ If the module fails, JavaScript works out the lines as before and the log says `
 - The band of the long line takes more than 5 s, or a Close gaps tap more than about half a second.
 - Tone drawn with the module differs from tone drawn by build 1.0.0 for the same lines and settings.
 - Another plugin, or Tone Fill, closes by itself while the module works.
+
+## What the tablet showed (2026-12-28)
+- **It loads.** On 1.0.29 the log has "area native 642 ms (in Kotlin 369 ms)" and "made 120 pen strokes through Kotlin". The host's own load lines were not recorded.
+- **Times, 1.0.27, 2026-12-24:** the band of a 2,005-point line 1,746 to 2,501 ms; the closed area 20 to 420 ms, and 711 ms (570 ms in Kotlin) the first time after loading.
+- **Times, 1.0.29, 2026-12-28:** the area of a 1,321-point outline 642 ms at the first opening and 155 ms at the next; 120 pen strokes made through Kotlin in 336 ms.
+- **Same cells:** "differ 0" for the areas and bands compared on 2026-12-23. Edge tone's lines and the lines of "Loose pen" were compared with JavaScript on the Mac only.
+- **Memory** was not logged.

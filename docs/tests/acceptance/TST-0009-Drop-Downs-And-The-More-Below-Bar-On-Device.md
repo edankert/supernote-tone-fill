@@ -5,7 +5,7 @@ title: "Drop-downs and the More below bar on a Supernote"
 status: draft
 owner: user:edwin
 created: 2026-12-19
-updated: 2026-12-19
+updated: 2026-12-28
 source: ["Edwin, 2026-12-19: \"Read /Users/Edwin/Dev/repos/supernote-plugins-common/docs/reference/REF-0009-Screen-Sizes-And-The-Supernote-Models.md (\"More below\") and REF-0008-Screens-Shared-By-The-Plugins.md (\"The drop-down\") in the same folder. Give the \"More below\" bar its top line, then copy src/DropDown.tsx and its test from supernote-composition-guides and use it for Preset, Pattern, Angle and Reach.\"","supernote-plugins-common REF-0009 Screen sizes and the Supernote models, \"The rule: on a smaller screen a page may scroll\" (/Users/Edwin/Dev/repos/supernote-plugins-common/docs/reference/REF-0009-Screen-Sizes-And-The-Supernote-Models.md)","supernote-plugins-common REF-0008 Screens shared by the plugins, \"The drop-down: one value from a list, picked in place\" (/Users/Edwin/Dev/repos/supernote-plugins-common/docs/reference/REF-0008-Screens-Shared-By-The-Plugins.md)"]
 scope: feature
 level: acceptance
@@ -73,5 +73,7 @@ Steps 10 to 13 need a list that runs past the bottom of the screen, and on the A
 - That the bar shows only while a row is hidden by more than 4 px: [[TST-0002-Tone-Fill-On-Device]], step 53.
 
 ## Evidence (fill after running)
+- Step 4 as written, 2026-12-28, build 1.0.29 (versionCode 48), Edwin's tablet. Asked whether the open Pattern list closed when he tapped on the sample, with nothing else changing, Edwin: "yes".
+- Steps 10 to 13 will not be run. Asked on 2026-12-28 whether the tablet may be set to the Nomad's screen size for a few minutes to check the line above "More below", Edwin: "no". The line has not been looked at on any tablet.
 - Steps 1 to 9, 2026-12-24, 13:35 to 14:13, build 1.0.27 (versionCode 46), Edwin's tablet (1920 × 2560), the one walk of [[TASK-0064-Build-1-0-1-And-Walk-Its-Tablet-Checks]], Edwin's answers with the recorded log. **Steps 1 to 9 held.** Edwin on walk step 4 (the lists, Etching and Hand Loose, Solid and Angle, Shading None and Reach): "yes, yes, yes, shading: yes". On walk step 11: "yes" four times. No screenshot was taken.
   - Steps 10 to 13 were not run. They set the tablet to the Nomad's screen size, which needs Edwin's word first.

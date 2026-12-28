@@ -2,11 +2,11 @@
 type: "[[task]]"
 id: TASK-0081
 title: "Kotlin reads the page and the old tone"
-status: backlog
+status: cancelled
 phase:
 owner: unassigned
 created: 2026-12-23
-updated: 2026-12-23
+updated: 2026-12-28
 source: ["Edwin, 2026-12-23, asked whether Fill, and not only the preview, should be faster: \"yes, Fill itself should be faster too ... can we not read the page with kotlin as well?\""]
 parent: "[[FEAT-0014-Fill-Is-Much-Faster]]"
 effort: "M"
@@ -44,3 +44,6 @@ Before a Replace, the plugin reads the whole page and then the points of every s
 - Set aside: reading the note file ([[FEAT-0014-Fill-Is-Much-Faster]], "Set aside").
 - **Why an edge fill with Replace is slower than a shape fill** (tablet, 1.0.20, 2026-12-23 13:16): it drew 1,095 strokes in 28.0 s. A shape fill of 2,190 strokes took 20.3 s on 1.0.19. The lasso's rectangle round the band also held 1,310 strokes of tone that stay, against 18 for the shape fill. They were read, copied and written to the sticker again. Copying them took about 3.9 s in JavaScript. Their share of the reading (5.7 s) and of the sticker (7.6 s), by count, is about 3.0 s and 4.1 s. Together that is about 11 s.
 - **An idea to try, not tested:** put the strokes the lasso handed over straight into the sticker, with their layer set to 0, instead of making copies. That could save the 3.9 s of copying. Making the copies in Kotlin would save only about 1 s, at 2.1 ms a stroke. A trial must show that the sticker accepts them, that their tags, pens and points stay the same, and that undo still works.
+
+## Cancelled, 2026-12-28
+Edwin finds Replace fast enough ("Replace is fast enough", 2026-12-24), so the question of the goal in [[FEAT-0014-Fill-Is-Much-Faster]] is answered and no more time is spent on reading the old tone through Kotlin.

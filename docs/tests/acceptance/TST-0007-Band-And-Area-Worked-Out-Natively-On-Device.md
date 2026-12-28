@@ -5,7 +5,7 @@ title: "Edge tone's band and Shape tone's area worked out natively on a Supernot
 status: draft
 owner: user:edwin
 created: 2026-12-18
-updated: 2026-12-23
+updated: 2026-12-28
 source: ["Edwin, 2026-12-18: \"we have done the probe in the persepective project write up the implementation feature instead\""]
 scope: feature
 level: acceptance
@@ -64,6 +64,7 @@ A build from `npm run build:plugin` with the native module is installed (`npm ru
 - The fallback when the module is missing: the jest tests of [[TASK-0054-The-Screen-Uses-The-Native-Answer-Or-Falls-Back]] cover it, since a build without the module cannot be made by accident (the build stops).
 
 ## Evidence (fill after running)
+- The first area after loading, 2026-12-28. Asked whether about 0.7 seconds is fine for finding the first shape after the plugin loads, Edwin: "yes". That accepts the 711 ms of 2026-12-24 against the 500 ms of Expect. On build 1.0.29 (versionCode 48), in the recorded log of 2026-12-28, the area of a 1,321-point outline took 642 ms (369 ms in Kotlin) at 10:38, and 155 ms (95 ms in Kotlin) at the next opening at 10:39. The plugin had been loaded more than an hour before the first of the two.
 - Steps 2 to 7, 2026-12-24, 13:35 to 14:13, build 1.0.27 (versionCode 46), Edwin's tablet (1920 × 2560), the one walk of [[TASK-0064-Build-1-0-1-And-Walk-Its-Tablet-Checks]], Edwin's answers with the recorded log. **Held in part.**
   - Edwin on walk step 11 (Edge tone on the page-long line, four questions): "yes, yes, yes, yes". On step 3 (the choices of Shape tone): "yes".
   - The long line had 2,005 points. Its band took 1,746 to 2,501 ms (limit 5,000). Width Wide and back to Narrow logged "band kept". No "native unavailable" was found in the log.

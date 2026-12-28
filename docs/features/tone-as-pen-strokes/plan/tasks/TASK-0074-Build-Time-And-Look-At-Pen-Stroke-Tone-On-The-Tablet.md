@@ -2,11 +2,11 @@
 type: "[[task]]"
 id: TASK-0074
 title: "Build it, and time and look at pen-stroke tone on the tablet"
-status: doing
+status: done
 phase:
 owner: unassigned
 created: 2026-12-22
-updated: 2026-12-24
+updated: 2026-12-28
 source: ["Edwin, 2026-12-22: \"Implement FEAT-0013 fully.\""]
 parent: "[[FEAT-0013-Tone-Drawn-As-Pen-Strokes]]"
 effort: "S"
@@ -24,10 +24,10 @@ The README describes the new tone, the build goes to the tablet, and Edwin walks
 ## Definition of Done
 - [x] The README says how tone is drawn now, what Replace removes, and that the Supernote's lasso takes a tone mark only when the whole mark is inside it.
 - [x] A new version is built with `npm run build:plugin` and copied to `MyStyle` with `npm run install:device`; Edwin is told its version.
-- [ ] Edwin walks [[TST-0011-Tone-Drawn-As-Pen-Strokes-On-Device]]. The log is read over USB right after each fill, because the tablet keeps only the last minute or two: `adb logcat -d -v time | rg TFTIME`.
+- [~] Edwin walks [[TST-0011-Tone-Drawn-As-Pen-Strokes-On-Device]]. The log is read over USB right after each fill, because the tablet keeps only the last minute or two: `adb logcat -d -v time | rg TFTIME`. Walked on 1.0.27, steps 1 to 5 and 7 to 9, with the log recorded. The comparison with tone from 1.0.6 or earlier (steps 2 and 6) was accepted as untested: Edwin on 2026-12-28, "just accept".
 - [x] The measured times per mark replace the ones from the test, in `src/plan.ts` and in [[RISK-0001-A-Fill-May-Take-Too-Long]].
-- [ ] The first three open questions of [[FEAT-0013-Tone-Drawn-As-Pen-Strokes]] are answered from the run. If dots or bends look wrong, that kind goes back to its old way.
-- [ ] What the run taught is drafted for supernote-plugins-common REF-0015, "Not known".
+- [x] The first three open questions of [[FEAT-0013-Tone-Drawn-As-Pen-Strokes]] are answered from the run. If dots or bends look wrong, that kind goes back to its old way. Evidence: [[FEAT-0013-Tone-Drawn-As-Pen-Strokes]], "Open questions", answers dated 2026-12-28 for 1 and 3 and of 2026-12-22 for 2.
+- [x] What the run taught is drafted for supernote-plugins-common REF-0015, "Not known". Evidence: the times are in [[TASK-0083-Time-The-Faster-Fill-On-The-Tablet]], "Draft for REF-0015", copied there on 2026-12-24. The line for "Not known" is below.
 
 ## Notes
 - The checks that wait for 1.0.6 (TST-0008, TST-0009, TST-0010) can be walked on this build in the same sitting.
@@ -52,5 +52,8 @@ The README describes the new tone, the build goes to the tablet, and Edwin walks
 - 2026-12-23, 06:25, build 1.0.9, Edwin's own fill, read from the tablet's log afterwards: 616 pen strokes (2,848 points) on a new layer "Tone" in 11,539 ms. Making the strokes took 5,269 ms and putting them on the page 4,224 ms. No old tone was removed, so Replace is still not timed. The log says "undo works".
 - 2026-12-23, build 1.0.10, two more fills by Edwin. 07:44:25, with Replace: 1,119 strokes (4,786 points) in 17,143 ms, and 616 old strokes were taken away with the lasso; the making took 6,511 ms. 07:45:51: 2,713 strokes (5,790 points) in 29,083 ms, nothing to replace; the making took 14,308 ms. Both say "undo works". 07:47:57, Dots with Replace on the rectangle: 2,005 strokes in 35,030 ms, with 2,713 old strokes taken away. Reading the page took 5,647 ms, reading the old strokes 3,830 ms, the making 10,612 ms and selecting the old tone about 4,100 ms. A screenshot of the page at 07:48 shows round dots and no old lines left between them. The first two fills are the big curved outline and the rectangle. The screen's estimate is too high: with `FILL_FIXED_SECONDS` 11 it gives about 23 and 39 seconds for them, and about 17 for the fill of 616 that took 11.5.
 
-## Close-out check, 2026-12-24
-Still open: the comparison with tone from 1.0.6 or earlier was not made, the open questions of FEAT-0013 are not answered in that note, and no draft for REF-0015 from this run is recorded here.
+## Draft for REF-0015, "Not known"
+- After rubbing through tone, the lasso held 1,156 pen strokes, all with their tag and points, and all were removed (supernote-tone-fill, 1.0.27). Whether a piece without points can stay is still not known.
+
+## Close-out, 2026-12-28
+Closed with the comparison with old tone accepted as untested.
