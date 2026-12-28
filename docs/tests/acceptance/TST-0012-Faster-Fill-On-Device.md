@@ -61,7 +61,7 @@ Taps on undo: when the outline is on another layer than the tone, the first tap 
 
 ## What the log has to show
 - After step 2: the strokes of step 1 were found by their tag and removed, and nowhere in the log stands "treat as host identity".
-- After steps 3, 5 and 6: the lines for making the strokes, writing the sticker, reading the page and reading the lasso, each with the time of the call and the time in Kotlin.
+- After steps 3, 5 and 6: the lines for making the strokes and writing the sticker, each with the time of the call and the time in Kotlin; and the line for reading the lasso, with its time.
 - No line says that JavaScript took over.
 
 ## Not this check

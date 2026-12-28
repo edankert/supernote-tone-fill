@@ -55,7 +55,7 @@ counters:
   REQ: 0
   RISK: 5
   REL: 1
-  TASK: 104
+  TASK: 105
   TST: 13
   WF: 0
 
@@ -63,7 +63,7 @@ counters:
 focus:
   phase: ""        # Active development phase (PHASE-### note link/ID preferred)
   feature: "FEAT-0014"
-  task: ""
+  task: "TASK-0105"
   issue: ""
   release: ""
 
@@ -179,10 +179,14 @@ items:
       title: "Fill is much faster: Kotlin makes the strokes, and Replace no longer reads the page"
       status: doing
       owner: "user:edwin"
-      tasks: ["TASK-0080", "TASK-0081", "TASK-0082", "TASK-0083", "TASK-0085", "TASK-0088", "TASK-0089", "TASK-0091", "TASK-0099"]
+      tasks: ["TASK-0080", "TASK-0081", "TASK-0082", "TASK-0083", "TASK-0085", "TASK-0088", "TASK-0089", "TASK-0091", "TASK-0099", "TASK-0105"]
       tests: ["TST-0001", "TST-0012"]
       risks: ["RISK-0001", "RISK-0004", "RISK-0005"]
   tasks:
+    TASK-0105:
+      file: docs/features/faster-fill/plan/tasks/TASK-0105-The-Findings-Of-The-Faster-Fill-Review.md
+      status: doing
+      parent: FEAT-0014
     TASK-0104:
       file: docs/features/undo-a-fill/plan/tasks/TASK-0104-The-Screen-Always-Closes-After-Fill.md
       status: done
@@ -705,7 +709,7 @@ metrics:
     features_done: 9
     phases_total: 1
     phases_done: 0
-    tasks_total: 104
+    tasks_total: 105
     tasks_done: 100
     tests_total: 1
     tests_passing: 0

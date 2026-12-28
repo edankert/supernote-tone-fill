@@ -1,0 +1,32 @@
+---
+type: "[[task]]"
+id: TASK-0105
+title: "A refused lasso no longer counts as an empty one, and tests guard the strokes Kotlin makes"
+status: doing
+phase:
+owner: unassigned
+created: 2026-12-28
+updated: 2026-12-28
+source: ["Independent review of FEAT-0014, round 1, 2026-12-28"]
+parent: "[[FEAT-0014-Fill-Is-Much-Faster]]"
+effort: "S"
+due: ""
+depends: []
+blocks: []
+related: ["[[TASK-0080-Kotlin-Makes-The-Strokes-And-Writes-The-Sticker]]", "[[TASK-0099-A-New-Shape-Fills-Without-Reading-The-Page]]"]
+tests: ["[[TST-0001-Unit-Tests]]"]
+---
+
+# A refused lasso no longer counts as an empty one, and tests guard the strokes Kotlin makes
+
+When the Supernote refuses the lasso without giving a reason, Replace believes there is no old tone. The new tone then lies over the old. The review of [[FEAT-0014-Fill-Is-Much-Faster]] found this in the code; it has not been seen on the tablet, and no handwriting is at risk. The same review found three smaller gaps in the Kotlin part, which are closed here too.
+
+## Definition of Done
+- [ ] **The lasso.** Only the answer `{success: true, result: false}` counts as a lasso that holds nothing. `{success: false, result: false}` without an error makes the plugin read the page, as every other refusal does. Today `selectArea` in `src/supernote.ts` compares the texts of `describeError`, which leaves `success` out. A test on the stand-in Supernote shows it and fails on the old code.
+- [ ] **What Kotlin puts on a stroke is tested.** A JUnit test fails when the tag (`userData`), the page, the layer, the thickness, the pen type, the colour or the box is no longer set by `filled` in `ToneFillHostLibrary.kt`. Moving that code into a function or file that a test can call is fine; what is sent to the Supernote stays the same.
+- [ ] **No element is left behind.** When `filled` throws, the element that was just created is released with the others of the fill.
+- [ ] **Two writes never share a file.** When Kotlin gives up waiting for the sticker, the library may still be writing it. The sticker JavaScript then writes has a second fixed file name. No other files pile up in the plugin's folder.
+- [ ] `npm test`, `npx tsc --noEmit`, `npm run lint` and the Kotlin tests (`./gradlew :app:testDebugUnitTest` in `android/`) pass, and [[TST-0001-Unit-Tests]] has the run.
+
+## Notes
+- **Not part of this:** Replace cannot see an old mark that the lasso missed. That was given up knowingly in [[TASK-0085-Replace-Reads-Only-What-The-Lasso-Holds]] and is recorded in [[RISK-0005-A-Fill-Drawn-As-A-Sticker-Can-Take-Away-The-Wrong-Strokes]].

@@ -10,15 +10,15 @@ updated: 2026-12-23
 source: ["Edwin, 2026-12-23, asked whether Fill, and not only the preview, should be faster: \"yes, Fill itself should be faster too ... can we not read the page with kotlin as well?\"", "Edwin, 2026-12-23, handwritten on the test page: \"The only thing outstanding is making more of the shape visible on the page and allowing scrolling. But this needs to be made significantly faster.\""]
 goal: "A fill with Replace that took 35 seconds is on the page in about 20 seconds, looks the same, never removes handwriting, and can still be undone."
 requirements: []
-tasks: ["[[TASK-0080-Kotlin-Makes-The-Strokes-And-Writes-The-Sticker]]", "[[TASK-0081-Kotlin-Reads-The-Page-And-The-Old-Tone]]", "[[TASK-0082-The-Lasso-Check-Reads-Through-Kotlin]]", "[[TASK-0083-Time-The-Faster-Fill-On-The-Tablet]]", "[[TASK-0085-Replace-Reads-Only-What-The-Lasso-Holds]]", "[[TASK-0088-Refilling-A-Shape-On-The-Tone-Layer-Is-Faster]]", "[[TASK-0089-Replace-Looks-At-The-Old-Tone-First]]", "[[TASK-0091-Nearby-Tone-Goes-Back-Without-Being-Copied]]", "[[TASK-0099-A-New-Shape-Fills-Without-Reading-The-Page]]"]
+tasks: ["[[TASK-0080-Kotlin-Makes-The-Strokes-And-Writes-The-Sticker]]", "[[TASK-0081-Kotlin-Reads-The-Page-And-The-Old-Tone]]", "[[TASK-0082-The-Lasso-Check-Reads-Through-Kotlin]]", "[[TASK-0083-Time-The-Faster-Fill-On-The-Tablet]]", "[[TASK-0085-Replace-Reads-Only-What-The-Lasso-Holds]]", "[[TASK-0088-Refilling-A-Shape-On-The-Tone-Layer-Is-Faster]]", "[[TASK-0089-Replace-Looks-At-The-Old-Tone-First]]", "[[TASK-0091-Nearby-Tone-Goes-Back-Without-Being-Copied]]", "[[TASK-0099-A-New-Shape-Fills-Without-Reading-The-Page]]", "[[TASK-0105-The-Findings-Of-The-Faster-Fill-Review]]"]
 release: ""
 acceptance_exception: ""
 acceptance: ""
 design: ""
-reviewed_by: ""
-review_date: ""
-review_verdict: ""
-review_round: ""
+reviewed_by: "model:claude-opus-5-6 (round 1: two reviewers)"
+review_date: "2026-12-28"
+review_verdict: "approved"
+review_round: 1
 related: ["[[FEAT-0009-Undo-A-Fill-With-One-Tap]]", "[[FEAT-0010-Band-And-Area-Worked-Out-In-Native-Code]]", "[[FEAT-0013-Tone-Drawn-As-Pen-Strokes]]", "[[TASK-0074-Build-Time-And-Look-At-Pen-Stroke-Tone-On-The-Tablet]]", "[[TASK-0062-Replace-Takes-Old-Tone-Away-With-A-Lasso]]", "[[TASK-0067-Neighbouring-Tone-Caught-By-The-Lasso-Goes-Back-In-The-Sticker]]", "[[TASK-0079-Kotlin-Works-Out-The-Lines-Of-Shape-Tone]]", "[[RISK-0001-A-Fill-May-Take-Too-Long]]", "[[RISK-0004-Native-Code-The-Plugin-Host-Must-Keep-Loading]]", "[[RISK-0005-A-Fill-Drawn-As-A-Sticker-Can-Take-Away-The-Wrong-Strokes]]", "[[TST-0012-Faster-Fill-On-Device]]"]
 ---
 
@@ -141,8 +141,22 @@ Checked: [[FEAT-0009-Undo-A-Fill-With-One-Tap]], [[FEAT-0010-Band-And-Area-Worke
 None blocks the start.
 1. **Is the goal reachable?** The trial in [[TASK-0080-Kotlin-Makes-The-Strokes-And-Writes-The-Sticker]] gives the time of the calls themselves. When the calls take nearly all of a step's time, that step stays in JavaScript.
 
+## Review
+**Round 1, 2026-12-28, on 3966083: no claim refuted.** By two reviewers in a clean context (`model:claude-opus-5-6`), each with their own copy of the code. One approved. That reviewer took three guards out of the code, and the tests failed each time (2, 3 and 9 failures). The other read the code only: the document-first hook blocked edits in that copy, and the call limit came before another way was tried. That reviewer refuted nothing and withheld approval because the review was incomplete. What one left unchecked and the other found to hold counts as holding.
+
+Not checked by either: whether the three manual tablet checks would notice a fault, whether the trial came before the rest of the work, and the tablet times themselves, which rest on the recorded logs.
+
+| Finding | What follows |
+| --- | --- |
+| A lasso refused without a reason counts as "no old tone", so the old tone stays under the new | [[TASK-0105-The-Findings-Of-The-Faster-Fill-Review]] |
+| No automated test notices when Kotlin stops putting the tag on a stroke | the same task |
+| An element can be left behind when Kotlin fails halfway through making it | the same task |
+| A late write of the sticker by Kotlin and the write by JavaScript use the same file | the same task |
+| Replace cannot see an old mark that the lasso missed | Given up knowingly in TASK-0085, recorded in [[RISK-0005-A-Fill-Drawn-As-A-Sticker-Can-Take-Away-The-Wrong-Strokes]] |
+| [[TST-0012-Faster-Fill-On-Device]] asks for Kotlin times of reading the page and the lasso, which was dropped | Corrected there |
+
 ## Links
 - Plan: `plan/PLAN.md`
-- Tasks: [[TASK-0080-Kotlin-Makes-The-Strokes-And-Writes-The-Sticker]], [[TASK-0081-Kotlin-Reads-The-Page-And-The-Old-Tone]], [[TASK-0082-The-Lasso-Check-Reads-Through-Kotlin]], [[TASK-0083-Time-The-Faster-Fill-On-The-Tablet]]
+- Tasks: [[TASK-0080-Kotlin-Makes-The-Strokes-And-Writes-The-Sticker]], [[TASK-0081-Kotlin-Reads-The-Page-And-The-Old-Tone]], [[TASK-0082-The-Lasso-Check-Reads-Through-Kotlin]], [[TASK-0083-Time-The-Faster-Fill-On-The-Tablet]], [[TASK-0085-Replace-Reads-Only-What-The-Lasso-Holds]], [[TASK-0088-Refilling-A-Shape-On-The-Tone-Layer-Is-Faster]], [[TASK-0089-Replace-Looks-At-The-Old-Tone-First]], [[TASK-0091-Nearby-Tone-Goes-Back-Without-Being-Copied]], [[TASK-0099-A-New-Shape-Fills-Without-Reading-The-Page]], [[TASK-0105-The-Findings-Of-The-Faster-Fill-Review]]
 - Tests: [[TST-0012-Faster-Fill-On-Device]], [[TST-0001-Unit-Tests]]
 - Code: `src/supernote.ts` (`makeElements`, `makePenStroke`, `readStrokePoints`, `makeCopies`, `writeSticker`, `drawToneTimed`), `src/plan.ts` (`toneElementsToRemove`, `lassoVerdict`, `MARK_SECONDS`, `FILL_FIXED_SECONDS`), `android/app/src/main/java/com/tonefill/`
