@@ -98,6 +98,8 @@ Rules for every task:
 ## Verification
 `npm test` on 2026-12-28, on the code of 5725529 (build 1.0.30): 22 suites and 1088 tests passed, 0 failed. `npx tsc --noEmit` and `npm run lint` were clean. The Kotlin tests (`./gradlew :app:testDebugUnitTest` in `android/`) passed: 43 tests in 8 classes.
 
+After the fixes of the review ([[TASK-0105-The-Findings-Of-The-Faster-Fill-Review]]), the same day: 1089 tests in 22 suites and 46 Kotlin tests passed, 0 failed. No build with these fixes has been on the tablet yet; the feature stays open until one fill and one Replace on it are in the log.
+
 The device check is [[TST-0012-Faster-Fill-On-Device]], walked on 1.0.27 on 2026-12-24. Its step 6 ran on fewer strokes than it asks for; the times of large fills with Replace are in [[TASK-0083-Time-The-Faster-Fill-On-The-Tablet]], Notes. The way back to JavaScript, for when the Kotlin code fails, was tried against the stand-in Supernote only.
 
 ## Findings

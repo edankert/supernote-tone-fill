@@ -32,22 +32,6 @@ class ToneFillHostLibrary(private val context: ReactApplicationContext) {
     const val REPLACE = 5.0
     /** The three lists written to a new stroke, with the library's number of each. */
     val WRITTEN = listOf("points" to 2.0, "pressures" to 3.0, "flagDraw" to 5.0)
-    /**
-     * The lists the library's JavaScript puts on a new element (createElement) and on its stroke: name, the library's
-     * number (ElementPointDataType) and kind of value. convertElement2Sticker is sent them with the element.
-     */
-    val ELEMENT_LISTS = listOf(Triple("angles", 0, "point"), Triple("contoursSrc", 1, "pointArray"))
-    val STROKE_LISTS = listOf(
-      Triple("points", 2, "point"),
-      Triple("pressures", 3, "number"),
-      Triple("eraseLineTrailNums", 4, "number"),
-      Triple("flagDraw", 5, "boolean"),
-      Triple("markPenDirection", 6, "point"),
-      Triple("recognPoints", 7, "recognData"),
-    )
-    /** The fields the library's JavaScript takes off an element or its stroke when they are null (verifyParams). */
-    val ELEMENT_FIELDS = listOf("uuid", "pageNum", "layerNum", "thickness", "numInPage", "maxX", "maxY", "recognizeResult")
-    val STROKE_FIELDS = listOf("penColor", "penType", "penWidth")
     /** How long one call for a new element or one of its lists may take. */
     const val CALL_LIMIT_MS = 3000L
     /** How long writing the sticker may take, and how much longer for each element: about ten times what was measured. */
@@ -57,6 +41,9 @@ class ToneFillHostLibrary(private val context: ReactApplicationContext) {
 
   /** One stroke Kotlin keeps: its uuid, to release it by, and the element as it goes to the sticker. */
   private class Stroke(val uuid: String, val element: WritableMap)
+
+  /** What an element looks like when it goes to the library. */
+  private val elementMaps = ToneFillElements({ Arguments.createMap() }, { Arguments.createArray() }, { Arguments.makeNativeMap(it) })
 
   /** Times the limits. It never calls the library. */
   private val clock = Handler(Looper.getMainLooper())
@@ -211,7 +198,7 @@ class ToneFillHostLibrary(private val context: ReactApplicationContext) {
           ) { value ->
             val created = checkNotNull(succeeded(value, "createElement").getMap("result")) { "createElement gave no element" }
             uuid = checkNotNull(created.getString("uuid")) { "createElement gave an element without uuid" }
-            kept.add(fill, Stroke(uuid, filled(created, uuid, spec)))
+            kept.add(fill, Stroke(uuid, elementMaps.made(created, uuid, spec) { library.recycleElement(it) }))
             part = 1
           }
         } else {
@@ -250,10 +237,10 @@ class ToneFillHostLibrary(private val context: ReactApplicationContext) {
     run.cleanUp = { kept.clear(fill) }
     val elements = Arguments.createArray()
     // A map of the bridge is used up when it is put into another one, so each is copied.
-    kept.all(fill, request.getInt("count")).forEach { elements.pushMap(copy(it.element)) }
+    kept.all(fill, request.getInt("count")).forEach { elements.pushMap(elementMaps.copy(it.element)) }
     val extra = checkNotNull(request.getArray("extra")) { "no list of extra elements" }
     for (i in 0 until extra.size()) {
-      elements.pushMap(asSent(checkNotNull(extra.getMap(i)) { "extra element $i is missing" }))
+      elements.pushMap(elementMaps.asSent(checkNotNull(extra.getMap(i)) { "extra element $i is missing" }))
     }
     val count = elements.size()
     val params = Arguments.createMap()
@@ -265,7 +252,7 @@ class ToneFillHostLibrary(private val context: ReactApplicationContext) {
       STICKER_LIMIT_MS + STICKER_LIMIT_EACH_MS * count,
       late = {},
       call = { library.convertElement2Sticker(params, it) },
-    ) { value -> run.done(copy(response(value, "convertElement2Sticker"))) }
+    ) { value -> run.done(elementMaps.copy(response(value, "convertElement2Sticker"))) }
     CallChain(run::onThread) { write.also { write = null } }.run()
   }
 
@@ -273,59 +260,5 @@ class ToneFillHostLibrary(private val context: ReactApplicationContext) {
   fun releaseStrokes(fill: String, promise: Promise) = start(promise) { run, _ ->
     kept.clear(fill)
     run.done(Arguments.createMap())
-  }
-
-  private fun copy(map: ReadableMap): WritableMap = Arguments.createMap().also { it.merge(map) }
-
-  /** A copy without the fields of `names` that are null. */
-  private fun withoutNulls(map: ReadableMap, names: List<String>): WritableMap {
-    val nulls = names.filter { map.hasKey(it) && map.isNull(it) }
-    return if (nulls.isEmpty()) copy(map) else Arguments.makeNativeMap(map.toHashMap().filterKeys { it !in nulls })
-  }
-
-  /** An element as the library's JavaScript sends it to the native side. */
-  private fun asSent(element: ReadableMap): WritableMap {
-    val sent = withoutNulls(element, ELEMENT_FIELDS)
-    element.takeIf { it.hasKey("stroke") }?.getMap("stroke")?.let { sent.putMap("stroke", withoutNulls(it, STROKE_FIELDS)) }
-    return sent
-  }
-
-  /** Puts on the map each list that it does not have, as createElement of the library's JavaScript does. */
-  private fun addLists(map: WritableMap, uuid: String, lists: List<Triple<String, Int, String>>) {
-    for ((name, type, kind) in lists) {
-      if (!map.hasKey(name) || map.isNull(name)) {
-        val list = Arguments.createMap()
-        list.putString("uuid", uuid)
-        list.putInt("type", type)
-        list.putInt("_size", -1)
-        list.putMap("cache", Arguments.createMap())
-        list.putArray("cacheRanges", Arguments.createArray())
-        list.putString("dataType", kind)
-        map.putMap(name, list)
-      }
-    }
-  }
-
-  /** The new element with the fields of the stroke set and the library's lists on it. */
-  private fun filled(created: ReadableMap, uuid: String, spec: ReadableMap): WritableMap {
-    val element = withoutNulls(created, ELEMENT_FIELDS)
-    if (created.hasKey("numInPage") && (created.isNull("numInPage") || created.getDouble("numInPage") < 1)) {
-      element.putDouble("numInPage", 1.0)
-    }
-    for (name in listOf("pageNum", "layerNum", "thickness")) {
-      element.putDouble(name, spec.getDouble(name))
-    }
-    element.putString("userData", spec.getString("userData"))
-    val stroke = created.getMap("stroke")?.let { withoutNulls(it, STROKE_FIELDS) } ?: Arguments.createMap()
-    stroke.putDouble("penType", spec.getDouble("penType"))
-    stroke.putDouble("penColor", spec.getDouble("penColor"))
-    addLists(stroke, uuid, STROKE_LISTS)
-    element.putMap("stroke", stroke)
-    val box = Arguments.createMap()
-    created.getMap("recognizeResult")?.let { box.merge(it) }
-    box.merge(checkNotNull(spec.getMap("recognizeResult")) { "a stroke without its box" })
-    element.putMap("recognizeResult", box)
-    addLists(element, uuid, ELEMENT_LISTS)
-    return element
   }
 }

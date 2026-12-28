@@ -62,8 +62,8 @@ counters:
 # Current focus (set when something is actively being worked).
 focus:
   phase: ""        # Active development phase (PHASE-### note link/ID preferred)
-  feature: "FEAT-0014"
-  task: "TASK-0105"
+  feature: "FEAT-0010"
+  task: ""
   issue: ""
   release: ""
 
@@ -185,7 +185,7 @@ items:
   tasks:
     TASK-0105:
       file: docs/features/faster-fill/plan/tasks/TASK-0105-The-Findings-Of-The-Faster-Fill-Review.md
-      status: doing
+      status: done
       parent: FEAT-0014
     TASK-0104:
       file: docs/features/undo-a-fill/plan/tasks/TASK-0104-The-Screen-Always-Closes-After-Fill.md
@@ -710,7 +710,7 @@ metrics:
     phases_total: 1
     phases_done: 0
     tasks_total: 105
-    tasks_done: 100
+    tasks_done: 101
     tests_total: 1
     tests_passing: 0
     tests_failing: 0

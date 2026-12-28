@@ -518,7 +518,7 @@ describe('a fill on the Supernote', () => {
     expect(fileCalls()).toEqual([]);
     expect(note.calls.filter(c => c === 'convertElement2Sticker')).toHaveLength(1);
     expect(note.calls.filter(c => c === 'insertSticker')).toHaveLength(1);
-    expect(note.stickerPath).toBe('/plugin/tone.sticker');
+    expect(note.stickerPath).toBe('/plugin/tone-js.sticker');
   });
 
   it('puts the marks on the chosen layer and opens the user\'s layer again', async () => {
@@ -1357,6 +1357,14 @@ describe('Replace reads what the lasso holds, not the page (TASK-0085)', () => {
     expect(logged().some(l => l.startsWith('TFTIME replace: from the lasso, 0 items held'))).toBe(true);
   });
 
+  it('reads the page when the lasso answers no success, false and no reason', async () => {
+    note.page = [shape(7, 200), shape(8, 220)];
+    const api = jest.requireMock('sn-plugin-lib').PluginCommAPI;
+    jest.spyOn(api, 'lassoElements').mockResolvedValueOnce({success: false, result: false});
+    expect(await replace()).toMatchObject({undo: 'works', removed: 2, removeFailed: null});
+    expect(note.calls).toContain('getElements');
+  });
+
   it.each(['lassoElements', 'getLassoElements'])('reads the page when %s is refused once, then takes the old tone with the lasso', async name => {
     note.page = [shape(7, 200), shape(8, 220)];
     note.refuseTimes = {[name]: 1};
@@ -2103,8 +2111,15 @@ describe('making the strokes (TASK-0080)', () => {
     });
 
     it('makes the pen strokes in JavaScript when the sticker call through Kotlin rejects', async () => {
-      const kotlin = kotlinModule({writeSticker: async () => Promise.reject(new Error('no answer to convertElement2Sticker'))});
+      const asked: string[] = [];
+      const writeSticker = async ({stickerPath}: {stickerPath: string}) => {
+        asked.push(stickerPath);
+        throw new Error('no answer to convertElement2Sticker');
+      };
+      const kotlin = kotlinModule({writeSticker});
       expect(await draw([group(some(6))])).toMatchObject({undo: 'works', drawn: 6});
+      // The library may still be writing Kotlin's file, so JavaScript writes and places another.
+      expect([asked, note.stickerPath]).toEqual([['/plugin/tone.sticker'], '/plugin/tone-js.sticker']);
       expect(note.asked).toEqual({stroke: 6, shape: 0});
       expect(line_('fill: the elements made through Kotlin were refused')[0]).toContain('no answer to convertElement2Sticker');
       nothingKept(kotlin);

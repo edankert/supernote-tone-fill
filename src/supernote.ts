@@ -1270,10 +1270,10 @@ async function drawToneTimed(
     try {
       let written;
       if (kept) {
-        written = await writeSticker(kept.count + extra.length, convertThroughKotlin(kept, extra));
+        written = await writeSticker(STICKER_FILE, kept.count + extra.length, convertThroughKotlin(kept, extra));
       } else {
         const elements = [...ownElements, ...extra];
-        written = await writeSticker(elements.length, (machineType, stickerPath) => PluginCommAPI.convertElement2Sticker({machineType, elements, stickerPath}));
+        written = await writeSticker(JS_STICKER_FILE, elements.length, (machineType, stickerPath) => PluginCommAPI.convertElement2Sticker({machineType, elements, stickerPath}));
       }
       if (written.path !== null) {
         heldInSticker = [...heldNeighbours.keys()];
@@ -1358,9 +1358,10 @@ async function drawToneTimed(
     if (!(await clearSelection()).gone) {
       return {why: SELECTION_STAYS};
     }
-    const caught = await refusal('lassoElements ' + JSON.stringify(rect), () => PluginCommAPI.lassoElements(rect));
-    // A lasso with nothing under it answers false (TASK-0099). Any other refusal decides nothing.
-    if (caught === describeError({success: true, result: false})) {
+    let answered = null as ApiResponse<unknown> | null;
+    const caught = await refusal('lassoElements ' + JSON.stringify(rect), async () => (answered = (await PluginCommAPI.lassoElements(rect)) as ApiResponse<unknown>));
+    // A lasso with nothing under it answers success with false (TASK-0099). Any other refusal decides nothing.
+    if (answered?.success && answered.result === false) {
       return {held: [], box: null};
     }
     if (caught !== null) {
@@ -1834,8 +1835,13 @@ function boundsWithCopies(bounds: Rect | null, copies: MarkCopy[]): Rect | null 
   return box;
 }
 
-/** The file the marks pass through, in the plugin's own folder. Each fill writes it again. */
+/**
+ * The files the marks pass through, in the plugin's own folder: one that Kotlin writes and one that JavaScript writes.
+ * Each fill writes them again. They are two because the library may still be writing Kotlin's when Kotlin has given up
+ * waiting and JavaScript writes its own.
+ */
 const STICKER_FILE = 'tone.sticker';
+const JS_STICKER_FILE = 'tone-js.sticker';
 /** The layer the sticker's marks name: the device refuses a sticker whose marks name another layer than the main one (layerNum 0). */
 const STICKER_LAYER = 0;
 /** setLassoBoxState's number for taking the selection away; it is also what adds the undo step. */
@@ -1988,11 +1994,11 @@ async function clearSelection(): Promise<{closed: string | null; gone: boolean}>
 }
 
 /**
- * Writes the fill's elements to the plugin's sticker file, through `convert`. `path` is null when the device does not write it; `refused` is true
+ * Writes the fill's elements to the sticker file named `file`, through `convert`. `path` is null when the device does not write it; `refused` is true
  * when the device refused the conversion itself, which another way of drawing the marks may mend, and false when the plugin
  * could not even ask (no plugin folder).
  */
-async function writeSticker(count: number, convert: (machineType: number, stickerPath: string) => Promise<unknown>): Promise<{path: string | null; why: string | null; refused: boolean}> {
+async function writeSticker(file: string, count: number, convert: (machineType: number, stickerPath: string) => Promise<unknown>): Promise<{path: string | null; why: string | null; refused: boolean}> {
   try {
     const machineType = (await PluginManager.getDeviceType()) as unknown;
     const dir = (await PluginManager.getPluginDirPath()) as string | null | undefined;
@@ -2001,7 +2007,7 @@ async function writeSticker(count: number, convert: (machineType: number, sticke
       logLine('fill: no sticker: ' + why);
       return {path: null, why, refused: false};
     }
-    const stickerPath = (dir.endsWith('/') ? dir : dir + '/') + STICKER_FILE;
+    const stickerPath = (dir.endsWith('/') ? dir : dir + '/') + file;
     const why = await refusal(`convertElement2Sticker ${count} marks`, () => convert(machineType, stickerPath));
     return why === null ? {path: stickerPath, why: null, refused: false} : {path: null, why: 'convertElement2Sticker: ' + why, refused: true};
   } catch (e) {

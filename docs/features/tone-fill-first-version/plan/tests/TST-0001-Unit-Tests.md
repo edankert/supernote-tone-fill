@@ -5,7 +5,7 @@ title: "Unit tests"
 status: active
 owner: user:edwin
 created: 2026-12-12
-updated: 2026-12-24
+updated: 2026-12-28
 source: ["Edwin, 2026-12-12: \"Create the Tone Fill project and the initial plugin. (do not use any of the Palette code!)\""]
 scope: feature
 level: unit
@@ -83,3 +83,4 @@ Nothing here runs on a Supernote. What the device does is [[TST-0002-Tone-Fill-O
 - 2026-12-24, on the Mac, after the new seconds of TASK-0083: `npx jest` ran 22 suites and 1055 tests, 0 failed. `npx tsc --noEmit` and `npm run lint` are clean. No Kotlin changed, so the JUnit tests were not run.
 - 2026-12-24, on the Mac, after TASK-0099 (nothing under the lasso is no old tone): `npx jest` ran 22 suites and 1056 tests, 0 failed. `npx tsc --noEmit` and `npm run lint` are clean. No Kotlin changed, so the JUnit tests were not run.
 - 2026-12-28, on the Mac, with TASK-0100 (a fill that makes a layer lands on that layer): `npx jest` ran 22 suites and 1065 tests, 0 failed. `npx tsc --noEmit` and `npm run lint` are clean. No Kotlin changed, so the JUnit tests were not run.
+- 2026-12-28, on the Mac, after TASK-0105 (the findings of the review of faster fill): `npm test` ran 22 suites and 1089 tests, 0 failed. `cd android && ./gradlew --no-daemon :app:testDebugUnitTest` ran 46 tests, 0 failed (3 new in `ToneFillElementTest`). `npx tsc --noEmit` and `npm run lint` are clean.

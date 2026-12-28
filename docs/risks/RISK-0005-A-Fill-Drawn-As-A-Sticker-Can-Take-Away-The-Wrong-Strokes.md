@@ -22,7 +22,7 @@ With [[FEAT-0009-Undo-A-Fill-With-One-Tap]], Replace takes old tone away with a 
 
 From [[FEAT-0013-Tone-Drawn-As-Pen-Strokes]] on, tone marks are pen strokes, the same kind of item as handwriting. Only Tone Fill's tag tells them apart, so a mistake there would remove what the user wrote.
 
-The plugin also writes one new file on the tablet: `tone.sticker` in its own folder, written again by each fill.
+The plugin also writes two files on the tablet, in its own folder, written again by the fills: `tone.sticker` by Kotlin and, since 2026-12-28, `tone-js.sticker` by JavaScript ([[TASK-0105-The-Findings-Of-The-Faster-Fill-Review]]). Not guarded: when Kotlin gives up on a write after 30 s or more and the library is still writing, the next fill through Kotlin uses the same file. This was never seen.
 
 ## Mitigation
 - The lasso's content is read before anything is deleted. It is deleted only when it is exactly the old tone Replace removes today; otherwise the fill takes the old way and the screen says so ([[TASK-0062-Replace-Takes-Old-Tone-Away-With-A-Lasso]]).
