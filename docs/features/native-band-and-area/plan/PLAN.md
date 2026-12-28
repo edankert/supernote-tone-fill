@@ -1,10 +1,10 @@
 ---
 type: "[[plan]]"
 title: "Band and area worked out in native code: delivery plan"
-status: active
+status: done
 owner: user:edwin
 created: 2026-12-18
-updated: 2026-12-18
+updated: 2026-12-28
 source: ["Edwin, 2026-12-18: \"we have done the probe in the persepective project write up the implementation feature instead\""]
 implements: ["[[FEAT-0010-Band-And-Area-Worked-Out-In-Native-Code]]"]
 related: ["[[ISS-0001-Edge-Tone-Slow-On-A-Long-Line]]", "[[ISS-0002-Shape-Tone-Choices-Answer-Late-On-The-Main-Screen]]", "[[FEAT-0008-Tone-Fill-1-0-1]]", "[[RISK-0004-Native-Code-The-Plugin-Host-Must-Keep-Loading]]"]

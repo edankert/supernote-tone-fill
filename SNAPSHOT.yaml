@@ -62,7 +62,7 @@ counters:
 # Current focus (set when something is actively being worked).
 focus:
   phase: ""        # Active development phase (PHASE-### note link/ID preferred)
-  feature: "FEAT-0010"
+  feature: "FEAT-0012"
   task: ""
   issue: ""
   release: ""
@@ -134,7 +134,7 @@ items:
     FEAT-0008:
       file: "docs/features/tone-fill-1-0-1/FEAT-0008-Tone-Fill-1-0-1.md"
       title: "Tone Fill 1.0.1: a faster Edge tone and Shape tone, undo for a fill, a tag on each fill, no new layer on a full page, and a full-size back button"
-      status: doing
+      status: done
       owner: "user:edwin"
       tasks: ["TASK-0045", "TASK-0057", "TASK-0058", "TASK-0059", "TASK-0060", "TASK-0064", "TASK-0075", "TASK-0076", "TASK-0109"]
       tests: ["TST-0001", "TST-0002", "TST-0007"]
@@ -149,7 +149,7 @@ items:
     FEAT-0010:
       file: "docs/features/native-band-and-area/FEAT-0010-Band-And-Area-Worked-Out-In-Native-Code.md"
       title: "Edge tone's band and Shape tone's closed area worked out in native code, about 6 to 20 times faster on the tablet"
-      status: doing
+      status: done
       owner: "user:edwin"
       tasks: ["TASK-0051", "TASK-0052", "TASK-0053", "TASK-0054", "TASK-0055", "TASK-0056", "TASK-0079", "TASK-0090", "TASK-0106"]
       tests: ["TST-0001", "TST-0007"]
@@ -722,7 +722,7 @@ items:
 metrics:
   counts:
     features_total: 15
-    features_done: 11
+    features_done: 13
     phases_total: 1
     phases_done: 0
     tasks_total: 109

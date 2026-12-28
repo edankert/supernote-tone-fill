@@ -1,10 +1,10 @@
 ---
 type: "[[plan]]"
 title: "Tone Fill 1.0.1: delivery plan"
-status: active
+status: done
 owner: user:edwin
 created: 2026-12-17
-updated: 2026-12-18
+updated: 2026-12-28
 source: ["Edwin, 2026-12-17: \"Can we close the other features as well?\"", "Edwin, 2026-12-18: \"Implement FEAT-0008, 0009 0010 and all the issues. (do not implement FEAT-0006 mark as larer, not really needed at the moment we will only do if this becomes an issue)\""]
 implements: ["[[FEAT-0008-Tone-Fill-1-0-1]]"]
 related: ["[[ISS-0001-Edge-Tone-Slow-On-A-Long-Line]]", "[[ISS-0002-Shape-Tone-Choices-Answer-Late-On-The-Main-Screen]]", "[[ISS-0003-New-Layer-Offered-When-The-Page-Has-No-Room]]", "[[ISS-0004-Back-Button-Smaller-Than-Close-And-System-Back]]", "[[REL-0001-v1.0.0]]", "[[FEAT-0009-Undo-A-Fill-With-One-Tap]]", "[[FEAT-0010-Band-And-Area-Worked-Out-In-Native-Code]]"]

@@ -2,7 +2,7 @@
 type: "[[feature]]"
 id: FEAT-0010
 title: "Edge tone's band and Shape tone's closed area worked out in native code, about 6 to 20 times faster on the tablet"
-status: doing
+status: done
 phase:
 owner: user:edwin
 created: 2026-12-18
@@ -153,7 +153,7 @@ Not followed up:
 
 **Round 2, 2026-12-28, on d0108a5: approved.** One reviewer in a clean context (`model:claude-opus-5-6`) found every refuted claim fixed. With the old rule for the current answer back in, two tests failed; with the band's second sweep left out in Kotlin, `ToneFillBandTest` failed. The change to `buildPlugin.sh` was checked by reading.
 
-**Still open before this closes:** a tap on "Cancel" while the band is worked out, on build 1.0.31. No recorded walk names it.
+**After the review:** the tap on "Cancel" while the band is worked out was tried on build 1.0.31 on 2026-12-28. The screen closed 0.09 s after it ([[TST-0007-Band-And-Area-Worked-Out-Natively-On-Device]]).
 
 ## Links
 - Plan: `plan/PLAN.md`. The order across all of 1.0.1 is in FEAT-0008's `plan/PLAN.md`.

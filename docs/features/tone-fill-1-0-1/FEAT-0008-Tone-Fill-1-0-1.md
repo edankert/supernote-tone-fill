@@ -2,7 +2,7 @@
 type: "[[feature]]"
 id: FEAT-0008
 title: "Tone Fill 1.0.1: a faster Edge tone and Shape tone, undo for a fill, a tag on each fill, no new layer on a full page, and a full-size back button"
-status: doing
+status: done
 phase:
 owner: user:edwin
 created: 2026-12-17
@@ -66,7 +66,7 @@ The device checks are [[TST-0002-Tone-Fill-On-Device]] steps 54 to 57, [[TST-000
 - **A full page and choices already tried** (steps 54 and 57): passed on 2026-12-24 with build 1.0.27.
 - **The tag** (step 56): a Replace over a fill with a background removed all 343 marks of that fill on 2026-12-28, build 1.0.29. Replace over tone drawn by 1.0.0 was not tried on the tablet; Edwin accepted that on 2026-12-28. The unit tests cover the old tag.
 - **The back button** (step 55): passed on Edwin's word of 2026-12-19, "The back arrow looks good for all additional pages". No screenshot was measured. By the numbers in `src/Look.tsx` the ‹ is about 13 × 25 layout units. The Supernote's own back icon is 14 × 24.5, measured on its Sticker page on 2026-12-23 (supernote-plugins-common, REF-0008).
-- **Taps while the tone is worked out:** a tap on a setting held in the walk ([[TST-0007-Band-And-Area-Worked-Out-Natively-On-Device]]). A tap on "Cancel" at that moment is still to be tried, on build 1.0.31.
+- **Taps while the tone is worked out:** a tap on a setting held in the walk ([[TST-0007-Band-And-Area-Worked-Out-Natively-On-Device]]). A tap on "Cancel" at that moment closed the screen 0.09 s after the lift, on build 1.0.31 on 2026-12-28.
 
 The full run of 2026-12-28 is the last line of [[TST-0001-Unit-Tests]]: 22 suites and 1108 tests, 0 failed, with `npx tsc --noEmit` and `npm run lint` clean.
 
@@ -77,7 +77,7 @@ The full run of 2026-12-28 is the last line of [[TST-0001-Unit-Tests]]: 22 suite
 | --- | --- | --- |
 | Going back to any choice already tried answers at once | refuted: Edge tone keeps two bands and Shape tone four areas | The Scope says so now |
 | [[TST-0001-Unit-Tests]] fails when a full page is offered a new layer again | refuted for the Layer page itself; holds for the rules behind it | A test on the real screen, [[TASK-0109-The-Findings-Of-The-1-0-1-Review]] |
-| A tap on "Cancel" answers while the tone is worked out | not checked | To be tried on build 1.0.31 |
+| A tap on "Cancel" answers while the tone is worked out | not checked | Tried on build 1.0.31 the same day: the screen closed 0.09 s after the tap |
 | ‹ is about as big as the Supernote's own back icon | not checked: no size was recorded here | The sizes are under Verification now, from the code and an earlier measurement |
 | On the tablet the band takes no longer with a background | not checked: the log of the walk was not read for it | A test counts one search for both bands. On 1.0.31 the band took 584 ms without and 578 ms with a background, on a 941-point line ([[TST-0007-Band-And-Area-Worked-Out-Natively-On-Device]]) |
 | Every other criterion, scope line and issue | holds | |
