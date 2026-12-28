@@ -549,6 +549,27 @@ describe("Shape tone's area from the module (TASK-0054)", () => {
     expect(module.calls.findInside).toBe(2);
   });
 
+  it.each(['fill', 'edge'] as const)('makes an answer the latest when the user taps away and back while it is worked out (%s)', async kind => {
+    const module = fakeModule();
+    const store: WorkStore = new Map();
+    const piece = kind === 'fill' ? 'area' : 'band';
+    const other = kind === 'fill' ? {...DEFAULT_SETTINGS, closeGaps: 'off' as const} : DEFAULT_SETTINGS;
+    const first = inputsFor(kind, {...DEFAULT_SETTINGS, closeGaps: 'small'}, DEFAULT_EDGE_SETTINGS, SQUARE);
+    const second = inputsFor(kind, other, {...DEFAULT_EDGE_SETTINGS, width: 'wide'}, SQUARE);
+    const keys = workKeys(kind, first.settings, first.edge, 1);
+    const otherKeys = workKeys(kind, second.settings, second.edge, 1);
+    const ask = (k: typeof keys, i: WorkInputs) => {
+      noteWanted(store, k);
+      return bringUpToDateLater(store, piece, k, i, () => undefined, () => 0, sourceOf(module), false);
+    };
+    const slow = module.hold();
+    const asked = [ask(keys, first), ask(otherKeys, second), ask(keys, first)];
+    slow.release();
+    await Promise.all(asked);
+    expect(store.get(piece)!.key).toBe(keys[piece]);
+    expect(otherKeys[piece]).not.toBe(keys[piece]);
+  });
+
   it('asks the module once for the same settings asked twice', async () => {
     const module = fakeModule();
     const store: WorkStore = new Map();

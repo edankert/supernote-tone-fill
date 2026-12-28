@@ -87,6 +87,31 @@ function rawCases(): Case[] {
   // The page-long line of ISS-0001.
   cases.push({name: 'page-long-line', light: 'downLeft', shadow: 'form', width: 'medium', closeGaps: 'small', strokes: [pageLong()]});
   cases.push({name: 'page-long-line', light: 'right', shadow: 'cast', width: 'medium', closeGaps: 'off', strokes: [pageLong()]});
+  // Two scribbles whose nearest pieces are right only after the second sweep (TASK-0106).
+  const at = (...points: [number, number][]) => points.map(([x, y]) => ({x, y}));
+  cases.push({
+    name: 'scribble',
+    light: 'down',
+    shadow: 'form',
+    width: 'wide',
+    closeGaps: 'off',
+    strokes: [
+      {widthPx: 2, points: at([90, 320], [30, 290], [80, 420], [210, 290], [250, 520], [130, 440], [130, 410], [30, 310], [90, 320])},
+      {widthPx: 0, points: at([230, 290], [270, 470], [180, 410], [230, 300], [70, 350], [60, 290], [260, 380], [170, 480], [60, 290], [230, 290])},
+      {widthPx: 20, points: at([120, 330], [30, 410], [30, 410], [120, 330])},
+      {widthPx: 20, points: at([40, 330], [20, 440], [90, 330], [250, 440], [220, 320], [170, 430], [40, 510], [80, 310], [80, 290], [220, 370], [40, 330])},
+    ],
+  });
+  cases.push({
+    name: 'scribble',
+    light: 'up',
+    shadow: 'cast',
+    width: 'wide',
+    closeGaps: 'small',
+    strokes: [
+      {widthPx: 5.5, points: at([-10, 1570], [110, 1600], [-10, 1570])},
+    ],
+  });
   return cases;
 }
 

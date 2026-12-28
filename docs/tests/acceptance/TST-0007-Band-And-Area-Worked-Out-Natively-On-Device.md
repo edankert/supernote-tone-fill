@@ -51,7 +51,7 @@ A build from `npm run build:plugin` with the native module is installed (`npm ru
 - The host log has `load nativeCodePackage` and `getPackages packageName:com.tonefill.` followed by Tone Fill's package, and no ClassNotFound or "Failed to load" lines.
 - Each "TFTIME screen: band native N ms" for the long line has N under 5000, and no line says "native unavailable".
 - In step 3, Width turns black within a second while the band is still being worked out, and "Cancel" closes the screen at once.
-- Each "TFTIME screen: area native N ms" for the outline has N under 500, and each tapped choice turns black within a second. The first area after the plugin is loaded may take about 0.7 s.
+- A choice of Close gaps or Inner shapes tapped before logs "area kept". Each "TFTIME screen: area native N ms" for the outline has N under 500, and each tapped choice turns black within a second. The first area after the plugin is loaded may take about 0.7 s.
 - In step 4 the band with Shade White and Background Dark grey is worked out once for the marks and the background: one "band native" line, about as long as the band of step 2, not two ([[TASK-0057-One-Pass-For-The-Marks-Band-And-The-Backgrounds-Band]]).
 - In step 5, going back to Width Narrow shows the count at once, and the log says the band was kept rather than giving a new "band native" line ([[TASK-0058-Areas-And-Bands-Kept-For-Choices-Already-Tried]]).
 - In the comparison build: "band compare cells … differ 0" and "area compare cells … differ 0".
@@ -61,7 +61,7 @@ A build from `npm run build:plugin` with the native module is installed (`npm ru
 - How long a fill takes: that is the Supernote writing the marks, [[RISK-0001-A-Fill-May-Take-Too-Long]].
 - Whether Edge tone's band is in the right place and fades correctly: that is [[TST-0004-Edge-Tone-On-Device]].
 - Whether Shape tone's choices draw what they say: that is [[TST-0002-Tone-Fill-On-Device]].
-- The fallback when the module is missing: the jest tests of [[TASK-0054-The-Screen-Uses-The-Native-Answer-Or-Falls-Back]] cover it, since a build without the module cannot be made by accident (the build stops).
+- The fallback when the module is missing: the jest tests of [[TASK-0054-The-Screen-Uses-The-Native-Answer-Or-Falls-Back]] cover it, since `buildPlugin.sh` stops when it would build without the module.
 
 ## Evidence (fill after running)
 - The first area after loading, 2026-12-28. Asked whether about 0.7 seconds is fine for finding the first shape after the plugin loads, Edwin: "yes". That accepts the 711 ms of 2026-12-24 against the 500 ms of Expect. On build 1.0.29 (versionCode 48), in the recorded log of 2026-12-28, the area of a 1,321-point outline took 642 ms (369 ms in Kotlin) at 10:38, and 155 ms (95 ms in Kotlin) at the next opening at 10:39. The plugin had been loaded more than an hour before the first of the two.

@@ -4371,8 +4371,8 @@ function compareWithJs(piece: WorkPiece, inputs: WorkInputs, native: WorkValues[
  * piece may finish later, so this returns a promise of the same count. The screen answers taps meanwhile. A missing,
  * old, failing or disagreeing module writes "screen: native unavailable: <reason>" and the piece is worked out in
  * JavaScript, as bringUpToDate does. Asked again for a piece already being worked out for the same keys, it waits for that
- * one. An answer that arrives after the settings changed is kept under its own key and is not made the latest of its piece
- * when a newer one was started; it is dropped when the screen was opened again meanwhile.
+ * one. An answer for the settings on the screen (noteWanted) is made the latest of its piece. One that arrives after the
+ * settings changed is only kept under its own key; it is dropped when the screen was opened again meanwhile.
  */
 export async function bringUpToDateLater(
   store: WorkStore,
@@ -4427,8 +4427,9 @@ export async function bringUpToDateLater(
       // The screen was opened again while this was worked out: nothing of it can be used.
       return before;
     }
-    const stillWanted = mine.wanted === undefined || mine.wanted[piece] === keys[piece];
-    remember(store, piece, {key: keys[piece], value}, mine.newest.get(piece) === number && stillWanted);
+    // The answer for the settings on the screen is the latest, also when another was started in between (TASK-0106).
+    const latest = mine.wanted ? mine.wanted[piece] === keys[piece] : mine.newest.get(piece) === number;
+    remember(store, piece, {key: keys[piece], value}, latest);
     if (nativeUsed && compare) {
       if (piece !== 'marks') {
         compareWithJs(piece, inputs, value, fromValue?.value, log, clock);

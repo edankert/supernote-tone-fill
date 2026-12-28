@@ -549,7 +549,8 @@ copy_apk_and_update_config() {
 
     local new_apk="app.npk"
     local target="$build_generated_dir/$new_apk"
-    cp "$apk_path" "$target" && write_color_output "APK copied to: $target" "Green"
+    cp "$apk_path" "$target" || { write_color_output "The APK could not be copied to: $target" "Red"; return 1; }
+    write_color_output "APK copied to: $target" "Green"
 
     if command -v jq >/dev/null 2>&1; then
         jq --arg path "/$new_apk" '.nativeCodePackage = $path' "$build_generated_config_file" > "${build_generated_config_file}.tmp" && mv "${build_generated_config_file}.tmp" "$build_generated_config_file"
@@ -734,7 +735,8 @@ main() {
 
     if [[ "$should_build_native" -eq 0 ]]; then
         if build_android_apk "$project_root" "$gen_cfg"; then
-            copy_apk_and_update_config "$project_root" "$gen_dir" "$gen_cfg" || true
+            # An app.npk of an earlier build may lie in this folder, so a failed copy stops the build.
+            copy_apk_and_update_config "$project_root" "$gen_dir" "$gen_cfg" || exit 1
             verify_npk_has_native_package "$gen_dir/app.npk" "Lcom/tonefill/ToneFillGridPackage;" || exit 1
             write_color_output "app.npk size: $(wc -c < "$gen_dir/app.npk" | tr -d ' ') bytes" "Blue"
 
@@ -749,7 +751,9 @@ main() {
             exit 1
         fi
     else
-        write_color_output "Build conditions not met; skipping native build and reactPackages update" "Yellow"
+        # Tone Fill has a Kotlin module of its own: without it the plugin would only be slow, and nothing would say so.
+        write_color_output "Tone Fill's ReactPackage was not found in the Application sources; refusing to build without app.npk" "Red"
+        exit 1
     fi
 
     local outputs_dir

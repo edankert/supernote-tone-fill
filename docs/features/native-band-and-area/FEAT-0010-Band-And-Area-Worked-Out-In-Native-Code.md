@@ -15,10 +15,10 @@ release: ""
 acceptance_exception: ""
 acceptance: ""
 design: ""
-reviewed_by: ""
-review_date: ""
-review_verdict: ""
-review_round: ""
+reviewed_by: "model:claude-opus-5-6 (round 1: two reviewers)"
+review_date: "2026-12-28"
+review_verdict: "changes-requested"
+review_round: 1
 related: ["[[ISS-0001-Edge-Tone-Slow-On-A-Long-Line]]", "[[ISS-0002-Shape-Tone-Choices-Answer-Late-On-The-Main-Screen]]", "[[FEAT-0008-Tone-Fill-1-0-1]]", "[[FEAT-0003-Edge-Tone]]", "[[TASK-0028-A-Tap-Answers-At-Once]]", "[[RISK-0001-A-Fill-May-Take-Too-Long]]", "[[RISK-0004-Native-Code-The-Plugin-Host-Must-Keep-Loading]]", "[[TST-0007-Band-And-Area-Worked-Out-Natively-On-Device]]"]
 ---
 
@@ -58,7 +58,7 @@ These figures were measured on 2026-12-18, unless another date is given. The "ba
 
 ## Scope
 In scope:
-1. **A Kotlin module with the grid work** ([[TASK-0052-The-Closed-Area-Search-In-Kotlin]], [[TASK-0053-The-Band-Beside-The-Lines-In-Kotlin]]). It does the closed-area search (`findInside`) and the band's slow part (`findEdgeGround`): the ink grid, the nearest-piece sweeps, the free ends, the enclosed areas, the share at each cell's centre and the band's cells. It also does the per-cell loop of "band's share" (`bandFor`). It answers with compact arrays. JavaScript keeps the rules that place the marks, the marks themselves and the drawing.
+1. **A Kotlin module with the grid work** ([[TASK-0052-The-Closed-Area-Search-In-Kotlin]], [[TASK-0053-The-Band-Beside-The-Lines-In-Kotlin]]). It does the closed-area search (`findInside`) and the band's slow part (`findEdgeGround`): the ink grid, the nearest-piece sweeps, the free ends, the enclosed areas, the share at each cell's centre and the band's cells. It also does the per-cell loop of "band's share" (`bandFor`). It answers with compact arrays. Since [[TASK-0079-Kotlin-Works-Out-The-Lines-Of-Shape-Tone]] and [[TASK-0090-Kotlin-Works-Out-The-Lines-Of-Edge-Tone]] it also works out the marks of both screens. JavaScript keeps the same rules as the fall-back, and the drawing.
 2. **The JavaScript stays as the fallback** ([[TASK-0054-The-Screen-Uses-The-Native-Answer-Or-Falls-Back]]). When the module is missing or throws, the screen works the band or area out in JavaScript as today. The device log says which way ran and how long it took.
 3. **The screen keeps answering taps while the module works.** The module runs on its own thread, so the screen's thread is free. A tap that changes a setting while the module works does not wait for it.
 4. **The same results as the JavaScript.** Kotlin and JavaScript give the same cells, cell for cell. JUnit tests on the Mac check the Kotlin, and a fixture shared with `npm test` checks that both sides give the same answer ([[TASK-0052-The-Closed-Area-Search-In-Kotlin]], [[TASK-0053-The-Band-Beside-The-Lines-In-Kotlin]]). One tablet build compares both ways once and logs how many cells differ ([[TASK-0055-Run-The-Native-Band-And-Area-On-The-Tablet]]).
@@ -89,7 +89,7 @@ These are the readings the request most directly supports. The implementer build
 ## Acceptance
 - On the Supernote, Edge tone on the page-long line of ISS-0001 (1594 points) logs "TFTIME screen: band native N ms" with N under 5000, not "native unavailable". On 1.0.27 a line of 2,005 points took 1.7 to 2.5 s.
 - While that band is worked out, a tap on "Cancel" or on a setting answers within a second.
-- On Shape tone, with the outline of ISS-0002 (872 points), each tap on Close gaps or Inner shapes logs "TFTIME screen: area native N ms" with N under 500, and the tapped choice turns black within a second. The first area after the plugin is loaded may take about 0.7 s; Edwin accepted that on 2026-12-28.
+- On Shape tone, with the outline of ISS-0002 (872 points), each tap on a choice of Close gaps or Inner shapes not tried before logs "TFTIME screen: area native N ms" with N under 500 (a choice already tried logs "area kept"), and the tapped choice turns black within a second. The first area after the plugin is loaded may take about 0.7 s; Edwin accepted that on 2026-12-28.
 - In a build with the comparison switched on, the log gives 0 differing cells for the band and for the area. On 2026-12-23 it did so for seven areas and two bands ([[TASK-0055-Run-The-Native-Band-And-Area-On-The-Tablet]], Notes).
 - When the module is missing or throws, the screen still works the band and area out in JavaScript and logs "TFTIME screen: native unavailable: <reason>". A jest test drives this through a fake module.
 - `cd android && ./gradlew :app:testDebugUnitTest` passes on the Mac, and the shared fixture is checked from both sides: `npm test` fails if the JavaScript answer changes, and a JUnit test fails if the Kotlin answer changes.
@@ -97,7 +97,7 @@ These are the readings the request most directly supports. The implementer build
 - `npm test`, `npx tsc --noEmit` and `npm run lint` pass.
 
 ## Verification
-`npm test` on 2026-12-28, on the code of 5725529 (build 1.0.30): 22 suites and 1088 tests passed, 0 failed. `npx tsc --noEmit` and `npm run lint` were clean. The Kotlin tests (`./gradlew :app:testDebugUnitTest` in `android/`) passed: 43 tests in 8 classes. `npm run build:plugin` made 1.0.30, and Edwin ran it on the tablet.
+`npm test` on 2026-12-28, after the fixes of the review ([[TASK-0106-The-Findings-Of-The-Native-Code-Review]]): 22 suites and 1093 tests passed, 0 failed. `npx tsc --noEmit` and `npm run lint` were clean. The Kotlin tests (`./gradlew :app:testDebugUnitTest` in `android/`) passed: 46 tests. `npm run build:plugin` made 1.0.30, and Edwin ran it on the tablet.
 
 The device check is [[TST-0007-Band-And-Area-Worked-Out-Natively-On-Device]], walked on 1.0.27 on 2026-12-24. It held in part. The lines the plugin host logs while it loads the package were not recorded, and the comparison with JavaScript rests on the runs of 2026-12-23. Edge tone's lines and the lines of "Loose pen" were compared with JavaScript on the Mac only ([[RISK-0004-Native-Code-The-Plugin-Host-Must-Keep-Loading]]).
 
@@ -130,6 +130,26 @@ Checked: [[FEAT-0008-Tone-Fill-1-0-1]] and [[TASK-0045-A-Tag-That-Names-The-Fill
 
 ## Open questions
 1. **Answered 2026-12-18: fix (1) and the release.** The question was whether 1.0.1 waits for this feature and drops fix (1), the slices, or ships fixes (1), (2) and (4) in JavaScript first. Edwin did not answer it directly; his "Implement FEAT-0008, 0009 0010 and all the issues" is read as taking the recommendation. This feature ships in 1.0.1, with fixes (2) and (4) in FEAT-0008 and without fix (1). The assumption is recorded in [[FEAT-0008-Tone-Fill-1-0-1]], Findings.
+
+## Review
+**Round 1, 2026-12-28, on 17ec4af: changes requested.** By two reviewers in a clean context (`model:claude-opus-5-6`), each with their own copy of the code. Neither found a wrong cell or line. The one that broke the code on purpose ran out of calls before reading the results, so the author read them from that run's output.
+
+| Claim | Verdict | What follows |
+| --- | --- | --- |
+| JavaScript keeps the marks themselves | refuted: Kotlin works out the marks of both screens | Scope 1 reworded |
+| Each tap on Close gaps or Inner shapes logs "area native" | refuted as worded: a choice already tried logs "area kept" | Acceptance and [[TST-0007-Band-And-Area-Worked-Out-Natively-On-Device]] reworded |
+| A tap on "Cancel" answers within a second while the band is worked out | not checked: the walk did not ask for it | Read in the code only: Cancel closes the screen without waiting for the band |
+| The comparison gives 0 differing cells | holds for the builds of 2026-12-23. The band's Kotlin was changed after that | On today's code, 300 random areas and 80 random bands gave the same answers in both languages on the Mac |
+| A test fails when the Kotlin or the JavaScript changes its answer | holds, but leaving out the band's second sweep in Kotlin was not noticed | Two lines that need it are in the shared cases now; the Kotlin test then fails |
+| The times on the tablet | hold on the recorded log. The outline of 872 points was not used; the one measured had 1,321 | |
+| Every other criterion and scope line | holds or was left unchecked by both (the full test run, the first line of [[TST-0001-Unit-Tests]]) | |
+
+Fixed in [[TASK-0106-The-Findings-Of-The-Native-Code-Review]], beside the above: an answer the user taps back to becomes the current one, and the build stops when the native part is missing or was not copied.
+
+Not followed up:
+- No test on the Mac runs `ToneFillGridModule.kt`, which passes the answers on to JavaScript. It needs the native app. The comparison on the tablet went through it.
+- A module call that never answers has no time limit. Every call resolves or rejects, also on an error, so this needs a search that never ends.
+- The module keeps its last bands and areas after the screen closes, about 15 to 20 MB a band ([[RISK-0004-Native-Code-The-Plugin-Host-Must-Keep-Loading]]).
 
 ## Links
 - Plan: `plan/PLAN.md`. The order across all of 1.0.1 is in FEAT-0008's `plan/PLAN.md`.
