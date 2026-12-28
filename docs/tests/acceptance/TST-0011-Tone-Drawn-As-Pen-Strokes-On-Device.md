@@ -2,7 +2,7 @@
 type: "[[test]]"
 id: TST-0011
 title: "Tone drawn as pen strokes, on a Supernote"
-status: draft
+status: active
 owner: user:edwin
 created: 2026-12-22
 updated: 2026-12-28
@@ -46,6 +46,8 @@ The build of [[TASK-0074-Build-Time-And-Look-At-Pen-Stroke-Tone-On-The-Tablet]] 
 9. Close the note, open it again and look at every fill.
 
 ## Expect
+Taps on undo: when the outline is on another layer than the tone, the first tap only takes back the change of layer, so each count below is one tap more, for undo and for redo ([[TST-0008-Undo-A-Fill-On-Device]]).
+
 1. The fill ends in about the time the band under the title bar said, and in about half the time of the old build (740 lines took about 50 s).
 2. No difference in darkness, width or ends. One undo takes the fill away and redo brings it back.
 3. The dots are round, of even size, and none is missing.

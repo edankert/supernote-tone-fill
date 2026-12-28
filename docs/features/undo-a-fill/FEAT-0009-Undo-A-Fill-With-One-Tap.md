@@ -8,7 +8,7 @@ owner: user:edwin
 created: 2026-12-17
 updated: 2026-12-28
 source: ["Edwin, 2026-12-17: \"Create a corresponding feature in the perspective guides project and tone-fill project. Let's implement this first on the composition guides project.\"", "Edwin, 2026-12-17: \"having each stroke to be undone is definitely not what we want but having a separate button goes to far\"", "Edwin, 2026-12-18: \"Implement FEAT-0008, 0009 0010 and all the issues. (do not implement FEAT-0006 mark as larer, not really needed at the moment we will only do if this becomes an issue)\""]
-goal: "After a fill, one tap on the Supernote's own undo takes the whole tone away, and the user's earlier strokes can still be undone."
+goal: "After a fill, the Supernote's own undo takes the whole tone away at once, and the user's earlier strokes can still be undone."
 requirements: []
 tasks: ["[[TASK-0061-A-Fill-Goes-On-The-Page-As-One-Sticker]]", "[[TASK-0062-Replace-Takes-Old-Tone-Away-With-A-Lasso]]", "[[TASK-0063-Run-Undo-Of-A-Fill-On-The-Tablet]]", "[[TASK-0067-Neighbouring-Tone-Caught-By-The-Lasso-Goes-Back-In-The-Sticker]]", "[[TASK-0071-Wait-For-The-Note-To-Load-Before-The-Sticker]]", "[[TASK-0086-The-Page-Says-When-Replace-Will-Empty-Undo]]", "[[TASK-0087-Small-Lassos-Take-The-Tone-And-Leave-Your-Lines]]", "[[TASK-0100-A-New-Layer-Is-Open-Before-The-Sticker]]", "[[TASK-0101-The-Screen-Says-When-Undo-Or-Old-Tone-Is-Lost]]"]
 issues: ["[[ISS-0005-Replace-Empties-Undo-When-The-Outline-Is-On-The-Tone-Layer]]", "[[ISS-0006-Handwriting-On-The-Tone-Layer-Keeps-The-Screen-Open-And-Empties-Undo]]"]
@@ -16,24 +16,24 @@ release: ""
 acceptance_exception: ""
 acceptance: ""
 design: ""
-reviewed_by: ""
-review_date: ""
-review_verdict: ""
-review_round: ""
+reviewed_by: "model:claude-opus-5-6 (two reviewers)"
+review_date: "2026-12-28"
+review_verdict: "changes-requested"
+review_round: 1
 related: ["[[FEAT-0008-Tone-Fill-1-0-1]]", "[[TASK-0045-A-Tag-That-Names-The-Fill-And-The-Part]]", "[[RISK-0001-A-Fill-May-Take-Too-Long]]", "[[RISK-0005-A-Fill-Drawn-As-A-Sticker-Can-Take-Away-The-Wrong-Strokes]]", "[[TST-0008-Undo-A-Fill-On-Device]]", "[[TASK-0059-No-New-Layer-On-A-Full-Page]]"]
 ---
 
 # Undo a fill with one tap
 
 ## Goal
-After a fill, one tap on the Supernote's own undo takes the whole tone away, and the user's earlier strokes can still be undone. Today a fill greys out the undo button, also for the user's own strokes.
+After a fill, one tap on the Supernote's own undo takes the whole tone away, and the user's earlier strokes can still be undone. When the tone is on another layer than the outline, a tap comes before it that only takes back the change of layer. Before this feature a fill greys out the undo button, also for the user's own strokes.
 
 On 2026-12-18 Edwin asked for this to be built now, in 1.0.1, together with [[FEAT-0008-Tone-Fill-1-0-1]] and [[FEAT-0010-Band-And-Area-Worked-Out-In-Native-Code]]. His words are the last entry in `source`. Until then the feature waited for supernote-composition-guides to prove the way on a tablet; what that repo has and has not shown is under Findings.
 
 ## Scope
 In scope:
 - **A fill goes on the page as one sticker** ([[TASK-0061-A-Fill-Goes-On-The-Page-As-One-Sticker]]). One tap on undo takes it away, and one redo brings it back. When a step of that way is refused, the fill is drawn the old way, and the screen stays open and says that undo cannot take this fill away.
-- **Replace takes the old tone away with a lasso** ([[TASK-0062-Replace-Takes-Old-Tone-Away-With-A-Lasso]]), before the new tone comes in. The first undo takes the new tone away and the second brings the old tone back. The lasso's content is checked first, and anything that is not exactly the old tone sends the fill the old way.
+- **Replace takes the old tone away with a lasso** ([[TASK-0062-Replace-Takes-Old-Tone-Away-With-A-Lasso]]), before the new tone comes in. The first undo takes the new tone away and the second brings the old tone back. The lasso's content is checked first, and anything that is not old tone sends the fill the old way. Marks of a neighbouring fill are the exception: they go back in the sticker ([[TASK-0067-Neighbouring-Tone-Caught-By-The-Lasso-Goes-Back-In-The-Sticker]]).
 - **A tablet run** ([[TASK-0063-Run-Undo-Of-A-Fill-On-The-Tablet]], check [[TST-0008-Undo-A-Fill-On-Device]]) in the 1.0.1 sitting.
 
 Out of scope:
@@ -51,14 +51,30 @@ Out of scope:
 
 ## Acceptance
 - On the Supernote, one undo removes a whole fill and one redo brings it back when the outline is on the tone's layer. When it is on another layer, undo and redo take two taps each, because opening a layer is an undo step of its own (seen on the tablet on 2026-12-24; the README says so). A stroke of the user's drawn before the fill can still be undone.
-- After a fill with Replace, undo first removes the new tone, and one more tap brings the old tone back.
+- After a fill with Replace, the tap that removes the new tone is followed by one that brings the old tone back. When the outline is on another layer, the tap for the change of layer comes first, so it takes three. When the outline is on the tone's layer and there was old tone, undo is empty after the fill, and the page says so beforehand.
 - The tone lands in the same place, at the same width and in the same colours as with 1.0.0, and the background stays under the marks.
-- Replace never removes a stroke that is not old tone, also when the lasso round the old tone catches one.
+- Replace never removes handwriting or another plugin's line, also when the lasso round the old tone catches one. A straight line or polygon of the user's own on the tone's layer stays when the outline is on that layer too. When the outline is on another layer, Replace takes it with the old tone; Edwin asked for that rule ([[TASK-0011-Replace-Uses-The-Old-Rule-On-A-Separate-Tone-Layer]]), and the README warns about it.
 - When a fill cannot be undone, the user is told. When it is known beforehand, because the outline is on the layer the tone goes on, the page says so when it opens and closes after the fill ([[TASK-0086-The-Page-Says-When-Replace-Will-Empty-Undo]]). Else the screen stays open and says so.
 - The stand-in tests of [[TASK-0061-A-Fill-Goes-On-The-Page-As-One-Sticker]] and [[TASK-0062-Replace-Takes-Old-Tone-Away-With-A-Lasso]], `npm test`, `npx tsc --noEmit` and `npm run lint` pass.
 
 ## Verification
 `npm test` on 2026-12-28, on the code of b6cb80c (build 1.0.29): 22 suites and 1065 tests passed, 0 failed. `npx tsc --noEmit` and `npm run lint` were clean. No code has changed since. The device check is [[TST-0008-Undo-A-Fill-On-Device]]; its Evidence holds the walk of 2026-12-24 on 1.0.27 and what was not run.
+
+## Review
+**Round 1, 2026-12-28: changes requested.** By two reviewers in a clean context (`model:claude-opus-5-6`), each with their own copy of the code at 2465940. Both found the main path sound: a fill goes in as one sticker, handwriting is never taken, and what the lasso holds is checked before the delete. One of them took three guards out of the code, and the tests failed each time (8, 2 and 8 failures).
+
+| Claim | Verdict | What follows |
+| --- | --- | --- |
+| When a fill cannot be undone, the user is told | refuted for three refusals by the Supernote | [[TASK-0101-The-Screen-Says-When-Undo-Or-Old-Tone-Is-Lost]] |
+| The unit tests notice wrong undo taps | refuted: the stand-in did not count a change of layer | [[TASK-0101-The-Screen-Says-When-Undo-Or-Old-Tone-Is-Lost]] |
+| After Replace, one more tap brings the old tone back | refuted as worded; it depends on the outline's layer | Acceptance reworded |
+| Replace never removes a stroke that is not old tone | refuted for the user's own straight lines on a separate tone layer | Edwin's own rule (TASK-0011); Acceptance reworded |
+| Anything that is not exactly the old tone sends the fill the old way | refuted as worded; neighbouring tone is accepted on purpose | Scope reworded |
+| [[TST-0008-Undo-A-Fill-On-Device]] fails when the behaviour is broken | refuted: its Expect asked for fewer taps than a correct build needs | Expect corrected |
+| Same width and colours as 1.0.0 | colours hold; width not compared with 1.0.0 on the tablet | Accepted as untested by Edwin on 2026-12-28 with the rest of the old-tone checks |
+| Every other criterion and scope line | holds | |
+
+Not followed up: when the first sticker lands on the page but its box takes over 2 s to be reported, a second one is sent and the first could stay. This was read in the code and never seen; it is recorded in [[RISK-0005-A-Fill-Drawn-As-A-Sticker-Can-Take-Away-The-Wrong-Strokes]].
 
 ## Findings
 **What the tablet has shown** (supernote-event-probe on an A5 X2, recorded in supernote-plugins-common `docs/reference/REF-0004-Notes-Lasso-And-SDK-Behaviour.md`, "Undo" and "The lasso"):

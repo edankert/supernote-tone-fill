@@ -671,7 +671,7 @@ items:
     TST-0008:
       file: "docs/tests/acceptance/TST-0008-Undo-A-Fill-On-Device.md"
       title: "Undo a fill on a Supernote"
-      status: draft
+      status: active
     TST-0009:
       file: "docs/tests/acceptance/TST-0009-Drop-Downs-And-The-More-Below-Bar-On-Device.md"
       title: "Drop-downs and the More below bar on a Supernote"

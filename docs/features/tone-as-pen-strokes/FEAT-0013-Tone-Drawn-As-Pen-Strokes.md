@@ -15,16 +15,16 @@ release: ""
 acceptance_exception: ""
 acceptance: ""
 design: ""
-reviewed_by: ""
-review_date: ""
-review_verdict: ""
-review_round: ""
+reviewed_by: "model:claude-opus-5-6 (two reviewers)"
+review_date: "2026-12-28"
+review_verdict: "changes-requested"
+review_round: 1
 related: ["[[RISK-0001-A-Fill-May-Take-Too-Long]]", "[[RISK-0005-A-Fill-Drawn-As-A-Sticker-Can-Take-Away-The-Wrong-Strokes]]", "[[FEAT-0009-Undo-A-Fill-With-One-Tap]]", "[[TST-0011-Tone-Drawn-As-Pen-Strokes-On-Device]]"]
 ---
 
 # Tone is drawn as pen strokes, so a fill takes about half the time
 
-Today every mark of a tone is a straight line or a polygon, and the Supernote takes about 65 ms to write each one. With this feature the marks are pen strokes, which it writes in about 20 ms. Filed on 2026-12-22, and started the same day when Edwin asked for it to be implemented fully.
+Before this feature every mark of a tone was a straight line or a polygon, and the Supernote took about 65 ms to write each one. Now the marks are pen strokes, which it writes in about 20 ms. Filed on 2026-12-22, and started the same day when Edwin asked for it to be implemented fully.
 
 ## Scope
 In scope:
@@ -39,14 +39,30 @@ Out of scope:
 
 ## Acceptance
 - A fill of several hundred marks is on the page in about half the time the straight-line way took (740 marks: 47.5 s for the sticker alone on 1.0.5).
-- Lines, dots, bent lines and the background look the same as before, also after the note is closed and opened again.
-- One undo takes the fill away, as before.
+- Lines, dots, bent lines and the background look the same as before, also after the note is closed and opened again. They looked right on the tablet; laying them beside tone from 1.0.6 or earlier was not done, which Edwin accepted on 2026-12-28.
+- One undo takes the fill away, as before. When the outline is on another layer than the tone, a tap that only takes back the change of layer comes first ([[FEAT-0009-Undo-A-Fill-With-One-Tap]]).
 - "Old tone: Replace" removes both kinds of tone. It never removes handwriting, also not on a separate tone layer.
 - When the Supernote refuses pen strokes, the fill is still drawn, as straight lines and polygons.
 - `npm test`, `npx tsc --noEmit` and `npm run lint` pass.
 
 ## Verification
 `npm test` on 2026-12-28, on the code of b6cb80c (build 1.0.29): 22 suites and 1065 tests passed, 0 failed. `npx tsc --noEmit` and `npm run lint` were clean. No code has changed since. The device check is [[TST-0011-Tone-Drawn-As-Pen-Strokes-On-Device]]; its Evidence holds the walk of 2026-12-24 on 1.0.27 and what was not run.
+
+The way back to straight lines and polygons, for when the Supernote refuses pen strokes, was tried against the stand-in only. No tablet has refused them so far.
+
+## Review
+**Round 1, 2026-12-28: changes requested.** By two reviewers in a clean context (`model:claude-opus-5-6`), each with their own copy of the code at 2465940. Neither found a fault in the code. They took five guards out in all, and the tests caught four.
+
+| Claim | Verdict | What follows |
+| --- | --- | --- |
+| The tests notice when a fill refused halfway is drawn twice | refuted: without the guard 300 marks went in for 250, and all tests passed | [[TASK-0102-A-Test-For-A-Fill-Refused-Halfway]] |
+| One undo takes the fill away | refuted when the outline is on another layer | Acceptance reworded |
+| [[TST-0011-Tone-Drawn-As-Pen-Strokes-On-Device]] fails when undo is broken | refuted: its Expect asked for fewer taps than a correct build needs | Expect corrected |
+| Same look as tone from 1.0.6 or earlier, side by side | not checked | Accepted as untested by Edwin on 2026-12-28 |
+| Replace finds both kinds of tone and never removes handwriting | holds; tone from 1.0.6 not tried on the tablet | |
+| Every other criterion and scope line | holds | |
+
+Three of the four reviewers across this feature and FEAT-0009 saw `screens.test.tsx` run out of time on a busy Mac; that is [[TASK-0103-The-Screen-Tests-Pass-On-A-Busy-Mac]].
 
 ## Findings
 - **The measurement.** 100 lines of 1,720 px took 9.9 s to make and put in a sticker as straight lines (`createElement(700)`), and 3.8 s as pen strokes with 2 points (`createElement(0)`). With `insertElements` the writing took 8.1 s against 2.0 s. It is one run on one page, with lines longer than most of ours (supernote-plugins-common REF-0015).

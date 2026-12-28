@@ -2,7 +2,7 @@
 type: "[[test]]"
 id: TST-0008
 title: "Undo a fill on a Supernote"
-status: draft
+status: active
 owner: user:edwin
 created: 2026-12-18
 updated: 2026-12-28
@@ -50,7 +50,9 @@ The build of [[TASK-0064-Build-1-0-1-And-Walk-Its-Tablet-Checks]] is installed. 
 13. On a page that has no layer called "Tone" and room for one, draw one stroke on Main Layer. Draw a closed outline, lasso it, tap "Shape tone", leave Layer on "Tone" and tap Fill. Open the Layers panel and look at which layer holds the lines and which is open. Then tap undo by hand, one tap at a time, and write down what each tap does.
 
 ## Expect
-1. The first undo takes the whole fill away and leaves the hand stroke. Redo brings the fill back. The second undo takes the hand stroke away.
+Taps on undo: opening another layer is an undo step of its own. When the outline is on another layer than the tone, the first tap only takes back that change and nothing moves on the page. So each count below is one tap more in that case, for undo and for redo. It is as written when the outline is on the tone's layer.
+
+1. The undo of the fill takes the whole fill away and leaves the hand stroke. Redo brings the fill back. After the fill is undone, further taps take the hand stroke away.
 2. The open layer is the one that was open before the fill (Main Layer). The tone is on "Tone".
 3. The first undo takes the dots away; the second brings back the lines of step 1. Redo goes the other way.
 4. One undo takes all the lines away. The time between the clock readings is close to the estimate above Fill.
