@@ -45,6 +45,9 @@ Out of scope:
 - When the Supernote refuses pen strokes, the fill is still drawn, as straight lines and polygons.
 - `npm test`, `npx tsc --noEmit` and `npm run lint` pass.
 
+## Verification
+`npm test` on 2026-12-28, on the code of b6cb80c (build 1.0.29): 22 suites and 1065 tests passed, 0 failed. `npx tsc --noEmit` and `npm run lint` were clean. No code has changed since. The device check is [[TST-0011-Tone-Drawn-As-Pen-Strokes-On-Device]]; its Evidence holds the walk of 2026-12-24 on 1.0.27 and what was not run.
+
 ## Findings
 - **The measurement.** 100 lines of 1,720 px took 9.9 s to make and put in a sticker as straight lines (`createElement(700)`), and 3.8 s as pen strokes with 2 points (`createElement(0)`). With `insertElements` the writing took 8.1 s against 2.0 s. It is one run on one page, with lines longer than most of ours (supernote-plugins-common REF-0015).
 - **Making costs more, writing much less.** A pen stroke takes 10 to 19 ms to make against 2 ms, and about 20 ms to write against 81 to 97 ms.
@@ -69,7 +72,7 @@ Out of scope:
 ## Open questions
 None blocks the code. The tablet run answers the first three.
 1. **Do dots look round as pen strokes?** Only lines were tested. The default filed on 2026-12-22 kept dots and the background as they are, because this note took them for polygons. They are straight lines, so **the default is now: every mark becomes a pen stroke**, and the tablet run looks at dots first. If they look wrong, dots go back to straight lines in [[TASK-0073-Every-Mark-Is-Drawn-As-A-Pen-Stroke]]'s one place that picks the kind. **Answered 2026-12-28:** dots looked right on the tablet (walk steps 2, 5 and 12 of 2026-12-24, Edwin: "yes").
-2. **How does a curve look?** Answered on 2026-12-22: it looks right, so bent lines stay pen strokes. Edwin judged the first fill on the tablet (build 1.0.8, a rectangle, 1,707 strokes with 3,763 points, so with bent lines in it). The bent pipe in step 4 of [[TST-0011-Tone-Drawn-As-Pen-Strokes-On-Device]] is still to be walked.
+2. **How does a curve look?** Answered on 2026-12-22: it looks right, so bent lines stay pen strokes. Edwin judged the first fill on the tablet (build 1.0.8, a rectangle, 1,707 strokes with 3,763 points, so with bent lines in it). The bent pipe in step 4 of [[TST-0011-Tone-Drawn-As-Pen-Strokes-On-Device]] was walked on 1.0.27 on 2026-12-24, and Edwin answered "yes".
 3. **How long does reading back take?** The points of each pen stroke are calls of their own. Replace reads them only for strokes with Tone Fill's tag on the tone's layer, several at a time, and logs the time. **Answered 2026-12-28:** reading the points takes 1.0 to 1.1 ms a stroke.
 4. **What does Replace do with tone the user partly erased?** The pieces have no points (supernote-plugins-common REF-0016), and whether they keep the tag is not known. Default: a piece without points is left alone, so Replace may leave it on the page. The tablet run records what happens. **Answered in part, 2026-12-28:** after rubbing, the lasso held 1,156 strokes, all with their tag and points, and all were removed. Whether a piece without points can stay is still not known.
 

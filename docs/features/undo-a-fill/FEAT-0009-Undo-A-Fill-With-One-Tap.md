@@ -6,7 +6,7 @@ status: doing
 phase:
 owner: user:edwin
 created: 2026-12-17
-updated: 2026-12-18
+updated: 2026-12-28
 source: ["Edwin, 2026-12-17: \"Create a corresponding feature in the perspective guides project and tone-fill project. Let's implement this first on the composition guides project.\"", "Edwin, 2026-12-17: \"having each stroke to be undone is definitely not what we want but having a separate button goes to far\"", "Edwin, 2026-12-18: \"Implement FEAT-0008, 0009 0010 and all the issues. (do not implement FEAT-0006 mark as larer, not really needed at the moment we will only do if this becomes an issue)\""]
 goal: "After a fill, one tap on the Supernote's own undo takes the whole tone away, and the user's earlier strokes can still be undone."
 requirements: []
@@ -50,15 +50,15 @@ Out of scope:
 - **Bent lines and the background.** A fill can hold polygons (the Along pattern, Hand Loose) and a background group in its own colour, drawn first. The probe put only straight lines of one colour in a sticker. The sticker keeps the background first; if the sticker is refused with polygons, the fill tries straight pieces, then the old way.
 
 ## Acceptance
-- On the Supernote, one undo removes a whole fill and one redo brings it back. A stroke of the user's drawn before the fill can still be undone.
-- After a fill with Replace, the first undo removes the new tone and the second brings the old tone back.
+- On the Supernote, one undo removes a whole fill and one redo brings it back when the outline is on the tone's layer. When it is on another layer, undo and redo take two taps each, because opening a layer is an undo step of its own (seen on the tablet on 2026-12-24; the README says so). A stroke of the user's drawn before the fill can still be undone.
+- After a fill with Replace, undo first removes the new tone, and one more tap brings the old tone back.
 - The tone lands in the same place, at the same width and in the same colours as with 1.0.0, and the background stays under the marks.
 - Replace never removes a stroke that is not old tone, also when the lasso round the old tone catches one.
 - When a fill cannot be undone, the user is told. When it is known beforehand, because the outline is on the layer the tone goes on, the page says so when it opens and closes after the fill ([[TASK-0086-The-Page-Says-When-Replace-Will-Empty-Undo]]). Else the screen stays open and says so.
 - The stand-in tests of [[TASK-0061-A-Fill-Goes-On-The-Page-As-One-Sticker]] and [[TASK-0062-Replace-Takes-Old-Tone-Away-With-A-Lasso]], `npm test`, `npx tsc --noEmit` and `npm run lint` pass.
 
 ## Verification
-Not started. The device check is [[TST-0008-Undo-A-Fill-On-Device]].
+`npm test` on 2026-12-28, on the code of b6cb80c (build 1.0.29): 22 suites and 1065 tests passed, 0 failed. `npx tsc --noEmit` and `npm run lint` were clean. No code has changed since. The device check is [[TST-0008-Undo-A-Fill-On-Device]]; its Evidence holds the walk of 2026-12-24 on 1.0.27 and what was not run.
 
 ## Findings
 **What the tablet has shown** (supernote-event-probe on an A5 X2, recorded in supernote-plugins-common `docs/reference/REF-0004-Notes-Lasso-And-SDK-Behaviour.md`, "Undo" and "The lasso"):
@@ -101,7 +101,7 @@ So a large fill takes about as long either way. The sticker way gives one undo s
 - tone of a neighbouring fill caught by the lasso ([[TASK-0067-Neighbouring-Tone-Caught-By-The-Lasso-Goes-Back-In-The-Sticker]]);
 - a sticker sent while the note was still loading after a change of layer ([[TASK-0071-Wait-For-The-Note-To-Load-Before-The-Sticker]]).
 
-The tablet run of 1.0.6 ([[TASK-0063-Run-Undo-Of-A-Fill-On-The-Tablet]], [[TST-0008-Undo-A-Fill-On-Device]]) decides. If fills there still lose their undo or fail, the sticker way is taken out and every fill goes the old way, with the screen saying undo cannot take it away. That is Edwin's decision to make when he sees the result.
+The tablet run of 1.0.6 ([[TASK-0063-Run-Undo-Of-A-Fill-On-The-Tablet]], [[TST-0008-Undo-A-Fill-On-Device]]) decides. If fills there still lose their undo or fail, the sticker way is taken out and every fill goes the old way, with the screen saying undo cannot take it away. That is Edwin's decision to make when they see the result.
 
 
 ## Open questions
