@@ -15,10 +15,10 @@ release: ""
 acceptance_exception: ""
 acceptance: ""
 design: ""
-reviewed_by: ""
-review_date: ""
-review_verdict: ""
-review_round: ""
+reviewed_by: "model:claude-opus-5-6 (round 1: two reviewers)"
+review_date: "2026-12-28"
+review_verdict: "changes-requested"
+review_round: 1
 related: ["[[TST-0010-The-Sample-From-Your-Own-Drawing-On-Device]]", "[[TASK-0027-Samples-That-Show-What-Will-Be-Drawn]]", "[[TASK-0028-A-Tap-Answers-At-Once]]", "[[TASK-0058-Areas-And-Bands-Kept-For-Choices-Already-Tried]]", "[[FEAT-0010-Band-And-Area-Worked-Out-In-Native-Code]]", "[[FEAT-0011-Drop-Downs-And-A-Line-Over-More-Below]]", "[[ISS-0001-Edge-Tone-Slow-On-A-Long-Line]]", "[[RISK-0001-A-Fill-May-Take-Too-Long]]", "[[TST-0002-Tone-Fill-On-Device]]", "[[TST-0004-Edge-Tone-On-Device]]", "[[TST-0005-Shadows-And-The-Light-On-Device]]"]
 ---
 
@@ -87,7 +87,24 @@ The tablet check is [[TST-0010-The-Sample-From-Your-Own-Drawing-On-Device]]. Edw
 - **Time:** a tap was shown after 557 to 1,486 ms on the large rectangle, with crossed lines at Size Fine and Medium. With the preset "Loose pen", which the Acceptance names, build 1.0.11 took 1,377 ms at Size Medium and 1,627 ms at Size Fine ([[TASK-0079-Kotlin-Works-Out-The-Lines-Of-Shape-Tone]]).
 - **Not walked:** step 1, what the boxes show while the area is still being read.
 
-The code that runs without a tablet is covered by `__tests__/plan.test.ts`, `__tests__/pictures.test.ts` and `__tests__/screens.test.tsx`. The full run of 2026-12-28 is the last line of [[TST-0001-Unit-Tests]]: 22 suites and 1093 tests, 0 failed, with `npx tsc --noEmit` and `npm run lint` clean.
+The code that runs without a tablet is covered by `__tests__/plan.test.ts`, `__tests__/pictures.test.ts` and `__tests__/screens.test.tsx`. The full run of 2026-12-28 is the last line of [[TST-0001-Unit-Tests]]: 22 suites and 1101 tests, 0 failed, with `npx tsc --noEmit` and `npm run lint` clean.
+
+## Review
+**Round 1, 2026-12-28, on e098e31: changes requested.** By two reviewers in a clean context (`model:claude-opus-5-6`), each with their own copy of the code. Both found the same two things. One of them showed the first by driving touches through the real screen in a test.
+
+| Claim | Verdict | What follows |
+| --- | --- | --- |
+| The sample is drawn again when the finger lifts | refuted: after a drag away, a pause and a drag back to the start, the sample stays on the piece it showed during the pause | Fixed in [[TASK-0107-The-Findings-Of-The-Review-Of-The-Sample]] |
+| [[TST-0001-Unit-Tests]] fails when the behaviour is broken | refuted for the touches on the two boxes and for the reset at a new opening; holds for the arithmetic of the window and for late pictures | Tests on the real screen, in the same task |
+| Both boxes show the new tone within about 2 s with "Loose pen" | holds on the recorded times. They run until the sample's picture shows; the small picture has its own line in the log | |
+| What shows when no area was found, and step 1 of the tablet check | read in the code only | |
+| Every other criterion and scope line | holds | |
+
+Not followed up:
+- When the Kotlin pictures fail, the screen draws the sample itself, with its tone. The small picture then shows the lines and the frame without tone.
+- When the light changes, the small sun moves at once, while the old tone still shows.
+- After a change of Width in Edge tone the frame can move a moment before the small picture is new.
+- No test on the Mac runs the Kotlin that sets the pictures' colours and layers. The tablet check does.
 
 ## Findings
 - **Impact analysis, 2026-12-20.** The project has no requirement notes, so the check read the features and tasks that describe the sample and the work after a tap. One documented rule changes; nothing else conflicts.

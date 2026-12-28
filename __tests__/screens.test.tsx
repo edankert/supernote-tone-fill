@@ -3,7 +3,7 @@
  * replaced, so a test can hold a read or a fill open. The tone maths is the plugin's own, in JavaScript.
  */
 import React from 'react';
-import {Pressable, StyleSheet, Text, View} from 'react-native';
+import {Dimensions, PixelRatio, Pressable, StyleSheet, Text, View} from 'react-native';
 import TestRenderer, {act} from 'react-test-renderer';
 
 let mockPress: (e: {id: number}) => void;
@@ -22,6 +22,7 @@ const mockDevice = {
   fills: 0,
   gap: false,
   level: false,
+  large: false,
   toneLayer: false,
   log: [] as string[],
   progress: null as ((...a: unknown[]) => void) | null,
@@ -53,12 +54,14 @@ jest.mock('../src/supernote', () => ({
     return mockDevice.holdPage ? new Promise(resolve => (mockDevice.holdPage = () => resolve(page))) : Promise.resolve(page);
   },
   readLassoOutline: async () => {
+    // The large outline is wider and taller than the sample box, so the piece the sample shows can move.
+    const [left, top, right, bottom] = mockDevice.large ? [200, 300, 1500, 1500] : [400, 400, 800, 700];
     const corners = [
-      {x: 400, y: 400},
-      {x: 800, y: 400},
-      {x: 800, y: 700},
-      {x: 400, y: 700},
-      {x: 400, y: 400},
+      {x: left, y: top},
+      {x: right, y: top},
+      {x: right, y: bottom},
+      {x: left, y: bottom},
+      {x: left, y: top},
     ];
     // A level line: with the light at the right no tone lands beside it.
     const points = mockDevice.level ? corners.slice(0, 2) : mockDevice.gap ? corners.slice(0, 3) : corners;
@@ -88,7 +91,7 @@ jest.mock('../src/supernote', () => ({
 
 import App from '../App';
 import {BUTTON_EDGE_TONE, BUTTON_TONE_FILL} from '../src/buttons';
-import {SLEEP_NOTICE} from '../src/plan';
+import {OVERVIEW_FRAME_LINE_PX, SAMPLE_FRAME, SLEEP_NOTICE, sampleBox, sampleSide} from '../src/plan';
 
 jest.mock('../src/helpTopics', () => {
   const real = jest.requireActual('../src/helpTopics');
@@ -167,7 +170,7 @@ const bar = /^[■□]{20}$/;
 beforeEach(() => {
   testOver = false;
   helpAsked.times = 0;
-  Object.assign(mockDevice, {closes: 0, pageReads: 0, fills: 0, gap: false, level: false, toneLayer: false, log: [], holdPage: null, holdFill: false, endFill: null, undo: 'works', report: {}, closeFails: false});
+  Object.assign(mockDevice, {closes: 0, pageReads: 0, fills: 0, gap: false, level: false, large: false, toneLayer: false, log: [], holdPage: null, holdFill: false, endFill: null, undo: 'works', report: {}, closeFails: false});
 });
 afterEach(async () => {
   testOver = true;
@@ -465,5 +468,189 @@ describe('the pages behind the rows', () => {
     await press('Layer');
     expect(byLabel('Back')).toBeDefined();
     expect(bands()).toEqual([]);
+  });
+});
+
+// Real touches on the two boxes (TASK-0107). They reach App.tsx through React Native's own PanResponder, which reads the
+// touch history. The pictures' module throws here, so the boxes are drawn from Views, and the frame on the small picture
+// says which piece of the drawing the sample shows.
+describe('dragging and tapping on the two boxes (TASK-0107)', () => {
+  const ratio = PixelRatio.get();
+  const box = sampleBox(sampleSide(Dimensions.get('window').width, ratio));
+  /** The two boxes' touch handlers, the small picture's first. A button takes touches too, but holds no box. */
+  const isBox = (n: TestRenderer.ReactTestInstance) => n.type === View && StyleSheet.flatten(n.props.style)?.overflow === 'hidden';
+  const responders = () => tree.root.findAll(n => n.type === View && n.props.onResponderRelease !== undefined && n.findAll(isBox).length > 0);
+  /** The black box of the frame on the small picture, in layout units. */
+  const frame = () => {
+    const styles = responders()[0]
+      .findAll(n => n.type === View)
+      .map(n => StyleSheet.flatten(n.props.style))
+      .filter(s => s?.borderColor === '#000000' && s.position === 'absolute');
+    expect(styles).toHaveLength(1);
+    return styles[0] as {left: number; top: number; width: number; height: number};
+  };
+  /** How much of the small picture one page pixel takes. */
+  const scale = () => (frame().width * ratio - OVERVIEW_FRAME_LINE_PX) / box.width;
+  /** The page point at the sample's top left corner, less a constant: only differences of it are used. */
+  const corner = () => {
+    const {left, top} = frame();
+    return {x: (left * ratio) / scale(), y: (top * ratio) / scale()};
+  };
+  /** How far the sample's corner is from where it was, in page pixels. */
+  const since = (was: {x: number; y: number}) => ({x: Math.round(corner().x - was.x), y: Math.round(corner().y - was.y)});
+
+  /** As since, for places worked out through the frame's width, which can round one page pixel apart. */
+  const near = (was: Spot, x: number, y: number) => {
+    const got = since(was);
+    expect([Math.abs(got.x - x) <= 1, Math.abs(got.y - y) <= 1, got]).toEqual([true, true, got]);
+  };
+
+  /** The time the touches see. It moves only when a test moves it, so no test waits for a drag's next drawing. */
+  let now = 1_000_000;
+  let stamp = 0;
+  const atNow = (run: () => void) => {
+    const clock = jest.spyOn(Date, 'now').mockReturnValue(now);
+    try {
+      act(run);
+    } finally {
+      clock.mockRestore();
+    }
+  };
+  type Spot = {x: number; y: number};
+  /** One finger on a box: down at `from` (layout units from the box's corner), then moves and the lift, each by dx, dy from there. */
+  const finger = (which: 'small' | 'sample', from: Spot = {x: 100, y: 100}) => {
+    const handlers = () => responders()[which === 'small' ? 0 : 1].props;
+    let last = from;
+    const event = (dx: number, dy: number, active: number) => {
+      const at = {x: from.x + dx, y: from.y + dy};
+      stamp += 1;
+      const track = {touchActive: active > 0, currentPageX: at.x, currentPageY: at.y, previousPageX: last.x, previousPageY: last.y, currentTimeStamp: stamp};
+      last = at;
+      return {
+        nativeEvent: {pageX: at.x, pageY: at.y, locationX: at.x, locationY: at.y, touches: []},
+        touchHistory: {numberActiveTouches: active, indexOfSingleActiveTouch: 0, mostRecentTimeStamp: stamp, touchBank: [track]},
+      };
+    };
+    atNow(() => {
+      const down = event(0, 0, 1);
+      handlers().onStartShouldSetResponder(down);
+      handlers().onResponderGrant(down);
+    });
+    const touch = {
+      move: (dx: number, dy: number) => {
+        atNow(() => handlers().onResponderMove(event(dx, dy, 1)));
+        return touch;
+      },
+      /** The finger rests long enough for the next move to be drawn. */
+      wait: () => {
+        now += 300;
+        return touch;
+      },
+      lift: (dx: number = last.x - from.x, dy: number = last.y - from.y) => atNow(() => handlers().onResponderRelease(event(dx, dy, 0))),
+    };
+    return touch;
+  };
+  const tap = (which: 'small' | 'sample', from?: Spot) => finger(which, from).lift();
+  const later = (ms: number) => (now += ms);
+
+  /** Opens the screen on the large outline and waits until both boxes show the drawing. */
+  const shown = async () => {
+    await until(costShown);
+    await until(() => drawn().every(n => n > 0));
+  };
+  beforeEach(async () => {
+    mockDevice.large = true;
+    await open(BUTTON_TONE_FILL);
+    await shown();
+    later(1000);
+  });
+
+  it('a drag on the sample is drawn while the finger moves, and ends where the finger lifts', () => {
+    const start = corner();
+    const touch = finger('sample').wait().move(30, 20);
+    // The finger carries the picture, so the corner moves the other way, by two page pixels for a layout unit here.
+    expect(since(start)).toEqual({x: -30 * ratio, y: -20 * ratio});
+    touch.move(40, 25);
+    // Too soon for the next drawing.
+    expect(since(start)).toEqual({x: -30 * ratio, y: -20 * ratio});
+    touch.lift(50, 35);
+    expect(since(start)).toEqual({x: -50 * ratio, y: -35 * ratio});
+    expect(mockDevice.log.filter(line => line.startsWith('sample: at '))).toHaveLength(1);
+  });
+
+  it('a drag out and back ends where the finger lifts, and is neither tap of a double tap', () => {
+    const start = corner();
+    finger('sample').move(-60, -40).lift();
+    const moved = since(start);
+    expect(moved).toEqual({x: 60 * ratio, y: 40 * ratio});
+    later(1000);
+    // A tap, at once a drag away and back to within a tap's distance, and at once a tap again.
+    tap('sample');
+    later(100);
+    const touch = finger('sample').wait().move(50, 30);
+    touch.wait().move(3, 2).lift();
+    expect(since(start)).toEqual({x: moved.x - 3 * ratio, y: moved.y - 2 * ratio});
+    later(100);
+    tap('sample');
+    expect(since(start)).toEqual({x: moved.x - 3 * ratio, y: moved.y - 2 * ratio});
+  });
+
+  it('two taps on the sample close together go back to where it started', () => {
+    const start = corner();
+    finger('sample').move(-60, -40).lift();
+    const moved = since(start);
+    later(1000);
+    tap('sample');
+    later(500);
+    tap('sample');
+    expect(since(start)).toEqual(moved);
+    later(100);
+    tap('sample');
+    expect(since(start)).toEqual({x: 0, y: 0});
+  });
+
+  it('a tap on the small picture centres the sample there, and a drag on it carries the frame', () => {
+    const start = corner();
+    const s = scale();
+    const {left, top, width, height} = frame();
+    /** The place on the small picture's box, this far from the frame's middle. */
+    const fromMiddle = (x: number, y: number) => ({x: left + width / 2 + SAMPLE_FRAME + x, y: top + height / 2 + SAMPLE_FRAME + y});
+    const page = (units: number) => Math.round((units * ratio) / s);
+    tap('small', fromMiddle(20, 10));
+    near(start, page(20), page(10));
+    const tapped = since(start);
+    // A drag from inside the frame, away from its middle: the frame goes as far as the finger.
+    const from = fromMiddle(20 - 15, 10 - 5);
+    const touch = finger('small', from).wait().move(-30, -20);
+    near(start, tapped.x - page(30), tapped.y - page(20));
+    // Back to where it came down: still a drag, so the frame is where it was, not centred under the finger.
+    touch.wait().move(0, 0).lift();
+    expect(since(start)).toEqual(tapped);
+    finger('small', from).move(-30, -20).lift();
+    near(start, tapped.x - page(30), tapped.y - page(20));
+  });
+
+  it('a new opening starts in the starting place, and a drag then moves it again', async () => {
+    const start = corner();
+    finger('sample').move(-60, -40).lift();
+    expect(since(start)).not.toEqual({x: 0, y: 0});
+    act(() => mockPress({id: BUTTON_TONE_FILL}));
+    await settle();
+    await shown();
+    expect(since(start)).toEqual({x: 0, y: 0});
+    later(1000);
+    finger('sample').move(-30, -20).lift();
+    expect(since(start)).toEqual({x: 30 * ratio, y: 20 * ratio});
+  });
+
+  it('a setting changed after a drag leaves the sample where it was dragged to', async () => {
+    const start = corner();
+    finger('sample').move(-60, -40).lift();
+    const moved = since(start);
+    await press('Change Tone');
+    await press('Higher density');
+    await press('Back');
+    await shown();
+    expect(since(start)).toEqual(moved);
   });
 });

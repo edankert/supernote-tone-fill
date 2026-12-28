@@ -985,27 +985,26 @@ export const sampleDragLine = (at: Point, moves: number): string => `sample: at 
 
 /** The rectangle of the page the window must stay inside: the area's bounds, and for Edge tone also the lassoed strokes'. */
 export function sampleLimits(kind: ScreenKind, found: Region | null, strokes: OutlineStroke[]): Rect | null {
-  const rects: Rect[] = [];
+  // Widened rectangle by rectangle: Math.min and Math.max take only so many arguments, and a line has many points.
+  const limits: Rect = {left: Infinity, top: Infinity, right: -Infinity, bottom: -Infinity};
+  const take = (left: number, top: number, right: number, bottom: number) => {
+    limits.left = Math.min(limits.left, left);
+    limits.top = Math.min(limits.top, top);
+    limits.right = Math.max(limits.right, right);
+    limits.bottom = Math.max(limits.bottom, bottom);
+  };
   if (found && found.areas > 0) {
-    rects.push(found.bounds);
+    take(found.bounds.left, found.bounds.top, found.bounds.right, found.bounds.bottom);
   }
   if (kind === 'edge') {
     for (const stroke of strokes) {
       const half = stroke.widthPx / 2;
       for (const p of stroke.points) {
-        rects.push({left: p.x - half, top: p.y - half, right: p.x + half, bottom: p.y + half});
+        take(p.x - half, p.y - half, p.x + half, p.y + half);
       }
     }
   }
-  if (rects.length === 0) {
-    return null;
-  }
-  return {
-    left: Math.min(...rects.map(r => r.left)),
-    top: Math.min(...rects.map(r => r.top)),
-    right: Math.max(...rects.map(r => r.right)),
-    bottom: Math.max(...rects.map(r => r.bottom)),
-  };
+  return limits.left <= limits.right ? limits : null;
 }
 
 /** One side of a window: kept inside [from, to]; on a side narrower than the window, centred on it. */
@@ -1408,7 +1407,8 @@ export function pictureMarks(marks: ToneLine[], background: ToneLine[], strokes:
   };
   background.forEach(line => addLine(line, PICTURE_LAYERS.background));
   marks.forEach(line => addLine(line, PICTURE_LAYERS.tone));
-  strokes.filter(stroke => stroke.points.length > 1).forEach(stroke => add(stroke.points, stroke.widthPx, PICTURE_LAYERS.lines));
+  // A stroke of one point goes as a line from the point to itself, which the module draws as a dot.
+  strokes.filter(stroke => stroke.points.length > 0).forEach(stroke => add(stroke.points.length === 1 ? [stroke.points[0], stroke.points[0]] : stroke.points, stroke.widthPx, PICTURE_LAYERS.lines));
   return out;
 }
 

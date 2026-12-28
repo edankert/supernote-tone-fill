@@ -816,7 +816,7 @@ function App(): React.JSX.Element {
   // What the touch handlers need, kept in a ref so they are made once.
   const sampleNow = useRef({window: sampleWindow, opening, view: overviewShown?.view ?? null});
   sampleNow.current = {window: sampleWindow, opening, view: overviewShown?.view ?? null};
-  const sampleTouch = useRef<{from: Point; drawnAt: number; moves: number; at: Point} | null>(null);
+  const sampleTouch = useRef<{from: Point; drawnAt: number; moves: number; dragging: boolean} | null>(null);
   const lastSampleTap = useRef<SampleTouch | null>(null);
   const samplePan = useRef(
     PanResponder.create({
@@ -827,36 +827,46 @@ function App(): React.JSX.Element {
       onPanResponderGrant: () => {
         const {window} = sampleNow.current;
         if (window.at) {
-          sampleTouch.current = {from: window.at, drawnAt: Date.now(), moves: 0, at: window.at};
+          sampleTouch.current = {from: window.at, drawnAt: Date.now(), moves: 0, dragging: false};
         }
       },
       onPanResponderMove: (_event, gesture) => {
         const touch = sampleTouch.current;
         const {window, opening: now} = sampleNow.current;
-        if (!touch || !window.limits || isTap(Math.hypot(gesture.dx, gesture.dy))) {
+        // Once the finger has moved far enough for a drag, it stays a drag, also when it comes back.
+        if (!touch || !window.limits || (!touch.dragging && isTap(Math.hypot(gesture.dx, gesture.dy)))) {
           return;
         }
-        // Layout units to page pixels. The finger carries the picture: the corner moves the other way.
-        const ratio = PixelRatio.get();
-        touch.at = moveSample(touch.from, gesture.dx * ratio, gesture.dy * ratio, window.limits, SAMPLE_BOX);
+        touch.dragging = true;
         if (redrawDuringDrag(touch.drawnAt, Date.now())) {
           touch.drawnAt = Date.now();
           touch.moves += 1;
-          setDragged({opening: now, at: touch.at});
+          // Layout units to page pixels. The finger carries the picture: the corner moves the other way.
+          const ratio = PixelRatio.get();
+          setDragged({opening: now, at: moveSample(touch.from, gesture.dx * ratio, gesture.dy * ratio, window.limits, SAMPLE_BOX)});
         }
       },
       onPanResponderRelease: (event, gesture) => {
         const touch = sampleTouch.current;
         sampleTouch.current = null;
-        const moved = Math.hypot(gesture.dx, gesture.dy);
-        const ended: SampleTouch = {at: Date.now(), x: event.nativeEvent.pageX, y: event.nativeEvent.pageY, moved};
-        const double = isDoubleTap(lastSampleTap.current, ended);
-        lastSampleTap.current = double ? null : ended;
+        const {window, opening: now} = sampleNow.current;
+        const {pageX, pageY} = event.nativeEvent;
+        // Where the finger lifts, which can be past the last move: gesture.dx and dy stop there.
+        const dx = pageX - gesture.x0;
+        const dy = pageY - gesture.y0;
+        const moved = Math.hypot(dx, dy);
+        const drag = !!touch?.dragging || !isTap(moved);
+        const ended: SampleTouch = {at: Date.now(), x: pageX, y: pageY, moved};
+        // A drag is neither tap of a double tap, also one that ends where it started.
+        const double = !drag && isDoubleTap(lastSampleTap.current, ended);
+        lastSampleTap.current = double || drag ? null : ended;
         if (double) {
           setDragged(null);
-        } else if (touch && !isTap(moved)) {
-          setDragged({opening: sampleNow.current.opening, at: touch.at});
-          logLine(sampleDragLine(touch.at, touch.moves));
+        } else if (drag && touch && window.limits) {
+          const ratio = PixelRatio.get();
+          const at = moveSample(touch.from, dx * ratio, dy * ratio, window.limits, SAMPLE_BOX);
+          setDragged({opening: now, at});
+          logLine(sampleDragLine(at, touch.moves));
         }
       },
       onPanResponderTerminate: () => {

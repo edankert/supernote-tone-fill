@@ -4726,6 +4726,11 @@ describe('the sample from the user\'s own drawing (FEAT-0012)', () => {
     expect(sampleLimits('edge', null, [stroke])).toEqual({left: 95, top: 95, right: 405, bottom: 105});
   });
 
+  it('gives the bounds of a stroke of 300,000 points (TASK-0107)', () => {
+    const points = Array.from({length: 300_000}, (_, k) => ({x: 100 + (k % 301), y: 100 + (k % 201)}));
+    expect(sampleLimits('edge', null, [{points, widthPx: 10}])).toEqual({left: 95, top: 95, right: 405, bottom: 305});
+  });
+
   it('moves a window with the finger, stopping at each edge', () => {
     const limits = {left: 0, top: 0, right: 1000, bottom: 800};
     const at = {x: 400, y: 300};

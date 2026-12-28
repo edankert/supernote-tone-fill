@@ -35,7 +35,7 @@ describe('what the module is given (TASK-0078)', () => {
     const sent = pictureMarks(
       [{a: {x: 1, y: 2}, b: {x: 3, y: 4}, widthPx: 2}],
       [{points: [{x: 0, y: 0}, {x: 5, y: 0}, {x: 5, y: 5}], closed: true, widthPx: 7}],
-      [{points: [{x: 9, y: 9}, {x: 8, y: 8}], widthPx: 4}, {points: [{x: 1, y: 1}], widthPx: 4}],
+      [{points: [{x: 9, y: 9}, {x: 8, y: 8}], widthPx: 4}, {points: [], widthPx: 4}],
     );
     expect(sent).toEqual({
       points: [0, 0, 5, 0, 5, 5, 0, 0, 1, 2, 3, 4, 9, 9, 8, 8],
@@ -43,6 +43,10 @@ describe('what the module is given (TASK-0078)', () => {
       widths: [pen(7), pen(2), pen(4)],
       layers: [0, 1, 2],
     });
+  });
+
+  it('gives a stroke of one point as a line from the point to itself, which the module draws as a dot (TASK-0107)', () => {
+    expect(pictureMarks([], [], [{points: [{x: 1, y: 6}], widthPx: 4}])).toEqual({points: [1, 6, 1, 6], counts: [2], widths: [pen(4)], layers: [2]});
   });
 
   it("asks for the sample at actual size from the window's corner, and for the whole overview as its view lays the page in it", () => {
