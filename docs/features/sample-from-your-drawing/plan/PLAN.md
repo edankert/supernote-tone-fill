@@ -1,10 +1,10 @@
 ---
 type: "[[plan]]"
 title: "The sample from your own drawing: delivery plan"
-status: active
+status: done
 owner: user:edwin
 created: 2026-12-20
-updated: 2026-12-20
+updated: 2026-12-28
 source: ["Edwin, 2026-12-20: \"Replace the made up example but I am not sure if a crop is going to work but let's try. Any chance the person could move/pan/scroll the crop to an area of interest?\""]
 implements: ["[[FEAT-0012-The-Sample-Shows-Part-Of-Your-Own-Drawing]]"]
 related: ["[[TST-0010-The-Sample-From-Your-Own-Drawing-On-Device]]"]
