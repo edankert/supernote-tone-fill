@@ -62,7 +62,7 @@ counters:
 # Current focus (set when something is actively being worked).
 focus:
   phase: ""        # Active development phase (PHASE-### note link/ID preferred)
-  feature: ""
+  feature: "FEAT-0014"
   task: ""
   issue: ""
   release: ""
@@ -687,7 +687,7 @@ items:
     TST-0012:
       file: "docs/tests/acceptance/TST-0012-Faster-Fill-On-Device.md"
       title: "A faster Fill, on a Supernote"
-      status: draft
+      status: active
   releases:
     REL-0001:
       file: "docs/releases/REL-0001-v1.0.0.md"

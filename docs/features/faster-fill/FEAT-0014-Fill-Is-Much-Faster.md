@@ -25,7 +25,7 @@ related: ["[[FEAT-0009-Undo-A-Fill-With-One-Tap]]", "[[FEAT-0010-Band-And-Area-W
 # Fill is much faster: Kotlin makes the strokes and reads the page
 
 ## Goal
-A fill that takes 35 seconds today should be on the page in about 15 seconds or less. That number is an estimate. The tone looks the same, handwriting stays, and one tap on undo still takes the fill away. Today the plugin's JavaScript makes thousands of small calls to the Supernote during a fill. The plugin's own Kotlin code will make those calls instead.
+A fill that takes 35 seconds today should be on the page in about 15 seconds or less. That number was an estimate, and it was not met: such a fill takes about 20 seconds, which Edwin found fast enough on 2026-12-24. The tone looks the same, handwriting stays, and undo still takes the fill away. Today the plugin's JavaScript makes thousands of small calls to the Supernote during a fill. The plugin's own Kotlin code will make those calls instead.
 
 > [!quote] As requested (Edwin, 2026-12-23)
 > yes, Fill itself should be faster too ... can we not read the page with kotlin as well?
@@ -57,8 +57,8 @@ If the Supernote itself turns out to need all of the time of `getElements`, `con
 ## Scope
 In scope:
 1. **Kotlin makes the strokes and writes the sticker file** ([[TASK-0080-Kotlin-Makes-The-Strokes-And-Writes-The-Sticker]]). JavaScript stays as the fall-back, and makes its strokes side by side, which is a gain by itself. The task starts with a small trial on the tablet, and nothing else is built before that trial has passed.
-2. **Kotlin reads the page and the points of the old tone** ([[TASK-0081-Kotlin-Reads-The-Page-And-The-Old-Tone]]). JavaScript gets only what Replace needs.
-3. **Kotlin reads what the lasso holds** ([[TASK-0082-The-Lasso-Check-Reads-Through-Kotlin]]). The rule that decides whether it may be deleted stays in JavaScript, unchanged.
+2. **Dropped: Kotlin reads the page and the points of the old tone** ([[TASK-0081-Kotlin-Reads-The-Page-And-The-Old-Tone]], cancelled on 2026-12-28). JavaScript gets only what Replace needs.
+3. **Dropped: Kotlin reads what the lasso holds** ([[TASK-0082-The-Lasso-Check-Reads-Through-Kotlin]], cancelled on 2026-12-28). The rule that decides whether it may be deleted stays in JavaScript, unchanged.
 4. **A tablet run with times** ([[TASK-0083-Time-The-Faster-Fill-On-The-Tablet]], check [[TST-0012-Faster-Fill-On-Device]]), which also corrects the seconds the screen shows before a fill.
 5. **Replace no longer reads the whole page** ([[TASK-0085-Replace-Reads-Only-What-The-Lasso-Holds]]). Added on 2026-12-23, after the trial showed that reading the page takes as long through Kotlin as through JavaScript.
 
@@ -85,18 +85,20 @@ Rules for every task:
 - **The check of the lasso.** `lassoElements` also takes items that lie only partly in its rectangle (REF-0004, "The lasso"), while a lasso drawn by hand takes a pen stroke only when it lies wholly inside (REF-0015, "What is different"). So the check cannot be loosened.
 
 ## Acceptance
-- On the Supernote, a fill like the one above (about 2,000 dots, about 2,700 old strokes replaced, about 4,000 items on the page) takes about 15 s or less in place of 35 s. The figure is an estimate. If the note app's own share makes it impossible, the measured split is recorded and the goal goes back to Edwin.
+- On the Supernote, a large fill with Replace takes about 20 s in place of 35 s. The first goal was 15 s. It was not met, the measured split is in [[TASK-0083-Time-The-Faster-Fill-On-The-Tablet]], and Edwin said on 2026-12-24: "Replace is fast enough".
 - The strokes have the same points, order, tags, colours, widths and layers as with JavaScript alone.
 - Strokes made through Kotlin come back with their `tf1` tag, and the next fill with Replace finds and removes them.
 - Replace never removes handwriting.
-- One tap on undo takes the new tone away. After a Replace, a second tap brings the old tone back.
-- The progress bar moves while the strokes are made and while the page is read.
+- One tap on undo takes the new tone away. After a Replace, the next tap brings the old tone back. When the outline is on another layer than the tone, a tap that only takes back the change of layer comes first. Undo is empty when the fill went by way of the note's file ([[FEAT-0009-Undo-A-Fill-With-One-Tap]]).
+- The progress bar moves while the strokes are made.
 - For each step done through Kotlin, the log gives the time of the library call and the time in Kotlin apart.
 - When the module is missing, or any call through Kotlin fails, the fill is drawn through JavaScript and the log says why.
 - `npm test`, `npx tsc --noEmit`, `npm run lint` and the JUnit tests pass.
 
 ## Verification
-Not started.
+`npm test` on 2026-12-28, on the code of 5725529 (build 1.0.30): 22 suites and 1088 tests passed, 0 failed. `npx tsc --noEmit` and `npm run lint` were clean. The Kotlin tests (`./gradlew :app:testDebugUnitTest` in `android/`) passed: 43 tests in 8 classes.
+
+The device check is [[TST-0012-Faster-Fill-On-Device]], walked on 1.0.27 on 2026-12-24. Its step 6 ran on fewer strokes than it asks for; the times of large fills with Replace are in [[TASK-0083-Time-The-Faster-Fill-On-The-Tablet]], Notes. The way back to JavaScript, for when the Kotlin code fails, was tried against the stand-in Supernote only.
 
 ## Findings
 - **The bridge is the largest cost.** The bridge is the crossing between JavaScript and native code. A stroke needs four calls, one after the other, at about 1.3 ms a call. `readStrokePoints` runs 25 strokes at once and needs about 0.5 ms a call. So side by side, making 2,005 strokes in JavaScript should take about 4 s in place of 10.6 s (an estimate).

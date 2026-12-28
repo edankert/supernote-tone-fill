@@ -2,10 +2,10 @@
 type: "[[test]]"
 id: TST-0012
 title: "A faster Fill, on a Supernote"
-status: draft
+status: active
 owner: user:edwin
 created: 2026-12-23
-updated: 2026-12-23
+updated: 2026-12-28
 source: ["Edwin, 2026-12-23, asked whether Fill, and not only the preview, should be faster: \"yes, Fill itself should be faster too ... can we not read the page with kotlin as well?\""]
 scope: feature
 level: acceptance
@@ -42,18 +42,20 @@ The build of [[TASK-0083-Time-The-Faster-Fill-On-The-Tablet]] is installed. Work
 4. Write a word by hand on the layer "Tone", inside the rectangle and between its edges.
 5. Lasso the rectangle, set Pattern Dots and a Density for about 2,000 dots, set Old tone to Replace, and Fill. Note the seconds.
 6. Rub out the handwritten word, all of it. Lasso the rectangle, set Pattern Lines and Old tone to Replace, and Fill. Note the seconds the band under the title bar says and the seconds it takes.
-7. Tap undo twice.
+7. Tap undo three times and look after each tap.
 8. Rub the eraser through part of the tone. Lasso the rectangle and Fill with Old tone on Replace.
 9. Close the note, open it again and look at the page.
 
 ## Expect
-1. The lines are there. One undo takes them away and redo brings them back.
+Taps on undo: when the outline is on another layer than the tone, the first tap only takes back the change of layer, for undo and for redo ([[TST-0008-Undo-A-Fill-On-Device]]).
+
+1. The lines are there. Undo takes them away and redo brings them back, with one tap each, or two when the layers differ.
 2. The lines are gone and the dots are there.
 3. The bar keeps moving. The fill takes clearly less than the 29 s of build 1.0.10.
 4. The word is on the page.
-5. The word is still there and whole. The old lines are gone and the dots are there. The screen may say that undo cannot take this fill away, because the word was in the lasso. This fill may be slow for that reason.
-6. The fill takes about 15 s or less (35 s on build 1.0.10), and the band under the title bar was at most a quarter off.
-7. The first tap takes the new lines away, the second brings the dots back.
+5. The word is still there and whole. The old lines are gone and the dots are there. Undo is empty after this fill, because the word was in the lasso and the fill went by way of the note's file. It may be slow for the same reason.
+6. The fill takes about 20 s (35 s on build 1.0.10), and the band under the title bar was at most a quarter off.
+7. One tap takes the new lines away and the next brings the dots back. When the layers differ, the tap before them only changes the open layer.
 8. Recorded, not judged: pieces of partly erased tone may stay on the page, as on build 1.0.10.
 9. Nothing looks different. Lines and dots are as dark, as wide and in the same places as with build 1.0.10.
 
