@@ -2,7 +2,7 @@
 type: "[[task]]"
 id: TASK-0106
 title: "Tapping back to a choice while it is still being worked out shows that choice's own area"
-status: doing
+status: done
 phase:
 owner: unassigned
 created: 2026-12-28

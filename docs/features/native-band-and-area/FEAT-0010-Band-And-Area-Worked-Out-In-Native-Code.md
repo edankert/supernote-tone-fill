@@ -15,10 +15,10 @@ release: ""
 acceptance_exception: ""
 acceptance: ""
 design: ""
-reviewed_by: "model:claude-opus-5-6 (round 1: two reviewers)"
+reviewed_by: "model:claude-opus-5-6 (round 1: two reviewers; round 2: one)"
 review_date: "2026-12-28"
-review_verdict: "changes-requested"
-review_round: 1
+review_verdict: "approved"
+review_round: 2
 related: ["[[ISS-0001-Edge-Tone-Slow-On-A-Long-Line]]", "[[ISS-0002-Shape-Tone-Choices-Answer-Late-On-The-Main-Screen]]", "[[FEAT-0008-Tone-Fill-1-0-1]]", "[[FEAT-0003-Edge-Tone]]", "[[TASK-0028-A-Tap-Answers-At-Once]]", "[[RISK-0001-A-Fill-May-Take-Too-Long]]", "[[RISK-0004-Native-Code-The-Plugin-Host-Must-Keep-Loading]]", "[[TST-0007-Band-And-Area-Worked-Out-Natively-On-Device]]"]
 ---
 
@@ -150,6 +150,10 @@ Not followed up:
 - No test on the Mac runs `ToneFillGridModule.kt`, which passes the answers on to JavaScript. It needs the native app. The comparison on the tablet went through it.
 - A module call that never answers has no time limit. Every call resolves or rejects, also on an error, so this needs a search that never ends.
 - The module keeps its last bands and areas after the screen closes, about 15 to 20 MB a band ([[RISK-0004-Native-Code-The-Plugin-Host-Must-Keep-Loading]]).
+
+**Round 2, 2026-12-28, on d0108a5: approved.** One reviewer in a clean context (`model:claude-opus-5-6`) found every refuted claim fixed. With the old rule for the current answer back in, two tests failed; with the band's second sweep left out in Kotlin, `ToneFillBandTest` failed. The change to `buildPlugin.sh` was checked by reading.
+
+**Still open before this closes:** a tap on "Cancel" while the band is worked out, on the next build. No recorded walk names it.
 
 ## Links
 - Plan: `plan/PLAN.md`. The order across all of 1.0.1 is in FEAT-0008's `plan/PLAN.md`.
