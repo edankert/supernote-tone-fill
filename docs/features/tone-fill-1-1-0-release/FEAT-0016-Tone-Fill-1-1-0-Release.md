@@ -55,4 +55,4 @@ Round 1, 2026-12-28, two reviewers with a clean context. **Changes requested**, 
 - **Undo was promised too widely**, on GitHub and InkHub. Replacing old tone also empties undo when handwriting inside the shape is on the tone's layer ([[ISS-0006-Handwriting-On-The-Tone-Layer-Keeps-The-Screen-Open-And-Empties-Undo]]), and the screen does not warn about it.
 - **The direction of the shading was the wrong way round**, on InkHub only. The tone is darkest away from the light and fades toward it. The sentence came from the text of 1.0.0.
 
-Both texts are corrected in [[REL-0002-v1.1.0]] and [[TASK-0111-Prepare-And-Publish-Tone-Fill-1-1-0]]. GitHub and InkHub still show the first version until Edwin agrees to the new one. Then round two checks it.
+Both texts are corrected in [[REL-0002-v1.1.0]] and [[TASK-0111-Prepare-And-Publish-Tone-Fill-1-1-0]]. With Edwin's yes, the GitHub release page has had the corrected text since 2026-12-28, and it was read back. The corrected InkHub text was typed into the edit form the same day and read back, 1581 of 1581 characters; it is public only after Edwin taps Upload.
