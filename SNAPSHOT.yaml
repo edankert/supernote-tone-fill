@@ -55,15 +55,15 @@ counters:
   REQ: 0
   RISK: 5
   REL: 1
-  TASK: 107
+  TASK: 108
   TST: 13
   WF: 0
 
 # Current focus (set when something is actively being worked).
 focus:
   phase: ""        # Active development phase (PHASE-### note link/ID preferred)
-  feature: "FEAT-0012"
-  task: "TASK-0107"
+  feature: "FEAT-0011"
+  task: "TASK-0108"
   issue: ""
   release: ""
 
@@ -159,7 +159,7 @@ items:
       title: "Drop-downs for Preset, Pattern, Angle and Reach, and a line over More below"
       status: doing
       owner: "user:edwin"
-      tasks: ["TASK-0065", "TASK-0066"]
+      tasks: ["TASK-0065", "TASK-0066", "TASK-0108"]
       tests: ["TST-0001", "TST-0009"]
     FEAT-0012:
       file: "docs/features/sample-from-your-drawing/FEAT-0012-The-Sample-Shows-Part-Of-Your-Own-Drawing.md"
@@ -183,9 +183,13 @@ items:
       tests: ["TST-0001", "TST-0012"]
       risks: ["RISK-0001", "RISK-0004", "RISK-0005"]
   tasks:
+    TASK-0108:
+      file: docs/features/drop-downs-and-more-below-line/plan/tasks/TASK-0108-The-Findings-Of-The-Drop-Down-Review.md
+      status: doing
+      parent: FEAT-0011
     TASK-0107:
       file: docs/features/sample-from-your-drawing/plan/tasks/TASK-0107-The-Findings-Of-The-Review-Of-The-Sample.md
-      status: doing
+      status: done
       parent: FEAT-0012
     TASK-0106:
       file: docs/features/native-band-and-area/plan/tasks/TASK-0106-The-Findings-Of-The-Native-Code-Review.md
@@ -717,8 +721,8 @@ metrics:
     features_done: 9
     phases_total: 1
     phases_done: 0
-    tasks_total: 107
-    tasks_done: 102
+    tasks_total: 108
+    tasks_done: 103
     tests_total: 1
     tests_passing: 0
     tests_failing: 0

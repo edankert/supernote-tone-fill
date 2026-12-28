@@ -15,10 +15,10 @@ release: ""
 acceptance_exception: ""
 acceptance: ""
 design: ""
-reviewed_by: "model:claude-opus-5-6 (round 1: two reviewers)"
+reviewed_by: "model:claude-opus-5-6 (round 1: two reviewers; round 2: one)"
 review_date: "2026-12-28"
-review_verdict: "changes-requested"
-review_round: 1
+review_verdict: "approved"
+review_round: 2
 related: ["[[TST-0010-The-Sample-From-Your-Own-Drawing-On-Device]]", "[[TASK-0027-Samples-That-Show-What-Will-Be-Drawn]]", "[[TASK-0028-A-Tap-Answers-At-Once]]", "[[TASK-0058-Areas-And-Bands-Kept-For-Choices-Already-Tried]]", "[[FEAT-0010-Band-And-Area-Worked-Out-In-Native-Code]]", "[[FEAT-0011-Drop-Downs-And-A-Line-Over-More-Below]]", "[[ISS-0001-Edge-Tone-Slow-On-A-Long-Line]]", "[[RISK-0001-A-Fill-May-Take-Too-Long]]", "[[TST-0002-Tone-Fill-On-Device]]", "[[TST-0004-Edge-Tone-On-Device]]", "[[TST-0005-Shadows-And-The-Light-On-Device]]"]
 ---
 
@@ -105,6 +105,10 @@ Not followed up:
 - When the light changes, the small sun moves at once, while the old tone still shows.
 - After a change of Width in Edge tone the frame can move a moment before the small picture is new.
 - No test on the Mac runs the Kotlin that sets the pictures' colours and layers. The tablet check does.
+
+**Round 2, 2026-12-28, on 018889a: approved.** One reviewer in a clean context (`model:claude-opus-5-6`) found both refuted claims fixed. With the old drag code back in, two of the new tests failed. Six other breaks in the touch handling each made one test fail.
+
+**Still open before this closes:** one drag on the sample away and back, on the next build.
 
 ## Findings
 - **Impact analysis, 2026-12-20.** The project has no requirement notes, so the check read the features and tasks that describe the sample and the work after a tap. One documented rule changes; nothing else conflicts.

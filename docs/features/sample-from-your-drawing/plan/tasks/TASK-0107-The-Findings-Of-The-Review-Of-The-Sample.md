@@ -2,7 +2,7 @@
 type: "[[task]]"
 id: TASK-0107
 title: "The review of the sample from your own drawing, and what it finds"
-status: doing
+status: done
 phase:
 owner: unassigned
 created: 2026-12-28

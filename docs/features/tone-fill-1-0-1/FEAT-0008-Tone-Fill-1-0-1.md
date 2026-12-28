@@ -68,7 +68,7 @@ The device checks are [[TST-0002-Tone-Fill-On-Device]] steps 54 to 57, [[TST-000
 - **The back button** (step 55): passed on Edwin's word of 2026-12-19, "The back arrow looks good for all additional pages". No size was measured, neither against ✕ nor against the Supernote's own icon.
 - **Taps while the tone is worked out:** a tap on a setting held in the walk ([[TST-0007-Band-And-Area-Worked-Out-Natively-On-Device]]). A tap on "Cancel" at that moment is still to be tried, on the next build.
 
-The full run of 2026-12-28 is the last line of [[TST-0001-Unit-Tests]]: 22 suites and 1093 tests, 0 failed, with `npx tsc --noEmit` and `npm run lint` clean.
+The full run of 2026-12-28 is the last line of [[TST-0001-Unit-Tests]]: 22 suites and 1101 tests, 0 failed, with `npx tsc --noEmit` and `npm run lint` clean.
 
 ## Findings
 - **2026-12-18, the release scope (assumption, recorded here because Edwin did not answer the question itself).** [[FEAT-0010-Band-And-Area-Worked-Out-In-Native-Code]] asked whether 1.0.1 waits for native code and drops fix (1), or ships fixes (1), (2) and (4) in JavaScript first. Edwin did not answer it directly. His request "Implement FEAT-0008, 0009 0010 and all the issues" is read as taking the recommendation: FEAT-0010 goes into 1.0.1 with fixes (2) and (4), and fix (1), the slices, is not built. The reason: the module runs on its own thread, so the screen answers taps while it works, which is what the slices were for. They would help only on the fallback path, when the module is missing, and the build cannot ship without it. If Edwin wants the slices after all, they become a task of their own here.

@@ -10,7 +10,7 @@ updated: 2026-12-28
 source: ["Edwin, 2026-12-19: \"Read /Users/Edwin/Dev/repos/supernote-plugins-common/docs/reference/REF-0009-Screen-Sizes-And-The-Supernote-Models.md (\"More below\") and REF-0008-Screens-Shared-By-The-Plugins.md (\"The drop-down\") in the same folder. Give the \"More below\" bar its top line, then copy src/DropDown.tsx and its test from supernote-composition-guides and use it for Preset, Pattern, Angle and Reach.\"","supernote-plugins-common REF-0009 Screen sizes and the Supernote models, \"The rule: on a smaller screen a page may scroll\" (/Users/Edwin/Dev/repos/supernote-plugins-common/docs/reference/REF-0009-Screen-Sizes-And-The-Supernote-Models.md)","supernote-plugins-common REF-0008 Screens shared by the plugins, \"The drop-down: one value from a list, picked in place\" (/Users/Edwin/Dev/repos/supernote-plugins-common/docs/reference/REF-0008-Screens-Shared-By-The-Plugins.md)"]
 goal: "Preset, Pattern, Angle and Reach each show their value in one box that opens a list, as in Edwin's other plugins, and the \"▼ More below\" bar has a black line along its top, so it no longer reads as a label lying on a row."
 requirements: []
-tasks: ["[[TASK-0065-A-Black-Line-Along-The-Top-Of-The-More-Below-Bar]]", "[[TASK-0066-Drop-Downs-For-Preset-Pattern-Angle-And-Reach]]"]
+tasks: ["[[TASK-0065-A-Black-Line-Along-The-Top-Of-The-More-Below-Bar]]", "[[TASK-0066-Drop-Downs-For-Preset-Pattern-Angle-And-Reach]]", "[[TASK-0108-The-Findings-Of-The-Drop-Down-Review]]"]
 release: ""
 acceptance_exception: ""
 acceptance: ""
@@ -62,7 +62,7 @@ The tablet check is [[TST-0009-Drop-Downs-And-The-More-Below-Bar-On-Device]].
 - **The drop-downs:** steps 1 to 9 held on 2026-12-24 with build 1.0.27, and step 4 as written on 2026-12-28 with build 1.0.29.
 - **The line over "▼ More below" was not looked at on a tablet** (steps 10 to 13). No page of Tone Fill is known to run past the bottom of the A5 X2, and on 2026-12-28 Edwin said "no" to setting the tablet to the Nomad's screen size for it. The line is drawn by `src/ListWindow.tsx`, the file the other plugins use too.
 
-The full run of 2026-12-28 is the last line of [[TST-0001-Unit-Tests]]: 22 suites and 1093 tests, 0 failed, with `npx tsc --noEmit` and `npm run lint` clean.
+The full run of 2026-12-28 is the last line of [[TST-0001-Unit-Tests]]: 22 suites and 1101 tests, 0 failed, with `npx tsc --noEmit` and `npm run lint` clean.
 
 ## Findings
 - **Impact analysis, 2026-12-19.** The project has no requirement notes, so the check read the features and acceptance checks that describe these rows. No rule conflicts with this feature. Checked: [[FEAT-0001-Tone-Fill-First-Version]] ([[TASK-0038-Background-Covers-On-The-Shading-Page-And-A-List-That-Scrolls-To-Its-End]], the bar), [[FEAT-0002-Line-Styles]] and [[FEAT-0005-Fixes-After-Trying-Build-0-1-11]] ([[TASK-0025-Presets-Stay-Chosen-When-The-Pattern-Changes]], when no preset is chosen), [[FEAT-0003-Edge-Tone]] ([[TASK-0021-Edge-Tone-Lasso-Item-And-Screen]], seven patterns four to a row), [[FEAT-0004-Shadows-And-The-Light]] ([[TASK-0024-The-Light-And-Shadow-Rows-On-The-Screen]], Reach), and [[FEAT-0008-Tone-Fill-1-0-1]] ([[TASK-0060-A-Back-Button-As-Big-As-Close]] also edits `App.tsx`, in the title bar, not these rows). What does change: four acceptance checks describe these rows as buttons, and two unit test names describe the Pattern buttons' layout. [[TASK-0066-Drop-Downs-For-Preset-Pattern-Angle-And-Reach]] rewrites them; the list is in its Steps.
