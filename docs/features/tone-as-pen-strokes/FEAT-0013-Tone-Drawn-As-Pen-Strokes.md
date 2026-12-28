@@ -10,7 +10,7 @@ updated: 2026-12-28
 source: ["Edwin, 2026-12-22, in supernote-event-probe: \"Update the common plugin info and create the separate notes in each of the projects.\"", "supernote-event-probe TST-0018, Event Probe 0.0.33 on an A5 X2, 2026-12-22", "Edwin, 2026-12-22: \"Implement FEAT-0013 fully.\""]
 goal: "After Fill, the tone is on the page in about half the time it takes today, and it looks the same."
 requirements: []
-tasks: ["[[TASK-0072-Replace-Finds-Tone-Drawn-As-Pen-Strokes]]", "[[TASK-0073-Every-Mark-Is-Drawn-As-A-Pen-Stroke]]", "[[TASK-0074-Build-Time-And-Look-At-Pen-Stroke-Tone-On-The-Tablet]]"]
+tasks: ["[[TASK-0072-Replace-Finds-Tone-Drawn-As-Pen-Strokes]]", "[[TASK-0073-Every-Mark-Is-Drawn-As-A-Pen-Stroke]]", "[[TASK-0074-Build-Time-And-Look-At-Pen-Stroke-Tone-On-The-Tablet]]", "[[TASK-0102-A-Test-For-A-Fill-Refused-Halfway]]"]
 release: ""
 acceptance_exception: ""
 acceptance: ""
