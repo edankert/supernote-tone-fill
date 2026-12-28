@@ -41,17 +41,17 @@ Edge tone: lasso lines and tap Edge tone to put tone beside them, as the shaded 
 
 Features:
 - Patterns: lines, crossed lines, dots, solid, lines along the walls of the area, and crossed lines built up in layers; with angle, density, size and pen shade.
-- Shading: Flat or Form, fading away from a light on the chosen side.
+- Shading: Flat or Form, darkest away from a light on the chosen side and fading toward it.
 - Background colour under the marks, over the whole shape or only under the shaded part.
 - Inner shapes: filled with the rest, left empty, or each shaded as a form of its own.
 - Old tone: replaced inside the outline, or kept with the new tone added.
 - A sample on the drawing itself at actual size, and the number of marks and the time, before the fill.
-- Undo takes a whole fill away.
+- Undo takes a whole fill away, except as said under Limits.
 - A help page behind the "?".
 
 New in 1.1.0: much faster fills, a sample of the drawing itself, undo for a whole fill, a help page, and the look of the Supernote's own plugins.
 
-Limits: a fill is at most 3000 marks. A fill of 1,000 marks takes about 9 seconds. Replacing tone cannot be undone when the outline is on the same layer as the tone.
+Limits: a fill is at most 3000 marks. A fill of 1,000 marks takes about 9 seconds. Replacing tone cannot be undone when the outline, or handwriting inside the shape, is on the tone's layer.
 
 Source code and documentation: https://github.com/edankert/supernote-tone-fill
 
@@ -69,4 +69,4 @@ The files are under `docs/images/`. They are on the tablet in `Document/ToneFill
 6. `each-area.png`: still true.
 
 ## Outcome
-Tone Fill 1.1.0 is on GitHub since 2026-12-28, and Edwin uploaded it to InkHub the same day. The new description was typed into the InkHub form over USB and read back; it was the text above, letter for letter. Edwin changed the package and the fourth picture, and tapped Upload. The listing was not looked at after the upload.
+Tone Fill 1.1.0 is on GitHub since 2026-12-28, and Edwin uploaded it to InkHub the same day. The new description was typed into the InkHub form over USB and read back; it was the text above as it stood then, letter for letter. The review of [[FEAT-0016-Tone-Fill-1-1-0-Release]] found two wrong sentences in it, and the text above has them corrected; InkHub still has the first version. Edwin changed the package and the fourth picture, and tapped Upload. The listing was not looked at after the upload.

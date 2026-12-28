@@ -7,6 +7,10 @@ phase:
 owner: user:edwin
 created: 2026-12-28
 updated: 2026-12-28
+reviewed_by: "round 1: two independent-reviewer sessions (claude-opus-5-6), clean context"
+review_date: "2026-12-28"
+review_verdict: "changes-requested"
+review_round: "1"
 source: ["Edwin, 2026-12-28: \"yes, prepare the release 1.1.0 I think unless you think this is a 2.0.0 version?\""]
 goal: "Everyone who has Tone Fill can get the faster fills, the sample of their own drawing and the new screens, as version 1.1.0."
 requirements: []
@@ -27,7 +31,7 @@ Out of scope: any change to what the plugin does.
 
 ## Acceptance
 - [x] The GitHub release 1.1.0 is public, and its `ToneFill.snplg` is the build Edwin tried.
-- [x] The downloaded file installs on the Supernote and fills an outline ([[TST-0014-Tone-Fill-1-1-0-Installs-From-The-Release-Page]]).
+- [x] The file on the release page is the same, byte for byte, as the one Edwin installed and filled an outline with ([[TST-0014-Tone-Fill-1-1-0-Installs-From-The-Release-Page]]).
 - [x] Edwin has uploaded 1.1.0 to InkHub, with the new description and the new picture of the Shape tone screen prepared for it.
 
 ## Verification
@@ -35,3 +39,20 @@ Out of scope: any change to what the plugin does.
 - The release: https://github.com/edankert/supernote-tone-fill/releases/tag/v1.1.0. The downloaded `ToneFill.snplg` has md5 2666884558f3e8b9333b05b1e3e800c1, the same as the build on Edwin's tablet.
 - The short check on the tablet, five steps, is in [[REL-0002-v1.1.0]].
 - InkHub: Edwin, 2026-12-28: "uploaded". The description in the form was read back before the upload. The listing itself was not looked at afterwards.
+
+## Review
+Round 1, 2026-12-28, two reviewers with a clean context. **Changes requested**, because of two sentences in the public texts. The published file is right, and the package does not change.
+
+| Claim | Verdict |
+|---|---|
+| The release is public, and its file is the build Edwin tried | holds: GitHub's sha256 is the local build's |
+| The file installs and fills an outline | holds, on the evidence in [[TST-0014-Tone-Fill-1-1-0-Installs-From-The-Release-Page]] |
+| Edwin uploaded 1.1.0 to InkHub | holds, on Edwin's word; the listing was not looked at |
+| Only the version changed since build 1.0.32 | holds, by the diff; the two packages were not compared |
+| The tests fail when what they guard is broken | holds for the version rules and the limit of 3000 marks, the guards that were broken on purpose |
+| The public texts contradict nothing in the README, the code or the notes | **refuted**, twice |
+
+- **Undo was promised too widely**, on GitHub and InkHub. Replacing old tone also empties undo when handwriting inside the shape is on the tone's layer ([[ISS-0006-Handwriting-On-The-Tone-Layer-Keeps-The-Screen-Open-And-Empties-Undo]]), and the screen does not warn about it.
+- **The direction of the shading was the wrong way round**, on InkHub only. The tone is darkest away from the light and fades toward it. The sentence came from the text of 1.0.0.
+
+Both texts are corrected in [[REL-0002-v1.1.0]] and [[TASK-0111-Prepare-And-Publish-Tone-Fill-1-1-0]]. GitHub and InkHub still show the first version until Edwin agrees to the new one. Then round two checks it.
