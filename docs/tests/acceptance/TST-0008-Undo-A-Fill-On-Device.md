@@ -5,7 +5,7 @@ title: "Undo a fill on a Supernote"
 status: draft
 owner: user:edwin
 created: 2026-12-18
-updated: 2026-12-23
+updated: 2026-12-27
 source: ["Edwin, 2026-12-18: \"Implement FEAT-0008, 0009 0010 and all the issues. (do not implement FEAT-0006 mark as larer, not really needed at the moment we will only do if this becomes an issue)\""]
 scope: feature
 level: acceptance
@@ -14,7 +14,7 @@ command: ""
 last_verified: ""
 covers: ["[[FEAT-0009-Undo-A-Fill-With-One-Tap]]"]
 issues: []
-tasks: ["[[TASK-0061-A-Fill-Goes-On-The-Page-As-One-Sticker]]", "[[TASK-0062-Replace-Takes-Old-Tone-Away-With-A-Lasso]]", "[[TASK-0063-Run-Undo-Of-A-Fill-On-The-Tablet]]"]
+tasks: ["[[TASK-0061-A-Fill-Goes-On-The-Page-As-One-Sticker]]", "[[TASK-0062-Replace-Takes-Old-Tone-Away-With-A-Lasso]]", "[[TASK-0063-Run-Undo-Of-A-Fill-On-The-Tablet]]", "[[TASK-0100-A-New-Layer-Is-Open-Before-The-Sticker]]"]
 artifacts: []
 adequacy: ""
 mutation_score: ""
@@ -47,6 +47,7 @@ The build of [[TASK-0064-Build-1-0-1-And-Walk-Its-Tablet-Checks]] is installed. 
 10. Fill an outline that touches the edge of the page. Tap undo once.
 11. Draw a curved line, lasso it, tap "Edge tone" and Fill. Tap undo once, then redo.
 12. Read the log lines for all steps, and copy every "fill:", "lasso:" and "sticker" line into the Evidence.
+13. On a page that has no layer called "Tone" and room for one, draw one stroke on Main Layer. Draw a closed outline, lasso it, tap "Shape tone", leave Layer on "Tone" and tap Fill. Open the Layers panel and look at which layer holds the lines and which is open. Then tap undo by hand, one tap at a time, and write down what each tap does.
 
 ## Expect
 1. The first undo takes the whole fill away and leaves the hand stroke. Redo brings the fill back. The second undo takes the hand stroke away.
@@ -61,6 +62,7 @@ The build of [[TASK-0064-Build-1-0-1-And-Walk-Its-Tablet-Checks]] is installed. 
 10. The tone reaches the page's edge in the right place, and one undo takes it away.
 11. One undo takes the Edge tone fill away, and redo brings it back.
 12. Every fill has a line saying whether it went in by sticker or the old way, and why.
+13. The lines are on the new "Tone" layer and none are on Main Layer. Main Layer is the open one. What each undo tap does is recorded, not judged.
 
 ## What only the tablet can show
 Each is recorded in the Evidence from the steps above and the log; none blocks the work.
@@ -92,3 +94,4 @@ Each is recorded in the Evidence from the steps above and the log; none blocks t
   - Step 11 (walk 11): "yes". 2,141 marks, 12.2 s, "undo works".
   - Edwin on these undo steps, 2026-12-23: "Don't worry about the undo functionality, you are doing everything right there". They stay, and the README says how many taps it takes.
   - Found besides: a word on the tone's layer inside the shape empties undo and leaves the screen open ([[ISS-0006-Handwriting-On-The-Tone-Layer-Keeps-The-Screen-Open-And-Empties-Undo]]). With nothing on the tone's layer in the area the plugin read the whole page ([[TASK-0099-A-New-Shape-Fills-Without-Reading-The-Page]]).
+- Step 13, 2026-12-27, 10:21, build 1.0.29 (versionCode 48), A5 X2, with the recorded log. **Held.** The 126 lines are on the new layer "Tone" (`setLassoDate: noteLayer LAYER1`), and Main Layer was the open one afterwards. First undo tap: only the open layer changed, to "Tone". Second tap: the tone went, and the empty layer stayed. Two redo taps brought both back. Edwin, 2026-12-27: "drawing guides is okay, tone fill works, figure guides works as well."

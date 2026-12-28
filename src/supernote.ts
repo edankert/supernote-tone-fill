@@ -16,6 +16,8 @@ import {
   sameBox,
   type UndoWay,
   SLEEP_TICK_MS,
+  layerNotOpenMessage,
+  LEFT_ON_LAYER_SENTENCE,
   asksAgain,
   awakeAskedLine,
   awakeFailedLine,
@@ -1151,23 +1153,26 @@ async function drawToneTimed(
     }
   };
 
+  /** The layer the user is on, which a sticker's layer change has to give back. Null when the page does not say. Read before a new layer is made, which opens that one. */
+  const home = pickableLayers(layers).find(l => l.isCurrentLayer)?.layerId ?? null;
+  let switched = false;
+
   if (!target.exists) {
     clock.step('layer');
     const made = (await timed('fill: insertLayer', () =>
-      PluginFileAPI.insertLayer(page.filePath, page.page, {layerId: target.layerId, name: target.name, isCurrentLayer: false, isVisible: true}),
+      PluginFileAPI.insertLayer(page.filePath, page.page, {layerId: target.layerId, name: target.name, isCurrentLayer: true, isVisible: true}),
     )) as ApiResponse<boolean>;
     if (!made?.success || made.result === false) {
       logLine('fill: insertLayer failed: ' + describeError(made));
       throw new Error(layerFailedMessage(target.name));
     }
-    layers = [{layerId: target.layerId, name: target.name, isCurrentLayer: false, isVisible: true}, ...layers];
+    // The call opened the new layer, so from here every way out opens the user's layer again.
+    switched = true;
+    layers = [{layerId: target.layerId, name: target.name, isCurrentLayer: true, isVisible: true}, ...layers.map(l => ({...l, isCurrentLayer: false}))];
   }
 
   let makeMs = 0;
   let insertMs = 0;
-  /** The layer the user is on, which a sticker's layer change has to give back. Null when the page does not say. */
-  const home = pickableLayers(layers).find(l => l.isCurrentLayer)?.layerId ?? null;
-  let switched = false;
   let way: UndoWay = 'refused';
   let undoWhy: string | null = null;
   let leftOnLayer = false;
@@ -1549,6 +1554,14 @@ async function drawToneTimed(
   };
 
   try {
+    // Nothing is made or sent before the new layer is seen to be the open one.
+    if (!target.exists) {
+      const read = await checkNewLayer(page, layers, target.layerId);
+      if (read === null) {
+        throw new Error(layerNotOpenMessage(target.name));
+      }
+      layers = read;
+    }
     // The sticker way: one file with every mark, put on the page in one step of the Supernote's undo.
     {
       const kinds = fallbackKinds(groups);
@@ -1748,8 +1761,10 @@ async function drawToneTimed(
     }
     await releaseOwn();
     await releaseHeld();
-    if (switched) {
-      await leave();
+    const stayed = switched && (await leave());
+    // A new layer is open from the moment it is made, so the user is told when theirs could not be opened again.
+    if (stayed && !target.exists && messageOf(e) !== layerNotOpenMessage(target.name)) {
+      throw new Error(`${messageOf(e)} ${LEFT_ON_LAYER_SENTENCE}`);
     }
     throw e;
   }
@@ -1826,6 +1841,10 @@ const SETTLE_MS = 1500;
  * How long the plugin waits after it opened the tone's layer, before the lasso or the sticker. After a change of layer
  * the note app loads the note again, and a sticker sent during that load is thrown away: on 2026-12-20 the tablet's
  * log showed loadNoteData starting 5 ms after the sticker was accepted, and no selection box ever came.
+ *
+ * insertLayer loads the page too. The note app reads the list of layers when that load starts and writes it back when it
+ * ends, 100 to 135 ms after insertLayer has answered. A modifyLayers sent before that answers success and is written
+ * over (measured 2026-12-27). So a new layer is opened by insertLayer itself, and the fill waits this long.
  */
 export const LAYER_LOAD_MS = 1000;
 /** How many times a fill sends its sticker when no selection box comes for it. */
@@ -1868,6 +1887,37 @@ async function openLayerForPage(page: {filePath: string; page: number}, layers: 
   logLine('layer: opened ' + layerId + ', waiting ' + LAYER_LOAD_MS + ' ms for the note to load');
   await wait(LAYER_LOAD_MS);
   return null;
+}
+
+/** The page's layers when `layerId` is the only open one, else null. */
+async function layersWithOpen(page: {filePath: string; page: number}, layerId: number): Promise<Layer[] | null> {
+  try {
+    const res = (await timed('fill: getLayers', () => PluginFileAPI.getLayers(page.filePath, page.page))) as ApiResponse<Layer[]>;
+    if (res?.success && Array.isArray(res.result)) {
+      const picked = pickableLayers(res.result);
+      return picked.some(l => l.layerId === layerId) && picked.every(l => l.isCurrentLayer === (l.layerId === layerId)) ? res.result : null;
+    }
+    logLine('layer: getLayers failed: ' + describeError(res));
+  } catch (e) {
+    logLine('layer: getLayers failed: ' + messageOf(e));
+  }
+  return null;
+}
+
+/**
+ * Waits for the note to load after insertLayer, then gives the page's layers when the new layer is the open one. When it
+ * is not, it is opened once with modifyLayers. Null when it is still not open: a sticker would land on another layer.
+ */
+async function checkNewLayer(page: {filePath: string; page: number}, layers: Layer[], layerId: number): Promise<Layer[] | null> {
+  logLine('layer: made ' + layerId + ', waiting ' + LAYER_LOAD_MS + ' ms for the note to load');
+  await wait(LAYER_LOAD_MS);
+  const read = await layersWithOpen(page, layerId);
+  if (read !== null) {
+    return read;
+  }
+  logLine('layer: ' + layerId + ' is not the open one, so it is opened');
+  const why = await openLayerForPage(page, layers, layerId);
+  return why === null ? layersWithOpen(page, layerId) : null;
 }
 
 /** Takes the selection away. The device answers with an error when there is none. Null when it did. */

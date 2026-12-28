@@ -3462,6 +3462,11 @@ export function layerFailedMessage(name: string): string {
   return `Could not make the layer "${name}". Nothing was drawn. Pick a layer the page has on the Layer page.`;
 }
 
+/** Shown when the new layer is made and the device does not open it, so a fill would land on the layer that is open. */
+export function layerNotOpenMessage(name: string): string {
+  return `The Supernote made the layer "${name}" but did not open it. Nothing was drawn. Close this screen and fill again, or pick another layer on the Layer page.`;
+}
+
 /** The name the "New layer" field starts with: "Tone", or "Tone 2", "Tone 3"… when the page already has that name. */
 export function freshLayerName(layers: Layer[]): string {
   const names = new Set(pickableLayers(layers).map(l => l.name));

@@ -11,6 +11,7 @@ import {
   fillMarks,
   fillMessage,
   fillProgress,
+  layerNotOpenMessage,
   penWidthFor,
   type FillStage,
   type ReplaceRule,
@@ -92,6 +93,12 @@ const note = {
   calls: [] as string[],
   /** Calls that are refused every time, and how many times a call is still to be refused. */
   refuse: [] as string[],
+  /** The waits the fill has asked for, added up, and until when the note app is loading after a new layer. */
+  now: 0,
+  loadingUntil: 0,
+  /** True when insertLayer leaves the user's layer open, and when modifyLayers answers success and changes nothing. */
+  newLayerStaysShut: false,
+  layersStayAsTheyAre: false,
   refuseTimes: {} as Record<string, number>,
   /** How many of the next insertSticker calls the device accepts but drops, as when the note is loading again: no mark, no selection box. */
   dropStickers: 0,
@@ -295,12 +302,18 @@ jest.mock('sn-plugin-lib', () => ({
         if (layers.some(l => l.layerId < 0)) {
           return false;
         }
-        note.layers = layers;
+        // The note app writes the list it read back over a change sent while it loads after a new layer. It answers success.
+        if (note.now >= note.loadingUntil && !note.layersStayAsTheyAre) {
+          note.layers = layers;
+        }
         return true;
       }),
     insertLayer: async (_f: string, _p: number, layer: (typeof note.layers)[0]) =>
       answer('insertLayer', () => {
-        note.layers = [layer, ...note.layers];
+        // With isCurrentLayer true the new layer is the open one and the others are closed.
+        const opens = layer.isCurrentLayer && !note.newLayerStaysShut;
+        note.layers = [{...layer, isCurrentLayer: opens}, ...note.layers.map(l => ({...l, isCurrentLayer: opens ? false : l.isCurrentLayer}))];
+        note.loadingUntil = note.now + 135;
         return true;
       }),
     getElements: async () => answer('getElements', () => note.page.map(handOut)),
@@ -398,6 +411,10 @@ function resetNote() {
     before: null,
     calls: [],
     refuse: [],
+    now: 0,
+    loadingUntil: 0,
+    newLayerStaysShut: false,
+    layersStayAsTheyAre: false,
     refuseTimes: {},
     dropStickers: 0,
     converted: [],
@@ -455,6 +472,7 @@ describe('a fill on the Supernote', () => {
       if (ms === LAYER_LOAD_MS) {
         note.calls.push('wait for the note to load');
       }
+      note.now += ms ?? 0;
       Promise.resolve().then(fn);
       return 0;
     }) as never);
@@ -550,6 +568,97 @@ describe('a fill on the Supernote', () => {
     const onMain = await draw([group(some(10))], {layer: {kind: 'existing', layerId: MAIN}});
     expect(onMain.undo).toBe('works');
     expect(note.calls).not.toContain('modifyLayers');
+  });
+
+  describe('a fill that makes its layer (TASK-0100)', () => {
+    const newLayer = () => draw([group(some(10))], {layer: {kind: 'new', name: 'Tone'}});
+    const count = (name: string) => note.calls.filter(c => c === name).length;
+    beforeEach(() => {
+      note.layers = [{layerId: MAIN, name: 'Main Layer', isCurrentLayer: true, isVisible: true}];
+    });
+    /** The user is on Main Layer again, and the call that opened it came after the wait for the note to load. */
+    const backOnMain = () => {
+      expect(openLayerId()).toBe(MAIN);
+      expect(note.calls.lastIndexOf('modifyLayers')).toBeGreaterThan(note.calls.indexOf('wait for the note to load'));
+    };
+
+    it('puts the marks on the new layer, opened by insertLayer itself', async () => {
+      const report = await newLayer();
+      expect(report).toMatchObject({undo: 'works', drawn: 10, layerCreated: true, leftOnLayer: false});
+      expect(tagged()).toHaveLength(10);
+      expect(tagged().every(e => e.layerNum === 1)).toBe(true);
+      const at = (name: string) => note.calls.indexOf(name);
+      // No modifyLayers until the sticker is placed: only the one that gives the user's layer back.
+      expect(count('modifyLayers')).toBe(1);
+      expect(at('modifyLayers')).toBeGreaterThan(at('insertSticker'));
+      expect(at('insertLayer')).toBeLessThan(at('wait for the note to load'));
+      expect(at('wait for the note to load')).toBeLessThan(note.calls.lastIndexOf('getLayers'));
+      expect(note.calls.lastIndexOf('getLayers')).toBeLessThan(at('insertSticker'));
+      backOnMain();
+    });
+
+    it('makes the same calls as before on a layer the page already has', async () => {
+      note.layers = [
+        {layerId: TONE, name: 'Tone', isCurrentLayer: false, isVisible: true},
+        {layerId: MAIN, name: 'Main Layer', isCurrentLayer: true, isVisible: true},
+      ];
+      await draw([group(some(10))]);
+      expect(count('insertLayer')).toBe(0);
+      expect(count('getLayers')).toBe(1);
+      expect(count('modifyLayers')).toBe(2);
+      expect(count('wait for the note to load')).toBe(1);
+    });
+
+    it('opens the new layer with modifyLayers when insertLayer did not', async () => {
+      note.newLayerStaysShut = true;
+      const report = await newLayer();
+      expect(report).toMatchObject({undo: 'works', drawn: 10, leftOnLayer: false});
+      expect(tagged().every(e => e.layerNum === 1)).toBe(true);
+      expect(count('modifyLayers')).toBe(2);
+      expect(count('wait for the note to load')).toBe(2);
+      backOnMain();
+    });
+
+    it.each(['refused', 'answered and not done'])('draws nothing and says so when the layer does not open (modifyLayers %s)', async how => {
+      note.newLayerStaysShut = true;
+      note.layersStayAsTheyAre = how !== 'refused';
+      note.refuse = how === 'refused' ? ['modifyLayers'] : [];
+      await expect(newLayer()).rejects.toThrow(layerNotOpenMessage('Tone'));
+      expect(note.calls).not.toContain('insertSticker');
+      expect(note.calls).not.toContain('insertElements');
+      expect(note.page).toEqual([stroke(1, MAIN)]);
+      expect(openLayerId()).toBe(MAIN);
+    });
+
+    it('gives the user their layer back when no stroke can be made', async () => {
+      note.noStrokes = true;
+      note.noShapes = true;
+      await expect(newLayer()).rejects.toThrow();
+      expect(note.page).toEqual([stroke(1, MAIN)]);
+      backOnMain();
+    });
+
+    it('says the new layer is still the open one when it cannot open the user\'s layer after an error', async () => {
+      note.noStrokes = true;
+      note.noShapes = true;
+      note.refuse = ['modifyLayers'];
+      await expect(newLayer()).rejects.toThrow(LEFT_ON_LAYER_SENTENCE);
+    });
+
+    it('gives the user their layer back when the sticker is refused and the marks go in the old way', async () => {
+      note.refuse = ['insertSticker'];
+      const report = await newLayer();
+      expect(report).toMatchObject({undo: 'refused', drawn: 10, leftOnLayer: false});
+      expect(tagged().every(e => e.layerNum === 1)).toBe(true);
+      backOnMain();
+    });
+
+    it('gives the user their layer back when the note\'s file refuses the marks too', async () => {
+      note.refuse = ['insertSticker', 'insertElements'];
+      const report = await newLayer();
+      expect(report).toMatchObject({drawn: 0, leftOnLayer: false});
+      backOnMain();
+    });
   });
 
   it('keeps the background first, then the marks, in their colours, with the tag of the fill', async () => {
