@@ -2788,8 +2788,8 @@ export const EDGE_SAMPLE_LINE_PX = 4;
 export const REMOVE_SLACK_CELLS = 2;
 
 /**
- * The tag the plugin writes into the `userData` field of every mark it draws.
- * Tone and a line drawn with Smart Straight Line are both straight-line elements, so only this tag tells them apart.
+ * The text that 1.0.0 and earlier wrote into the `userData` field of every mark. New marks carry `tf1|...` (src/tag.ts).
+ * Such a mark and a line drawn with Smart Straight Line are both straight-line elements, so only the tag tells them apart.
  */
 export const TONE_TAG = OLD_TONE_TAG;
 
@@ -2866,7 +2866,7 @@ export function nearRegion(region: Region, p: Point, slack: number = REMOVE_SLAC
 }
 
 /**
- * Which old marks "Old tone: Replace" may remove. 'tagged': only marks that carry TONE_TAG. 'all': every straight line
+ * Which old marks "Old tone: Replace" may remove. 'tagged': only marks with one of the plugin's tags. 'all': every straight line
  * and polygon on the tone layer inside the area, tagged or not, as builds up to 0.1.4 did for straight lines. A pen
  * stroke needs the tag under both rules (isToneStroke).
  */
@@ -3367,12 +3367,12 @@ export function canMakeLayer(layers: Layer[]): boolean {
 export const FULL_PAGE_LAYER_MESSAGE =
   'This page already has five layers, the most a page can hold. Delete a layer in the Layers panel to make a new one.';
 
-/** Shown when the device refuses a new layer anyway. The device's own message goes to the device log, not the screen. */
+/** Said in the device log when the device refuses a new layer anyway. The screen closes after every fill and says nothing. */
 export function layerFailedMessage(name: string): string {
   return `Could not make the layer "${name}". Nothing was drawn. Pick a layer the page has on the Layer page.`;
 }
 
-/** Shown when the new layer is made and the device does not open it, so a fill would land on the layer that is open. */
+/** Said in the device log when the new layer is made and the device does not open it, so a fill would land on the layer that is open. */
 export function layerNotOpenMessage(name: string): string {
   return `The Supernote made the layer "${name}" but did not open it. Nothing was drawn. Close this screen and fill again, or pick another layer on the Layer page.`;
 }

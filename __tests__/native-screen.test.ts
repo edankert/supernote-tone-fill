@@ -912,6 +912,8 @@ describe('the lines of Edge tone from the module (TASK-0090)', () => {
       const native = await run(new Map(), inputs, module, log);
       expect(module.unpacked).toEqual({near: 0, enclosed: 0, ink: 0, cells: 0, underAt: 0, underShare: 0});
       expect(module.calls.edgeLines).toBe(1);
+      // One search serves the marks and the background, also when the two have bands of their own (TASK-0057).
+      expect(module.calls.findEdge).toBe(1);
       const js = await run(new Map(), inputs, null, []);
       expect(native.marks).toEqual(js.marks);
       expect(native.count).toEqual(js.count);

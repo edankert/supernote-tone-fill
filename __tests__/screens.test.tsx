@@ -24,6 +24,8 @@ const mockDevice = {
   level: false,
   large: false,
   toneLayer: false,
+  fullPage: false,
+  sentTo: null as unknown,
   log: [] as string[],
   progress: null as ((...a: unknown[]) => void) | null,
   awake: null as ((news: {asked: boolean; sleptWhileHeld: boolean}) => void) | null,
@@ -69,6 +71,8 @@ jest.mock('../src/supernote', () => ({
   },
   readLayers: async () => [
     ...(mockDevice.toneLayer ? [{layerId: 1, name: 'Tone'}] : []),
+    // With the main and the background layer the five a page can hold.
+    ...(mockDevice.fullPage ? [{layerId: 3, name: 'C'}, {layerId: 2, name: 'B'}, {layerId: 1, name: 'A'}] : []),
     {layerId: 0, name: 'Main Layer'},
     {layerId: -1, name: 'Background Layer'},
   ],
@@ -78,8 +82,9 @@ jest.mock('../src/supernote', () => ({
   readNativePictures: async () => {
     throw new Error('no module');
   },
-  drawTone: (groups: {lines: unknown[]}[]) => {
+  drawTone: (groups: {lines: unknown[]}[], _page: unknown, options: {layer: unknown}) => {
     mockDevice.fills++;
+    mockDevice.sentTo = options.layer;
     const count = groups.length;
     const report = {requested: count, drawn: count, removed: 0, removeFailed: null, reloaded: true, undo: mockDevice.undo, leftOnLayer: false, error: null, asleepMs: 0, totalMs: 1000, layerName: 'Tone', ...mockDevice.report};
     if (!mockDevice.holdFill) {
@@ -96,6 +101,7 @@ import {MORE_BELOW_HEIGHT} from '../src/geometry';
 import {
   DEFAULT_EDGE_SETTINGS,
   DEFAULT_SETTINGS,
+  FULL_PAGE_LAYER_MESSAGE,
   OVERVIEW_FRAME_LINE_PX,
   SAMPLE_FRAME,
   SLEEP_NOTICE,
@@ -184,7 +190,7 @@ const bar = /^[■□]{20}$/;
 beforeEach(() => {
   testOver = false;
   helpAsked.times = 0;
-  Object.assign(mockDevice, {closes: 0, pageReads: 0, fills: 0, gap: false, level: false, large: false, toneLayer: false, log: [], holdPage: null, holdFill: false, endFill: null, undo: 'works', report: {}, closeFails: false});
+  Object.assign(mockDevice, {closes: 0, pageReads: 0, fills: 0, gap: false, level: false, large: false, toneLayer: false, fullPage: false, sentTo: null, log: [], holdPage: null, holdFill: false, endFill: null, undo: 'works', report: {}, closeFails: false});
 });
 afterEach(async () => {
   testOver = true;
@@ -822,4 +828,33 @@ it('the "▼ More below" bar shows while part of a row is hidden, under a line a
     scroll('onScroll', 400);
     expect(moreBar()).toEqual([]);
   }
+});
+
+it.each([
+  ['Shape tone', BUTTON_TONE_FILL],
+  ['Edge tone', BUTTON_EDGE_TONE],
+])('%s: a page with five layers offers no new layer, says why, and fills on a layer it has (TASK-0109)', async (_name, id) => {
+  rememberSettings(DEFAULT_SETTINGS);
+  mockDevice.fullPage = true;
+  await open(id);
+  await until(costShown);
+  await press('Layer');
+  expect(texts(tree.root)).toContain(FULL_PAGE_LAYER_MESSAGE);
+  /** The row that holds this name: how it looks, and whether a tap on it does something. */
+  const row = (name: string) => {
+    let n: TestRenderer.ReactTestInstance | null = tree.root.findAllByType(Text).find(t => t.props.children === name)!;
+    let tapped = false;
+    let faded = false;
+    for (; n; n = n.parent) {
+      tapped = tapped || (n.type === Pressable && !!n.props.onPress && !n.props.disabled);
+      faded = faded || (n.type === View && (StyleSheet.flatten(n.props.style)?.opacity ?? 1) < 1);
+    }
+    return {tapped, faded};
+  };
+  expect(row('+ New layer')).toEqual({tapped: false, faded: true});
+  expect(row('B')).toEqual({tapped: true, faded: false});
+  await press('Back');
+  await press('Fill');
+  // The page here names no open layer, so the fill goes on the top one.
+  expect(mockDevice.sentTo).toEqual({kind: 'existing', layerId: 3});
 });
