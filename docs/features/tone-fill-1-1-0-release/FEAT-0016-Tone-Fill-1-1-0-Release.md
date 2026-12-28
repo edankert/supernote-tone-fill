@@ -7,10 +7,10 @@ phase:
 owner: user:edwin
 created: 2026-12-28
 updated: 2026-12-28
-reviewed_by: "round 1: two independent-reviewer sessions (claude-opus-5-6), clean context"
+reviewed_by: "round 1: two independent-reviewer sessions; round 2: one (all claude-opus-5-6), clean context"
 review_date: "2026-12-28"
-review_verdict: "changes-requested"
-review_round: "1"
+review_verdict: "approved"
+review_round: "2"
 source: ["Edwin, 2026-12-28: \"yes, prepare the release 1.1.0 I think unless you think this is a 2.0.0 version?\""]
 goal: "Everyone who has Tone Fill can get the faster fills, the sample of their own drawing and the new screens, as version 1.1.0."
 requirements: []
@@ -56,3 +56,5 @@ Round 1, 2026-12-28, two reviewers with a clean context. **Changes requested**, 
 - **The direction of the shading was the wrong way round**, on InkHub only. The tone is darkest away from the light and fades toward it. The sentence came from the text of 1.0.0.
 
 Both texts are corrected in [[REL-0002-v1.1.0]] and [[TASK-0111-Prepare-And-Publish-Tone-Fill-1-1-0]]. With Edwin's yes, the GitHub release page has had the corrected text since 2026-12-28, and it was read back. The corrected InkHub text was typed into the edit form the same day and read back, 1581 of 1581 characters; it is public only after Edwin taps Upload.
+
+Round 2, 2026-12-28, one reviewer with a clean context. **Approved.** Both sentences are fixed: the undo text on the live GitHub page and in the InkHub description, and the direction of the shading in the InkHub description. The reviewer could not see the InkHub listing. The feature stays open until Edwin has uploaded the corrected form with the 1.1.0 package and the new fourth picture.
