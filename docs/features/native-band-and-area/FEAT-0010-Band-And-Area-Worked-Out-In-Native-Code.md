@@ -6,7 +6,7 @@ status: doing
 phase:
 owner: user:edwin
 created: 2026-12-18
-updated: 2026-12-18
+updated: 2026-12-28
 source: ["Edwin, 2026-12-18: \"Implement FEAT-0008, 0009 0010 and all the issues. (do not implement FEAT-0006 mark as larer, not really needed at the moment we will only do if this becomes an issue)\"", "Edwin, 2026-12-18: \"we have done the probe in the persepective project write up the implementation feature instead\"", "Edwin, 2026-12-18 (16:57, in this session): asked how much faster native code would be; the answer is in ISS-0001, Next Actions, handoff 2026-12-18 (16:57)"]
 goal: "On the Supernote, Edge tone finds the tone beside a page-long line in about 1.5 to 5 seconds instead of 29.5, and Shape tone's Close gaps and Inner shapes answer a tap in well under a second, because a small Kotlin module in the plugin does the grid work that JavaScript does slowly on the tablet."
 requirements: []
@@ -64,10 +64,10 @@ In scope:
 4. **The same results as the JavaScript.** Kotlin and JavaScript give the same cells, cell for cell. JUnit tests on the Mac check the Kotlin, and a fixture shared with `npm test` checks that both sides give the same answer ([[TASK-0052-The-Closed-Area-Search-In-Kotlin]], [[TASK-0053-The-Band-Beside-The-Lines-In-Kotlin]]). One tablet build compares both ways once and logs how many cells differ ([[TASK-0055-Run-The-Native-Band-And-Area-On-The-Tablet]]).
 5. **A small `app.npk`** with only the plugin's own classes, as Perspective Guides' TASK-0103 made it ([[TASK-0051-A-Small-Native-Package-In-The-Build]]).
 6. **A tablet run** with targets ([[TST-0007-Band-And-Area-Worked-Out-Natively-On-Device]], [[TASK-0055-Run-The-Native-Band-And-Area-On-The-Tablet]]).
-7. **Optional, later: using the tablet's four cores** ([[TASK-0056-Use-The-Tablets-Four-Cores-Optional]]). It is built only if the tablet run misses its targets. The reason is under that task.
+7. **Optional, later: using the tablet's four cores** ([[TASK-0056-Use-The-Tablets-Four-Cores-Optional]]). It was not built: the tablet run met its targets but for the first area after loading, which Edwin accepted. The task is cancelled.
 
 Out of scope:
-- **A fill's own time.** Most of a fill is the Supernote writing the marks into the note: for 1929 marks, `insertElements` took 121.6 s of 126.8 s, and making the marks 4.2 s. That work runs in the note app, a separate process, so native code in the plugin cannot speed it up (supernote-plugins-common REF-0013, "What native code cannot speed up"). [[RISK-0001-A-Fill-May-Take-Too-Long]] keeps that hazard.
+- **A fill's own time.** Most of a fill is the Supernote writing the marks into the note: for 1929 marks, `insertElements` took 121.6 s of 126.8 s, and making the marks 4.2 s. That work runs in the note app, a separate process, so native code in the plugin cannot speed it up (supernote-plugins-common REF-0013, "What native code cannot speed up"). That was measured with shapes. With pen strokes, making the marks is a large part of a fill, and Kotlin does it ([[FEAT-0014-Fill-Is-Much-Faster]]). [[RISK-0001-A-Fill-May-Take-Too-Long]] keeps that hazard.
 - **The samples on the Tone, Shading and Shadow pages.** They stay in JavaScript. Making the marks (`edgeLines`, `toneLines`) was out of scope too until the tablet showed it to be slow; Kotlin now does it as well ([[TASK-0079-Kotlin-Works-Out-The-Lines-Of-Shape-Tone]], [[TASK-0090-Kotlin-Works-Out-The-Lines-Of-Edge-Tone]]).
 - **ISS-0001's fix (3)**, working only on cells near the line, because it changes the band far from the line.
 - **Any change to the rules.** The band, the area and the marks must come out the same as in build 1.0.0.
@@ -84,20 +84,22 @@ These are the readings the request most directly supports. The implementer build
 - **Kotlin keeps the full grids; JavaScript gets only what its rules read at a point.** The marks are placed by asking the share at points between cell centres. That reads the nearest piece of the cell and its eight neighbours, the free ends, the enclosed cells, the ink cells and, per line, the cells next to an enclosed area. Those go to JavaScript, packed as bitsets and runs. The band for another Boundary and Core is a second, short call to the module, which still holds the grids. Kotlin keeps the grids of the last few bands of this opening; if JavaScript asks for one it has dropped, the band is worked out again.
 - **The size of the answer is measured first.** A full grid of 602,276 cells as 64-bit numbers is 4.8 MB, and the bridge between Kotlin and JavaScript sends text. Perspective Guides sent 51 KB. So [[TASK-0052-The-Closed-Area-Search-In-Kotlin]] measures how long JavaScript takes to unpack the answer, and the packing is chosen so that unpacking costs a small part of the time saved.
 - **The JUnit tests run on the Mac, not on GitHub.** As in Perspective Guides, `cd android && ./gradlew :app:testDebugUnitTest` runs them on the Mac. The GitHub check (`.github/workflows/validate-docs.yml`) runs `npm test`, which includes the JavaScript side of the shared fixture, so a change to the JavaScript rules still fails on GitHub. That workflow sets up a JDK only when the repo root has `gradlew` and `.java-version`; this repo has neither, so it needs no change.
-- **The comparison runs once, in the tablet-run build only.** Comparing both ways on the tablet costs one 29.5 s JavaScript band. It runs on the first band after the plugin starts, in the build for [[TASK-0055-Run-The-Native-Band-And-Area-On-The-Tablet]], and is removed afterwards, as Perspective Guides removed its comparison after 1.2.1.
+- **The comparison runs once, in the tablet-run build only.** Comparing both ways on the tablet costs one 29.5 s JavaScript band. It runs on the first band after the plugin starts, in the build for [[TASK-0055-Run-The-Native-Band-And-Area-On-The-Tablet]], and is switched off afterwards. The code stays, behind `COMPARE_NATIVE_WITH_JS` in `src/plan.ts`, so a later change to the Kotlin can be compared again. It has been off since 1.0.20.
 
 ## Acceptance
-- On the Supernote, Edge tone on the page-long line of ISS-0001 (1594 points) logs "TFTIME screen: band native N ms" with N under 5000, not "native unavailable".
-- While that band is worked out, a tap on ✕ or on a setting answers within a second.
-- On Shape tone, with the outline of ISS-0002 (872 points), each tap on Close gaps or Inner shapes logs "TFTIME screen: area native N ms" with N under 500, and the tapped choice turns black within a second.
-- In the tablet-run build, the comparison logs 0 differing cells for the band and for the area.
+- On the Supernote, Edge tone on the page-long line of ISS-0001 (1594 points) logs "TFTIME screen: band native N ms" with N under 5000, not "native unavailable". On 1.0.27 a line of 2,005 points took 1.7 to 2.5 s.
+- While that band is worked out, a tap on "Cancel" or on a setting answers within a second.
+- On Shape tone, with the outline of ISS-0002 (872 points), each tap on Close gaps or Inner shapes logs "TFTIME screen: area native N ms" with N under 500, and the tapped choice turns black within a second. The first area after the plugin is loaded may take about 0.7 s; Edwin accepted that on 2026-12-28.
+- In a build with the comparison switched on, the log gives 0 differing cells for the band and for the area. On 2026-12-23 it did so for seven areas and two bands ([[TASK-0055-Run-The-Native-Band-And-Area-On-The-Tablet]], Notes).
 - When the module is missing or throws, the screen still works the band and area out in JavaScript and logs "TFTIME screen: native unavailable: <reason>". A jest test drives this through a fake module.
 - `cd android && ./gradlew :app:testDebugUnitTest` passes on the Mac, and the shared fixture is checked from both sides: `npm test` fails if the JavaScript answer changes, and a JUnit test fails if the Kotlin answer changes.
 - `npm run build:plugin` makes a `.snplg` whose `app.npk` holds only the plugin's own classes, the manifest and the resources, and its `PluginConfig.json` has `"nativeCodePackage": "/app.npk"`. A build whose `app.npk` lacks the plugin's `ReactPackage` stops with an error.
 - `npm test`, `npx tsc --noEmit` and `npm run lint` pass.
 
 ## Verification
-Not started.
+`npm test` on 2026-12-28, on the code of 5725529 (build 1.0.30): 22 suites and 1088 tests passed, 0 failed. `npx tsc --noEmit` and `npm run lint` were clean. The Kotlin tests (`./gradlew :app:testDebugUnitTest` in `android/`) passed: 43 tests in 8 classes. `npm run build:plugin` made 1.0.30, and Edwin ran it on the tablet.
+
+The device check is [[TST-0007-Band-And-Area-Worked-Out-Natively-On-Device]], walked on 1.0.27 on 2026-12-24. It held in part. The lines the plugin host logs while it loads the package were not recorded, and the comparison with JavaScript rests on the runs of 2026-12-23. Edge tone's lines and the lines of "Loose pen" were compared with JavaScript on the Mac only ([[RISK-0004-Native-Code-The-Plugin-Host-Must-Keep-Loading]]).
 
 ## Spec-ambiguity check (2026-12-18)
 - **Terms.** "The probe" is Perspective Guides' native template decode (CHG-20261218-Native-Template-Decode there). "The implementation feature" is this note: the work that moves Tone Fill's slow grid work into Kotlin. "The slow calculations" are the ones behind ISS-0001 and ISS-0002, named under Context.

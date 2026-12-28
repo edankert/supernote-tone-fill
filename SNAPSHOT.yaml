@@ -675,7 +675,7 @@ items:
     TST-0007:
       file: "docs/tests/acceptance/TST-0007-Band-And-Area-Worked-Out-Natively-On-Device.md"
       title: "Edge tone's band and Shape tone's area worked out natively on a Supernote"
-      status: draft
+      status: active
     TST-0008:
       file: "docs/tests/acceptance/TST-0008-Undo-A-Fill-On-Device.md"
       title: "Undo a fill on a Supernote"
