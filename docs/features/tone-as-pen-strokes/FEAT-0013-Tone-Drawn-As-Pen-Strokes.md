@@ -2,12 +2,12 @@
 type: "[[feature]]"
 id: FEAT-0013
 title: "Tone is drawn as pen strokes, so a fill takes about half the time"
-status: doing
+status: done
 phase:
 owner: user:edwin
 created: 2026-12-22
 updated: 2026-12-28
-source: ["Edwin, 2026-12-22, in supernote-event-probe: \"Update the common plugin info and create the separate notes in each of the projects.\"", "supernote-event-probe TST-0018, Event Probe 0.0.33 on an A5 X2, 2026-12-22", "Edwin, 2026-12-22: \"Implement FEAT-0013 fully.\""]
+source: ["Edwin, 2026-12-22, in supernote-event-probe: \"Update the common plugin info and create the separate notes in each of the projects.\"", "The pen stroke test of supernote-event-probe, Event Probe 0.0.33 on an A5 X2, 2026-12-22 (its number is under Findings)", "Edwin, 2026-12-22: \"Implement FEAT-0013 fully.\""]
 goal: "After Fill, the tone is on the page in about half the time it takes today, and it looks the same."
 requirements: []
 tasks: ["[[TASK-0072-Replace-Finds-Tone-Drawn-As-Pen-Strokes]]", "[[TASK-0073-Every-Mark-Is-Drawn-As-A-Pen-Stroke]]", "[[TASK-0074-Build-Time-And-Look-At-Pen-Stroke-Tone-On-The-Tablet]]", "[[TASK-0102-A-Test-For-A-Fill-Refused-Halfway]]"]
@@ -67,7 +67,7 @@ Three of the four reviewers across this feature and FEAT-0009 saw `screens.test.
 **Round 2, 2026-12-28, on 1ef52de: approved.** One reviewer in a clean context (`model:claude-opus-5-6`) found all three refuted claims fixed. The reviewer read the new test for a fill refused halfway and saw it pass, but did not take the guard out. The author did that afterwards in the reviewer's copy: with `pass.drawn === 0` out of `drawThroughFile`, that test failed and the other 178 passed.
 
 ## Findings
-- **The measurement.** 100 lines of 1,720 px took 9.9 s to make and put in a sticker as straight lines (`createElement(700)`), and 3.8 s as pen strokes with 2 points (`createElement(0)`). With `insertElements` the writing took 8.1 s against 2.0 s. It is one run on one page, with lines longer than most of ours (supernote-plugins-common REF-0015).
+- **The measurement** (supernote-event-probe TST-0018, Event Probe 0.0.33, A5 X2, 2026-12-22)**.** 100 lines of 1,720 px took 9.9 s to make and put in a sticker as straight lines (`createElement(700)`), and 3.8 s as pen strokes with 2 points (`createElement(0)`). With `insertElements` the writing took 8.1 s against 2.0 s. It is one run on one page, with lines longer than most of ours (supernote-plugins-common REF-0015).
 - **Making costs more, writing much less.** A pen stroke takes 10 to 19 ms to make against 2 ms, and about 20 ms to write against 81 to 97 ms.
 - **They look the same**, also after the note is closed and opened again (Edwin, 2026-12-22).
 - **The lasso picks them differently.** A straight line is selected when the lasso touches it, a pen stroke only when it lies wholly inside. Edwin: "different and maybe better".

@@ -172,7 +172,7 @@ items:
     FEAT-0013:
       file: "docs/features/tone-as-pen-strokes/FEAT-0013-Tone-Drawn-As-Pen-Strokes.md"
       title: "Tone is drawn as pen strokes, so a fill takes about half the time"
-      status: doing
+      status: done
       owner: "user:edwin"
     FEAT-0014:
       file: "docs/features/faster-fill/FEAT-0014-Fill-Is-Much-Faster.md"
@@ -702,7 +702,7 @@ items:
 metrics:
   counts:
     features_total: 15
-    features_done: 8
+    features_done: 9
     phases_total: 1
     phases_done: 0
     tasks_total: 104

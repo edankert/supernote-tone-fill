@@ -1,7 +1,7 @@
 ---
 type: "[[plan]]"
 title: "Tone drawn as pen strokes: delivery plan"
-status: active
+status: done
 owner: user:edwin
 created: 2026-12-22
 updated: 2026-12-22
