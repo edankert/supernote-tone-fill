@@ -141,4 +141,42 @@ describe('the status band', () => {
     expect(textNode('Drawing 24 guides').props.numberOfLines).toBe(1);
     expect(flat(textNode('Drawing 24 guides')).flex).toBe(1);
   });
+
+  it('shows a warning bold behind a black triangle with "!", one line high and with no other text', () => {
+    show(<StatusBand text="" warning="Undo will not work for this Draw." />);
+    const sign = band().findAll(n => n.type === View && n.props.testID === 'warning-sign')[0];
+    const shape = band().findAll(n => n.type === View && n.props.testID === 'warning-shape')[0];
+    expect(sign.props.accessibilityLabel).toBe('Warning');
+    expect(flat(sign)).toMatchObject({width: 26, height: 23});
+    expect(flat(shape)).toMatchObject({width: 0, height: 0, borderBottomWidth: 23, borderBottomColor: '#000000', borderLeftColor: 'transparent', borderRightColor: 'transparent'});
+    expect(flat(textNode('!'))).toMatchObject({color: '#ffffff', fontWeight: '700'});
+    expect(textNode('!').props.allowFontScaling).toBe(false);
+    expect(flat(textNode('Undo will not work for this Draw.'))).toMatchObject({fontSize: 19, lineHeight: 26, fontWeight: '700', color: '#000000'});
+    expect(textNode('Undo will not work for this Draw.').props.numberOfLines).toBeUndefined();
+    expect(textsIn(band())).toEqual(['!', 'Undo will not work for this Draw.']);
+    // The sign and its room above fit in one line of 26, so the band keeps its least height.
+    expect((flat(sign).marginTop as number) + 23).toBeLessThanOrEqual(26);
+    expect(flat(band()).minHeight).toBe(47);
+  });
+
+  it('puts another message under the warning, regular, and the "?" beside them', () => {
+    const onHelp = jest.fn();
+    show(<StatusBand text="This border cannot move." warning="Undo will not work for this Draw." onHelp={onHelp} />);
+    expect(textsIn(band())).toEqual(['!', 'Undo will not work for this Draw.', 'This border cannot move.', '?']);
+    expect(flat(textNode('This border cannot move.')).fontWeight).toBeUndefined();
+    act(() => button('Help')!.props.onPress());
+    expect(onHelp).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows no sign without a warning, and only the progress while squares show', () => {
+    const signs = () => band().findAll(n => n.type === View && n.props.testID === 'warning-sign').length;
+    show(<StatusBand text="Found 1 vanishing point." />);
+    expect(signs()).toBe(0);
+    expect(flat(textNode('Found 1 vanishing point.')).fontWeight).toBeUndefined();
+    act(() => tree.update(<StatusBand text="Found 1 vanishing point." warning="" />));
+    expect(signs()).toBe(0);
+    act(() => tree.update(<StatusBand text="Drawing 24 guides" squares="■□" warning="Undo will not work for this Draw." />));
+    expect(signs()).toBe(0);
+    expect(textsIn(band())).toEqual(['Drawing 24 guides', '■□']);
+  });
 });

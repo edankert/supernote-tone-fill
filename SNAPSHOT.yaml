@@ -55,15 +55,15 @@ counters:
   REQ: 0
   RISK: 5
   REL: 1
-  TASK: 109
+  TASK: 110
   TST: 13
   WF: 0
 
 # Current focus (set when something is actively being worked).
 focus:
   phase: ""        # Active development phase (PHASE-### note link/ID preferred)
-  feature: "FEAT-0012"
-  task: ""
+  feature: "FEAT-0015"
+  task: "TASK-0110"
   issue: ""
   release: ""
 
@@ -215,6 +215,10 @@ items:
       file: docs/features/tone-as-pen-strokes/plan/tasks/TASK-0102-A-Test-For-A-Fill-Refused-Halfway.md
       status: done
       parent: FEAT-0013
+    TASK-0110:
+      file: docs/features/supernotes-look/plan/tasks/TASK-0110-A-Warning-Has-A-Triangle-And-Bold-Text.md
+      status: doing
+      parent: FEAT-0015
     TASK-0100:
       file: docs/features/undo-a-fill/plan/tasks/TASK-0100-A-New-Layer-Is-Open-Before-The-Sticker.md
       status: done
@@ -725,7 +729,7 @@ metrics:
     features_done: 13
     phases_total: 1
     phases_done: 0
-    tasks_total: 109
+    tasks_total: 110
     tasks_done: 105
     tests_total: 1
     tests_passing: 0

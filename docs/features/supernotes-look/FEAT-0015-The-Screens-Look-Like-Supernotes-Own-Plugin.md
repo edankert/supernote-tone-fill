@@ -10,7 +10,7 @@ updated: 2026-12-24
 source: ["Edwin, 2026-12-23, cockpit card 459911c9d164 in supernote-perspective-guides: \"As Supernote does (Recommended)\" and \"All of them before we release them.\"", "Edwin, 2026-12-23: \"Update the edge fill and shape fill pages to support the new way the fill / cancel button location, the new status location and the how to/help functionality.\""]
 goal: "Someone who knows Supernote's own Sticker plugin finds the same title bar, sizes and lines here."
 requirements: []
-tasks: ["[[TASK-0092]]", "[[TASK-0093]]", "[[TASK-0094]]", "[[TASK-0096]]", "[[TASK-0098]]", "[[TASK-0103-The-Screen-Tests-Pass-On-A-Busy-Mac]]"]
+tasks: ["[[TASK-0092]]", "[[TASK-0093]]", "[[TASK-0094]]", "[[TASK-0096]]", "[[TASK-0098]]", "[[TASK-0103-The-Screen-Tests-Pass-On-A-Busy-Mac]]", "[[TASK-0110-A-Warning-Has-A-Triangle-And-Bold-Text]]"]
 release: ""
 acceptance_exception: ""
 acceptance: ""

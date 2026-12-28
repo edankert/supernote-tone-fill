@@ -1356,7 +1356,8 @@ function App(): React.JSX.Element {
     found: selection && layers !== null && foundShown ? foundShown : null,
     noLayers: noLayers ? verdict.message : null,
     fill: fillNow,
-    notices: [unread, outline?.shapesOnly ? SHAPES_ONLY_MESSAGE : null, emptiesUndo],
+    notices: [unread, outline?.shapesOnly ? SHAPES_ONLY_MESSAGE : null],
+    warning: emptiesUndo,
   });
   return (
     <View style={styles.container}>
@@ -1365,7 +1366,7 @@ function App(): React.JSX.Element {
         leave={{label: CANCEL_WORD, on: !busy, onPress: leave}}
         action={{label: FILL_WORD, on: canFill, onPress: fill}}
       />
-      <StatusBand text={band.text} squares={band.squares} onHelp={busy ? undefined : openHelp} />
+      <StatusBand text={band.text} warning={band.warning} squares={band.squares} onHelp={busy ? undefined : openHelp} />
       {band.second !== undefined && <StatusBand text={band.second} />}
       {settingsShown && sampleRow}
       <ListWindow>

@@ -26,9 +26,10 @@ const read = (points: {x: number; y: number}[]): InsideRead => ({result: findIns
 const FOUND = read(square);
 const GAP = read(square.slice(0, 3));
 const ready = (text: string, canFill: boolean = true) => ({state: 'ready', cost: {text, canFill}}) as FillState;
-const NOTICES = ['1 line unread.', SHAPES_ONLY_MESSAGE, 'On the tone layer.'];
-const state = (patch: Partial<BandState> = {}): BandState => ({running: null, message: '', found: FOUND, noLayers: null, fill: ready('1119 lines, about 20 seconds'), notices: [null, null, null], ...patch});
-const everything: Partial<BandState> = {message: 'The tone was not drawn.', found: GAP, noLayers: 'No layers.', notices: NOTICES};
+const NOTICES = ['1 line unread.', SHAPES_ONLY_MESSAGE, 'One more.'];
+const WARNING = 'This cannot be undone.';
+const state = (patch: Partial<BandState> = {}): BandState => ({running: null, message: '', found: FOUND, noLayers: null, fill: ready('1119 lines, about 20 seconds'), notices: [null, null, null], warning: null, ...patch});
+const everything: Partial<BandState> = {message: 'The tone was not drawn.', found: GAP, noLayers: 'No layers.', notices: NOTICES, warning: WARNING};
 
 describe('1. a fill runs', () => {
   it('shows the step and the squares, and nothing else', () => {
@@ -50,7 +51,7 @@ describe('2. something went wrong', () => {
 
 describe('3. the lasso is still being read', () => {
   it('says so, without notices', () => {
-    expect(mainBand(state({found: null, notices: NOTICES}))).toEqual({text: 'Reading the selection…'});
+    expect(mainBand(state({found: null, notices: NOTICES, warning: WARNING}))).toEqual({text: 'Reading the selection…'});
   });
 });
 
@@ -75,6 +76,11 @@ describe('5. else what was found and what the fill costs', () => {
     expect(found).toMatch(/^Found 1 closed area, \d+ × \d+ px\.$/);
     expect(mainBand(state())).toEqual({text: found + ' 1119 lines, about 20 seconds.'});
     expect(mainBand(state({notices: NOTICES})).text).toBe([found + ' 1119 lines, about 20 seconds.', ...NOTICES].join('\n'));
+  });
+
+  it('keeps the warning apart, so it can stand above the rest with its triangle (TASK-0110)', () => {
+    expect(mainBand(state({warning: WARNING, notices: [NOTICES[0]]}))).toEqual({text: found + ' 1119 lines, about 20 seconds.\n' + NOTICES[0], warning: WARNING});
+    expect(mainBand(state({found: GAP, warning: WARNING}))).toEqual({text: foundLine(GAP), warning: WARNING});
   });
 
   it('says that the tone is being worked out, or why there is no mark', () => {

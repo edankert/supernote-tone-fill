@@ -49,6 +49,9 @@ const HELP_SIZE = 28;
 const HELP_BORDER = 2.5;
 /** How far left of the "?" its area that takes taps reaches. */
 const HELP_REACH = 30;
+/** The warning triangle: it fits in one line of the band. */
+const SIGN_WIDTH = 26;
+const SIGN_HEIGHT = 23;
 /** The progress squares keep the size they had (FEAT-0021, "Not changed"). */
 const SQUARES_SIZE = 22;
 /** The width and height of the round ✓. */
@@ -104,19 +107,44 @@ export function TitleBar({title, onBack, leave, action}: {title: string; onBack?
   );
 }
 
+/** The black triangle with a white "!", drawn from borders. */
+function WarningSign(): React.JSX.Element {
+  return (
+    <View testID="warning-sign" accessibilityLabel="Warning" style={styles.sign}>
+      <View testID="warning-shape" style={styles.signShape} />
+      {/* A drawn mark, like the "?": it keeps its size whatever the tablet's font size is. */}
+      <Text style={styles.signMark} allowFontScaling={false}>
+        !
+      </Text>
+    </View>
+  );
+}
+
 /**
  * The band directly under the title bar, where every message stands. It is one line high and grows only for a longer
  * message, so none is cut off. With `squares`, the progress bar as text, `text` is the running step: one line at the
  * left, and the squares at the right. With `onHelp`, and no squares, a round "?" stands at the right end, level with the
- * first line, and takes taps over the whole height of the band.
+ * first line, and takes taps over the whole height of the band. `warning` says what the next run does that the user may
+ * not expect: it stands on the first line, bold, behind a black triangle with "!", and `text`, when it is not empty, goes
+ * under it. While `squares` show, only the progress shows.
  */
-export function StatusBand({text, squares, onHelp}: {text: string; squares?: string; onHelp?: () => void}): React.JSX.Element {
+export function StatusBand({text, warning, squares, onHelp}: {text: string; warning?: string; squares?: string; onHelp?: () => void}): React.JSX.Element {
   const help = squares === undefined ? onHelp : undefined;
   return (
     <View testID="status-band" style={[styles.band, help && styles.bandWithHelp]}>
       {squares === undefined ? (
         <>
-          <Text style={[styles.bandText, help && styles.bandStep]}>{text}</Text>
+          {warning ? (
+            <View style={help && styles.bandStep}>
+              <View style={styles.warning}>
+                <WarningSign />
+                <Text style={[styles.bandText, styles.bandStep, styles.warningText]}>{warning}</Text>
+              </View>
+              {text !== '' ? <Text style={styles.bandText}>{text}</Text> : null}
+            </View>
+          ) : (
+            <Text style={[styles.bandText, help && styles.bandStep]}>{text}</Text>
+          )}
           {help ? (
             <Pressable accessibilityLabel="Help" style={styles.help} onPress={help}>
               <View style={styles.helpRing}>
@@ -183,6 +211,11 @@ const styles = StyleSheet.create({
   bandRow: {flexDirection: 'row', alignItems: 'center'},
   bandText: {fontSize: SENTENCE_SIZE, lineHeight: BAND_LINE, color: BLACK},
   bandStep: {flex: 1},
+  warning: {flexDirection: 'row', alignItems: 'flex-start'},
+  warningText: {fontWeight: '700'},
+  sign: {width: SIGN_WIDTH, height: SIGN_HEIGHT, marginTop: 1, marginRight: 10},
+  signShape: {width: 0, height: 0, borderLeftWidth: SIGN_WIDTH / 2, borderRightWidth: SIGN_WIDTH / 2, borderBottomWidth: SIGN_HEIGHT, borderLeftColor: 'transparent', borderRightColor: 'transparent', borderBottomColor: BLACK},
+  signMark: {position: 'absolute', left: 0, right: 0, top: 5, textAlign: 'center', fontSize: 16, lineHeight: 18, fontWeight: '700', color: WHITE, includeFontPadding: false},
   bandSquares: {fontSize: SQUARES_SIZE, lineHeight: BAND_LINE, color: BLACK, marginLeft: 16},
   tick: {width: TICK_SIZE, height: TICK_SIZE, borderRadius: TICK_SIZE / 2, backgroundColor: BLACK, alignItems: 'center', justifyContent: 'center'},
   // The ✓ is a mark sized to its circle or box, not text.

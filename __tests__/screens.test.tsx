@@ -24,6 +24,7 @@ const mockDevice = {
   level: false,
   large: false,
   toneLayer: false,
+  outlineLayer: 0,
   fullPage: false,
   sentTo: null as unknown,
   log: [] as string[],
@@ -67,7 +68,7 @@ jest.mock('../src/supernote', () => ({
     ];
     // A level line: with the light at the right no tone lands beside it.
     const points = mockDevice.level ? corners.slice(0, 2) : mockDevice.gap ? corners.slice(0, 3) : corners;
-    return {strokes: [{points, widthPx: 4}], shapesOnly: false, layers: [0], unread: 0};
+    return {strokes: [{points, widthPx: 4}], shapesOnly: false, layers: [mockDevice.outlineLayer], unread: 0};
   },
   readLayers: async () => [
     ...(mockDevice.toneLayer ? [{layerId: 1, name: 'Tone'}] : []),
@@ -190,7 +191,7 @@ const bar = /^[■□]{20}$/;
 beforeEach(() => {
   testOver = false;
   helpAsked.times = 0;
-  Object.assign(mockDevice, {closes: 0, pageReads: 0, fills: 0, gap: false, level: false, large: false, toneLayer: false, fullPage: false, sentTo: null, log: [], holdPage: null, holdFill: false, endFill: null, undo: 'works', report: {}, closeFails: false});
+  Object.assign(mockDevice, {closes: 0, pageReads: 0, fills: 0, gap: false, level: false, large: false, toneLayer: false, outlineLayer: 0, fullPage: false, sentTo: null, log: [], holdPage: null, holdFill: false, endFill: null, undo: 'works', report: {}, closeFails: false});
 });
 afterEach(async () => {
   testOver = true;
@@ -235,6 +236,28 @@ describe.each([
     expect(bands()[0][0]).not.toMatch(both);
     await press('Replace');
     expect(bands()[0][0]).toMatch(both);
+  });
+
+  it('an outline on the tone layer: the warning that Replace can\'t be undone, with its triangle, above the cost (TASK-0110)', async () => {
+    const warning = ["Your outline is on the tone layer. Replacing the tone can't be undone."];
+    const signs = () => byTestId('warning-sign').length;
+    Object.assign(mockDevice, {toneLayer: true, outlineLayer: 1, holdFill: true});
+    await open(id);
+    await until(() => bands()[0].some(t => /, about .+\.$/.test(t)));
+    await press('Replace');
+    expect(signs()).toBe(1);
+    expect(bands()).toHaveLength(1);
+    expect(bands()[0].slice(0, 2)).toEqual(['!', warning[0]]);
+    expect(bands()[0][2]).toMatch(/^Found .+, about .+\.$/);
+    await press('Keep');
+    expect(signs()).toBe(0);
+    expect(bands()[0]).toEqual([expect.stringMatching(/^Found .+, about .+\.$/)]);
+    await press('Replace');
+    await press('Fill');
+    expect(signs()).toBe(0);
+    expect(texts(tree.root)).not.toContain(warning[0]);
+    act(() => mockDevice.endFill!.done());
+    await settle();
   });
 
   it('during a fill: "Filling…", both words grey, the step with the squares, the sleep notice under it, no "?"', async () => {

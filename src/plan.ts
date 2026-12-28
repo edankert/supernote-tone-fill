@@ -4604,19 +4604,21 @@ export type BandState = {
   /** Why the note has no layer to fill on, or null. */
   noLayers: string | null;
   fill: FillState;
-  /** What else there is to say: lines and handwriting that could not be read, the outline on the tone's layer. */
+  /** What else there is to say: lines and handwriting that could not be read. */
   notices: (string | null)[];
+  /** What the next fill does that the user can't take back (undoNotice), or null. */
+  warning: string | null;
 };
 
-/** The band: its text, with the progress squares while a fill runs, and the text of a second band under it. */
-export type Band = {text: string; squares?: string; second?: string};
+/** The band: its text, with the progress squares while a fill runs, the warning above it, and the text of a second band under it. */
+export type Band = {text: string; warning?: string; squares?: string; second?: string};
 
 /**
  * The one thing the band under the title bar of the main screen says, the first of these that applies: the running fill;
  * what went wrong; that the selection is being read; why nothing can be filled; what was found and what the fill costs.
- * The last two have each notice on a line of its own under them.
+ * The last two have each notice on a line of its own under them, and the warning, if any, above them (TASK-0110).
  */
-export function mainBand({running, message, found, noLayers, fill, notices}: BandState): Band {
+export function mainBand({running, message, found, noLayers, fill, notices, warning}: BandState): Band {
   if (running) {
     const band: Band = {text: running.label ?? FILLING_TITLE, squares: progressBar(running.share)};
     return running.mayFallAsleep ? {...band, second: SLEEP_NOTICE} : band;
@@ -4633,7 +4635,8 @@ export function mainBand({running, message, found, noLayers, fill, notices}: Ban
     const nothing = 'error' in read || !read.result.ok;
     text = nothing ? foundLine(read) : [foundLine(read), costSentence(fill)].filter(s => s !== '').join(' ');
   }
-  return {text: [text, ...notices.filter(n => n !== null)].join('\n')};
+  const band: Band = {text: [text, ...notices.filter(n => n !== null)].join('\n')};
+  return warning === null ? band : {...band, warning};
 }
 
 /** The second half of the band's line after what was found: what the fill costs, or why there is no cost. */
