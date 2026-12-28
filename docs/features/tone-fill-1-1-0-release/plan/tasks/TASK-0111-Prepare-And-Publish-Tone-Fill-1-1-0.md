@@ -26,7 +26,7 @@ Everyone who has Tone Fill 1.0.0 can get the work done since then. This task wri
 - [x] [[REL-0002-v1.1.0]] is filled in: features, issues, what was not seen on the tablet, and the text for the release page.
 - [x] The build is made with `PLUGIN_VERSION=1.1.0 npm run build:plugin`, holds no local path and no e-mail address, and is on the tablet. Its md5 is in the release note.
 - [ ] Edwin has done the short check in the release note.
-- [ ] The InkHub pictures show the new screens.
+- [x] The InkHub pictures show the new screens. Evidence: the screenshot of 1.1.0 of 2026-12-28, 16:37.
 - [ ] Edwin has said that it can be published, quoted here.
 - [ ] The tag and the GitHub release are up, and the downloaded file has the build's md5.
 - [ ] [[TST-0014-Tone-Fill-1-1-0-Installs-From-The-Release-Page]] has passed for 1.1.0.
@@ -60,16 +60,16 @@ License: MIT
 ```
 
 ## The InkHub pictures
-The files are under `docs/images/`. Only the fourth is out of date.
+The files are under `docs/images/`. They are on the tablet in `Document/ToneFill-InkHub`, numbered in this order.
 1. `inkhub-title-picture.png`: still true.
 2. `shape-tone-page.png`: still true.
 3. `edge-tone-page.png`: still true.
-4. `shape-tone-screen.png`: shows the old look. A new screenshot is taken in the short check.
+4. `shape-tone-screen.png`: new on 2026-12-28, the Shape tone screen of 1.1.0.
 5. `flat-shading.png`: still true.
 6. `each-area.png`: still true.
 
 ## Handoff
 2026-12-28. The note, the texts and the build 1.1.0 (versionCode 52) are ready, and the build is in `MyStyle`. Everything is committed on this computer and not pushed.
-- **Next:** Edwin does the short check in [[REL-0002-v1.1.0]]. At its step 2 the Shape tone screen stays open, and a screenshot of it replaces `docs/images/shape-tone-screen.png`.
+- **Next:** Edwin does the short check in [[REL-0002-v1.1.0]]. Steps 1 and 2 held; steps 3 to 5 are left.
 - **Edwin's decisions still needed:** the release exceptions named in the release note, and the word to publish.
 - **Do not build again** before publishing: the file on the release page has to be the one Edwin tried.
