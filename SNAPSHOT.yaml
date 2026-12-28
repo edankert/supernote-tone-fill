@@ -62,8 +62,8 @@ counters:
 # Current focus (set when something is actively being worked).
 focus:
   phase: ""        # Active development phase (PHASE-### note link/ID preferred)
-  feature: "FEAT-0009"
-  task: "TASK-0104"
+  feature: ""
+  task: ""
   issue: ""
   release: ""
 
@@ -141,7 +141,7 @@ items:
     FEAT-0009:
       file: "docs/features/undo-a-fill/FEAT-0009-Undo-A-Fill-With-One-Tap.md"
       title: "Undo a fill with one tap"
-      status: doing
+      status: done
       owner: "user:edwin"
       tasks: ["TASK-0061", "TASK-0062", "TASK-0063", "TASK-0067", "TASK-0071", "TASK-0086", "TASK-0087", "TASK-0100", "TASK-0101", "TASK-0104"]
       tests: ["TST-0001", "TST-0008"]
@@ -185,7 +185,7 @@ items:
   tasks:
     TASK-0104:
       file: docs/features/undo-a-fill/plan/tasks/TASK-0104-The-Screen-Always-Closes-After-Fill.md
-      status: doing
+      status: done
       parent: FEAT-0009
     TASK-0101:
       file: docs/features/undo-a-fill/plan/tasks/TASK-0101-The-Screen-Says-When-Undo-Or-Old-Tone-Is-Lost.md
@@ -702,15 +702,15 @@ items:
 metrics:
   counts:
     features_total: 15
-    features_done: 7
+    features_done: 8
     phases_total: 1
     phases_done: 0
     tasks_total: 104
-    tasks_done: 99
+    tasks_done: 100
     tests_total: 1
     tests_passing: 0
     tests_failing: 0
-    issues_open: 1
+    issues_open: 0
     issues_triage: 0
     risks_open: 4
     releases_total: 1

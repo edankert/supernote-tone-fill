@@ -2,7 +2,7 @@
 type: "[[task]]"
 id: TASK-0104
 title: "The screen always closes after Fill"
-status: doing
+status: done
 phase:
 owner: unassigned
 created: 2026-12-28
@@ -40,10 +40,10 @@ A first version of this note had a box with "OK" for a fill that went wrong. Edw
 - [x] Every fill that did not go as asked leaves its reason in the device log, with tests. Evidence: the endings in `__tests__/draw.test.ts` check the log lines, and 'closes after a fill that failed, logs why and says nothing on the screen' checks the screen's own line.
 - [x] No text or code says any more that the screen stays open after a fill. Evidence: a search of the README, `App.tsx`, `src`, the acceptance tests and the feature notes. Past task notes, test evidence and one replaced decision in FEAT-0015 still record the old behaviour.
 - [x] `npm test`, `npx tsc --noEmit` and `npm run lint` pass. Evidence: 2026-12-28, 22 suites and 1088 tests, all passing at normal speed; `npx tsc --noEmit` and `npm run lint` reported nothing.
-- [ ] On the tablet: the screen closes after a fill with handwriting on the tone's layer inside the shape (ISS-0006).
+- [x] On the tablet: the screen closes after a fill with handwriting on the tone's layer inside the shape (ISS-0006). Evidence: 1.0.30, 2026-12-28, 12:32. The log says "undo refused" at 12:32:24.311 and the close at 12:32:24.315, and the screenshot of 12:32:58 shows the page with the word and the new dots.
 
 ## Outcome
-The screen now closes after every fill, also after one that throws, and says nothing. Nothing was tried on a tablet.
+The screen now closes after every fill, also after one that throws, and says nothing. Edwin tried it on 1.0.30 on 2026-12-28.
 
 - `App.tsx` waits for the close, then frees the Fill button. A close that fails is logged.
 - What went wrong is in the device log: the last "fill:" line of a fill, the "stopped by an error" line, or the line "screen: the fill failed".
@@ -51,8 +51,3 @@ The screen now closes after every fill, also after one that throws, and says not
 - The sentences after a fill are removed, with the undo way `unsure`, the word "Close" and the sentence on how long the tablet slept.
 
 On 2026-12-28 the full `npm test` passed: 22 suites, 1088 tests, `tone.test.ts` included.
-
-## Handoff
-- **Done, 2026-12-28:** code, tests and texts, in build 1.0.30.
-- **Next:** Edwin tries a Replace on 1.0.30 with a handwritten word on the tone's layer inside the shape; the screen must close by itself. Then ISS-0006 is fixed, a change note is written, and review round two of FEAT-0009 and FEAT-0013 follows.
-- **Set aside:** a dialog with "OK" after a fill that went wrong. Edwin's words are under "The rule".

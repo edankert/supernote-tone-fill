@@ -15,10 +15,10 @@ release: ""
 acceptance_exception: ""
 acceptance: ""
 design: ""
-reviewed_by: "model:claude-opus-5-6 (two reviewers)"
+reviewed_by: "model:claude-opus-5-6 (round 1: two reviewers; round 2: one)"
 review_date: "2026-12-28"
-review_verdict: "changes-requested"
-review_round: 1
+review_verdict: "approved"
+review_round: 2
 related: ["[[RISK-0001-A-Fill-May-Take-Too-Long]]", "[[RISK-0005-A-Fill-Drawn-As-A-Sticker-Can-Take-Away-The-Wrong-Strokes]]", "[[FEAT-0009-Undo-A-Fill-With-One-Tap]]", "[[TST-0011-Tone-Drawn-As-Pen-Strokes-On-Device]]"]
 ---
 
@@ -46,7 +46,7 @@ Out of scope:
 - `npm test`, `npx tsc --noEmit` and `npm run lint` pass.
 
 ## Verification
-`npm test` on 2026-12-28, on the code of b6cb80c (build 1.0.29): 22 suites and 1065 tests passed, 0 failed. `npx tsc --noEmit` and `npm run lint` were clean. No code has changed since. The device check is [[TST-0011-Tone-Drawn-As-Pen-Strokes-On-Device]]; its Evidence holds the walk of 2026-12-24 on 1.0.27 and what was not run.
+`npm test` on 2026-12-28, on the code of 5725529 (build 1.0.30): 22 suites and 1088 tests passed, 0 failed. `npx tsc --noEmit` and `npm run lint` were clean. The device check is [[TST-0011-Tone-Drawn-As-Pen-Strokes-On-Device]]; its Evidence holds the walk of 2026-12-24 on 1.0.27 and what was not run.
 
 The way back to straight lines and polygons, for when the Supernote refuses pen strokes, was tried against the stand-in only. No tablet has refused them so far.
 
@@ -63,6 +63,8 @@ The way back to straight lines and polygons, for when the Supernote refuses pen 
 | Every other criterion and scope line | holds | |
 
 Three of the four reviewers across this feature and FEAT-0009 saw `screens.test.tsx` run out of time on a busy Mac; that is [[TASK-0103-The-Screen-Tests-Pass-On-A-Busy-Mac]].
+
+**Round 2, 2026-12-28, on 1ef52de: approved.** One reviewer in a clean context (`model:claude-opus-5-6`) found all three refuted claims fixed. The reviewer read the new test for a fill refused halfway and saw it pass, but did not take the guard out. The author did that afterwards in the reviewer's copy: with `pass.drawn === 0` out of `drawThroughFile`, that test failed and the other 178 passed.
 
 ## Findings
 - **The measurement.** 100 lines of 1,720 px took 9.9 s to make and put in a sticker as straight lines (`createElement(700)`), and 3.8 s as pen strokes with 2 points (`createElement(0)`). With `insertElements` the writing took 8.1 s against 2.0 s. It is one run on one page, with lines longer than most of ours (supernote-plugins-common REF-0015).

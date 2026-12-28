@@ -2,7 +2,7 @@
 type: "[[feature]]"
 id: FEAT-0009
 title: "Undo a fill with one tap"
-status: doing
+status: done
 phase:
 owner: user:edwin
 created: 2026-12-17
@@ -16,10 +16,10 @@ release: ""
 acceptance_exception: ""
 acceptance: ""
 design: ""
-reviewed_by: "model:claude-opus-5-6 (two reviewers)"
+reviewed_by: "model:claude-opus-5-6 (round 1: two reviewers; round 2: one)"
 review_date: "2026-12-28"
-review_verdict: "changes-requested"
-review_round: 1
+review_verdict: "approved"
+review_round: 2
 related: ["[[FEAT-0008-Tone-Fill-1-0-1]]", "[[TASK-0045-A-Tag-That-Names-The-Fill-And-The-Part]]", "[[RISK-0001-A-Fill-May-Take-Too-Long]]", "[[RISK-0005-A-Fill-Drawn-As-A-Sticker-Can-Take-Away-The-Wrong-Strokes]]", "[[TST-0008-Undo-A-Fill-On-Device]]", "[[TASK-0059-No-New-Layer-On-A-Full-Page]]"]
 ---
 
@@ -33,7 +33,7 @@ On 2026-12-18 Edwin asked for this to be built now, in 1.0.1, together with [[FE
 ## Scope
 In scope:
 - **A fill goes on the page as one sticker** ([[TASK-0061-A-Fill-Goes-On-The-Page-As-One-Sticker]]). One tap on undo takes it away, and one redo brings it back. When a step of that way is refused, the fill is drawn the old way, and undo cannot take it away.
-- **Replace takes the old tone away with a lasso** ([[TASK-0062-Replace-Takes-Old-Tone-Away-With-A-Lasso]]), before the new tone comes in. The first undo takes the new tone away and the second brings the old tone back. The lasso's content is checked first, and anything that is not old tone sends the fill the old way. Marks of a neighbouring fill are the exception: they go back in the sticker ([[TASK-0067-Neighbouring-Tone-Caught-By-The-Lasso-Goes-Back-In-The-Sticker]]).
+- **Replace takes the old tone away with a lasso** ([[TASK-0062-Replace-Takes-Old-Tone-Away-With-A-Lasso]]), before the new tone comes in. One undo takes the new tone away and the next brings the old tone back; when the outline is on another layer than the tone, a tap that only takes back the change of layer comes before them. The lasso's content is checked first, and anything that is not old tone sends the fill the old way. Marks of a neighbouring fill are the exception: they go back in the sticker ([[TASK-0067-Neighbouring-Tone-Caught-By-The-Lasso-Goes-Back-In-The-Sticker]]).
 - **A tablet run** ([[TASK-0063-Run-Undo-Of-A-Fill-On-The-Tablet]], check [[TST-0008-Undo-A-Fill-On-Device]]) in the 1.0.1 sitting.
 
 Out of scope:
@@ -43,7 +43,7 @@ Out of scope:
 
 ## How Tone Fill's fill fits the sticker way
 - **Layers.** A sticker lands on the open layer, whatever layer its marks name. Tone Fill usually draws on its own "Tone" layer while the user is on Main Layer. So the fill opens the tone's layer with `modifyLayers`, places the sticker, and opens the user's layer again. When the tone goes on Main Layer and Main Layer is open, no layer changes. A new layer is made first with `insertLayer`, by the rule of [[TASK-0059-No-New-Layer-On-A-Full-Page]]. `insertLayer` opens it too, and the fill waits and checks that it is the open one before the sticker, because a `modifyLayers` sent right after `insertLayer` can be written over ([[TASK-0100-A-New-Layer-Is-Open-Before-The-Sticker]]).
-- **Replace in the same undo step?** No. Taking the old tone away with the lasso is one undo step and the sticker is another. So Replace takes two taps to undo fully: the first takes the new tone away, the second brings the old tone back. This is the only order shown to keep undo. Edwin's "one tap" holds for every fill without old tone to remove.
+- **Replace in the same undo step?** No. Taking the old tone away with the lasso is one undo step and the sticker is another. So Replace takes two taps to undo fully: the first takes the new tone away, the second brings the old tone back. With the outline on another layer than the tone it takes three, because the change of layer is taken back first. This is the only order shown to keep undo. Edwin's "one tap" holds for every fill without old tone to remove.
 - **Very large fills.** A fill has up to 3000 marks (`MAX_MARKS`). The plan is one sticker per fill. If the tablet refuses a sticker that large, the fill takes the old way, and the size and the choice go to Edwin (Open questions, 1).
 - **The progress bar.** It keeps its steps. "Drawing" fills by time, as now, from a time per mark for the sticker way that the tablet run measures.
 - **The tag of [[TASK-0045-A-Tag-That-Names-The-Fill-And-The-Part]].** The probe showed that lines in a sticker keep their `userData`, also after undo and redo. The tablet run checks it for Tone Fill's tag, and Replace's lasso check depends on it.
@@ -58,7 +58,7 @@ Out of scope:
 - The stand-in tests of [[TASK-0061-A-Fill-Goes-On-The-Page-As-One-Sticker]] and [[TASK-0062-Replace-Takes-Old-Tone-Away-With-A-Lasso]], `npm test`, `npx tsc --noEmit` and `npm run lint` pass.
 
 ## Verification
-`npm test` on 2026-12-28, on the code of b6cb80c (build 1.0.29): 22 suites and 1065 tests passed, 0 failed. `npx tsc --noEmit` and `npm run lint` were clean. No code has changed since. The device check is [[TST-0008-Undo-A-Fill-On-Device]]; its Evidence holds the walk of 2026-12-24 on 1.0.27 and what was not run.
+`npm test` on 2026-12-28, on the code of 5725529 (build 1.0.30): 22 suites and 1088 tests passed, 0 failed. `npx tsc --noEmit` and `npm run lint` were clean. The device check is [[TST-0008-Undo-A-Fill-On-Device]]; its Evidence holds the walk of 2026-12-24 on 1.0.27 and what was not run.
 
 ## Review
 **Round 1, 2026-12-28: changes requested.** By two reviewers in a clean context (`model:claude-opus-5-6`), each with their own copy of the code at 2465940. Both found the main path sound: a fill goes in as one sticker, handwriting is never taken, and what the lasso holds is checked before the delete. One of them took three guards out of the code, and the tests failed each time (8, 2 and 8 failures).
@@ -73,6 +73,8 @@ Out of scope:
 | [[TST-0008-Undo-A-Fill-On-Device]] fails when the behaviour is broken | refuted: its Expect asked for fewer taps than a correct build needs | Expect corrected |
 | Same width and colours as 1.0.0 | colours hold; width not compared with 1.0.0 on the tablet | Accepted as untested by Edwin on 2026-12-28 with the rest of the old-tone checks |
 | Every other criterion and scope line | holds | |
+
+**Round 2, 2026-12-28, on 1ef52de: approved.** One reviewer in a clean context (`model:claude-opus-5-6`) found all six refuted claims fixed. With the closing of the screen taken out, 30 screen tests failed. With the second try at closing the selection taken out, 2 tests failed. With the count for a change of layer taken out of the stand-in, 8 failed. Two places still gave the taps after Replace without the case of another layer, in this note's Scope and in step 3 of [[TST-0008-Undo-A-Fill-On-Device]]; both are corrected.
 
 Not followed up: when the first sticker lands on the page but its box takes over 2 s to be reported, a second one is sent and the first could stay. This was read in the code and never seen; it is recorded in [[RISK-0005-A-Fill-Drawn-As-A-Sticker-Can-Take-Away-The-Wrong-Strokes]].
 
