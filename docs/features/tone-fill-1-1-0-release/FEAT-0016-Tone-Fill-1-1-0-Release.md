@@ -32,7 +32,7 @@ Out of scope: any change to what the plugin does.
 ## Acceptance
 - [x] The GitHub release 1.1.0 is public, and its `ToneFill.snplg` is the build Edwin tried.
 - [x] The file on the release page is the same, byte for byte, as the one Edwin installed and filled an outline with ([[TST-0014-Tone-Fill-1-1-0-Installs-From-The-Release-Page]]).
-- [x] Edwin has uploaded 1.1.0 to InkHub, with the new description and the new picture of the Shape tone screen prepared for it.
+- [ ] InkHub shows 1.1.0, with the corrected description and the new picture of the Shape tone screen. Edwin said "uploaded" on 2026-12-28; the listing has not been looked at since, and it still has the first description.
 
 ## Verification
 - `npm test`, 2026-12-28: 22 suites and 1114 tests, 0 failed. The type check and the lint are clean.
