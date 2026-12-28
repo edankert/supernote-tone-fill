@@ -15,10 +15,10 @@ release: ""
 acceptance_exception: ""
 acceptance: ""
 design: ""
-reviewed_by: ""
-review_date: ""
-review_verdict: ""
-review_round: ""
+reviewed_by: "model:claude-opus-5-6 (round 1: two reviewers)"
+review_date: "2026-12-28"
+review_verdict: "changes-requested"
+review_round: 1
 related: ["[[TST-0009-Drop-Downs-And-The-More-Below-Bar-On-Device]]", "[[TASK-0038-Background-Covers-On-The-Shading-Page-And-A-List-That-Scrolls-To-Its-End]]", "[[TASK-0025-Presets-Stay-Chosen-When-The-Pattern-Changes]]", "[[TASK-0021-Edge-Tone-Lasso-Item-And-Screen]]", "[[TASK-0024-The-Light-And-Shadow-Rows-On-The-Screen]]", "[[TST-0002-Tone-Fill-On-Device]]", "[[TST-0003-Line-Styles-On-Device]]", "[[TST-0004-Edge-Tone-On-Device]]"]
 ---
 
@@ -62,13 +62,28 @@ The tablet check is [[TST-0009-Drop-Downs-And-The-More-Below-Bar-On-Device]].
 - **The drop-downs:** steps 1 to 9 held on 2026-12-24 with build 1.0.27, and step 4 as written on 2026-12-28 with build 1.0.29.
 - **The line over "▼ More below" was not looked at on a tablet** (steps 10 to 13). No page of Tone Fill is known to run past the bottom of the A5 X2, and on 2026-12-28 Edwin said "no" to setting the tablet to the Nomad's screen size for it. The line is drawn by `src/ListWindow.tsx`, the file the other plugins use too.
 
-The full run of 2026-12-28 is the last line of [[TST-0001-Unit-Tests]]: 22 suites and 1101 tests, 0 failed, with `npx tsc --noEmit` and `npm run lint` clean.
+The full run of 2026-12-28 is the last line of [[TST-0001-Unit-Tests]]: 22 suites and 1106 tests, 0 failed, with `npx tsc --noEmit` and `npm run lint` clean.
+
+## Review
+**Round 1, 2026-12-28, on c624ef3: changes requested.** By two reviewers in a clean context (`model:claude-opus-5-6`), each with their own copy of the code. Both pressed the real rows on both screens and found no fault in what the user sees. Both refuted the same claim.
+
+| Claim | Verdict | What follows |
+| --- | --- | --- |
+| [[TST-0001-Unit-Tests]] fails when the four rows are wired wrongly | refuted: with picks doing nothing or setting the wrong thing, and greyed rows taking taps, every behaviour test passed | Tests on the real pages, [[TASK-0108-The-Findings-Of-The-Drop-Down-Review]] |
+| The same for the "▼ More below" bar | holds only because the shared file's hash changes; no test looked at the bar | Tests in the same task |
+| The line over "▼ More below", and a list that opens upward | hold in the code and in a test that opened the real pages; not seen on a tablet | Edwin said "no" to the smaller screen size |
+| Every other criterion and scope line | holds | |
+
+Not followed up, all in the files shared with the other plugins:
+- A tap on the white bar goes through to a control under it.
+- A list cut short on a low screen does not show that more choices follow.
+- The list keeps its place when a message above it grows by a line while it is open.
 
 ## Findings
 - **Impact analysis, 2026-12-19.** The project has no requirement notes, so the check read the features and acceptance checks that describe these rows. No rule conflicts with this feature. Checked: [[FEAT-0001-Tone-Fill-First-Version]] ([[TASK-0038-Background-Covers-On-The-Shading-Page-And-A-List-That-Scrolls-To-Its-End]], the bar), [[FEAT-0002-Line-Styles]] and [[FEAT-0005-Fixes-After-Trying-Build-0-1-11]] ([[TASK-0025-Presets-Stay-Chosen-When-The-Pattern-Changes]], when no preset is chosen), [[FEAT-0003-Edge-Tone]] ([[TASK-0021-Edge-Tone-Lasso-Item-And-Screen]], seven patterns four to a row), [[FEAT-0004-Shadows-And-The-Light]] ([[TASK-0024-The-Light-And-Shadow-Rows-On-The-Screen]], Reach), and [[FEAT-0008-Tone-Fill-1-0-1]] ([[TASK-0060-A-Back-Button-As-Big-As-Close]] also edits `App.tsx`, in the title bar, not these rows). What does change: four acceptance checks describe these rows as buttons, and two unit test names describe the Pattern buttons' layout. [[TASK-0066-Drop-Downs-For-Preset-Pattern-Angle-And-Reach]] rewrites them; the list is in its Steps.
 - **Risk scan, 2026-12-19: no trigger applies.** No new package: `src/DropDown.tsx` imports only `react` and `react-native`, and its test imports `fs`, `path` and `react-test-renderer`, which is already a dev dependency at 19.0.0. No new setting, environment variable or build output path, and nothing runs longer. The one new hazard is two copies of a file drifting apart; REF-0008's `cmp` rule covers it.
 - **Phase:** none. The project's current work has no phase, and this feature needs nothing from a later one.
-- **No unit test renders `App.tsx`.** The existing tests press no Preset, Pattern, Angle or Reach button by its name, so none needs rewriting to open a list first. The drop-down's own behaviour is tested by the copied `__tests__/dropDown.test.tsx`.
+- **No unit test rendered `App.tsx` on 2026-12-19.** (Since [[FEAT-0015-The-Screens-Look-Like-Supernotes-Own-Plugin]], `__tests__/screens.test.tsx` does.) The existing tests press no Preset, Pattern, Angle or Reach button by its name, so none needs rewriting to open a list first. The drop-down's own behaviour is tested by the copied `__tests__/dropDown.test.tsx`.
 
 ## Open questions
 1. **What the Preset box says when no preset is chosen.** The shared drop-down shows an empty box when its value is not one of its choices. Default chosen: the empty box, with no tick in the open list. It matches the row of buttons, which showed no button black. A word such as "Own" in the box would need a change to `src/DropDown.tsx` in Composition Guides first (a text for "nothing chosen"), then the copy here.
@@ -78,4 +93,4 @@ The full run of 2026-12-28 is the last line of [[TST-0001-Unit-Tests]]: 22 suite
 - Tasks: [[TASK-0065-A-Black-Line-Along-The-Top-Of-The-More-Below-Bar]], [[TASK-0066-Drop-Downs-For-Preset-Pattern-Angle-And-Reach]]
 - Tablet check: [[TST-0009-Drop-Downs-And-The-More-Below-Bar-On-Device]]
 - Plan: `plan/PLAN.md`
-- Code: `App.tsx` (`styles.moreBelow`, `ListWindow`, `choiceRow`, the Tone and Shading pages), `src/DropDown.tsx` (new), `__tests__/dropDown.test.tsx` (new), `src/plan.ts` (`choicesPerRow`, `EDGE_PATTERN_PER_ROW`)
+- Code: `App.tsx` (the Tone and Shading pages), `src/ListWindow.tsx` (the bar), `src/DropDown.tsx` (new), `__tests__/dropDown.test.tsx` (new), `src/plan.ts` (`choicesPerRow`, `EDGE_PATTERN_PER_ROW`)

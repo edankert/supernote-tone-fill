@@ -433,7 +433,7 @@ export const ROW_DESCRIPTION_MAX = 85;
 export const ROW_DESCRIPTIONS: Record<RowKey, string> = {
   tone: 'The pattern of the tone, with its angle, density, size and shade.',
   fade: 'Shades the area from the light: Flat, as one flat surface, or Form, by its outline.',
-  style: 'A preset: one tap sets Pattern, Hand and Toward the light. Plain keeps the pattern.',
+  style: 'A preset sets Pattern, Hand and Toward the light. Plain keeps the pattern.',
   pattern: 'Lines, Crossed, Dots, Solid, Along the walls, or Layered: darker adds line angles.',
   angle: 'The direction of the lines, or of the rows of dots. Along follows the walls instead.',
   density: 'How much of the area is covered with ink. A higher number gives a darker tone.',

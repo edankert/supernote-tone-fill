@@ -994,8 +994,8 @@ function App(): React.JSX.Element {
   );
 
   /**
-   * A group of choice buttons, one per choice, the chosen one in black, side by side. Rows with more than four choices
-   * are drop-downs instead (dropDownRow). A `value` of null shows no choice as chosen.
+   * A group of choice buttons, one per choice, the chosen one in black, side by side. Preset, Pattern, Angle and Reach,
+   * with four choices or more, are drop-downs instead. A `value` of null shows no choice as chosen.
    */
   const choiceGroup = <T extends string | number | boolean>(choices: Choice<T>[], value: T | null, onPick: (v: T) => void) => (
     <View style={styles.choiceGroup}>{choices.map(c => choiceButton(String(c.value), c.label, c.value === value, () => onPick(c.value)))}</View>

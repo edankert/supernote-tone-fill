@@ -3,7 +3,7 @@
  * replaced, so a test can hold a read or a fill open. The tone maths is the plugin's own, in JavaScript.
  */
 import React from 'react';
-import {Dimensions, PixelRatio, Pressable, StyleSheet, Text, View} from 'react-native';
+import {Dimensions, PixelRatio, Pressable, ScrollView, StyleSheet, Text, View} from 'react-native';
 import TestRenderer, {act} from 'react-test-renderer';
 
 let mockPress: (e: {id: number}) => void;
@@ -91,7 +91,21 @@ jest.mock('../src/supernote', () => ({
 
 import App from '../App';
 import {BUTTON_EDGE_TONE, BUTTON_TONE_FILL} from '../src/buttons';
-import {OVERVIEW_FRAME_LINE_PX, SAMPLE_FRAME, SLEEP_NOTICE, sampleBox, sampleSide} from '../src/plan';
+import {LINE} from '../src/Look';
+import {MORE_BELOW_HEIGHT} from '../src/geometry';
+import {
+  DEFAULT_EDGE_SETTINGS,
+  DEFAULT_SETTINGS,
+  OVERVIEW_FRAME_LINE_PX,
+  SAMPLE_FRAME,
+  SLEEP_NOTICE,
+  recallEdgeSettings,
+  recallSettings,
+  rememberEdgeSettings,
+  rememberSettings,
+  sampleBox,
+  sampleSide,
+} from '../src/plan';
 
 jest.mock('../src/helpTopics', () => {
   const real = jest.requireActual('../src/helpTopics');
@@ -653,4 +667,159 @@ describe('dragging and tapping on the two boxes (TASK-0107)', () => {
     await shown();
     expect(since(start)).toEqual(moved);
   });
+});
+
+describe('the drop-downs on the real pages (TASK-0108)', () => {
+  beforeEach(() => {
+    rememberSettings(DEFAULT_SETTINGS);
+    rememberEdgeSettings(DEFAULT_EDGE_SETTINGS);
+  });
+
+  const lists = () => byTestId('dropDown-list');
+  const listed = () => lists()[0].findAllByType(Pressable).map(p => p.props.accessibilityLabel);
+  const ticks = () => lists()[0].findAll(n => n.type === View && n.props.testID === 'dropDown-tick');
+  /** What a drop-down's box shows, without the ▾. */
+  const box = (name: string) => texts(byLabel(name)!)[0];
+  /** Taps a drop-down's box. The test's views never say where they are, so they are made to, or the list opens late. */
+  const openList = async (name: string) => {
+    for (const n of tree.root.findAll(v => !!v.instance?.measureInWindow?.mockImplementation)) {
+      n.instance.measureInWindow.mockImplementation((answer: (...at: number[]) => void) => answer(0, 0, 0, 0));
+    }
+    await inAct(() => byLabel(name)!.props.onPress());
+    expect(lists()).toHaveLength(1);
+  };
+  const pick = async (name: string, label: string) => {
+    await openList(name);
+    act(() => lists()[0].findAllByType(Pressable).find(p => p.props.accessibilityLabel === label)!.props.onPress());
+    expect(lists()).toHaveLength(0);
+  };
+  const tap = (label: string) => act(() => byLabel(label)!.props.onPress());
+  /** True when a button of a row is the black, chosen one. */
+  const chosen = (label: string) => StyleSheet.flatten(byLabel(label)!.props.style).backgroundColor === '#000000';
+  /** True when the drop-down's row is greyed out and takes no taps. */
+  const greyed = (name: string) => {
+    let n: TestRenderer.ReactTestInstance | null = byLabel(name)!;
+    while (n && !(n.type === View && n.props.pointerEvents)) {
+      n = n.parent;
+    }
+    return n!.props.pointerEvents === 'none';
+  };
+  const patterns = [
+    ['Crossed', 'crossed'],
+    ['Dots', 'dots'],
+    ['Solid', 'solid'],
+    ['Along', 'along'],
+    ['Layered', 'layered'],
+    ['Lines', 'lines'],
+  ];
+
+  it.each([
+    ['Shape tone', BUTTON_TONE_FILL],
+    ['Edge tone', BUTTON_EDGE_TONE],
+  ])('%s: each choice of Preset, Pattern and Angle sets its own setting', async (_name, id) => {
+    const isEdge = id === BUTTON_EDGE_TONE;
+    await open(id);
+    await until(costShown);
+    await press('Change Tone');
+
+    for (const [label, value] of patterns) {
+      await pick('Pattern', label);
+      expect([box('Pattern'), recallSettings().pattern]).toEqual([label, value]);
+      expect([label, greyed('Angle')]).toEqual([label, value === 'solid' || value === 'along']);
+    }
+    await openList('Pattern');
+    expect(listed()).toEqual(['Lines', 'Crossed', 'Dots', 'Solid', 'Along', 'Layered', ...(isEdge ? ['Strokes'] : [])]);
+    tap('Close the list');
+
+    for (const [label, value] of [['0°', 0], ['90°', 90], ['135°', 135], ['45°', 45]] as const) {
+      await pick('Angle', label);
+      expect([box('Angle'), recallSettings().angle]).toEqual([label, value]);
+    }
+    // A tap outside the list closes it and changes nothing.
+    await openList('Angle');
+    tap('Close the list');
+    expect([lists().length, box('Angle'), recallSettings().angle]).toEqual([0, '45°', 45]);
+
+    await pick('Pattern', 'Dots');
+    for (const [label, preset, pattern, hand, towardLight] of [
+      ['Clean lines', 'cleanLines', 'Lines', 'Steady', 'Breaks up'],
+      ['Etching', 'etching', 'Layered', 'Steady', 'Stops'],
+      ['Loose pen', 'loosePen', 'Along', 'Loose', 'Breaks up'],
+      ['Plain', 'plain', 'Along', 'Even', 'Stops'],
+    ]) {
+      await pick('Preset', label);
+      expect([box('Preset'), recallSettings().preset, box('Pattern')]).toEqual([label, preset, pattern]);
+      expect([label, chosen(hand), chosen(towardLight)]).toEqual([label, true, true]);
+    }
+
+    // A change of Hand by hand empties the Preset box, and its list has no tick.
+    tap('Loose');
+    expect([box('Preset'), recallSettings().preset]).toEqual(['', null]);
+    await openList('Preset');
+    expect([listed(), ticks().length]).toEqual([['Plain', 'Clean lines', 'Etching', 'Loose pen'], 0]);
+  });
+
+  it('Edge tone: Strokes is kept apart from the pattern Shape tone uses', async () => {
+    await open(BUTTON_EDGE_TONE);
+    await until(costShown);
+    await press('Change Tone');
+    await pick('Pattern', 'Dots');
+    await pick('Pattern', 'Strokes');
+    expect([box('Pattern'), recallEdgeSettings().strokes, recallSettings().pattern, greyed('Angle')]).toEqual(['Strokes', true, 'dots', true]);
+    // Plain keeps Strokes; a preset with a pattern of its own leaves them.
+    await pick('Preset', 'Plain');
+    expect([box('Pattern'), recallEdgeSettings().strokes]).toEqual(['Strokes', true]);
+    await pick('Preset', 'Clean lines');
+    expect([box('Pattern'), recallEdgeSettings().strokes]).toEqual(['Lines', false]);
+    await pick('Pattern', 'Strokes');
+    await pick('Pattern', 'Crossed');
+    expect([box('Pattern'), recallEdgeSettings().strokes, recallSettings().pattern]).toEqual(['Crossed', false, 'crossed']);
+  });
+
+  it('Reach: each choice sets it, it is greyed with Shading None, and Edge tone has none', async () => {
+    await open(BUTTON_TONE_FILL);
+    await until(costShown);
+    await press('Change Shading');
+    expect(greyed('Reach')).toBe(true);
+    tap('Form');
+    expect(greyed('Reach')).toBe(false);
+    for (const [label, value] of [['A third', 'third'], ['Most', 'most'], ['All', 'all'], ['Half', 'half']]) {
+      await pick('Reach', label);
+      expect([box('Reach'), recallSettings().reach]).toEqual([label, value]);
+    }
+    act(() => tree.unmount());
+    await open(BUTTON_EDGE_TONE);
+    await until(costShown);
+    await press('Change Shadow');
+    expect([title(), byLabel('Reach')]).toEqual(['Shadow', undefined]);
+  });
+});
+
+it('the "▼ More below" bar shows while part of a row is hidden, under a line across the screen (TASK-0108)', async () => {
+  await open(BUTTON_TONE_FILL);
+  await until(costShown);
+  const moreBar = () => tree.root.findAll(n => n.type === View && n.findAll(t => t.type === Text && t.props.children === '▼ More below').length > 0 && StyleSheet.flatten(n.props.style)?.position === 'absolute');
+  for (const page of ['main', 'Tone']) {
+    if (page !== 'main') {
+      await press('Change ' + page);
+    }
+    const list = () => tree.root.findByType(ScrollView).props;
+    const scroll = (handler: string, y: number) => act(() => list()[handler]({nativeEvent: {contentOffset: {y}}}));
+    // A window of 500, and rows 900 high with the empty room of the bar's height under the last.
+    const content = 900 + MORE_BELOW_HEIGHT;
+    act(() => list().onLayout({nativeEvent: {layout: {height: 500}}}));
+    act(() => list().onContentSizeChange(0, content));
+    expect(moreBar()).toHaveLength(1);
+    expect(StyleSheet.flatten(moreBar()[0].props.style)).toMatchObject({left: 0, right: 0, bottom: 0, height: MORE_BELOW_HEIGHT, borderTopWidth: LINE, borderTopColor: '#000000'});
+    expect(StyleSheet.flatten(list().contentContainerStyle).paddingBottom).toBe(MORE_BELOW_HEIGHT);
+    for (const handler of ['onScroll', 'onScrollEndDrag', 'onMomentumScrollEnd']) {
+      scroll(handler, content - 500);
+      expect([page, handler, moreBar().length]).toEqual([page, handler, 0]);
+      scroll(handler, 380);
+      expect([page, handler, moreBar().length]).toEqual([page, handler, 1]);
+    }
+    // The last row is whole in the window, with only the empty room below it.
+    scroll('onScroll', 400);
+    expect(moreBar()).toEqual([]);
+  }
 });

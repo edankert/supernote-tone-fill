@@ -323,7 +323,7 @@ describe('row texts', () => {
     expect(ROW_DESCRIPTIONS).toEqual({
       tone: 'The pattern of the tone, with its angle, density, size and shade.',
       fade: 'Shades the area from the light: Flat, as one flat surface, or Form, by its outline.',
-      style: 'A preset: one tap sets Pattern, Hand and Toward the light. Plain keeps the pattern.',
+      style: 'A preset sets Pattern, Hand and Toward the light. Plain keeps the pattern.',
       pattern: 'Lines, Crossed, Dots, Solid, Along the walls, or Layered: darker adds line angles.',
       angle: 'The direction of the lines, or of the rows of dots. Along follows the walls instead.',
       density: 'How much of the area is covered with ink. A higher number gives a darker tone.',
@@ -1775,9 +1775,9 @@ describe('Presets stay chosen when the pattern changes (TASK-0025)', () => {
   } as const;
   const patterns = PATTERN_CHOICES.map(c => c.value);
 
-  it('names the row Preset on both screens, and its text says it is a preset and what one tap sets', () => {
+  it('names the row Preset on both screens, and its text says it is a preset and what it sets', () => {
     expect(ROW_NAMES.style).toBe('Preset');
-    expect(ROW_DESCRIPTIONS.style).toBe('A preset: one tap sets Pattern, Hand and Toward the light. Plain keeps the pattern.');
+    expect(ROW_DESCRIPTIONS.style).toBe('A preset sets Pattern, Hand and Toward the light. Plain keeps the pattern.');
     for (const kind of ['fill', 'edge'] as const) {
       expect(rowDescription(kind, 'style')).toBe(ROW_DESCRIPTIONS.style);
       expect(rowDescription(kind, 'style').length).toBeLessThanOrEqual(ROW_DESCRIPTION_MAX);
