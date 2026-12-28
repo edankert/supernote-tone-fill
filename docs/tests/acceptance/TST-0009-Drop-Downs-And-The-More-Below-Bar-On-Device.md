@@ -2,7 +2,7 @@
 type: "[[test]]"
 id: TST-0009
 title: "Drop-downs and the More below bar on a Supernote"
-status: draft
+status: active
 owner: user:edwin
 created: 2026-12-19
 updated: 2026-12-28

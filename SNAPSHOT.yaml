@@ -691,7 +691,7 @@ items:
     TST-0009:
       file: "docs/tests/acceptance/TST-0009-Drop-Downs-And-The-More-Below-Bar-On-Device.md"
       title: "Drop-downs and the More below bar on a Supernote"
-      status: draft
+      status: active
     TST-0010:
       file: "docs/tests/acceptance/TST-0010-The-Sample-From-Your-Own-Drawing-On-Device.md"
       title: "The sample from your own drawing on a Supernote"

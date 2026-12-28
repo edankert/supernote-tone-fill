@@ -8,7 +8,7 @@ owner: user:edwin
 created: 2026-12-17
 updated: 2026-12-18
 source: ["Edwin, 2026-12-17: \"Can we close the other features as well?\"", "Edwin, 2026-12-18: \"Implement FEAT-0008, 0009 0010 and all the issues. (do not implement FEAT-0006 mark as larer, not really needed at the moment we will only do if this becomes an issue)\""]
-goal: "Tone Fill 1.0.1 reaches the tablet as one build: Edge tone and Shape tone keep answering taps while they work out the tone and finish sooner, one tap on undo takes a fill away, every mark says which fill it belongs to, a full page is never offered a new layer, and the back button is as big as ✕."
+goal: "Tone Fill 1.0.1 reaches the tablet as one build: Edge tone and Shape tone keep answering taps while they work out the tone and finish sooner, one tap on undo takes a fill away, every mark says which fill it belongs to, a full page is never offered a new layer, and the back button is easy to see and to hit."
 requirements: []
 tasks: ["[[TASK-0045-A-Tag-That-Names-The-Fill-And-The-Part]]", "[[TASK-0057-One-Pass-For-The-Marks-Band-And-The-Backgrounds-Band]]", "[[TASK-0058-Areas-And-Bands-Kept-For-Choices-Already-Tried]]", "[[TASK-0059-No-New-Layer-On-A-Full-Page]]", "[[TASK-0060-A-Back-Button-As-Big-As-Close]]", "[[TASK-0064-Build-1-0-1-And-Walk-Its-Tablet-Checks]]", "[[TASK-0075-Partly-Erased-Lines-Count-As-Part-Of-The-Outline]]", "[[TASK-0076-The-Sample-Answers-Fast-With-Lines-Along-The-Outline]]"]
 fixes: ["[[ISS-0001-Edge-Tone-Slow-On-A-Long-Line]]", "[[ISS-0002-Shape-Tone-Choices-Answer-Late-On-The-Main-Screen]]", "[[ISS-0003-New-Layer-Offered-When-The-Page-Has-No-Room]]", "[[ISS-0004-Back-Button-Smaller-Than-Close-And-System-Back]]"]
@@ -26,7 +26,7 @@ related: ["[[FEAT-0001-Tone-Fill-First-Version]]", "[[FEAT-0003-Edge-Tone]]", "[
 # Tone Fill 1.0.1: a faster Edge tone and Shape tone, undo for a fill, a tag on each fill, no new layer on a full page, and a full-size back button
 
 ## Goal
-Tone Fill 1.0.1 reaches the tablet as one build. Edge tone and Shape tone keep answering taps while they work out the tone, and finish sooner. One tap on the Supernote's undo takes a fill away. Every mark says which fill it belongs to. A page that already has five layers is never offered a new one. The back button on the sub-pages is as big as ✕.
+Tone Fill 1.0.1 reaches the tablet as one build. Edge tone and Shape tone keep answering taps while they work out the tone, and finish sooner. One tap on the Supernote's undo takes a fill away. Every mark says which fill it belongs to. A page that already has five layers is never offered a new one. The back button on the sub-pages is as big as ✕ was. (Since build 1.0.23 the main screen has "Cancel" in place of ✕, [[FEAT-0015-The-Screens-Look-Like-Supernotes-Own-Plugin]].)
 
 This feature is the home of the 1.0.1 work. It was made on 2026-12-17 so that [[FEAT-0001-Tone-Fill-First-Version]] could close. On 2026-12-18 Edwin asked for all of it to be built: "Implement FEAT-0008, 0009 0010 and all the issues." His words are the last entry in `source`. Two other features ship in the same build: [[FEAT-0010-Band-And-Area-Worked-Out-In-Native-Code]] (the band and the area in native code) and [[FEAT-0009-Undo-A-Fill-With-One-Tap]] (undo a fill). The order in which all their tasks are built is in `plan/PLAN.md`, "Implementation order".
 
@@ -51,17 +51,24 @@ Out of scope:
 - Saved tones ([[FEAT-0006-Saved-Tones-On-A-Page-Of-The-Note]]), parked by Edwin on 2026-12-18.
 
 ## Acceptance
-- **Taps answer while the tone is worked out.** On the Supernote, Edge tone on a line that runs over most of the page answers a tap on ✕ or on a setting within a second while the line above Fill still says "Working out the tone…". This rests on the native module of [[FEAT-0010-Band-And-Area-Worked-Out-In-Native-Code]], which works on its own thread ([[TST-0007-Band-And-Area-Worked-Out-Natively-On-Device]], step 3).
+- **Taps answer while the tone is worked out.** On the Supernote, Edge tone on a line that runs over most of the page answers a tap on "Cancel" or on a setting within a second while the band under the title bar still says "Working out the tone…". This rests on the native module of [[FEAT-0010-Band-And-Area-Worked-Out-In-Native-Code]], which works on its own thread ([[TST-0007-Band-And-Area-Worked-Out-Natively-On-Device]], step 3).
 - **On the fallback path** (the module missing or failing, which the log names "native unavailable"), the screen works the band out in JavaScript as in 1.0.0. A tap then waits until the band is done, as in 1.0.0, up to about 30 s on a page-long line. No build ships without the module, because the build stops when the module is missing ([[TASK-0051-A-Small-Native-Package-In-The-Build]]).
 - **One pass.** With Shade White and Background Dark grey on such a line, the band is worked out once, not twice: a jest test shows both bands equal to two separate calls, and on the tablet the band takes about as long as without a background ([[TST-0007-Band-And-Area-Worked-Out-Natively-On-Device]], step 4).
 - **Choices already tried.** On Shape tone, Close gaps Small, then Off, then Small again: the third tap's choice turns black at once, and the log shows a kept area, not a new one ([[TST-0002-Tone-Fill-On-Device]], step 57).
 - **The tag.** Every mark of a fill made with 1.0.1 carries `tf1|<fill id>|<part>` in its `userData`, with one id for the whole fill. Replace removes tone drawn by 1.0.0 and by 1.0.1, and leaves alone a line that carries another plugin's tag ([[TST-0002-Tone-Fill-On-Device]], step 56).
 - **A full page.** On a page with five layers, the Layer row starts on a layer the page has, "+ New layer" is greyed out with a sentence saying why, and Fill draws ([[TST-0002-Tone-Fill-On-Device]], step 54).
-- **The back button.** On the Tone page, ‹ is about as big as ✕ on the main screen: about 41 px across on a 1920 × 2560 screenshot ([[TST-0002-Tone-Fill-On-Device]], step 55).
+- **The back button.** On the Tone page, ‹ is about as big as the Supernote's own back icon ([[TST-0002-Tone-Fill-On-Device]], step 55). Build 1.0.1 drew it as big as ✕ was; since 1.0.23 it comes from the shared title bar, drawn after the Supernote's own.
 - `npm test`, `npx tsc --noEmit` and `npm run lint` pass.
 
 ## Verification
-Not started. The device checks are [[TST-0002-Tone-Fill-On-Device]] steps 54 to 57, [[TST-0007-Band-And-Area-Worked-Out-Natively-On-Device]] and [[TST-0008-Undo-A-Fill-On-Device]], walked in [[TASK-0064-Build-1-0-1-And-Walk-Its-Tablet-Checks]].
+The device checks are [[TST-0002-Tone-Fill-On-Device]] steps 54 to 57, [[TST-0007-Band-And-Area-Worked-Out-Natively-On-Device]] and [[TST-0008-Undo-A-Fill-On-Device]], walked in [[TASK-0064-Build-1-0-1-And-Walk-Its-Tablet-Checks]].
+
+- **A full page and choices already tried** (steps 54 and 57): passed on 2026-12-24 with build 1.0.27.
+- **The tag** (step 56): a Replace over a fill with a background removed all 343 marks of that fill on 2026-12-28, build 1.0.29. Replace over tone drawn by 1.0.0 was not tried on the tablet; Edwin accepted that on 2026-12-28. The unit tests cover the old tag.
+- **The back button** (step 55): passed on Edwin's word of 2026-12-19, "The back arrow looks good for all additional pages". No size was measured, neither against ✕ nor against the Supernote's own icon.
+- **Taps while the tone is worked out:** a tap on a setting held in the walk ([[TST-0007-Band-And-Area-Worked-Out-Natively-On-Device]]). A tap on "Cancel" at that moment is still to be tried, on the next build.
+
+The full run of 2026-12-28 is the last line of [[TST-0001-Unit-Tests]]: 22 suites and 1093 tests, 0 failed, with `npx tsc --noEmit` and `npm run lint` clean.
 
 ## Findings
 - **2026-12-18, the release scope (assumption, recorded here because Edwin did not answer the question itself).** [[FEAT-0010-Band-And-Area-Worked-Out-In-Native-Code]] asked whether 1.0.1 waits for native code and drops fix (1), or ships fixes (1), (2) and (4) in JavaScript first. Edwin did not answer it directly. His request "Implement FEAT-0008, 0009 0010 and all the issues" is read as taking the recommendation: FEAT-0010 goes into 1.0.1 with fixes (2) and (4), and fix (1), the slices, is not built. The reason: the module runs on its own thread, so the screen answers taps while it works, which is what the slices were for. They would help only on the fallback path, when the module is missing, and the build cannot ship without it. If Edwin wants the slices after all, they become a task of their own here.
