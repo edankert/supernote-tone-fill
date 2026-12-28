@@ -1,14 +1,14 @@
 ---
 type: "[[feature]]"
 id: FEAT-0014
-title: "Fill is much faster: Kotlin makes the strokes and reads the page"
+title: "Fill is much faster: Kotlin makes the strokes, and Replace no longer reads the page"
 status: doing
 phase:
 owner: user:edwin
 created: 2026-12-23
 updated: 2026-12-23
 source: ["Edwin, 2026-12-23, asked whether Fill, and not only the preview, should be faster: \"yes, Fill itself should be faster too ... can we not read the page with kotlin as well?\"", "Edwin, 2026-12-23, handwritten on the test page: \"The only thing outstanding is making more of the shape visible on the page and allowing scrolling. But this needs to be made significantly faster.\""]
-goal: "A fill with Replace that takes 35 seconds today is on the page in about 15 seconds or less (an estimate), looks the same, never removes handwriting, and still goes with one tap on undo."
+goal: "A fill with Replace that took 35 seconds is on the page in about 20 seconds, looks the same, never removes handwriting, and can still be undone."
 requirements: []
 tasks: ["[[TASK-0080-Kotlin-Makes-The-Strokes-And-Writes-The-Sticker]]", "[[TASK-0081-Kotlin-Reads-The-Page-And-The-Old-Tone]]", "[[TASK-0082-The-Lasso-Check-Reads-Through-Kotlin]]", "[[TASK-0083-Time-The-Faster-Fill-On-The-Tablet]]", "[[TASK-0085-Replace-Reads-Only-What-The-Lasso-Holds]]", "[[TASK-0088-Refilling-A-Shape-On-The-Tone-Layer-Is-Faster]]", "[[TASK-0089-Replace-Looks-At-The-Old-Tone-First]]", "[[TASK-0091-Nearby-Tone-Goes-Back-Without-Being-Copied]]", "[[TASK-0099-A-New-Shape-Fills-Without-Reading-The-Page]]"]
 release: ""
@@ -22,7 +22,7 @@ review_round: ""
 related: ["[[FEAT-0009-Undo-A-Fill-With-One-Tap]]", "[[FEAT-0010-Band-And-Area-Worked-Out-In-Native-Code]]", "[[FEAT-0013-Tone-Drawn-As-Pen-Strokes]]", "[[TASK-0074-Build-Time-And-Look-At-Pen-Stroke-Tone-On-The-Tablet]]", "[[TASK-0062-Replace-Takes-Old-Tone-Away-With-A-Lasso]]", "[[TASK-0067-Neighbouring-Tone-Caught-By-The-Lasso-Goes-Back-In-The-Sticker]]", "[[TASK-0079-Kotlin-Works-Out-The-Lines-Of-Shape-Tone]]", "[[RISK-0001-A-Fill-May-Take-Too-Long]]", "[[RISK-0004-Native-Code-The-Plugin-Host-Must-Keep-Loading]]", "[[RISK-0005-A-Fill-Drawn-As-A-Sticker-Can-Take-Away-The-Wrong-Strokes]]", "[[TST-0012-Faster-Fill-On-Device]]"]
 ---
 
-# Fill is much faster: Kotlin makes the strokes and reads the page
+# Fill is much faster: Kotlin makes the strokes, and Replace no longer reads the page
 
 ## Goal
 A fill that takes 35 seconds today should be on the page in about 15 seconds or less. That number was an estimate, and it was not met: such a fill takes about 20 seconds, which Edwin found fast enough on 2026-12-24. The tone looks the same, handwriting stays, and undo still takes the fill away. Today the plugin's JavaScript makes thousands of small calls to the Supernote during a fill. The plugin's own Kotlin code will make those calls instead.

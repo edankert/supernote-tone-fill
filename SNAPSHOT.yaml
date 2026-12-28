@@ -176,7 +176,7 @@ items:
       owner: "user:edwin"
     FEAT-0014:
       file: "docs/features/faster-fill/FEAT-0014-Fill-Is-Much-Faster.md"
-      title: "Fill is much faster: Kotlin makes the strokes and reads the page"
+      title: "Fill is much faster: Kotlin makes the strokes, and Replace no longer reads the page"
       status: doing
       owner: "user:edwin"
       tasks: ["TASK-0080", "TASK-0081", "TASK-0082", "TASK-0083", "TASK-0085", "TASK-0088", "TASK-0089", "TASK-0091", "TASK-0099"]
