@@ -27,6 +27,11 @@ const mockDevice = {
   outlineLayer: 0,
   fullPage: false,
   sentTo: null as unknown,
+  /** The size of the note page, and the outline's left, top, right and bottom when a test places it itself. */
+  pageSize: {width: 1920, height: 2560},
+  outlineAt: null as null | number[],
+  /** The marks and the page the last fill was given. */
+  drawn: null as null | {groups: unknown; page: unknown},
   log: [] as string[],
   progress: null as ((...a: unknown[]) => void) | null,
   awake: null as ((news: {asked: boolean; sleptWhileHeld: boolean}) => void) | null,
@@ -53,12 +58,12 @@ jest.mock('../src/supernote', () => ({
   },
   readCurrentPage: () => {
     mockDevice.pageReads++;
-    const page = {filePath: '/a.note', page: 0, size: {width: 1920, height: 2560}};
+    const page = {filePath: '/a.note', page: 0, size: mockDevice.pageSize};
     return mockDevice.holdPage ? new Promise(resolve => (mockDevice.holdPage = () => resolve(page))) : Promise.resolve(page);
   },
   readLassoOutline: async () => {
     // The large outline is wider and taller than the sample box, so the piece the sample shows can move.
-    const [left, top, right, bottom] = mockDevice.large ? [200, 300, 1500, 1500] : [400, 400, 800, 700];
+    const [left, top, right, bottom] = mockDevice.outlineAt ?? (mockDevice.large ? [200, 300, 1500, 1500] : [400, 400, 800, 700]);
     const corners = [
       {x: left, y: top},
       {x: right, y: top},
@@ -83,7 +88,8 @@ jest.mock('../src/supernote', () => ({
   readNativePictures: async () => {
     throw new Error('no module');
   },
-  drawTone: (groups: {lines: unknown[]}[], _page: unknown, options: {layer: unknown}) => {
+  drawTone: (groups: {lines: unknown[]}[], page: unknown, options: {layer: unknown}) => {
+    mockDevice.drawn = {groups, page};
     mockDevice.fills++;
     mockDevice.sentTo = options.layer;
     const count = groups.length;
@@ -191,7 +197,7 @@ const bar = /^[■□]{20}$/;
 beforeEach(() => {
   testOver = false;
   helpAsked.times = 0;
-  Object.assign(mockDevice, {closes: 0, pageReads: 0, fills: 0, gap: false, level: false, large: false, toneLayer: false, outlineLayer: 0, fullPage: false, sentTo: null, log: [], holdPage: null, holdFill: false, endFill: null, undo: 'works', report: {}, closeFails: false});
+  Object.assign(mockDevice, {closes: 0, pageReads: 0, fills: 0, gap: false, level: false, large: false, toneLayer: false, outlineLayer: 0, fullPage: false, sentTo: null, log: [], holdPage: null, holdFill: false, endFill: null, undo: 'works', report: {}, closeFails: false, pageSize: {width: 1920, height: 2560}, outlineAt: null, drawn: null});
 });
 afterEach(async () => {
   testOver = true;
@@ -880,4 +886,53 @@ it.each([
   await press('Fill');
   // The page here names no open layer, so the fill goes on the top one.
   expect(mockDevice.sentTo).toEqual({kind: 'existing', layerId: 3});
+});
+
+/** A Nomad's and an A5X's note page has 1404 x 1872 pixels, a Manta's 1920 x 2560 (TASK-0114). */
+describe.each([
+  ['Shape tone', BUTTON_TONE_FILL],
+  ['Edge tone', BUTTON_EDGE_TONE],
+])('%s on a note page of 1404 x 1872 pixels', (_name, id) => {
+  const size = {width: 1404, height: 1872};
+
+  beforeEach(() => {
+    rememberSettings(DEFAULT_SETTINGS);
+    rememberEdgeSettings(DEFAULT_EDGE_SETTINGS);
+    mockDevice.pageSize = size;
+  });
+
+  /** Every point in what a fill was given, however the marks hold them. */
+  const points = (from: unknown): {x: number; y: number}[] => {
+    if (typeof from !== 'object' || from === null) {
+      return [];
+    }
+    const {x, y} = from as {x?: unknown; y?: unknown};
+    return typeof x === 'number' && typeof y === 'number' ? [{x, y}] : Object.values(from).flatMap(points);
+  };
+
+  it('works the fill out from that size: an outline past the right and bottom edges gets no tone off the page', async () => {
+    // Inside a 1920 x 2560 page, so with that size the tone would go on to 1700 and 2100.
+    mockDevice.outlineAt = [1100, 1500, 1700, 2100];
+    // Edge tone shades the sides away from the light: from the lower right those are the top and the left, the two that
+    // start on the page.
+    rememberSettings({...DEFAULT_SETTINGS, light: 'downRight'});
+    await open(id);
+    await until(costShown);
+    await press('Fill');
+    const sent = points(mockDevice.drawn!.groups);
+    const right = Math.max(...sent.map(p => p.x));
+    const bottom = Math.max(...sent.map(p => p.y));
+    // The tone reaches the two edges, give or take a grid cell, and stops there.
+    expect(right).toBeGreaterThan(size.width - 40);
+    expect(right).toBeLessThanOrEqual(size.width + 8);
+    expect(bottom).toBeGreaterThan(size.height - 40);
+    expect(bottom).toBeLessThanOrEqual(size.height + 8);
+  });
+
+  it('hands the page with that size to the drawing', async () => {
+    await open(id);
+    await until(costShown);
+    await press('Fill');
+    expect(mockDevice.drawn!.page).toEqual({filePath: '/a.note', page: 0, size});
+  });
 });

@@ -2,7 +2,7 @@
 type: "[[task]]"
 id: TASK-0115
 title: "The pages behind a row have a message band of one line"
-status: backlog
+status: doing
 phase:
 owner: agent:claude
 created: 2026-12-29

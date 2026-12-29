@@ -8,6 +8,8 @@ import type {OutlineStroke} from '../src/tone';
  */
 type FakeElement = Record<string, unknown> & {numInPage?: number; userData?: string; layerNum?: number};
 const page = {elements: [] as FakeElement[], next: 1, deleted: [] as number[][], inserted: [] as number[], lasso: [] as FakeElement[], shapes: [] as unknown[]};
+/** What `getPageSize` answers, and what it was asked. */
+const pageSize = {result: {width: 1404, height: 1872}, asked: [] as unknown[]};
 
 jest.mock('sn-plugin-lib', () => {
   const ok = (result: unknown) => Promise.resolve({success: true, result});
@@ -16,6 +18,10 @@ jest.mock('sn-plugin-lib', () => {
     PluginNoteAPI: {saveCurrentNote: () => ok(true)},
     PluginCommAPI: {createElement: () => ok({type: 700}), reloadFile: () => ok(true), getCurrentFilePath: () => ok('/note/test.note'), getCurrentPageNum: () => ok(0), getLassoElements: () => ok(page.lasso), getLassoGeometries: () => ok(page.shapes)},
     PluginFileAPI: {
+      getPageSize: (...asked: unknown[]) => {
+        pageSize.asked = asked;
+        return ok(pageSize.result);
+      },
       getLayers: () =>
         ok([
           {layerId: -1, name: 'Background'},
@@ -40,7 +46,7 @@ jest.mock('sn-plugin-lib', () => {
   };
 });
 
-import {drawTone, readLassoOutline} from '../src/supernote';
+import {drawTone, readCurrentPage, readLassoOutline} from '../src/supernote';
 
 const PAGE_SIZE = {width: 1404, height: 1872};
 /** A closed square, 300 px wide, drawn as one stroke. */
@@ -226,5 +232,16 @@ describe('Reading the lassoed outline (TASK-0075)', () => {
   it('still skips tone the plugin drew, also when it has no points', async () => {
     page.lasso = [pen(1, [{x: 100, y: 100}, {x: 100, y: 400}], []), pen(2, [], [bar(100, 400, 100)], {userData: 'tf1|abc123|shape'})];
     expect((await readLassoOutline()).strokes.length).toBe(1);
+  });
+});
+
+describe('The page the screen works on (TASK-0114)', () => {
+  it.each([
+    ['a Nomad or an A5X', {width: 1404, height: 1872}],
+    ['a Manta', {width: 1920, height: 2560}],
+  ])('has the size getPageSize gave, as on %s', async (_model, size) => {
+    pageSize.result = size;
+    expect(await readCurrentPage()).toEqual({filePath: '/note/test.note', page: 0, size});
+    expect(pageSize.asked).toEqual(['/note/test.note', 0]);
   });
 });
