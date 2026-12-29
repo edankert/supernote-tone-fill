@@ -1199,8 +1199,11 @@ function App(): React.JSX.Element {
     </SettingRow>
   );
 
-  /** The band of the Tone, Shading and Shadow pages: what the fill costs, or that the tone is being worked out. */
-  const subPageBand = <StatusBand text={subBand(fillNow, foundShown ?? null)} />;
+  /**
+   * The band of the Tone, Shading and Shadow pages: what the fill costs, or that the tone is being worked out. It has room
+   * for one line, so the rows get the rest; only the main pages keep room for two.
+   */
+  const subPageBand = <StatusBand text={subBand(fillNow, foundShown ?? null)} lines={1} />;
 
   if (subPage === 'help') {
     return <Help tappedAt={helpTappedAt.current} onBack={() => setSubPage('main')} />;

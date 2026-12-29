@@ -103,12 +103,13 @@ jest.mock('../src/supernote', () => ({
 
 import App from '../App';
 import {BUTTON_EDGE_TONE, BUTTON_TONE_FILL} from '../src/buttons';
-import {LINE} from '../src/Look';
+import {LINE, bandHeight} from '../src/Look';
 import {MORE_BELOW_HEIGHT} from '../src/geometry';
 import {
   DEFAULT_EDGE_SETTINGS,
   DEFAULT_SETTINGS,
   FULL_PAGE_LAYER_MESSAGE,
+  OPEN_PAGE_LABEL,
   OVERVIEW_FRAME_LINE_PX,
   SAMPLE_FRAME,
   SLEEP_NOTICE,
@@ -935,4 +936,25 @@ describe.each([
     await press('Fill');
     expect(mockDevice.drawn!.page).toEqual({filePath: '/a.note', page: 0, size});
   });
+});
+
+/** Only the main pages keep room for two lines of messages; the pages behind a row give that room to their rows (TASK-0115). */
+it.each([
+  ['Shape tone', BUTTON_TONE_FILL, ['Tone', 'Shading']],
+  ['Edge tone', BUTTON_EDGE_TONE, ['Tone', 'Shadow']],
+] as const)('the band of %s has room for two lines, and of the pages behind its rows for one', async (_name, id, pages) => {
+  rememberSettings(DEFAULT_SETTINGS);
+  rememberEdgeSettings(DEFAULT_EDGE_SETTINGS);
+  const band = () => StyleSheet.flatten(byTestId('status-band')[0].props.style);
+  await open(id);
+  await until(costShown);
+  expect(band().minHeight).toBe(bandHeight(2));
+  for (const page of pages) {
+    await press(OPEN_PAGE_LABEL + ' ' + page);
+    expect(title()).toBe(page);
+    // At least one line: no fixed height, so a longer text is not cut off.
+    expect([page, band().minHeight, band().height, band().maxHeight]).toEqual([page, bandHeight(1), undefined, undefined]);
+    await press('Back');
+  }
+  expect(band().minHeight).toBe(bandHeight(2));
 });

@@ -63,7 +63,7 @@ counters:
 focus:
   phase: ""        # Active development phase (PHASE-### note link/ID preferred)
   feature: "FEAT-0017"
-  task: "TASK-0115"
+  task: ""
   issue: ""
   release: ""
 
@@ -199,7 +199,7 @@ items:
   tasks:
     TASK-0115:
       file: docs/features/smaller-supernotes/plan/tasks/TASK-0115-The-Pages-Behind-A-Row-Have-A-Band-Of-One-Line.md
-      status: doing
+      status: done
       parent: FEAT-0017
     TASK-0114:
       file: docs/features/smaller-supernotes/plan/tasks/TASK-0114-The-Findings-Of-The-Review-Of-The-Smaller-Screens.md
@@ -765,7 +765,7 @@ metrics:
     phases_total: 1
     phases_done: 0
     tasks_total: 115
-    tasks_done: 110
+    tasks_done: 111
     tests_total: 1
     tests_passing: 0
     tests_failing: 0
