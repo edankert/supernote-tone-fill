@@ -49,21 +49,21 @@ counters:
   CHG:
     last_date: 0
   DES: 0
-  FEAT: 16
+  FEAT: 17
   ISS: 7
   PHASE: 0
   REQ: 0
   RISK: 5
   REL: 2
-  TASK: 112
+  TASK: 113
   TST: 14
   WF: 0
 
 # Current focus (set when something is actively being worked).
 focus:
   phase: ""        # Active development phase (PHASE-### note link/ID preferred)
-  feature: "FEAT-0016"
-  task: ""
+  feature: "FEAT-0017"
+  task: "TASK-0113"
   issue: ""
   release: ""
 
@@ -71,6 +71,13 @@ focus:
 items:
   # Pruned by retention policy (ADR-0018); the notes remain the archive.
   features:
+    FEAT-0017:
+      file: "docs/features/smaller-supernotes/FEAT-0017-Tone-Fill-On-A-Nomad-And-An-A5X.md"
+      title: "Tone Fill works on a Nomad and an A5X"
+      status: doing
+      owner: "user:edwin"
+      tasks: ["TASK-0113"]
+      tests: ["TST-0001"]
     FEAT-0016:
       file: "docs/features/tone-fill-1-1-0-release/FEAT-0016-Tone-Fill-1-1-0-Release.md"
       title: "Tone Fill 1.1.0 is on GitHub and InkHub"
@@ -190,6 +197,10 @@ items:
       tests: ["TST-0001", "TST-0012"]
       risks: ["RISK-0001", "RISK-0004", "RISK-0005"]
   tasks:
+    TASK-0113:
+      file: docs/features/smaller-supernotes/plan/tasks/TASK-0113-Check-And-Mend-The-Pages-On-A-Smaller-Supernote.md
+      status: doing
+      parent: FEAT-0017
     TASK-0111:
       file: docs/features/tone-fill-1-1-0-release/plan/tasks/TASK-0111-Prepare-And-Publish-Tone-Fill-1-1-0.md
       status: done
@@ -741,11 +752,11 @@ items:
 
 metrics:
   counts:
-    features_total: 16
+    features_total: 17
     features_done: 14
     phases_total: 1
     phases_done: 0
-    tasks_total: 112
+    tasks_total: 113
     tasks_done: 108
     tests_total: 1
     tests_passing: 0
