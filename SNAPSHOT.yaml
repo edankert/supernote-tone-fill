@@ -62,7 +62,7 @@ counters:
 # Current focus (set when something is actively being worked).
 focus:
   phase: ""        # Active development phase (PHASE-### note link/ID preferred)
-  feature: "FEAT-0017"
+  feature: "FEAT-0016"
   task: ""
   issue: ""
   release: ""
@@ -74,7 +74,7 @@ items:
     FEAT-0017:
       file: "docs/features/smaller-supernotes/FEAT-0017-Tone-Fill-On-A-Nomad-And-An-A5X.md"
       title: "Tone Fill works on a Nomad and an A5X"
-      status: doing
+      status: done
       owner: "user:edwin"
       tasks: ["TASK-0113", "TASK-0114", "TASK-0115"]
       tests: ["TST-0001"]
@@ -761,7 +761,7 @@ items:
 metrics:
   counts:
     features_total: 17
-    features_done: 14
+    features_done: 15
     phases_total: 1
     phases_done: 0
     tasks_total: 115

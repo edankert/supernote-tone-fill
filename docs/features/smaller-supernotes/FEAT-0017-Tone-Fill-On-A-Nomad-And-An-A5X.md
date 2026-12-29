@@ -2,15 +2,15 @@
 type: "[[feature]]"
 id: FEAT-0017
 title: "Tone Fill works on a Nomad and an A5X"
-status: doing
+status: done
 phase:
 owner: user:edwin
 created: 2026-12-29
 updated: 2026-12-29
-reviewed_by: "round 1: two independent-reviewer sessions (claude-opus-5-6), clean context"
+reviewed_by: "round 1: two independent-reviewer sessions; round 2: one (all claude-opus-5-6), clean context"
 review_date: "2026-12-29"
-review_verdict: "changes-requested"
-review_round: "1"
+review_verdict: "approved"
+review_round: "2"
 source: ["Edwin, 2026-12-29, 19:01, said in the Comic Panels session and passed on by it: \"Can you make sure none of the other plugins would have issues when running them on the nomad (or A5X)?\""]
 goal: "Someone with a smaller Supernote can reach every setting of Tone Fill, and a fill fits their page."
 requirements: []
@@ -58,3 +58,5 @@ Round 1, 2026-12-29, on c6890c3, two reviewers with a clean context. **Changes r
 | TST-0001 fails when the page's own size is not used | **refuted**: with 1920 × 2560 in its place, every test the reviewers ran passed |
 
 [[TASK-0114-The-Findings-Of-The-Review-Of-The-Smaller-Screens]] adds the missing tests, also for what the reviewers noted besides: open drop-downs, settings other than the first ones, and text over a control.
+
+Round 2, 2026-12-29, on 884ccde, one reviewer with a clean context. **Approved.** The refuted claim is fixed: tests now check the size `readCurrentPage` returns, the size a fill is worked out from, and the page handed to the drawing. The reviewer read the tests and ran them (115 passed), but did not put the faults in again, because a hook refused the write. That each test fails with its fault is recorded by the author in [[TASK-0114-The-Findings-Of-The-Review-Of-The-Smaller-Screens]].
