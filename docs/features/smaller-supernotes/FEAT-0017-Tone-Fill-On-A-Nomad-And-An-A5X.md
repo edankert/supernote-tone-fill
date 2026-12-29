@@ -26,8 +26,13 @@ Someone with a Nomad or an A5X can use every page of Tone Fill. Both have a smal
 Out of scope: a tablet held sideways ("There is no need to consider sideways for these pages", Edwin, 2026-12-29), and smaller text or buttons. On a smaller screen a page may scroll (Edwin, 2026-12-17).
 
 ## Acceptance
-- [ ] At 749 × 998 units (Nomad) and 994 × 1325 (A5X), upright, every row of every page can be reached, and nothing passes the right edge or lies over something else.
-- [ ] A fill on a page of 1404 × 1872 pixels is worked out from that page's own size.
-- [ ] At 1024 × 1365 units (A5 X2) no page is laid out differently than before, except for a fault that is named in the task.
+- [x] At 749 × 998 units (Nomad) and 994 × 1325 (A5X), upright, every row of every page can be reached, and nothing passes the right edge or lies over something else.
+- [x] A fill on a page of 1404 × 1872 pixels is worked out from that page's own size.
+- [x] At 1024 × 1365 units (A5 X2) no page is laid out differently than before, except for a fault that is named in the task.
 
 Edwin has neither tablet, so this is checked in tests on the Mac. What only a real Nomad or A5X can show is listed in the task.
+
+## Verification
+- `npm test`, 2026-12-29: 23 suites and 1142 tests, 0 failed. The type check and the lint are clean.
+- No fault was found, so no code of the plugin changed. The new test file `__tests__/smaller-screens.test.tsx` lays out every page at the three windows.
+- The layout in that test is an estimate, compared with a screenshot of Edwin's A5 X2 in [[TASK-0113-Check-And-Mend-The-Pages-On-A-Smaller-Supernote]]. Nobody has run Tone Fill on a Nomad or an A5X.

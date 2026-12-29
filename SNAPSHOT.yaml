@@ -63,7 +63,7 @@ counters:
 focus:
   phase: ""        # Active development phase (PHASE-### note link/ID preferred)
   feature: "FEAT-0017"
-  task: "TASK-0113"
+  task: ""
   issue: ""
   release: ""
 
@@ -199,7 +199,7 @@ items:
   tasks:
     TASK-0113:
       file: docs/features/smaller-supernotes/plan/tasks/TASK-0113-Check-And-Mend-The-Pages-On-A-Smaller-Supernote.md
-      status: doing
+      status: done
       parent: FEAT-0017
     TASK-0111:
       file: docs/features/tone-fill-1-1-0-release/plan/tasks/TASK-0111-Prepare-And-Publish-Tone-Fill-1-1-0.md
@@ -757,7 +757,7 @@ metrics:
     phases_total: 1
     phases_done: 0
     tasks_total: 113
-    tasks_done: 108
+    tasks_done: 109
     tests_total: 1
     tests_passing: 0
     tests_failing: 0
