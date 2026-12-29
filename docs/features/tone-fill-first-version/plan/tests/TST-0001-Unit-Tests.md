@@ -5,7 +5,7 @@ title: "Unit tests"
 status: active
 owner: user:edwin
 created: 2026-12-12
-updated: 2026-12-28
+updated: 2026-12-29
 source: ["Edwin, 2026-12-12: \"Create the Tone Fill project and the initial plugin. (do not use any of the Palette code!)\""]
 scope: feature
 level: unit
@@ -89,3 +89,4 @@ Nothing here runs on a Supernote. What the device does is [[TST-0002-Tone-Fill-O
 - 2026-12-28, on the Mac, after TASK-0108 (tests that pick from the four drop-downs on the real pages and look at the "▼ More below" bar): `npm test` ran 22 suites and 1106 tests, 0 failed. `npx tsc --noEmit` and `npm run lint` are clean. No Kotlin changed.
 - 2026-12-28, on the Mac, after TASK-0109 (a test of the Layer page on a page with five layers, and one that counts a single band search with a background): `npm test` ran 22 suites and 1108 tests, 0 failed. `npx tsc --noEmit` and `npm run lint` are clean. No Kotlin changed.
 - 2026-12-28, on the Mac, after TASK-0110 (the warning about undo has a triangle and bold text): `npm test` ran 22 suites and 1114 tests, 0 failed. `npx tsc --noEmit` and `npm run lint` are clean. No Kotlin changed.
+- 2026-12-29, on the Mac, after TASK-0112 (the message band has room for two lines): `npm test` ran 22 suites and 1121 tests, 0 failed. `npx tsc --noEmit` and `npm run lint` are clean. No Kotlin changed.

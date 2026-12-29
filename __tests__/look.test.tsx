@@ -2,7 +2,7 @@
 import React from 'react';
 import {Pressable, StyleSheet, Text, View} from 'react-native';
 import TestRenderer, {act} from 'react-test-renderer';
-import {StatusBand, Tick, TickBox, TitleBar} from '../src/Look';
+import {BAND_HEIGHT, StatusBand, Tick, TickBox, TitleBar, bandHeight} from '../src/Look';
 
 let tree: TestRenderer.ReactTestRenderer;
 const show = (el: React.JSX.Element) =>
@@ -114,9 +114,9 @@ describe('the ticks', () => {
 describe('the status band', () => {
   const band = () => tree.root.findAll(n => n.type === View && n.props.testID === 'status-band')[0];
 
-  it('is at least one line high with the margin of 30 and its text 19', () => {
+  it('is at least two lines high with the margin of 30 and its text 19', () => {
     show(<StatusBand text="Found 1 vanishing point." />);
-    expect(flat(band())).toMatchObject({minHeight: 47, paddingHorizontal: 30, backgroundColor: '#ffffff'});
+    expect(flat(band())).toMatchObject({minHeight: 73, paddingHorizontal: 30, backgroundColor: '#ffffff'});
     expect(flat(band()).height).toBeUndefined();
     expect(flat(textNode('Found 1 vanishing point.'))).toMatchObject({fontSize: 19, lineHeight: 26, color: '#000000'});
   });
@@ -136,13 +136,42 @@ describe('the status band', () => {
 
   it('with squares keeps its least height, the step on one line at the left and the squares at the right', () => {
     show(<StatusBand text="Drawing 24 guides" squares="■□" />);
-    expect(flat(band())).toMatchObject({minHeight: 47, borderBottomWidth: 1, borderBottomColor: '#000000'});
+    expect(flat(band())).toMatchObject({minHeight: 73, borderBottomWidth: 1, borderBottomColor: '#000000'});
     expect(textsIn(band())).toEqual(['Drawing 24 guides', '■□']);
     expect(textNode('Drawing 24 guides').props.numberOfLines).toBe(1);
     expect(flat(textNode('Drawing 24 guides')).flex).toBe(1);
   });
 
-  it('shows a warning bold behind a black triangle with "!", one line high and with no other text', () => {
+  it('gives 47 as the least height for one line and 73 for two, which is the usual one', () => {
+    expect([bandHeight(1), bandHeight(2), BAND_HEIGHT]).toEqual([47, 73, 73]);
+  });
+
+  it.each([
+    ['a message', <StatusBand text="Found 1 vanishing point." onHelp={() => {}} />],
+    ['a warning', <StatusBand text="" warning="Undo will not work for this Draw." />],
+    ['the progress squares', <StatusBand text="Drawing 24 guides" squares="■□" />],
+  ])('is at least 73 high without `lines` for %s, with everything still at the top', (_, element) => {
+    show(element);
+    expect(flat(band())).toMatchObject({minHeight: 73});
+    expect([flat(band()).height, flat(band()).maxHeight, flat(band()).justifyContent]).toEqual([undefined, undefined, undefined]);
+  });
+
+  it.each([
+    ['a message', <StatusBand text="Found 1 vanishing point." lines={1} />],
+    ['the progress squares', <StatusBand text="Drawing 24 guides" squares="■□" lines={1} />],
+  ])('is at least 47 high with `lines` of 1 for %s', (_, element) => {
+    show(element);
+    expect(flat(band())).toMatchObject({minHeight: 47});
+  });
+
+  it('cuts nothing off a message of more than two lines', () => {
+    const long = 'A message of more than two lines. '.repeat(10);
+    show(<StatusBand text={long} />);
+    expect(textNode(long).props.numberOfLines).toBeUndefined();
+    expect([flat(band()).height, flat(band()).maxHeight]).toEqual([undefined, undefined]);
+  });
+
+  it('shows a warning bold behind a black triangle with "!", on one line and with no other text', () => {
     show(<StatusBand text="" warning="Undo will not work for this Draw." />);
     const sign = band().findAll(n => n.type === View && n.props.testID === 'warning-sign')[0];
     const shape = band().findAll(n => n.type === View && n.props.testID === 'warning-shape')[0];
@@ -156,7 +185,7 @@ describe('the status band', () => {
     expect(textsIn(band())).toEqual(['!', 'Undo will not work for this Draw.']);
     // The sign and its room above fit in one line of 26, so the band keeps its least height.
     expect((flat(sign).marginTop as number) + 23).toBeLessThanOrEqual(26);
-    expect(flat(band()).minHeight).toBe(47);
+    expect(flat(band()).minHeight).toBe(73);
   });
 
   it('puts another message under the warning, regular, and the "?" beside them', () => {

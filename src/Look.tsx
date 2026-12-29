@@ -35,15 +35,18 @@ export const BAR_HEIGHT = 72;
 /** The room under the last row of a page that does not scroll. */
 export const BOTTOM_ROOM = 28;
 /**
- * The height of one line of the status band, and the least height of the band: one line, its padding of 20 and the line
- * under the band, so nothing below it moves for a text that fits on one line. The area above the line is 46 high, the
- * least the "?" takes taps over. React Native counts a border in `minHeight`:
- * without the line here the empty band would be 1 lower than the band with a line of text.
+ * The height of one line of the status band. The band is at least two lines high: the least height is its lines of text,
+ * its padding of 20 and the line under the band, so nothing below it moves when a second line appears. The area above that
+ * line is then 72 high, and the "?" takes taps over all of it; with one line it is 46. React Native counts a border in
+ * `minHeight`: without the line here the empty band would be 1 lower than the band with text in it.
  */
 export const BAND_LINE = 26;
 /** The padding above and below the band's text. */
 const BAND_PAD = 10;
-export const BAND_HEIGHT = BAND_LINE + 2 * BAND_PAD + LINE;
+export function bandHeight(lines: number): number {
+  return lines * BAND_LINE + 2 * BAND_PAD + LINE;
+}
+export const BAND_HEIGHT = bandHeight(2);
 /** The round "?" of the band, with the sizes of the one in Supernote's Settings. */
 const HELP_SIZE = 28;
 const HELP_BORDER = 2.5;
@@ -121,17 +124,18 @@ function WarningSign(): React.JSX.Element {
 }
 
 /**
- * The band directly under the title bar, where every message stands. It is one line high and grows only for a longer
- * message, so none is cut off. With `squares`, the progress bar as text, `text` is the running step: one line at the
- * left, and the squares at the right. With `onHelp`, and no squares, a round "?" stands at the right end, level with the
- * first line, and takes taps over the whole height of the band. `warning` says what the next run does that the user may
- * not expect: it stands on the first line, bold, behind a black triangle with "!", and `text`, when it is not empty, goes
- * under it. While `squares` show, only the progress shows.
+ * The band directly under the title bar, where every message stands. It is at least two lines high, so what is below does
+ * not move when a second line appears (`lines` asks for another number), and it grows for a longer message, so none is
+ * cut off. The first line stays at the top. With `squares`, the progress bar as text, `text` is the running step: one line
+ * at the left, and the squares at the right. With `onHelp`, and no squares, a round "?" stands at the right end, level
+ * with the first line, and takes taps over the whole height of the band. `warning` says what the next run does that the
+ * user may not expect: it stands on the first line, bold, behind a black triangle with "!", and `text`, when it is not
+ * empty, goes under it. While `squares` show, only the progress shows.
  */
-export function StatusBand({text, warning, squares, onHelp}: {text: string; warning?: string; squares?: string; onHelp?: () => void}): React.JSX.Element {
+export function StatusBand({text, warning, squares, onHelp, lines = 2}: {text: string; warning?: string; squares?: string; onHelp?: () => void; lines?: number}): React.JSX.Element {
   const help = squares === undefined ? onHelp : undefined;
   return (
-    <View testID="status-band" style={[styles.band, help && styles.bandWithHelp]}>
+    <View testID="status-band" style={[styles.band, {minHeight: bandHeight(lines)}, help && styles.bandWithHelp]}>
       {squares === undefined ? (
         <>
           {warning ? (
@@ -202,7 +206,7 @@ const styles = StyleSheet.create({
   // The tip of ‹ stands at the margin.
   back: {height: BAR_HEIGHT, paddingLeft: MARGIN + BACK_OVERHANG, paddingRight: MARGIN, justifyContent: 'center'},
   backIcon: {width: BACK_SIZE, height: BACK_SIZE, borderLeftWidth: BACK_SIDE, borderBottomWidth: BACK_SIDE, borderColor: BLACK, transform: [{rotate: '45deg'}]},
-  band: {minHeight: BAND_HEIGHT, paddingHorizontal: MARGIN, paddingVertical: BAND_PAD, backgroundColor: WHITE, borderBottomWidth: LINE, borderBottomColor: BLACK},
+  band: {paddingHorizontal: MARGIN, paddingVertical: BAND_PAD, backgroundColor: WHITE, borderBottomWidth: LINE, borderBottomColor: BLACK},
   bandWithHelp: {flexDirection: 'row', alignItems: 'stretch'},
   // The area reaches over the band's padding to its edges: a touch outside the band would not arrive on Android.
   help: {marginTop: -BAND_PAD, marginBottom: -BAND_PAD, marginRight: -MARGIN, paddingLeft: HELP_REACH, paddingRight: MARGIN, paddingTop: BAND_PAD + (BAND_LINE - HELP_SIZE) / 2},
