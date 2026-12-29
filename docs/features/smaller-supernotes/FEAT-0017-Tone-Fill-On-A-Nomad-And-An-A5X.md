@@ -14,7 +14,7 @@ review_round: "1"
 source: ["Edwin, 2026-12-29, 19:01, said in the Comic Panels session and passed on by it: \"Can you make sure none of the other plugins would have issues when running them on the nomad (or A5X)?\""]
 goal: "Someone with a smaller Supernote can reach every setting of Tone Fill, and a fill fits their page."
 requirements: []
-tasks: ["[[TASK-0113-Check-And-Mend-The-Pages-On-A-Smaller-Supernote]]", "[[TASK-0114-The-Findings-Of-The-Review-Of-The-Smaller-Screens]]"]
+tasks: ["[[TASK-0113-Check-And-Mend-The-Pages-On-A-Smaller-Supernote]]", "[[TASK-0114-The-Findings-Of-The-Review-Of-The-Smaller-Screens]]", "[[TASK-0115-The-Pages-Behind-A-Row-Have-A-Band-Of-One-Line]]"]
 tests: ["[[TST-0001-Unit-Tests]]"]
 related: ["[[TASK-0112-The-Band-Has-Room-For-Two-Lines]]", "[[TST-0009-Drop-Downs-And-The-More-Below-Bar-On-Device]]"]
 ---
@@ -27,6 +27,7 @@ Someone with a Nomad or an A5X can use every page of Tone Fill. Both have a smal
 ## Scope
 - [[TASK-0113-Check-And-Mend-The-Pages-On-A-Smaller-Supernote]]: go through the checklist for a smaller Supernote, and mend what is wrong.
 - [[TASK-0114-The-Findings-Of-The-Review-Of-The-Smaller-Screens]]: the tests the review found missing.
+- [[TASK-0115-The-Pages-Behind-A-Row-Have-A-Band-Of-One-Line]]: more room for the rows on the pages behind a row.
 
 Out of scope: a tablet held sideways ("There is no need to consider sideways for these pages", Edwin, 2026-12-29), and smaller text or buttons. On a smaller screen a page may scroll (Edwin, 2026-12-17).
 
