@@ -11,6 +11,7 @@ reviewed_by: "round 1: two independent-reviewer sessions; round 2: one (all clau
 review_date: "2026-12-29"
 review_verdict: "approved"
 review_round: "2"
+acceptance_exception: "Only a Nomad or an A5X can show this on a tablet, and Edwin has neither. The tests lay out every page at both sizes."
 source: ["Edwin, 2026-12-29, 19:01, said in the Comic Panels session and passed on by it: \"Can you make sure none of the other plugins would have issues when running them on the nomad (or A5X)?\""]
 goal: "Someone with a smaller Supernote can reach every setting of Tone Fill, and a fill fits their page."
 requirements: []
