@@ -34,7 +34,7 @@ Out of scope: another arrangement of a page, such as the sample beside the rows.
 - [x] Upright, no page is laid out differently than before.
 - [x] A page opened from a row starts at its top, and going back shows the page before where the user left it.
 - [x] An open drop-down list shows the chosen value, and closes when the tablet is turned.
-- [ ] Edwin has used Tone Fill sideways on the Manta.
+- [ ] Edwin has used Tone Fill sideways on the Manta. Build 1.1.1 is in `MyStyle` on the Manta since 2026-12-30, 11:44, for this.
 
 ## Verification
 - `npm test`, 2026-12-30: 25 suites and 1289 tests, 0 failed. The type check and the lint are clean.
