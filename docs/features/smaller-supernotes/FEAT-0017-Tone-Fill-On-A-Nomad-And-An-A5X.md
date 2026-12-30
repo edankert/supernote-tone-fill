@@ -6,7 +6,7 @@ status: done
 phase:
 owner: user:edwin
 created: 2026-12-29
-updated: 2026-12-29
+updated: "2026-12-30"
 reviewed_by: "round 1: two independent-reviewer sessions; round 2: one (all claude-opus-5-6), clean context"
 review_date: "2026-12-29"
 review_verdict: "approved"
@@ -61,3 +61,9 @@ Round 1, 2026-12-29, on c6890c3, two reviewers with a clean context. **Changes r
 [[TASK-0114-The-Findings-Of-The-Review-Of-The-Smaller-Screens]] adds the missing tests, also for what the reviewers noted besides: open drop-downs, settings other than the first ones, and text over a control.
 
 Round 2, 2026-12-29, on 884ccde, one reviewer with a clean context. **Approved.** The refuted claim is fixed: tests now check the size `readCurrentPage` returns, the size a fill is worked out from, and the page handed to the drawing. The reviewer read the tests and ran them (115 passed), but did not put the faults in again, because a hook refused the write. That each test fails with its fault is recorded by the author in [[TASK-0114-The-Findings-Of-The-Review-Of-The-Smaller-Screens]].
+
+## Decision record
+
+> [!note] Answered in the bar, asked by agent:claude — 2026-12-30 (user:edwin)
+> May I commit the new rules in CLAUDE.md, with sideways added?
+> → Accept — option 1: Yes, commit both, and make the rule say upright and sideways (proposed)
