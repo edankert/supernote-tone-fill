@@ -49,21 +49,21 @@ counters:
   CHG:
     last_date: 0
   DES: 0
-  FEAT: 17
+  FEAT: 18
   ISS: 7
   PHASE: 0
   REQ: 0
   RISK: 5
   REL: 2
-  TASK: 116
+  TASK: 117
   TST: 14
   WF: 0
 
 # Current focus (set when something is actively being worked).
 focus:
   phase: ""        # Active development phase (PHASE-### note link/ID preferred)
-  feature: "FEAT-0016"
-  task: ""
+  feature: "FEAT-0018"
+  task: "TASK-0117"
   issue: ""
   release: ""
 
@@ -71,6 +71,13 @@ focus:
 items:
   # Pruned by retention policy (ADR-0018); the notes remain the archive.
   features:
+    FEAT-0018:
+      file: "docs/features/tone-fill-sideways/FEAT-0018-Tone-Fill-On-A-Tablet-Held-Sideways.md"
+      title: "Tone Fill works on a tablet held sideways"
+      status: doing
+      owner: "user:edwin"
+      tasks: ["TASK-0117"]
+      tests: ["TST-0001"]
     FEAT-0017:
       file: "docs/features/smaller-supernotes/FEAT-0017-Tone-Fill-On-A-Nomad-And-An-A5X.md"
       title: "Tone Fill works on a Nomad and an A5X"
@@ -197,6 +204,10 @@ items:
       tests: ["TST-0001", "TST-0012"]
       risks: ["RISK-0001", "RISK-0004", "RISK-0005"]
   tasks:
+    TASK-0117:
+      file: docs/features/tone-fill-sideways/plan/tasks/TASK-0117-Check-And-Mend-The-Pages-On-A-Tablet-Held-Sideways.md
+      status: doing
+      parent: FEAT-0018
     TASK-0115:
       file: docs/features/smaller-supernotes/plan/tasks/TASK-0115-The-Pages-Behind-A-Row-Have-A-Band-Of-One-Line.md
       status: done
@@ -760,11 +771,11 @@ items:
 
 metrics:
   counts:
-    features_total: 17
+    features_total: 18
     features_done: 15
     phases_total: 1
     phases_done: 0
-    tasks_total: 116
+    tasks_total: 117
     tasks_done: 112
     tests_total: 1
     tests_passing: 0
