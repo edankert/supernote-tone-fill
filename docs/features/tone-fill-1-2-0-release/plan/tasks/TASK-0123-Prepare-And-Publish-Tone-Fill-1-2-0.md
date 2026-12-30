@@ -23,8 +23,8 @@ tests: ["[[TST-0001-Unit-Tests]]", "[[TST-0015-Tone-Fill-1-2-0-Installs-From-The
 This task writes the release note, makes the build and prepares the texts and the picture. Publishing waits for Edwin's word, and the InkHub upload is Edwin's own.
 
 ## Definition of Done
-- [ ] [[REL-0003-v1.2.0]] is filled in: features, issues, what was not seen on the tablet, and the text for the release page.
-- [ ] The build is made with `PLUGIN_VERSION=1.2.0 npm run build:plugin`, holds no local path and no e-mail address, and is on the tablet. Its md5 is in the release note.
+- [x] [[REL-0003-v1.2.0]] is filled in: features, issues, what was not seen on the tablet, and the text for the release page.
+- [x] The build is made with `PLUGIN_VERSION=1.2.0 npm run build:plugin`, holds no local path and no e-mail address, and is on the tablet. Its md5 is in the release note.
 - [ ] Edwin has done the short check in the release note.
 - [ ] `docs/images/shape-tone-screen.png` shows the Shape tone screen of 1.2.0.
 - [ ] Edwin has said that it can be published, quoted here.
