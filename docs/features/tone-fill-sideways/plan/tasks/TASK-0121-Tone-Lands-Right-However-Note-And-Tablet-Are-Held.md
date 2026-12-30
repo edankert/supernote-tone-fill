@@ -71,12 +71,11 @@ Each fill that shrinks and grows back may move the nearby tone it takes along by
 Only a tablet can show these: that marks and pen width grow back in Tone Fill; what `getStickerSize` answers for a small sticker; whether marks that all lie past the short side bring a selection box; whether a mark at the page edge stays inside the lasso of the next Replace; and everything on the A5X and the Nomad, which have not been tried.
 
 ## Handoff
-2026-12-30, 12:06. The code is written, checked and committed as f9dac6f, on this computer only. The task waits for Edwin's trial on the Manta.
+2026-12-30, 13:15. The code is written, checked and committed as f9dac6f, on this computer only. Build 1.1.2 (code 54) holds it and is in `MyStyle` on the Manta since 13:14, md5 36db9c6f2bba3efe2e7ee7eaacf42d37 on both sides. The task waits for Edwin's trial on the Manta.
 
-- **Done:** the repair and its tests. Build 1.1.1, on the Manta since 11:44, does not have it.
-- **Next:** Edwin's answer to card 371f9f51dc8a, "Shall I build Tone Fill 1.1.2 with the sideways repair and put it on your Manta?" After a yes: `npm run build:plugin`, `npm run install:device`, commit the version. The tablet names itself "Supernote Nomad" over USB, but it is the Manta (REF-0009).
-- **Then Edwin tries:** a fill on an upright note with the tablet sideways; a large fill and a small one near the right edge on a sideways note with the tablet upright; Replace on one of them, then undo.
+- **Done:** the repair, its tests, the build and the copy to the Manta.
+- **Next, Edwin** installs 1.1.2 on the tablet from `MyStyle` and tries: a fill on an upright note with the tablet sideways; a large fill and a small one near the right edge on a sideways note with the tablet upright; Replace on one of them, then undo.
 - **Read in the log:** the line "fill: sticker size …, box …, placed at share …". It shows what `getStickerSize` answers for a small sticker, and whether marks past the short side bring a box.
 - **After a good trial:** tick the last box here and the two in [[FEAT-0018-Tone-Fill-On-A-Tablet-Held-Sideways]], set this task `done` and [[ISS-0008-Tone-Lands-Wrong-When-The-Note-Or-The-Tablet-Is-Sideways]] `fixed`, add a change note, and start the independent review of the feature.
 - **Set aside:** asking how the tablet is held, or using the window's size, because the box tells it by itself; resizing a box that was placed whole, because that shrinks the marks by about 2 %; changing the Kotlin, because it was not needed.
-- **Edwin's decisions:** none on this repair yet. Edwin has not said yes to build 1.1.2 or to pushing the commits.
+- **Edwin's decisions:** 2026-12-30, on card 371f9f51dc8a: "Yes, build 1.1.2 and install it". Edwin has not said yes to pushing the commits.

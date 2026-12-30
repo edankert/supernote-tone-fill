@@ -35,7 +35,7 @@ Out of scope: another arrangement of a page, such as the sample beside the rows.
 - [x] A page opened from a row starts at its top, and going back shows the page before where the user left it.
 - [x] An open drop-down list shows the chosen value, and closes when the tablet is turned.
 - [ ] A fill has its right size and place, however the note and the tablet are held ([[TASK-0121-Tone-Lands-Right-However-Note-And-Tablet-Are-Held]]).
-- [ ] Edwin has used Tone Fill sideways on the Manta. Build 1.1.1 is in `MyStyle` on the Manta since 2026-12-30, 11:44, for this.
+- [ ] Edwin has used Tone Fill sideways on the Manta. Build 1.1.2, with the repair of [[TASK-0121-Tone-Lands-Right-However-Note-And-Tablet-Are-Held]], is in `MyStyle` on the Manta since 2026-12-30, 13:14, for this. Build 1.1.1 was there from 11:44; the device log shows no fill with it.
 
 ## Verification
 - `npm test`, 2026-12-30: 25 suites and 1289 tests, 0 failed. The type check and the lint are clean.
@@ -52,3 +52,7 @@ Out of scope: another arrangement of a page, such as the sample beside the rows.
 > [!note] Answered in the bar, asked by agent:claude — 2026-12-30 (user:edwin)
 > Shall I make a test build with all of this for your Manta?
 > → Accept — option 1: Yes, build it and install it when the tablet is connected (proposed)
+
+> [!note] Answered in the bar, asked by agent:claude — 2026-12-30 (user:edwin)
+> Shall I build Tone Fill 1.1.2 with the sideways repair and put it on your Manta?
+> → Accept — option 1: Yes, build 1.1.2 and install it (proposed)
