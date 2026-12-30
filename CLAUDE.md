@@ -60,7 +60,7 @@ These files contain detailed rules. Read them when performing the related operat
 
 ## Project-specific notes
 
-Before writing or changing code that calls the Supernote, read the guide `../supernote-plugins-common/docs/reference/REF-0019-How-To-Build-A-Supernote-Plugin.md`, in the repo `supernote-plugins-common` next to this one. It tells how to build a plugin with `sn-plugin-lib`, which rules keep the user's ink safe, and what each call was seen to do on a Supernote.
+Before writing or changing code that calls the Supernote, read the guide REF-0019, "How To Build A Supernote Plugin", in `docs/reference` of the repo `supernote-plugins-common` next to this one. It tells how to build a plugin with `sn-plugin-lib`, which rules keep the user's ink safe, and what each call was seen to do on a Supernote.
 
 **Every new or changed page and function must work on three Supernote models, held upright and sideways: the Manta, the A5X and the Nomad** (Edwin, 2026-12-29: "make sure future pages and functionality support all 3"; 2026-12-30, on this rule: upright and sideways). Before its task is done, test its pages in windows of 1024 × 1365, 994 × 1325 and 749 × 998 units, and in the same three turned sideways: 1365 × 1024, 1325 × 994 and 998 × 749. Test what it does on the note on a page of 1404 × 1872 pixels too, and on that page turned sideways, 1872 × 1404. The sizes and the full check are in REF-0009, "Screen Sizes And The Supernote Models", in `docs/reference` of `supernote-plugins-common`, under "The check for every page and function". Only a Manta is there to try things on, so never say that something was tried on the other two.
 

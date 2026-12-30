@@ -8,6 +8,7 @@ owner: user:edwin
 reviewed_by: "round 1: two independent-reviewer sessions; round 2: one (all claude-opus-5-6), clean context"
 review_date: "2026-12-30"
 review_verdict: "approved"
+acceptance_exception: "Edwin tried build 1.1.2 sideways on the Manta on 2026-12-30: \"done, all checked and they all work\". The steps are in TASK-0121."
 created: 2026-12-30
 updated: "2026-12-30"
 source: ["Edwin, 2026-12-30, said in the Comic Panels session, read in REF-0009 of supernote-plugins-common: \"We need to support both orientations\" and \"Also the settings pages all need to support landscape as well. (which means that more will need to support the more below message)\""]
