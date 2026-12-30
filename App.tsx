@@ -12,6 +12,7 @@ import {Dimensions, Image, PanResponder, PixelRatio, Pressable, StyleSheet, Text
 import {PluginManager} from 'sn-plugin-lib';
 import {DropDown, DropDownHost} from './src/DropDown';
 import {HelpPage} from './src/HelpPage';
+import {KeyboardRoom} from './src/KeyboardRoom';
 import {HELP_TITLE, helpTopics, withoutLines} from './src/helpTopics';
 import {ListWindow} from './src/ListWindow';
 import {BLACK, FRAME, INDENT_SENTENCE_SIZE, LINE, MARGIN, OFF_OPACITY, SENTENCE_SIZE, StatusBand, TEXT_SIZE, Tick, TitleBar, WHITE} from './src/Look';
@@ -511,6 +512,8 @@ function App(): React.JSX.Element {
   const [awake, setAwake] = useState<AwakeNews>({asked: false, sleptWhileHeld: false});
   /** Counts the openings: it is in the key of every piece of work, so nothing from an earlier opening is current. */
   const [opening, setOpening] = useState(0);
+  /** Where the main page's list stands, for going back to it from another page. Those start at their top (TASK-0118). */
+  const mainPlace = useRef(0);
   /** The times of the taps not yet taken up by the work (see the work's effect below). */
   const tapsWaiting = useRef<number[]>([]);
   /** The time of the tap being handled, so its changes to two groups of settings count as one tap (oneTap). */
@@ -589,6 +592,7 @@ function App(): React.JSX.Element {
         tapsAnswered.current = null;
         setOpening(n => n + 1);
         setSubPage('main');
+        mainPlace.current = 0;
         setMessage('');
         setStep(null);
         setPage(null);
@@ -1217,7 +1221,7 @@ function App(): React.JSX.Element {
           <TitleBar title="Tone" onBack={() => setSubPage('main')} />
           {subPageBand}
           {sampleRow}
-          <ListWindow>
+          <ListWindow key="tone">
             {kind === 'edge'
               ? dropDownRow('style', STYLE_CHOICES, settings.preset, v =>
                   oneTap(tapScope.current, Date.now(), () => {
@@ -1255,7 +1259,7 @@ function App(): React.JSX.Element {
           <TitleBar title={ROW_NAMES.fade} onBack={() => setSubPage('main')} />
           {subPageBand}
           {sampleRow}
-          <ListWindow>
+          <ListWindow key="fade">
             {fadePageRow(
               'shading',
               choiceGroup(SHADING_CHOICES, shading, v => change({shading: v})),
@@ -1294,7 +1298,7 @@ function App(): React.JSX.Element {
         <TitleBar title={SHADOW_PAGE_TITLE} onBack={() => setSubPage('main')} />
         {subPageBand}
         {sampleRow}
-        <ListWindow>
+        <ListWindow key="shadow">
           {shadowPageRow('light', lightPad('shadow'))}
           {shadowPageRow(
             'shadowKind',
@@ -1321,7 +1325,7 @@ function App(): React.JSX.Element {
     return (
       <View style={styles.container}>
         <TitleBar title="Layer" onBack={() => setSubPage('main')} />
-        <ListWindow>
+        <ListWindow key="layer">
           {layersTopFirst(layers ?? []).map(l => (
             <SettingRow
               key={l.layerId}
@@ -1348,6 +1352,8 @@ function App(): React.JSX.Element {
               <TextInput style={styles.nameInput} value={newName} onChangeText={t => pickLayer('new', t)} placeholder="Layer name" placeholderTextColor="#777777" autoCorrect={false} />
             </View>
           )}
+          {/* So the name box can be scrolled up past the keyboard. */}
+          <KeyboardRoom />
         </ListWindow>
       </View>
     );
@@ -1373,7 +1379,7 @@ function App(): React.JSX.Element {
       <StatusBand text={band.text} warning={band.warning} squares={band.squares} onHelp={busy ? undefined : openHelp} />
       {band.second !== undefined && <StatusBand text={band.second} />}
       {settingsShown && sampleRow}
-      <ListWindow>
+      <ListWindow key={'main ' + opening} place={mainPlace}>
         {settingsShown && kind === 'edge' && (
           <>
             {toneRow}

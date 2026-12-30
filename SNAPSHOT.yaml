@@ -55,7 +55,7 @@ counters:
   REQ: 0
   RISK: 5
   REL: 2
-  TASK: 118
+  TASK: 119
   TST: 14
   WF: 0
 
@@ -63,7 +63,7 @@ counters:
 focus:
   phase: ""        # Active development phase (PHASE-### note link/ID preferred)
   feature: "FEAT-0018"
-  task: "TASK-0118"
+  task: ""
   issue: ""
   release: ""
 
@@ -83,7 +83,7 @@ items:
       title: "Tone Fill works on a tablet held sideways"
       status: doing
       owner: "user:edwin"
-      tasks: ["TASK-0117", "TASK-0118"]
+      tasks: ["TASK-0117", "TASK-0118", "TASK-0119"]
       tests: ["TST-0001"]
     FEAT-0017:
       file: "docs/features/smaller-supernotes/FEAT-0017-Tone-Fill-On-A-Nomad-And-An-A5X.md"
@@ -211,9 +211,13 @@ items:
       tests: ["TST-0001", "TST-0012"]
       risks: ["RISK-0001", "RISK-0004", "RISK-0005"]
   tasks:
+    TASK-0119:
+      file: docs/features/tone-fill-sideways/plan/tasks/TASK-0119-The-Drop-Down-Opens-At-The-Chosen-Value.md
+      status: backlog
+      parent: FEAT-0018
     TASK-0118:
       file: docs/features/tone-fill-sideways/plan/tasks/TASK-0118-Every-List-Stands-At-The-Right-Place.md
-      status: doing
+      status: done
       parent: FEAT-0018
     TASK-0117:
       file: docs/features/tone-fill-sideways/plan/tasks/TASK-0117-Check-And-Mend-The-Pages-On-A-Tablet-Held-Sideways.md
@@ -786,8 +790,8 @@ metrics:
     features_done: 15
     phases_total: 1
     phases_done: 0
-    tasks_total: 118
-    tasks_done: 113
+    tasks_total: 119
+    tasks_done: 114
     tests_total: 1
     tests_passing: 0
     tests_failing: 0

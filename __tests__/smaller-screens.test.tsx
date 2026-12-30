@@ -543,6 +543,7 @@ describe.each(WINDOWS)('on $model, $width x $height', ({width, height, scale, pa
     plan.rememberSettings({...plan.DEFAULT_SETTINGS, shading: 'form'});
     await open(buttons[button]);
     await ready();
+    const short: string[] = [];
     for (const [page, names] of pages) {
       await press(plan.OPEN_PAGE_LABEL + ' ' + page);
       await until(() => words().some(w => w.startsWith('This fill: ')));
@@ -572,6 +573,11 @@ describe.each(WINDOWS)('on $model, $width x $height', ({width, height, scale, pa
           expect([where, Math.round(at.left + at.width)]).toEqual([where, Math.round(control.left + control.width)]);
           expect([where, at.left >= -0.01 && at.left + at.width <= width + 0.01]).toEqual([where, true]);
           expect([where, at.top >= -0.01, at.top + at.height <= height + 0.01]).toEqual([where, true, true]);
+          // Whichever choice is chosen shows without scrolling: the list is as high as all its choices (TASK-0118).
+          const choices = tree.root.findAll(n => n.type === RN.View && n.props.testID === 'dropDown-list')[0].findAllByType(RN.Pressable);
+          if (at.height < choices.length * 64) {
+            short.push(where + ': ' + Math.floor(at.height / 64) + ' of ' + choices.length);
+          }
           // At least one whole choice shows.
           expect(at.height).toBeGreaterThanOrEqual(64);
           await press('Close the list');
@@ -579,6 +585,9 @@ describe.each(WINDOWS)('on $model, $width x $height', ({width, height, scale, pa
       }
       await press('Back');
     }
+    // On a Nomad held sideways the Pattern list is one or two choices short when its control stands mid-screen, so a chosen
+    // Layered or Strokes is reached by scrolling the list. The list comes from a shared file (TASK-0118).
+    expect(short).toEqual(height !== 749 ? [] : [button === 'BUTTON_TONE_FILL' ? 'Pattern at 365: 5 of 6' : 'Pattern at 365: 5 of 7']);
   });
 
   describe('loaded with the tablet held the other way, then turned', () => {

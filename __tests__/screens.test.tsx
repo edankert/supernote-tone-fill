@@ -3,7 +3,7 @@
  * replaced, so a test can hold a read or a fill open. The tone maths is the plugin's own, in JavaScript.
  */
 import React from 'react';
-import {Dimensions, PixelRatio, Pressable, ScrollView, StyleSheet, Text, View} from 'react-native';
+import {DeviceEventEmitter, Dimensions, PixelRatio, Pressable, ScrollView, StyleSheet, Text, TextInput, View} from 'react-native';
 import TestRenderer, {act} from 'react-test-renderer';
 
 let mockPress: (e: {id: number}) => void;
@@ -859,6 +859,131 @@ it('the "▼ More below" bar shows while part of a row is hidden, under a line a
     scroll('onScroll', 400);
     expect(moreBar()).toEqual([]);
   }
+});
+
+/** Where a list stands (TASK-0118). Jest has no layout engine: each list is told its window, content and scroll. */
+const WINDOW = 500;
+const CONTENT = 900 + MORE_BELOW_HEIGHT;
+const theList = () => tree.root.findByType(ScrollView);
+/** The calls made to any list's scrollTo, which the jest preset shares between them. */
+const movedTo = () => ((theList().instance as unknown as {scrollTo: jest.Mock}).scrollTo.mock.calls as {y: number}[][]).map(c => c[0].y);
+const forget = () => (theList().instance as unknown as {scrollTo: jest.Mock}).scrollTo.mockClear();
+const laidOut = () =>
+  act(() => {
+    theList().props.onLayout({nativeEvent: {layout: {height: WINDOW}}});
+    theList().props.onContentSizeChange(0, CONTENT);
+  });
+const scrollList = (y: number) => act(() => theList().props.onScroll({nativeEvent: {contentOffset: {y}}}));
+const moreBelow = () => texts(tree.root).includes('▼ More below');
+const back = () => press('Back');
+
+const PAGES: [string, number, string[]][] = [
+  ['Shape tone', BUTTON_TONE_FILL, ['Change Tone', 'Change Shading', 'Layer', 'Help']],
+  ['Edge tone', BUTTON_EDGE_TONE, ['Change Tone', 'Change Shadow', 'Layer', 'Help']],
+];
+
+describe.each(PAGES)('%s: where a list stands', (_name, id, rows) => {
+  // A layer picked from its row is remembered for the next opening.
+  beforeEach(() => rememberSettings(DEFAULT_SETTINGS));
+  const openMain = async () => {
+    await open(id);
+    await until(costShown);
+    forget();
+    laidOut();
+    expect(movedTo()).toEqual([]);
+  };
+
+  it('going back from a page shows the main page where the user left it', async () => {
+    await openMain();
+    for (const [i, row] of rows.entries()) {
+      const y = 100 + 10 * i;
+      scrollList(y);
+      await press(row);
+      forget();
+      await back();
+      laidOut();
+      expect([row, movedTo()]).toEqual([row, [y]]);
+      expect([row, moreBelow()]).toEqual([row, true]);
+    }
+    // A layer picked from its row goes back too.
+    scrollList(CONTENT - WINDOW);
+    await press('Layer');
+    forget();
+    await press('Main Layer');
+    laidOut();
+    expect(movedTo()).toEqual([CONTENT - WINDOW]);
+    expect(moreBelow()).toBe(false);
+  });
+
+  it('a page opened from a row starts at its top, also the second time', async () => {
+    await openMain();
+    for (const row of rows) {
+      scrollList(200);
+      for (const time of [1, 2]) {
+        forget();
+        await press(row);
+        laidOut();
+        expect([row, time, movedTo(), moreBelow()]).toEqual([row, time, [], true]);
+        scrollList(CONTENT - WINDOW);
+        await back();
+      }
+    }
+  });
+
+  it('a new opening starts at the top, from the main page and from another page', async () => {
+    await openMain();
+    for (const from of [null, 'Change Tone']) {
+      scrollList(200);
+      if (from) {
+        await press(from);
+      }
+      const before = from ? null : theList().instance;
+      forget();
+      act(() => mockPress({id}));
+      await settle();
+      await until(costShown);
+      laidOut();
+      expect([from, movedTo(), moreBelow()]).toEqual([from, [], true]);
+      // A new list: the one on the screen would keep its offset.
+      expect(theList().instance).not.toBe(before);
+    }
+  });
+
+  it('at the end of every page the last row has the room of the bar under it, and the bar is gone', async () => {
+    await openMain();
+    for (const row of [null, ...rows]) {
+      if (row) {
+        await press(row);
+      }
+      expect([row, StyleSheet.flatten(theList().props.contentContainerStyle).paddingBottom]).toEqual([row, MORE_BELOW_HEIGHT]);
+      laidOut();
+      scrollList(CONTENT - WINDOW);
+      expect([row, moreBelow()]).toEqual([row, false]);
+      if (row) {
+        await back();
+      }
+    }
+  });
+});
+
+it('the Layer page gets as much room at its end as the reported keyboard is high (TASK-0118)', async () => {
+  await open(BUTTON_TONE_FILL);
+  await until(costShown);
+  await press('Layer');
+  await press('+ New layer');
+  const room = () => byTestId('keyboard-room');
+  expect(room()).toEqual([]);
+  act(() => {
+    DeviceEventEmitter.emit('keyboardDidShow', {endCoordinates: {height: 300}});
+  });
+  // In the list, after the name box, so the box can be scrolled up past the keyboard.
+  const inList = theList().findAll(n => n.type === TextInput || (n.type === View && n.props.testID === 'keyboard-room'));
+  expect(inList.map(n => n.type === TextInput)).toEqual([true, false]);
+  expect(StyleSheet.flatten(room()[0].props.style).height).toBe(300);
+  act(() => {
+    DeviceEventEmitter.emit('keyboardDidHide', {});
+  });
+  expect(room()).toEqual([]);
 });
 
 it.each([
