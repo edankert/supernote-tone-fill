@@ -27,6 +27,8 @@ import {
   fallbackKinds,
   boundsOfMarks,
   boxFor,
+  placedShare,
+  stickerShift,
   lassoBox,
   sameBox,
   FILL_FIXED_SECONDS,
@@ -949,6 +951,31 @@ describe('around a fill', () => {
     expect(undoNotice([1], null, 'replace')).toBeNull();
     expect(undoNotice(null, tone, 'replace')).toBeNull();
   });
+  it('reads from the box whether a sticker was placed smaller, by the sticker\'s size or else by the marks (TASK-0121)', () => {
+    const page = {width: 1920, height: 2560};
+    const sideways = {width: 2560, height: 1920};
+    const all = {left: 0, top: 0, right: 1920, bottom: 2560};
+    expect(placedShare(all, {left: 236, top: 316, right: 1684, bottom: 2243}, page, {width: 1930, height: 2570})).toBe(0.75);
+    expect(placedShare(all, {left: -5, top: -5, right: 1925, bottom: 2565}, page, {width: 1930, height: 2570})).toBe(1);
+    // A sideways page: the marks count only as far as the short side.
+    expect(placedShare({left: 0, top: 0, right: 2560, bottom: 1920}, {left: 0, top: 0, right: 1447, bottom: 1449}, sideways, null)).toBe(0.75);
+    expect(placedShare({left: 0, top: 0, right: 2560, bottom: 300}, {left: 0, top: 0, right: 1930, bottom: 312}, sideways, null)).toBe(1);
+    // A tiny fill: the sticker's size still tells, the marks' size may not.
+    const dot = {left: 500, top: 700, right: 501, bottom: 700};
+    expect(placedShare(dot, {left: 0, top: 0, right: 13, bottom: 12}, page, {width: 17, height: 16})).toBe(0.75);
+    expect(placedShare(dot, {left: 0, top: 0, right: 17, bottom: 16}, page, {width: 17, height: 16})).toBe(1);
+  });
+
+  it('moves the marks left only on a sideways page that they reach past the short side of, and places a cut box by its left edge (TASK-0121)', () => {
+    const sideways = {width: 2560, height: 1920};
+    expect(stickerShift({left: 1500.7, top: 0, right: 2100, bottom: 100}, sideways)).toBe(1500);
+    expect(stickerShift({left: 1500, top: 0, right: 1920, bottom: 100}, sideways)).toBe(0);
+    expect(stickerShift({left: 1500, top: 0, right: 1919, bottom: 2500}, {width: 1920, height: 2560})).toBe(0);
+    expect(stickerShift({left: 1500, top: 0, right: 2100, bottom: 100}, undefined)).toBe(0);
+    const marks = {left: 100, top: 500, right: 2400, bottom: 900};
+    expect(boxFor(marks, {left: 0, top: 0, right: 1447, bottom: 309}, sideways, 0.75)).toEqual({left: 94, top: 494, right: 2023, bottom: 906});
+  });
+
   it('places a sticker by the middle of its marks, at the box\'s own size', () => {
     const box = {left: 900, top: 1200, right: 1020, bottom: 1360};
     expect(boxFor({left: 100, top: 200, right: 500, bottom: 400}, box)).toEqual({left: 240, top: 220, right: 360, bottom: 380});
@@ -5029,5 +5056,22 @@ describe('what the dialog says after a fill that went wrong (TASK-0120)', () => 
     expect(failedText(userError(layerFailedMessage('Tone')))).toBe(layerFailedMessage('Tone'));
     expect(failedText(new Error('getLayers failed: refused (code 1)'))).toBe('The fill failed. Nothing was drawn.');
     expect(failedText(undefined)).toBe('The fill failed. Nothing was drawn.');
+  });
+});
+
+describe("a sticker's size that is not cut at the short side of a sideways page (TASK-0121)", () => {
+  const page = {width: 2560, height: 1920};
+  const whole = {left: 0, top: 0, right: 2559, bottom: 1919};
+  it.each([
+    ['cut, as the Manta gave it', {width: 1930, height: 1932}],
+    ['not cut', {width: 2570, height: 1932}],
+  ])('tells a whole box from a shrunken one: %s', (_name, sticker) => {
+    expect(placedShare(whole, {left: 315, top: -6, right: 2245, bottom: 1926}, page, sticker)).toBe(1);
+    expect(placedShare(whole, {left: 556, top: 235, right: 2003, bottom: 1684}, page, sticker)).toBe(0.75);
+  });
+  it('the same for marks that are wide and low', () => {
+    const low = {left: 0, top: 900, right: 2559, bottom: 1000};
+    expect(placedShare(low, {left: 315, top: 904, right: 2245, bottom: 1016}, page, {width: 2570, height: 112})).toBe(1);
+    expect(placedShare(low, {left: 556, top: 918, right: 2003, bottom: 1002}, page, {width: 2570, height: 112})).toBe(0.75);
   });
 });

@@ -1,5 +1,6 @@
 import {NativeModules, Vibration} from 'react-native';
 import {
+  drawnGroups,
   DEFAULT_EDGE_SETTINGS,
   DEFAULT_SETTINGS,
   LEFT_ON_LAYER_SENTENCE,
@@ -108,6 +109,11 @@ const note = {
   /** The elements each convertElement2Sticker call was given. */
   converted: [] as El[][],
   next: 100,
+  /** The page in pixels, and how the tablet is held over it: null is as the page is. */
+  size: {width: 1920, height: 2560},
+  holding: null as 'upright' | 'sideways' | null,
+  /** What getStickerSize does besides being refused (note.refuse): it can throw, or never answer. */
+  stickerSizeFails: null as 'throws' | 'never' | null,
   /** True when the device refuses to make a pen stroke, or a shape element. */
   noStrokes: false,
   noShapes: false,
@@ -166,6 +172,16 @@ const answer = (name: string, run: () => unknown = () => true) => {
 const shift = (el: El, dx: number, dy: number): El => {
   const points = pathOf(el).map(p => ({x: p.x + dx, y: p.y + dy}));
   return el.stroke ? {...el, stroke: {...el.stroke, points: new MockList(points)}} : {...el, geometry: {...el.geometry, points}};
+};
+
+/** An element with its points moved by `to` and its pen width `times` as wide, as the device does when it shrinks or grows one. */
+const scaled = (el: El, to: (p: Pt) => Pt, times: number): El => {
+  const points = pathOf(el).map(to);
+  if (el.stroke) {
+    return {...el, thickness: Math.round(el.thickness! * times), stroke: {...el.stroke, points: new MockList(points)}};
+  }
+  const {penWidth} = el.geometry;
+  return {...el, geometry: {...el.geometry, points, ...(penWidth === undefined ? {} : {penWidth: Math.round(penWidth * times)})}};
 };
 
 jest.mock('sn-plugin-lib', () => ({
@@ -228,6 +244,27 @@ jest.mock('sn-plugin-lib', () => ({
         note.stickerPath = p.stickerPath;
         return true;
       }),
+    getStickerSize: (path: string) => {
+      if (note.stickerSizeFails === 'never') {
+        note.calls.push('getStickerSize');
+        return new Promise(() => undefined);
+      }
+      if (note.stickerSizeFails === 'throws') {
+        note.calls.push('getStickerSize');
+        return Promise.reject(new Error('native error'));
+      }
+      return Promise.resolve(
+        answer('getStickerSize', () => {
+          if (path !== note.stickerPath) {
+            return false;
+          }
+          // The full size, however the tablet is held; on a sideways page it is cut as the box is.
+          const b = boundsOf(note.sticker);
+          const right = note.size.width > note.size.height ? Math.min(b.right, note.size.height) : b.right;
+          return {width: right - b.left + 16, height: b.bottom - b.top + 16};
+        }),
+      );
+    },
     insertSticker: async (path: string) =>
       answer('insertSticker', () => {
         if (path !== note.stickerPath) {
@@ -237,14 +274,30 @@ jest.mock('sn-plugin-lib', () => ({
           note.dropStickers--;
           return true;
         }
-        note.before = note.page;
-        // In the middle of the page, on the open layer, whatever layer the elements name.
+        // In the middle of the page, on the open layer, whatever layer the elements name. The box is 8 pixels wider than
+        // the marks on every side. On a sideways page the device measures as if the page were upright, so the width stops
+        // at the short side; the marks stay whole. Marks that all lie right of it are taken as the worst case: no box.
+        const {width, height} = note.size;
+        const sideways = width > height;
+        const measured = Math.min(width, height);
         const b = boundsOf(note.sticker);
-        const dx = 960 - (b.left + b.right) / 2;
-        const dy = 1280 - (b.top + b.bottom) / 2;
-        note.held = note.sticker.map(e => ({...shift(e, dx, dy), layerNum: openLayerId(), numInPage: note.next++}));
+        if (sideways && b.left >= measured) {
+          return true;
+        }
+        note.before = note.page;
+        const w = (sideways ? Math.min(b.right, measured) : b.right) - b.left + 16;
+        const h = b.bottom - b.top + 16;
+        // With the tablet held the other way from the page, marks, pen width and box are placed smaller.
+        const otherWay = note.holding !== null && (note.holding === 'sideways') !== sideways;
+        const share = otherWay ? Math.min(width, height) / Math.max(width, height) : 1;
+        const left = width / 2 - (w * share) / 2;
+        const top = height / 2 - (h * share) / 2;
+        const to = (p: Pt) => ({x: left + (p.x - b.left + 8) * share, y: top + (p.y - b.top + 8) * share});
+        note.held = note.sticker.map(e => ({...scaled(e, to, share), layerNum: openLayerId(), numInPage: note.next++}));
         note.page = [...note.page, ...note.held];
-        note.box = {left: b.left + dx - 8, top: b.top + dy - 8, right: b.right + dx + 8, bottom: b.bottom + dy + 8};
+        const exact = {left, top, right: left + w * share, bottom: top + h * share};
+        // The device reports whole pixels.
+        note.box = share === 1 ? exact : {left: Math.round(exact.left), top: Math.round(exact.top), right: Math.round(exact.right), bottom: Math.round(exact.bottom)};
         return true;
       }),
     lassoElements: async (rect: Box) =>
@@ -264,9 +317,14 @@ jest.mock('sn-plugin-lib', () => ({
     getLassoRect: async () => answer('getLassoRect', () => (note.oldAsks > 0 && note.oldAsks-- ? note.oldBox : note.box) ?? undefined),
     resizeLassoRect: async (to: Box) =>
       answer('resizeLassoRect', () => {
-        const dx = to.left - note.box!.left;
-        const dy = to.top - note.box!.top;
-        const moved = note.held!.map(e => shift(e, dx, dy));
+        // The selected marks go where the box goes and take its size, the pen width with it.
+        const from = note.box!;
+        const sx = (to.right - to.left) / (from.right - from.left);
+        const sy = (to.bottom - to.top) / (from.bottom - from.top);
+        const same = Math.abs(sx - 1) < 1e-9 && Math.abs(sy - 1) < 1e-9;
+        const moved = note.held!.map(e =>
+          same ? shift(e, to.left - from.left, to.top - from.top) : scaled(e, p => ({x: to.left + (p.x - from.left) * sx, y: to.top + (p.y - from.top) * sy}), (sx + sy) / 2),
+        );
         note.page = note.page.map(e => moved.find(m => m.numInPage === e.numInPage) ?? e);
         note.held = moved;
         note.box = to;
@@ -349,7 +407,20 @@ jest.mock('sn-plugin-lib', () => ({
   },
 }));
 
-import {KOTLIN_GROUP, LAYER_LOAD_MS, NATIVE_VERSION, drawTone, forgetKotlinFill, setProgressListener} from '../src/supernote';
+import {KOTLIN_GROUP, LAYER_LOAD_MS, NATIVE_VERSION, STICKER_SIZE_WAIT_MS, drawTone, forgetKotlinFill, setProgressListener} from '../src/supernote';
+
+/**
+ * A timer of the plugin's, run at once. The one that gives up on the sticker's size waits for every answer that is on
+ * its way first, so it only wins when the device never answers.
+ */
+const atOnce = (fn: () => void, ms?: number) => {
+  if (ms === STICKER_SIZE_WAIT_MS) {
+    setImmediate(fn);
+  } else {
+    Promise.resolve().then(fn);
+  }
+  return 0;
+};
 
 const FILE = {filePath: '/note/test.note', page: 0};
 const MAIN = 0;
@@ -432,6 +503,9 @@ function resetNote() {
     converted: [],
     convertFrom: null,
     next: 100,
+    size: {width: 1920, height: 2560},
+    holding: null,
+    stickerSizeFails: null,
     pointsAsked: [],
     noStrokes: false,
     noShapes: false,
@@ -484,9 +558,8 @@ describe('a fill on the Supernote', () => {
       if (ms === LAYER_LOAD_MS) {
         note.calls.push('wait for the note to load');
       }
-      note.now += ms ?? 0;
-      Promise.resolve().then(fn);
-      return 0;
+      note.now += ms === STICKER_SIZE_WAIT_MS ? 0 : (ms ?? 0);
+      return atOnce(fn, ms);
     }) as never);
     resetNote();
   });
@@ -1151,10 +1224,7 @@ describe('every mark as a pen stroke, and what follows when the device refuses i
     jest.spyOn(console, 'log').mockImplementation(() => undefined);
     jest.spyOn(Vibration, 'vibrate').mockImplementation(() => undefined);
     jest.spyOn(Vibration, 'cancel').mockImplementation(() => undefined);
-    jest.spyOn(global, 'setTimeout').mockImplementation(((fn: () => void) => {
-      Promise.resolve().then(fn);
-      return 0;
-    }) as never);
+    jest.spyOn(global, 'setTimeout').mockImplementation(atOnce as never);
     resetNote();
   });
   afterEach(() => jest.restoreAllMocks());
@@ -1292,10 +1362,7 @@ describe('Replace reads what the lasso holds, not the page (TASK-0085)', () => {
     log = jest.spyOn(console, 'log').mockImplementation(() => undefined);
     jest.spyOn(Vibration, 'vibrate').mockImplementation(() => undefined);
     jest.spyOn(Vibration, 'cancel').mockImplementation(() => undefined);
-    jest.spyOn(global, 'setTimeout').mockImplementation(((fn: () => void) => {
-      Promise.resolve().then(fn);
-      return 0;
-    }) as never);
+    jest.spyOn(global, 'setTimeout').mockImplementation(atOnce as never);
     resetNote();
   });
   afterEach(() => {
@@ -1553,10 +1620,7 @@ describe('Refilling a shape on the layer of its tone does not read the page (TAS
     log = jest.spyOn(console, 'log').mockImplementation(() => undefined);
     jest.spyOn(Vibration, 'vibrate').mockImplementation(() => undefined);
     jest.spyOn(Vibration, 'cancel').mockImplementation(() => undefined);
-    jest.spyOn(global, 'setTimeout').mockImplementation(((fn: () => void) => {
-      Promise.resolve().then(fn);
-      return 0;
-    }) as never);
+    jest.spyOn(global, 'setTimeout').mockImplementation(atOnce as never);
     resetNote();
   });
   afterEach(() => jest.restoreAllMocks());
@@ -1706,10 +1770,7 @@ describe('Replace looks at the old tone before it makes the new tone (TASK-0089)
     log = jest.spyOn(console, 'log').mockImplementation(() => undefined);
     jest.spyOn(Vibration, 'vibrate').mockImplementation(() => undefined);
     jest.spyOn(Vibration, 'cancel').mockImplementation(() => undefined);
-    jest.spyOn(global, 'setTimeout').mockImplementation(((fn: () => void) => {
-      Promise.resolve().then(fn);
-      return 0;
-    }) as never);
+    jest.spyOn(global, 'setTimeout').mockImplementation(atOnce as never);
     resetNote();
   });
   afterEach(() => {
@@ -1941,10 +2002,7 @@ describe('making the strokes (TASK-0080)', () => {
     log = jest.spyOn(console, 'log').mockImplementation(() => undefined);
     jest.spyOn(Vibration, 'vibrate').mockImplementation(() => undefined);
     jest.spyOn(Vibration, 'cancel').mockImplementation(() => undefined);
-    jest.spyOn(global, 'setTimeout').mockImplementation(((fn: () => void) => {
-      Promise.resolve().then(fn);
-      return 0;
-    }) as never);
+    jest.spyOn(global, 'setTimeout').mockImplementation(atOnce as never);
     resetNote();
   });
   afterEach(() => jest.restoreAllMocks());
@@ -2199,10 +2257,7 @@ describe('nearby tone goes back without being copied (TASK-0091)', () => {
     log = jest.spyOn(console, 'log').mockImplementation(() => undefined);
     jest.spyOn(Vibration, 'vibrate').mockImplementation(() => undefined);
     jest.spyOn(Vibration, 'cancel').mockImplementation(() => undefined);
-    jest.spyOn(global, 'setTimeout').mockImplementation(((fn: () => void) => {
-      Promise.resolve().then(fn);
-      return 0;
-    }) as never);
+    jest.spyOn(global, 'setTimeout').mockImplementation(atOnce as never);
     resetNote();
     held.length = 0;
     change = e => e;
@@ -2450,10 +2505,7 @@ describe('a fill that costs undo or the old tone (TASK-0101)', () => {
     jest.spyOn(console, 'log').mockImplementation(() => undefined);
     jest.spyOn(Vibration, 'vibrate').mockImplementation(() => undefined);
     jest.spyOn(Vibration, 'cancel').mockImplementation(() => undefined);
-    jest.spyOn(global, 'setTimeout').mockImplementation(((fn: () => void) => {
-      Promise.resolve().then(fn);
-      return 0;
-    }) as never);
+    jest.spyOn(global, 'setTimeout').mockImplementation(atOnce as never);
     resetNote();
   });
   afterEach(() => jest.restoreAllMocks());
@@ -2574,10 +2626,7 @@ describe('a large fill refused halfway (TASK-0102)', () => {
     jest.spyOn(console, 'log').mockImplementation(() => undefined);
     jest.spyOn(Vibration, 'vibrate').mockImplementation(() => undefined);
     jest.spyOn(Vibration, 'cancel').mockImplementation(() => undefined);
-    jest.spyOn(global, 'setTimeout').mockImplementation(((fn: () => void) => {
-      Promise.resolve().then(fn);
-      return 0;
-    }) as never);
+    jest.spyOn(global, 'setTimeout').mockImplementation(atOnce as never);
     resetNote();
   });
   afterEach(() => jest.restoreAllMocks());
@@ -2610,10 +2659,7 @@ describe('what a fill that did not go as asked leaves in the device log (TASK-01
     jest.spyOn(console, 'log').mockImplementation(() => undefined);
     jest.spyOn(Vibration, 'vibrate').mockImplementation(() => undefined);
     jest.spyOn(Vibration, 'cancel').mockImplementation(() => undefined);
-    jest.spyOn(global, 'setTimeout').mockImplementation(((fn: () => void) => {
-      Promise.resolve().then(fn);
-      return 0;
-    }) as never);
+    jest.spyOn(global, 'setTimeout').mockImplementation(atOnce as never);
     resetNote();
   });
   afterEach(() => jest.restoreAllMocks());
@@ -2636,5 +2682,237 @@ describe('what a fill that did not go as asked leaves in the device log (TASK-01
     const report = await draw([group(some(3))]);
     expect(report.asleepMs).toBeGreaterThan(0);
     expect(endLine()).toContain(`, asleep ${report.asleepMs} ms,`);
+  });
+});
+
+describe('a fill lands right however the note and the tablet are held (TASK-0121)', () => {
+  let log: jest.SpyInstance;
+  const logged = () => log.mock.calls.map(c => String(c[0]));
+  const sizeLines = () => logged().filter(l => l.startsWith('TFTIME fill: sticker size '));
+  beforeEach(() => {
+    log = jest.spyOn(console, 'log').mockImplementation(() => undefined);
+    jest.spyOn(Vibration, 'vibrate').mockImplementation(() => undefined);
+    jest.spyOn(Vibration, 'cancel').mockImplementation(() => undefined);
+    jest.spyOn(global, 'setTimeout').mockImplementation(atOnce as never);
+    resetNote();
+  });
+  afterEach(() => jest.restoreAllMocks());
+
+  type Holding = 'upright' | 'sideways';
+  type Page = {width: number; height: number};
+  const PAGES: [number, number][] = [[1920, 2560], [2560, 1920], [1404, 1872], [1872, 1404]];
+  const set = (width: number, height: number, holding: Holding) => {
+    note.size = {width, height};
+    note.holding = holding;
+  };
+  const fill = (groups: FillGroup[], opts: {oldTone?: OldTone; region?: Region} = {}) =>
+    drawTone(groups, {...FILE, size: note.size}, {layer: {kind: 'existing', layerId: TONE}, oldTone: opts.oldTone ?? 'keep', region: opts.region ?? REGION, outlineLayers: [MAIN]});
+
+  const FILLS: Record<string, (page: Page) => ToneMark[]> = {
+    'the whole page': ({width: w, height: h}) => [
+      ...Array.from({length: 10}, (_, i) => line(0, (i * (h - 1)) / 9, w - 1, (i * (h - 1)) / 9)),
+      ...Array.from({length: 5}, (_, i) => line((i * (w - 1)) / 4, 0, (i * (w - 1)) / 4, h - 1)),
+    ],
+    'the middle': ({width: w, height: h}) => Array.from({length: 8}, (_, i) => line(w / 2 - 200, h / 2 - 150 + i * 40, w / 2 + 200, h / 2 - 100 + i * 40)),
+    'a few dots': () => [line(500, 700, 501, 700), line(520, 712, 521, 712), line(540, 700, 541, 700)],
+    'the right edge': ({width: w}) => Array.from({length: 8}, (_, i) => line(w - 120, 300 + i * 40, w - 1, 330 + i * 40)),
+    // Smaller than the box adds to it: only the sticker's own size tells whether it was placed smaller.
+    'one dot': () => [line(500, 700, 501, 700)],
+    'a few dots at the right edge': ({width: w}) => [line(w - 30, 700, w - 29, 700), line(w - 4, 712, w - 3, 712)],
+  };
+
+  /** Every mark of these groups is on the page: each point within 2 pixels of its place, the pen as wide (within half a pixel). */
+  const landed = (els: El[], groups: FillGroup[]) => {
+    const wanted = drawnGroups(groups).map(m => ({points: m.element.kind === 'line' ? [m.element.a, m.element.b] : m.element.points, width: penWidthFor(m.element.widthPx)}));
+    expect(els).toHaveLength(wanted.length);
+    els.forEach((el, i) => {
+      const points = pathOf(el);
+      expect(points).toHaveLength(wanted[i].points.length);
+      points.forEach((p, k) => {
+        expect(Math.abs(p.x - wanted[i].points[k].x)).toBeLessThanOrEqual(2);
+        expect(Math.abs(p.y - wanted[i].points[k].y)).toBeLessThanOrEqual(2);
+      });
+      expect(Math.abs((el.thickness ?? el.geometry.penWidth!) - wanted[i].width)).toBeLessThanOrEqual(48);
+    });
+  };
+
+  describe.each(PAGES)('on a page of %i × %i', (width, height) => {
+    describe.each<Holding>(['upright', 'sideways'])('with the tablet %s', holding => {
+      it.each(Object.keys(FILLS))('puts every mark in its place for %s', async name => {
+        set(width, height, holding);
+        const groups = [group(FILLS[name](note.size))];
+        const report = await fill(groups);
+        expect(report).toMatchObject({undo: 'works', leftOnLayer: false, error: null});
+        landed(tagged(), groups);
+        expect(note.calls.filter(c => c === 'insertSticker')).toHaveLength(1);
+        expect(note.calls.indexOf('getStickerSize')).toBeLessThan(note.calls.indexOf('insertSticker'));
+      });
+    });
+  });
+
+  it('asks the box to the sticker\'s size only when it was placed smaller, and logs one line about it', async () => {
+    const groups = [group(FILLS['the middle']({width: 1920, height: 2560}))];
+    const api = jest.requireMock('sn-plugin-lib').PluginCommAPI;
+    const resize = jest.spyOn(api, 'resizeLassoRect');
+    set(1920, 2560, 'upright');
+    await fill(groups);
+    // Upright both ways: the box keeps the size it has and goes by the middle of the marks.
+    expect(resize.mock.calls).toEqual([[{left: 752, top: 1122, right: 1168, bottom: 1468}]]);
+    expect(sizeLines()).toEqual([
+      'TFTIME fill: sticker size {"width":416,"height":346}, box {"left":752,"top":1107,"right":1168,"bottom":1453}, placed at share 1, box asked for {"left":752,"top":1122,"right":1168,"bottom":1468}',
+    ]);
+    resize.mockClear();
+    log.mockClear();
+    set(1920, 2560, 'sideways');
+    await fill(groups);
+    expect(resize.mock.calls).toEqual([[{left: 752, top: 1122, right: 1168, bottom: 1469}]]);
+    expect(sizeLines()).toEqual([expect.stringContaining('placed at share 0.75, box asked for {"left":752,"top":1122,"right":1168,"bottom":1469}')]);
+  });
+
+  it('makes the same calls on the page as without the page\'s size, with note and tablet upright, but for asking the size', async () => {
+    const groups = [group(FILLS['the middle']({width: 1920, height: 2560}))];
+    const api = jest.requireMock('sn-plugin-lib').PluginCommAPI;
+    const resize = jest.spyOn(api, 'resizeLassoRect');
+    await drawTone(groups, FILE, {layer: {kind: 'existing', layerId: TONE}, oldTone: 'keep', region: REGION, outlineLayers: [MAIN]});
+    const before = {calls: note.calls, resize: [...resize.mock.calls], marks: marksOf(tagged())};
+    resetNote();
+    resize.mockClear();
+    await fill(groups);
+    expect(note.calls).toEqual(before.calls);
+    expect(resize.mock.calls).toEqual(before.resize);
+    expect(marksOf(tagged())).toEqual(before.marks);
+  });
+
+  it('changes nothing where the page\'s size is not known', async () => {
+    set(1920, 2560, 'sideways');
+    await drawTone([group(FILLS['the middle'](note.size))], FILE, {layer: {kind: 'existing', layerId: TONE}, oldTone: 'keep', region: REGION, outlineLayers: [MAIN]});
+    const box = boundsOf(tagged());
+    expect(box.right - box.left).toBeCloseTo(300);
+  });
+
+  describe.each(['refused', 'throws', 'never'] as const)('when getStickerSize is %s', how => {
+    it.each<[number, number, Holding]>([
+      [1920, 2560, 'sideways'],
+      [2560, 1920, 'upright'],
+      [2560, 1920, 'sideways'],
+      [1920, 2560, 'upright'],
+      [1872, 1404, 'upright'],
+    ])('still lands the fill on %i × %i with the tablet %s', async (width, height, holding) => {
+      for (const name of ['the whole page', 'the middle', 'the right edge']) {
+        resetNote();
+        set(width, height, holding);
+        if (how === 'refused') {
+          note.refuse = ['getStickerSize'];
+        } else {
+          note.stickerSizeFails = how;
+        }
+        log.mockClear();
+        const groups = [group(FILLS[name](note.size))];
+        expect(await fill(groups)).toMatchObject({undo: 'works', error: null});
+        landed(tagged(), groups);
+        expect(sizeLines()).toEqual([expect.stringContaining('sticker size null')]);
+        const why = {refused: 'getStickerSize gave no size: refused', throws: 'getStickerSize failed: native error', never: 'getStickerSize did not answer in 2000 ms'}[how];
+        expect(logged().filter(l => l.includes(why))).toHaveLength(1);
+      }
+    });
+  });
+
+  it('writes the sticker at the left edge only when the marks reach past the short side of a sideways page', async () => {
+    const wrote = () => boundsOf(note.converted[note.converted.length - 1]);
+    set(2560, 1920, 'sideways');
+    await fill([group([line(1500, 100, 1900, 200)])]);
+    expect(wrote().left).toBe(1500);
+    await fill([group([line(1500, 100, 2100.5, 200)])]);
+    expect(wrote()).toMatchObject({left: 0, right: 600.5});
+    set(1920, 2560, 'sideways');
+    await fill([group([line(1500, 100, 1919, 2500)])]);
+    expect(wrote().left).toBe(1500);
+  });
+
+  it('writes the moved marks through Kotlin too', async () => {
+    const kotlin = kotlinModule();
+    set(2560, 1920, 'upright');
+    const groups = [group(FILLS['the right edge'](note.size))];
+    expect(await fill(groups)).toMatchObject({undo: 'works'});
+    expect(kotlin.writeSticker).toHaveBeenCalledTimes(1);
+    expect(Math.min(...kotlin.sent.flatMap(spec => spec.points.map((p: Pt) => p.x)))).toBe(0);
+    landed(tagged(), groups);
+  });
+
+  describe.each<[number, number, Holding]>([
+    [1920, 2560, 'upright'],
+    [1920, 2560, 'sideways'],
+    [2560, 1920, 'upright'],
+    [2560, 1920, 'sideways'],
+  ])('Replace on a page of %i × %i with the tablet %s', (width, height, holding) => {
+    const triangle: OutlineStroke[] = [{points: [{x: 100, y: 100}, {x: 400, y: 100}, {x: 100, y: 400}, {x: 100, y: 100}], widthPx: 3}];
+    const area = regionOf(triangle);
+    /** A neighbouring fill's pen stroke and straight line, in the far corner of the lasso's rectangle. The line reaches to `to`. */
+    const nearby = (to: number): El[] => {
+      const pen = penMark(3, 370, 395, 'tf1|far222|shape');
+      pen.stroke!.points.data = [{x: 370, y: 375}, {x: 385, y: 390}, {x: 395, y: 395}];
+      const straight: El = {numInPage: 4, layerNum: TONE, userData: 'tf1|line22|shape', type: 700, geometry: {type: 'straightLine', points: [{x: 395, y: 395}, {x: to, y: 900}], penColor: 157, penType: 10, penWidth: 300}};
+      return [pen, straight];
+    };
+    const groups = () => [
+      group([line(120, 130, 250, 140), line(120, 160, 220, 170)], 201, 'background'),
+      group([line(130, 135, 200, 200), line(150, 135, 151, 135)], 157, 'shape'),
+    ];
+    /** As the library hands the lasso's elements out: with a uuid, so a pen stroke can be held for the sticker. */
+    beforeEach(() => {
+      const api = jest.requireMock('sn-plugin-lib').PluginCommAPI;
+      const real = api.getLassoElements;
+      jest.spyOn(api, 'getLassoElements').mockImplementation(async () => {
+        const res: any = await real();
+        return res.success ? {...res, result: res.result.map((e: El) => ({...e, uuid: 'held-' + e.numInPage}))} : res;
+      });
+    });
+    const heldInSticker = () => note.converted[note.converted.length - 1].filter((e: any) => String(e.uuid).startsWith('held'));
+    const sameAs = (mark: El, was: El) => {
+      const now = pathOf(mark);
+      pathOf(was).forEach((p, i) => {
+        expect(Math.abs(now[i].x - p.x)).toBeLessThanOrEqual(2);
+        expect(Math.abs(now[i].y - p.y)).toBeLessThanOrEqual(2);
+      });
+      expect(Math.abs((mark.thickness ?? mark.geometry.penWidth!) - (was.thickness ?? was.geometry.penWidth!))).toBeLessThanOrEqual(48);
+    };
+
+    it.each([900, 2300])('gives nearby tone that reaches to x = %i its size and place back with the rest', async to => {
+      set(width, height, holding);
+      note.page = [stroke(1, MAIN), penMark(2, 120), ...nearby(to)];
+      const [pen, straight] = nearby(to);
+      expect(await fill(groups(), {oldTone: 'replace', region: area})).toMatchObject({undo: 'works', removed: 1, removeFailed: null});
+      const now = tagged();
+      expect(now).toHaveLength(6);
+      sameAs(now.find(e => e.userData === 'tf1|far222|shape')!, pen);
+      sameAs(now.find(e => e.userData === 'tf1|line22|shape')!, straight);
+      landed(now.filter(e => !['tf1|far222|shape', 'tf1|line22|shape'].includes(e.userData)), groups());
+      // A held stroke cannot be moved, so a sticker that is moved left takes a moved copy of it.
+      const moved = width > height && to > height;
+      expect(heldInSticker()).toHaveLength(moved ? 0 : 1);
+      if (moved) {
+        expect(boundsOf(note.converted[0]).left).toBeLessThan(1);
+      }
+    });
+
+    it('takes a second fill over the first, which had to grow back, and undo brings the first one back', async () => {
+      set(width, height, holding);
+      note.page = [stroke(1, MAIN)];
+      await fill(groups(), {region: area});
+      const first = marksOf(tagged());
+      const report = await fill(groups(), {oldTone: 'replace', region: area});
+      expect(report).toMatchObject({undo: 'works', removed: 4, removeFailed: null, drawn: 4});
+      expect(fileCalls()).toEqual([]);
+      landed(tagged(), groups());
+      // The second fill: the sticker is one step, the old tone's delete another.
+      while (tagged().length > 0) {
+        undoOnce();
+      }
+      while (tagged().length === 0) {
+        undoOnce();
+      }
+      expect(marksOf(tagged())).toEqual(first);
+      expect(note.page).toContainEqual(stroke(1, MAIN));
+    });
   });
 });

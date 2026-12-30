@@ -40,11 +40,32 @@ After this, a fill has its right size and place on an upright and on a sideways 
 The sums go in `src/plan.ts` beside `boxFor`. The library's calls stay in `src/supernote.ts`.
 
 ## Definition of Done
-- [ ] The stand-in for the Supernote in `__tests__/draw.test.ts` can hold the tablet the other way: marks, pen width and box shrink at `insertSticker` and grow with `resizeLassoRect`. On a sideways page it cuts the measured width at the short side.
-- [ ] On pages of 1920 × 2560, 2560 × 1920, 1404 × 1872 and 1872 × 1404, with the tablet held both ways, every mark lands within 2 pixels of its place with its pen width: for a fill over the whole page, a middle one, a tiny one of a few dots, and one at the right edge.
-- [ ] The same with Replace and neighbouring tone in the sticker, and with a background under the pattern.
-- [ ] `getStickerSize` refused, thrown and never answered each have a test, and the fill still lands right.
-- [ ] With note and tablet both upright, the calls and their numbers are the same as before.
-- [ ] A second fill over the first, and undo, work after a fill that had to grow back.
-- [ ] `npm test`, `npx tsc --noEmit` and `npm run lint` pass.
+- [x] The stand-in for the Supernote in `__tests__/draw.test.ts` can hold the tablet the other way: marks, pen width and box shrink at `insertSticker` and grow with `resizeLassoRect`. On a sideways page it cuts the measured width at the short side.
+- [x] On pages of 1920 × 2560, 2560 × 1920, 1404 × 1872 and 1872 × 1404, with the tablet held both ways, every mark lands within 2 pixels of its place with its pen width: for a fill over the whole page, a middle one, a tiny one of a few dots, and one at the right edge.
+- [x] The same with Replace and neighbouring tone in the sticker, and with a background under the pattern.
+- [x] `getStickerSize` refused, thrown and never answered each have a test, and the fill still lands right.
+- [x] With note and tablet both upright, the calls and their numbers are the same as before.
+- [x] A second fill over the first, and undo, work after a fill that had to grow back.
+- [x] `npm test`, `npx tsc --noEmit` and `npm run lint` pass.
 - [ ] Edwin has filled with the tablet held the other way from the note, on an upright and on a sideways note.
+
+## Outcome
+
+A fill now asks its sticker back to full size when the Supernote placed it smaller. All of this was tried against the stand-in only, not on a tablet.
+
+- Before the sticker goes in, the plugin asks `getStickerSize`. It waits at most 2 s. The larger side of the box, set against the larger side of the sticker, gives the share: 1 or 0.75.
+- Should the Supernote give the full width of a sticker on a sideways note, where the box is cut at the short side, the plugin cuts it too before it compares. Without that such a fill would come out a third too large. The Manta gave a cut width.
+- Without that answer the plugin compares with the size of the marks plus 12 pixels. If the box adds 10 to 14 pixels to the marks, this never guesses wrong. If it adds 16, marks spanning under about 16 pixels can stay small. If it adds more, the limit rises.
+- On a sideways note, marks that reach past the short side are written at the left edge of the sticker. Nearby pen strokes then go in as moved copies, not as the lasso held them.
+- The only new call with note and tablet both upright is `getStickerSize`. The other calls and their numbers are unchanged.
+- The Kotlin is unchanged, and no text on the screen changed.
+
+Each fill that shrinks and grows back may move the nearby tone it takes along by up to 2 pixels. Several Replace fills in a row, with the tablet held the other way, could add these up.
+
+## Evidence
+
+- `npm test`, 2026-12-30: 25 suites and 1425 tests passed, 85 of them new. `npx tsc --noEmit` and `npm run lint` passed.
+- The new tests are in `__tests__/draw.test.ts` ("a fill lands right however the note and the tablet are held") and in `__tests__/plan.test.ts`.
+- Faults put in on purpose, each caught by the tests in the two files: the old `boxFor` (48 failed); share always 1 (42); no move to the left (22); a cut box placed by its middle (16); no width cap when comparing with the marks (4); held strokes left in a moved sticker (2); nearby copies not moved (2); unmoved marks given to Kotlin (1); sticker size ignored (5); no time limit on `getStickerSize` (5); sticker size asked after the insert (48).
+
+Only a tablet can show these: that marks and pen width grow back in Tone Fill; what `getStickerSize` answers for a small sticker; whether marks that all lie past the short side bring a selection box; whether a mark at the page edge stays inside the lasso of the next Replace; and everything on the A5X and the Nomad, which have not been tried.

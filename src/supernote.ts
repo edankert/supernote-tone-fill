@@ -13,6 +13,10 @@ import {
   userError,
   boundsOfMarks,
   boxFor,
+  copiesMovedLeft,
+  marksMovedLeft,
+  placedShare,
+  stickerShift,
   lassoBox,
   pickableLayers,
   sameBox,
@@ -1070,8 +1074,10 @@ function startFillClock(holdForMs: number) {
  *    step) and opens the user's layer again. The note is never reloaded on this way, because a reload empties the undo
  *    list. When the device refuses every way to draw before the sticker is on the page, or a later step, or the old tone
  *    cannot be taken away, the marks go in the old way: insertElements and reloadFile. A sticker that is on the page and
- *    cannot be placed is taken away first; when that fails too, the report says 'lost'. A selection that does not close
- *    is closed once more; a second refusal costs only the undo step, so it goes to the log alone. The report's `undo` and
+ *    cannot be placed is taken away first; when that fails too, the report says 'lost'. A sticker the Supernote placed
+ *    smaller, because the tablet is held the other way from the page, is asked back to its size with the box, and on a
+ *    sideways page marks that reach past the short side are written further left (placedShare, stickerShift).
+ *    A selection that does not close is closed once more; a second refusal costs only the undo step, so it goes to the log alone. The report's `undo` and
  *    one device log line say which way ran and why.
  *    The old way inserts in one or two calls (insertCalls; the device log gives each call's time and time per mark). When
  *    the second call fails, the report says how many marks went in.
@@ -1223,6 +1229,8 @@ async function drawToneTimed(
   /** The elements of the fill's own marks that the sticker file is written from: held here, or kept by Kotlin. */
   let ownElements: Record<string, unknown>[] = [];
   let kept: KeptStrokes | null = null;
+  /** How far left of their places the marks are written to the sticker file (stickerShift): 0 except on a sideways page. */
+  let shift = 0;
   /** False once something went wrong with elements made through Kotlin, so JavaScript makes them. */
   let kotlinMayMake = true;
   let pass: {count: number; drawn: number; made: number; inserted: number; failed: string | null} | null = null;
@@ -1284,8 +1292,15 @@ async function drawToneTimed(
    */
   const writeWithNearby = async () => {
     const start = Date.now();
+    // A held stroke cannot be moved, so in a sticker that is moved left they all go in as moved copies.
+    if (shift > 0) {
+      await releaseHeld();
+    }
     const copied = await makeCopies(
-      neighbours.filter(c => !heldNeighbours.has(c)),
+      copiesMovedLeft(
+        neighbours.filter(c => !heldNeighbours.has(c)),
+        shift,
+      ),
       page.page,
       STICKER_LAYER,
     );
@@ -1617,6 +1632,11 @@ async function drawToneTimed(
           const last = tried === kinds.length;
           const drawn = drawnGroups(groups, as);
           const words = elementKinds(drawn.map(d => d.element));
+          shift = stickerShift(boundsWithCopies(boundsOfMarks(drawn), neighbours), page.size);
+          if (shift > 0) {
+            logLine(`fill: the marks reach past the short side of a sideways page, so the sticker is written ${shift} px further left`);
+          }
+          const toWrite = marksMovedLeft(drawn, shift);
           clock.step('make');
           say('make', drawn.length, 0);
           // The elements of the kind tried before are not written again.
@@ -1624,9 +1644,9 @@ async function drawToneTimed(
           const t0 = Date.now();
           try {
             await timed('fill: makeElements ' + drawn.length, async () => {
-              kept = kotlinMayMake ? await makeThroughKotlin(drawn, page.page, STICKER_LAYER, fillId) : null;
+              kept = kotlinMayMake ? await makeThroughKotlin(toWrite, page.page, STICKER_LAYER, fillId) : null;
               if (!kept) {
-                ownElements = await makeElements(drawn, page.page, STICKER_LAYER, fillId);
+                ownElements = await makeElements(toWrite, page.page, STICKER_LAYER, fillId);
               }
             });
           } catch (e) {
@@ -1730,7 +1750,7 @@ async function drawToneTimed(
         logLine('fill: closed the selection that was open: ' + (cleared.closed === null ? 'yes' : 'no, ' + cleared.closed));
         const place = async (path: string, drawn: ColouredElement[]) => {
           const t = Date.now();
-          const answer = await placeSticker(path, boundsWithCopies(boundsOfMarks(drawn), neighbours), drawn.length + neighbours.length);
+          const answer = await placeSticker(path, boundsWithCopies(boundsOfMarks(drawn), neighbours), drawn.length + neighbours.length, page.size);
           insertMs += Date.now() - t;
           return answer;
         };
@@ -1894,6 +1914,8 @@ const SETTLE_MS = 1500;
  * over (measured 2026-12-27). So a new layer is opened by insertLayer itself, and the fill waits this long.
  */
 export const LAYER_LOAD_MS = 1000;
+/** How long a fill waits for the sticker's size before it goes on without it. */
+export const STICKER_SIZE_WAIT_MS = 2000;
 /** How many times a fill sends its sticker when no selection box comes for it. */
 const STICKER_TRIES = 2;
 
@@ -2046,6 +2068,34 @@ async function writeSticker(file: string, count: number, convert: (machineType: 
   }
 }
 
+/**
+ * The full size of the sticker in the file, or null when the device refuses to say, throws, or does not answer within
+ * STICKER_SIZE_WAIT_MS; the device log then says which. It never stops a fill.
+ */
+async function stickerSize(stickerPath: string): Promise<Size | null> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    const unanswered = new Promise<'unanswered'>(resolve => {
+      timer = setTimeout(() => resolve('unanswered'), STICKER_SIZE_WAIT_MS);
+    });
+    const res = await Promise.race([PluginCommAPI.getStickerSize(stickerPath) as Promise<ApiResponse<{width?: unknown; height?: unknown}>>, unanswered]);
+    if (res === 'unanswered') {
+      logLine(`fill: getStickerSize did not answer in ${STICKER_SIZE_WAIT_MS} ms`);
+      return null;
+    }
+    const {width, height} = (res?.success ? res.result : null) ?? {};
+    if (typeof width === 'number' && typeof height === 'number' && width > 0 && height > 0) {
+      return {width, height};
+    }
+    logLine('fill: getStickerSize gave no size: ' + describeError(res));
+  } catch (e) {
+    logLine('fill: getStickerSize failed: ' + messageOf(e));
+  } finally {
+    clearTimeout(timer);
+  }
+  return null;
+}
+
 /** The selection box of a newly placed sticker, which comes a moment after it. Null when it does not come. */
 async function placedBox(): Promise<Rect | null> {
   for (let i = 0; i < LASSO_TRIES; i++) {
@@ -2076,7 +2126,9 @@ type Placed = {way: UndoWay; why: string | null; notOnPage: boolean};
  * 'refused' with `notOnPage`: the device refused the sticker, nothing is on the page. 'refused' without it: the sticker
  * could not be placed and was taken away again. 'lost': marks are on the page that could be neither placed nor taken away.
  */
-async function placeSticker(stickerPath: string, bounds: Rect | null, count: number): Promise<Placed> {
+async function placeSticker(stickerPath: string, bounds: Rect | null, count: number, pageSize: Size | undefined): Promise<Placed> {
+  // Asked before the insert: the full size, which tells whether the sticker is then placed smaller (TASK-0121).
+  const sticker = await stickerSize(stickerPath);
   let box: Rect | null = null;
   for (let attempt = 1; attempt <= STICKER_TRIES && !box; attempt++) {
     if (attempt > 1) {
@@ -2103,7 +2155,9 @@ async function placeSticker(stickerPath: string, bounds: Rect | null, count: num
   if (!box || !bounds) {
     return takeAway('the sticker had no selection box');
   }
-  const rect = boxFor(bounds, box);
+  const share = pageSize ? placedShare(bounds, box, pageSize, sticker) : 1;
+  const rect = boxFor(bounds, box, pageSize, share);
+  logLine(`fill: sticker size ${JSON.stringify(sticker)}, box ${JSON.stringify(box)}, placed at share ${share}, box asked for ${JSON.stringify(rect)}`);
   if (!sameBox(rect, box)) {
     const moved = await refusal('resizeLassoRect ' + JSON.stringify(rect), () => PluginCommAPI.resizeLassoRect(rect));
     if (moved !== null) {

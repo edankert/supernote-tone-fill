@@ -2155,15 +2155,71 @@ export function boundsOfMarks(marks: ColouredElement[]): Rect | null {
   return box;
 }
 
+/** The widest the Supernote measures a sticker on this page, or null where no line can be that wide (an upright page). */
+const measuredWidth = (page: Size): number | null => (page.width > page.height ? page.height : null);
+
+/** What a new sticker's box adds to the marks in it, at full size, in page pixels. From 10 to 16 on the Manta. */
+const BOX_ADDS = 12;
+
+/**
+ * The share of its full size a new sticker was placed at: 1, or the page's short side / long side. The Supernote shrinks a
+ * sticker, marks and pen width and box, when the tablet is held the other way from the page (TASK-0121). The larger side
+ * of the box is set against the larger side of the sticker (`getStickerSize`), and the nearer of the two shares is taken.
+ * Without the sticker's size the marks' own size is used, the width only as far as the Supernote measures it; that can
+ * guess wrong for marks that span under about 20 pixels.
+ */
+export function placedShare(bounds: Rect, box: Rect, page: Size, sticker: Size | null): number {
+  const shrunk = Math.min(page.width, page.height) / Math.max(page.width, page.height);
+  const measured = measuredWidth(page) ?? Infinity;
+  const marks = Math.max(Math.min(bounds.right - bounds.left, measured), bounds.bottom - bounds.top);
+  // The box is cut at the short side of a sideways page. Should the sticker's own size not be, it is cut here.
+  const full = sticker ? Math.max(Math.min(sticker.width, measured + BOX_ADDS), sticker.height) : marks + BOX_ADDS;
+  const side = Math.max(box.right - box.left, box.bottom - box.top);
+  return Math.abs(side - full * shrunk) < Math.abs(side - full) ? shrunk : 1;
+}
+
+/**
+ * How far to the left the marks are moved before the sticker is written, in whole pixels. The Supernote measures a sticker
+ * as if the page were upright, so on a sideways note marks that reach past the short side are written at the left edge:
+ * it then has something to measure. The box still goes to where the marks belong.
+ */
+export function stickerShift(bounds: Rect | null, page: Size | undefined): number {
+  const measured = page ? measuredWidth(page) : null;
+  return bounds && measured !== null && bounds.right > measured ? Math.max(0, Math.floor(bounds.left)) : 0;
+}
+
+const leftBy = (p: Point, by: number): Point => ({x: p.x - by, y: p.y});
+
+/** The marks, `by` pixels further left; the same list when `by` is 0. */
+export function marksMovedLeft(marks: ColouredElement[], by: number): ColouredElement[] {
+  if (by === 0) {
+    return marks;
+  }
+  return marks.map(m => ({
+    ...m,
+    element: m.element.kind === 'line' ? {...m.element, a: leftBy(m.element.a, by), b: leftBy(m.element.b, by)} : {...m.element, points: m.element.points.map(p => leftBy(p, by))},
+  }));
+}
+
+/** The copied marks of neighbouring fills, `by` pixels further left. */
+export const copiesMovedLeft = (copies: MarkCopy[], by: number): MarkCopy[] => (by === 0 ? copies : copies.map(c => ({...c, points: c.points.map(p => leftBy(p, by))})));
+
 /**
  * Where the selection box of a newly placed sticker must go so that the marks land in their place. The Supernote puts the
- * sticker in the middle of the page, in a box a little wider than the marks. The box keeps its own width and height, which
- * keeps the marks their size (resizing it shrinks them by about 2 %), and its middle goes to the middle of the marks.
+ * sticker in the middle of the page, in a box a little wider than the marks. A sticker placed whole (`share` 1) keeps the
+ * box's width and height, which keeps the marks their size (resizing it shrinks them by about 2 %); one placed smaller is
+ * asked back to its full size, and the marks and the pen width grow with it. The box's middle goes to the middle of the
+ * marks. On a sideways page the box of marks wider than the short side holds only their left part, so it is placed by its
+ * left edge: left of the marks by the margin the box shows in its height. Without `page` the box keeps its size and goes by
+ * its middle.
  */
-export function boxFor(bounds: Rect, box: Rect): Rect {
-  const width = Math.round(box.right - box.left);
-  const height = Math.round(box.bottom - box.top);
-  const left = Math.round((bounds.left + bounds.right - width) / 2);
+export function boxFor(bounds: Rect, box: Rect, page?: Size, share: number = 1): Rect {
+  const width = Math.round((box.right - box.left) / share);
+  const height = Math.round((box.bottom - box.top) / share);
+  const measured = page ? measuredWidth(page) : null;
+  const cut = measured !== null && bounds.right - bounds.left > measured;
+  const margin = Math.max(0, (height - (bounds.bottom - bounds.top)) / 2);
+  const left = Math.round(cut ? bounds.left - margin : (bounds.left + bounds.right - width) / 2);
   const top = Math.round((bounds.top + bounds.bottom - height) / 2);
   return {left, top, right: left + width, bottom: top + height};
 }
