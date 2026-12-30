@@ -95,7 +95,7 @@ items:
     FEAT-0016:
       file: "docs/features/tone-fill-1-1-0-release/FEAT-0016-Tone-Fill-1-1-0-Release.md"
       title: "Tone Fill 1.1.0 is on GitHub and InkHub"
-      status: doing
+      status: done
       owner: "user:edwin"
       tasks: ["TASK-0111"]
       tests: ["TST-0014"]
@@ -787,7 +787,7 @@ items:
 metrics:
   counts:
     features_total: 19
-    features_done: 15
+    features_done: 16
     phases_total: 1
     phases_done: 0
     tasks_total: 119

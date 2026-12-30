@@ -27,7 +27,7 @@ Anyone can download Tone Fill 1.1.0 since 2026-12-28, at https://github.com/edan
 ## What a user sees
 - **On GitHub:** the release "Tone Fill 1.1.0" with `ToneFill.snplg`.
 - **On the Supernote:** 1.1.0 installs over 1.0.0.
-- **On InkHub:** Edwin uploaded 1.1.0 on 2026-12-28, with a new description.
+- **On InkHub:** Edwin uploaded 1.1.0 on 2026-12-28, with a new description. On 2026-12-30 Edwin confirmed that the corrected description and the new picture are uploaded too.
 
 ## Verification
 - [[TST-0014-Tone-Fill-1-1-0-Installs-From-The-Release-Page]].

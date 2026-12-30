@@ -1,7 +1,7 @@
 ---
 type: "[[plan]]"
 title: "Tone Fill 1.1.0: delivery plan"
-status: active
+status: done
 owner: user:edwin
 created: 2026-12-28
 updated: 2026-12-28
