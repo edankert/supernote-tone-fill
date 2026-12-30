@@ -26,8 +26,17 @@ Someone who turns the tablet on its side can use every page of Tone Fill, on a M
 Out of scope: another arrangement of a page, such as the sample beside the rows. If the check shows that a page needs one, Edwin decides.
 
 ## Acceptance
-- [ ] In windows of 1365 × 1024 (Manta), 1325 × 994 (A5X) and 998 × 749 units (Nomad), every row of every page can be reached, and nothing passes the right edge or lies over something else.
-- [ ] A tablet that is turned while the plugin is loaded still gets whole pages, both ways round.
-- [ ] A fill on a page of 2560 × 1920 and of 1872 × 1404 pixels is worked out from that page's own size.
-- [ ] Upright, no page is laid out differently than before.
+- [x] In windows of 1365 × 1024 (Manta), 1325 × 994 (A5X) and 998 × 749 units (Nomad), every row of every page can be reached, and nothing passes the right edge or lies over something else.
+- [x] A tablet that is turned while the plugin is loaded still gets whole pages, both ways round. An open drop-down list is the exception, see below.
+- [x] A fill on a page of 2560 × 1920 and of 1872 × 1404 pixels is worked out from that page's own size.
+- [x] Upright, no page is laid out differently than before.
 - [ ] Edwin has used Tone Fill sideways on the Manta.
+
+## Verification
+- `npm test`, 2026-12-30: 23 suites and 1227 tests, 0 failed. The type check and the lint are clean.
+- One fault was found and mended: the sample boxes were too large after a Nomad or an A5X was turned from sideways to upright. The heights left for the rows are in [[TASK-0117-Check-And-Mend-The-Pages-On-A-Tablet-Held-Sideways]].
+- The layout in the tests is an estimate. Nobody has used Tone Fill sideways on a tablet.
+
+## Open
+- **How the pages are arranged sideways.** Everything can be reached now, but on a Nomad only two rows show at once under the sample. The Comic Panels session is making pictures for Edwin with the sample at the left and the settings at the right. Edwin decides after seeing them.
+- **A drop-down list that is open while the tablet is turned** can be drawn outside the screen. The fault is in `src/DropDown.tsx`, a file shared with the other plugins, and is mended where that file is written first, in Drawing Guides.

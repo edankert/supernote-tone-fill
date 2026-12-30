@@ -254,7 +254,8 @@ function NamedValues({values}: {values: NamedValue[]}): React.JSX.Element {
 /** One layout unit for each page pixel, so the sample has the size the tone will have on the page. */
 const PAGE_PX = 1 / PixelRatio.get();
 /** The side of the Sample row's two square boxes, in page pixels. */
-const SAMPLE_SIDE = sampleSide(Dimensions.get('window').width, PixelRatio.get());
+// From the window's shorter side, so the boxes also fit after the tablet is turned: this is worked out once, at load.
+const SAMPLE_SIDE = sampleSide(Math.min(Dimensions.get('window').width, Dimensions.get('window').height), PixelRatio.get());
 /** The sample box, in page pixels. */
 const SAMPLE_BOX = sampleBox(SAMPLE_SIDE);
 /** Shape tone's sample scene, a ball and a flat rectangle: the same for every setting, so it is made once. */

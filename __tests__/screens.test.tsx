@@ -890,12 +890,23 @@ it.each([
   expect(mockDevice.sentTo).toEqual({kind: 'existing', layerId: 3});
 });
 
-/** A Nomad's and an A5X's note page has 1404 x 1872 pixels, a Manta's 1920 x 2560 (TASK-0114). */
-describe.each([
-  ['Shape tone', BUTTON_TONE_FILL],
-  ['Edge tone', BUTTON_EDGE_TONE],
-])('%s on a note page of 1404 x 1872 pixels', (_name, id) => {
-  const size = {width: 1404, height: 1872};
+/**
+ * A Nomad's and an A5X's note page has 1404 x 1872 pixels, a Manta's 1920 x 2560 (TASK-0114), and each has the two the
+ * other way round when the tablet is held sideways (TASK-0117).
+ */
+describe.each(
+  (
+    [
+      [1404, 1872],
+      [1872, 1404],
+      [2560, 1920],
+    ] as const
+  ).flatMap(([width, height]) => [
+    ['Shape tone', width, height, BUTTON_TONE_FILL] as const,
+    ['Edge tone', width, height, BUTTON_EDGE_TONE] as const,
+  ]),
+)('%s on a note page of %i x %i pixels', (_name, width, height, id) => {
+  const size = {width, height};
 
   beforeEach(() => {
     rememberSettings(DEFAULT_SETTINGS);
@@ -913,8 +924,8 @@ describe.each([
   };
 
   it('works the fill out from that size: an outline past the right and bottom edges gets no tone off the page', async () => {
-    // Inside a 1920 x 2560 page, so with that size the tone would go on to 1700 and 2100.
-    mockDevice.outlineAt = [1100, 1500, 1700, 2100];
+    // It starts 304 by 372 pixels inside the lower right corner and ends 296 by 228 past it.
+    mockDevice.outlineAt = [width - 304, height - 372, width + 296, height + 228];
     // Edge tone shades the sides away from the light: from the lower right those are the top and the left, the two that
     // start on the page.
     rememberSettings({...DEFAULT_SETTINGS, light: 'downRight'});

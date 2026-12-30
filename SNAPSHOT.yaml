@@ -63,7 +63,7 @@ counters:
 focus:
   phase: ""        # Active development phase (PHASE-### note link/ID preferred)
   feature: "FEAT-0018"
-  task: "TASK-0117"
+  task: ""
   issue: ""
   release: ""
 
@@ -206,7 +206,7 @@ items:
   tasks:
     TASK-0117:
       file: docs/features/tone-fill-sideways/plan/tasks/TASK-0117-Check-And-Mend-The-Pages-On-A-Tablet-Held-Sideways.md
-      status: doing
+      status: done
       parent: FEAT-0018
     TASK-0115:
       file: docs/features/smaller-supernotes/plan/tasks/TASK-0115-The-Pages-Behind-A-Row-Have-A-Band-Of-One-Line.md
@@ -776,7 +776,7 @@ metrics:
     phases_total: 1
     phases_done: 0
     tasks_total: 117
-    tasks_done: 112
+    tasks_done: 113
     tests_total: 1
     tests_passing: 0
     tests_failing: 0
