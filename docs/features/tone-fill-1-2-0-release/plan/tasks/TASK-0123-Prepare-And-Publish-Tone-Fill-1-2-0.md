@@ -26,8 +26,8 @@ This task writes the release note, makes the build and prepares the texts and th
 - [x] [[REL-0003-v1.2.0]] is filled in: features, issues, what was not seen on the tablet, and the text for the release page.
 - [x] The build is made with `PLUGIN_VERSION=1.2.0 npm run build:plugin`, holds no local path and no e-mail address, and is on the tablet. Its md5 is in the release note.
 - [x] Edwin has done the short check in the release note. Edwin, 2026-12-30: "done"; the log and a screenshot agree.
-- [ ] `docs/images/shape-tone-screen.png` shows the Shape tone screen of 1.2.0.
-- [ ] Edwin has said that it can be published, quoted here.
+- [x] `docs/images/shape-tone-screen.png` shows the Shape tone screen of 1.2.0. Taken over USB on 2026-12-30 at 14:24, made 1100 pixels wide, and now in the README too, as the question to Edwin said.
+- [x] Edwin has said that it can be published, quoted here. Edwin, 2026-12-30, in the bar: "Yes, publish 1.2.0 on GitHub, with the picture of my drawing".
 - [ ] The tag and the GitHub release are up, and the downloaded file has the build's md5.
 - [ ] [[TST-0015-Tone-Fill-1-2-0-Installs-From-The-Release-Page]] has passed for 1.2.0.
 - [ ] Edwin has uploaded 1.2.0 to InkHub, or this note says why not.
@@ -63,10 +63,9 @@ License: MIT
 The files are under `docs/images/`, in the order of [[TASK-0111-Prepare-And-Publish-Tone-Fill-1-1-0]]. Only the fourth changes: `shape-tone-screen.png`, the Shape tone screen of 1.2.0.
 
 ## Handoff
-2026-12-30, 14:33. Everything that does not need Edwin is done. Nothing of 1.2.0 is published, tagged or pushed.
+2026-12-30, 14:34. Edwin has said yes to publishing, and publishing is under way.
 
 - **Done:** the release note, the texts, build 1.2.0 (code 55) in `MyStyle` on the Manta.
 - **Done too:** Edwin's short check, and the log of it is read. The recorder is stopped.
-- **Next, Edwin:** the answer to the question whether 1.2.0 may be published, with the new picture. Only then the picture goes to `docs/images/shape-tone-screen.png`.
-- **After Edwin's yes to publishing:** the steps under "Post-Release Actions" in the release note.
-- **Edwin's decisions:** 2026-12-30: "yes, prepare the release". The number 1.2.0 is the agent's proposal. Edwin has not said yes to publishing.
+- **Next:** the steps under "Post-Release Actions" in the release note, in their order. Then the InkHub upload, which is Edwin's.
+- **Edwin's decisions:** 2026-12-30: "yes, prepare the release". The number 1.2.0 was the agent's proposal. In the bar: "Yes, publish 1.2.0 on GitHub, with the picture of my drawing".

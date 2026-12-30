@@ -6,7 +6,7 @@ status: doing
 phase:
 owner: user:edwin
 created: 2026-12-30
-updated: 2026-12-30
+updated: "2026-12-30"
 source: ["Edwin, 2026-12-30: \"yes, prepare the release\""]
 goal: "Everyone who has Tone Fill can use it with the note and the tablet held either way, as version 1.2.0."
 requirements: []
@@ -30,3 +30,9 @@ Out of scope: any change to what the plugin does.
 - [ ] The GitHub release 1.2.0 is public, and its `ToneFill.snplg` is the build Edwin tried.
 - [ ] The file on the release page is the same, byte for byte, as the one Edwin installed and filled an outline with ([[TST-0015-Tone-Fill-1-2-0-Installs-From-The-Release-Page]]).
 - [ ] InkHub has 1.2.0, with the new description and the new picture of the Shape tone screen.
+
+## Decision record
+
+> [!note] Answered in the bar, asked by agent:claude — 2026-12-30 (user:edwin)
+> May I publish Tone Fill 1.2.0 on GitHub?
+> → Accept — option 1: Yes, publish 1.2.0 on GitHub, with the picture of my drawing (proposed)
