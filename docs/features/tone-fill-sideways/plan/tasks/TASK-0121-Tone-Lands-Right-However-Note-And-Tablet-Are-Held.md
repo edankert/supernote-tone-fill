@@ -2,7 +2,7 @@
 type: "[[task]]"
 id: TASK-0121
 title: "Tone lands at its size and place, however the note and the tablet are held"
-status: doing
+status: done
 phase:
 owner: agent:claude
 created: 2026-12-30
@@ -47,11 +47,11 @@ The sums go in `src/plan.ts` beside `boxFor`. The library's calls stay in `src/s
 - [x] With note and tablet both upright, the calls and their numbers are the same as before.
 - [x] A second fill over the first, and undo, work after a fill that had to grow back.
 - [x] `npm test`, `npx tsc --noEmit` and `npm run lint` pass.
-- [ ] Edwin has filled with the tablet held the other way from the note, on an upright and on a sideways note.
+- [x] Edwin has filled with the tablet held the other way from the note, on an upright and on a sideways note. Edwin, 2026-12-30, on build 1.1.2 on the Manta, answering a list of six things to try: "done, all checked and they all work".
 
 ## Outcome
 
-A fill now asks its sticker back to full size when the Supernote placed it smaller. All of this was tried against the stand-in only, not on a tablet.
+A fill now asks its sticker back to full size when the Supernote placed it smaller. It was tried against the stand-in, and by Edwin on the Manta with build 1.1.2.
 
 - Before the sticker goes in, the plugin asks `getStickerSize`. It waits at most 2 s. The larger side of the box, set against the larger side of the sticker, gives the share: 1 or 0.75.
 - Should the Supernote give the full width of a sticker on a sideways note, where the box is cut at the short side, the plugin cuts it too before it compares. Without that such a fill would come out a third too large. The Manta gave a cut width.
@@ -68,14 +68,17 @@ Each fill that shrinks and grows back may move the nearby tone it takes along by
 - The new tests are in `__tests__/draw.test.ts` ("a fill lands right however the note and the tablet are held") and in `__tests__/plan.test.ts`.
 - Faults put in on purpose, each caught by the tests in the two files: the old `boxFor` (48 failed); share always 1 (42); no move to the left (22); a cut box placed by its middle (16); no width cap when comparing with the marks (4); held strokes left in a moved sticker (2); nearby copies not moved (2); unmoved marks given to Kotlin (1); sticker size ignored (5); no time limit on `getStickerSize` (5); sticker size asked after the insert (48).
 
-Only a tablet can show these: that marks and pen width grow back in Tone Fill; what `getStickerSize` answers for a small sticker; whether marks that all lie past the short side bring a selection box; whether a mark at the page edge stays inside the lasso of the next Replace; and everything on the A5X and the Nomad, which have not been tried.
+### On the Manta, build 1.1.2, 2026-12-30
+Edwin tried an upright note with the tablet sideways, a sideways note with the tablet upright, and Replace with undo: "done, all checked and they all work".
 
-## Handoff
-2026-12-30, 13:15. The code is written, checked and committed as f9dac6f, on this computer only. Build 1.1.2 (code 54) holds it and is in `MyStyle` on the Manta since 13:14, md5 36db9c6f2bba3efe2e7ee7eaacf42d37 on both sides. The task waits for Edwin's trial on the Manta.
+The Supernote's log only reached back to 13:22:00, so it does not hold the first fills. It has no line of a fill that was placed smaller and grew back; for that there is only what Edwin saw. What it does show, on a page of 2560 × 1920:
 
-- **Done:** the repair, its tests, the build and the copy to the Manta.
-- **Next, Edwin** installs 1.1.2 on the tablet from `MyStyle` and tries: a fill on an upright note with the tablet sideways; a large fill and a small one near the right edge on a sideways note with the tablet upright; Replace on one of them, then undo.
-- **Read in the log:** the line "fill: sticker size …, box …, placed at share …". It shows what `getStickerSize` answers for a small sticker, and whether marks past the short side bring a box.
-- **After a good trial:** tick the last box here and the two in [[FEAT-0018-Tone-Fill-On-A-Tablet-Held-Sideways]], set this task `done` and [[ISS-0008-Tone-Lands-Wrong-When-The-Note-Or-The-Tablet-Is-Sideways]] `fixed`, add a change note, and start the independent review of the feature.
-- **Set aside:** asking how the tablet is held, or using the window's size, because the box tells it by itself; resizing a box that was placed whole, because that shrinks the marks by about 2 %; changing the Kotlin, because it was not needed.
-- **Edwin's decisions:** 2026-12-30, on card 371f9f51dc8a: "Yes, build 1.1.2 and install it". Edwin has not said yes to pushing the commits.
+- **Marks that all lie past the short side** (from x = 2356): the sticker was written 2366 pixels further left. It then got a box of 180 × 1514, and `getStickerSize` gave the same size. The box was put back at 2356 to 2536. 442 marks went in, 424 old ones went out, and undo worked. It took 7.6 s.
+- **One Replace at 13:21:53 lost its undo**, with "the selection changed" as the reason. All 424 marks went in and the 159 old ones went out. The cause is not known: [[ISS-0009-Replace-On-A-Sideways-Note-Once-Lost-Its-Undo]].
+
+Not tried: a mark at the page edge that the next Replace has to catch, looked at on its own, and everything on an A5X and a Nomad.
+
+## Set aside
+- Asking how the tablet is held, or using the window's size: the box tells it by itself.
+- Resizing a box that was placed whole: that shrinks the marks by about 2 %.
+- Changing the Kotlin: it was not needed.

@@ -2,7 +2,7 @@
 type: "[[issue]]"
 id: ISS-0008
 title: "Tone comes out small or in the wrong place when the note or the tablet is sideways"
-status: open
+status: fixed
 phase:
 owner: agent:claude
 created: 2026-12-30
@@ -13,14 +13,14 @@ question: ""
 severity: high
 component: "src/plan.ts (boxFor), src/supernote.ts"
 related: ["[[FEAT-0018-Tone-Fill-On-A-Tablet-Held-Sideways]]"]
-tests: []
+tests: ["[[TST-0001-Unit-Tests]]"]
 tasks: ["[[TASK-0121]]"]
 ---
 
 # Tone comes out small or in the wrong place when the note or the tablet is sideways
 
 ## Problem
-Tone Fill puts its marks on the page as one sticker and then moves the sticker's selection box to the right place. Two things go wrong with such a box, seen in Drawing Guides on the Manta. Tone Fill places its sticker with the same sum, so it should have both faults. Nobody has seen them in Tone Fill yet.
+Tone Fill puts its marks on the page as one sticker and then moves the sticker's selection box to the right place. Two things go wrong with such a box, seen in Drawing Guides on the Manta. Tone Fill places its sticker with the same sum, so it should have both faults. Nobody had seen them in Tone Fill when this was written.
 
 1. **The tablet is held the other way from the note.** The Supernote makes the whole sticker smaller: marks, pen width and box come out at three quarters of their size. That happens with a sideways note on an upright tablet, and with an upright note on a sideways tablet. `boxFor` keeps the size of the box, so the tone would stay small, in the middle of the outline.
 2. **The note is sideways, and the tone is wider than the short side of the page** (1920 pixels on the Manta). The box is measured too narrow. `boxFor` puts its middle on the middle of the marks, so the tone would land too far to the right.
@@ -39,3 +39,6 @@ Its session reported on 2026-12-30 that Edwin saw the repair work on the Manta w
 - An earlier note in `boxFor` says that resizing the box makes the marks about 2 % smaller. The repair has to be compared with that.
 - Replace puts tone of neighbouring fills back in the same sticker, so those marks shrink and move with it.
 - Dots and lines must have the right size and distance after the repair, not only the right outline.
+
+## Fixed
+[[TASK-0121-Tone-Lands-Right-However-Note-And-Tablet-Are-Held]] repairs both faults, in build 1.1.2. Edwin tried it on the Manta on 2026-12-30: "done, all checked and they all work". The published 1.1.0 still has both faults.
