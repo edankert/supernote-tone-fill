@@ -50,7 +50,7 @@ counters:
     last_date: 0
   DES: 0
   FEAT: 19
-  ISS: 7
+  ISS: 8
   PHASE: 0
   REQ: 0
   RISK: 5
@@ -688,6 +688,11 @@ items:
       status: done
       parent: FEAT-0001
   issues:
+    ISS-0008:
+      file: "docs/issues/ISS-0008-Tone-Lands-Wrong-When-The-Note-Or-The-Tablet-Is-Sideways.md"
+      title: "Tone comes out small or in the wrong place when the note or the tablet is sideways"
+      status: open
+      owner: "agent:claude"
     ISS-0007:
       file: "docs/issues/ISS-0007-Nothing-Is-Said-When-A-Fill-Fails.md"
       title: "When a fill fails or draws only a part, the screen closes and nothing says so"
@@ -805,7 +810,7 @@ metrics:
     tests_total: 1
     tests_passing: 0
     tests_failing: 0
-    issues_open: 1
+    issues_open: 2
     issues_triage: 0
     risks_open: 4
     releases_total: 2

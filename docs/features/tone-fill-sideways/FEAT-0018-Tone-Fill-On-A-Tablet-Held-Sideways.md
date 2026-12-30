@@ -6,7 +6,7 @@ status: doing
 phase:
 owner: user:edwin
 created: 2026-12-30
-updated: 2026-12-30
+updated: "2026-12-30"
 source: ["Edwin, 2026-12-30, said in the Comic Panels session, read in REF-0009 of supernote-plugins-common: \"We need to support both orientations\" and \"Also the settings pages all need to support landscape as well. (which means that more will need to support the more below message)\""]
 goal: "Someone who holds the tablet sideways can reach every setting of Tone Fill, and a fill fits their page."
 requirements: []
@@ -29,7 +29,8 @@ Out of scope: another arrangement of a page, such as the sample beside the rows.
 
 ## Acceptance
 - [x] In windows of 1365 × 1024 (Manta), 1325 × 994 (A5X) and 998 × 749 units (Nomad), every row of every page can be reached, and nothing passes the right edge or lies over something else.
-- [x] A tablet that is turned while the plugin is loaded still gets whole pages, both ways round.- [x] A fill on a page of 2560 × 1920 and of 1872 × 1404 pixels is worked out from that page's own size.
+- [x] A tablet that is turned while the plugin is loaded still gets whole pages, both ways round.
+- [x] A fill on a page of 2560 × 1920 and of 1872 × 1404 pixels is worked out from that page's own size.
 - [x] Upright, no page is laid out differently than before.
 - [x] A page opened from a row starts at its top, and going back shows the page before where the user left it.
 - [x] An open drop-down list shows the chosen value, and closes when the tablet is turned.
@@ -42,4 +43,11 @@ Out of scope: another arrangement of a page, such as the sample beside the rows.
 - The layout in the tests is an estimate. Nobody has used Tone Fill sideways on a tablet.
 
 ## Open
+- **Where the tone lands on the page.** With the tablet held the other way from the note, the tone should come out at three quarters of its size, and on a sideways note wide tone should land too far to the right: [[ISS-0008-Tone-Lands-Wrong-When-The-Note-Or-The-Tablet-Is-Sideways]]. The repair waits for a trial in Drawing Guides.
 - **The keyboard.** The Layer page has room to scroll the name box above it, but nobody knows whether a Supernote tells a plugin that its keyboard is open.
+
+## Decision record
+
+> [!note] Answered in the bar, asked by agent:claude — 2026-12-30 (user:edwin)
+> Shall I make a test build with all of this for your Manta?
+> → Accept — option 1: Yes, build it and install it when the tablet is connected (proposed)
