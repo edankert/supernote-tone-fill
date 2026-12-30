@@ -49,23 +49,23 @@ counters:
   CHG:
     last_date: 0
   DES: 0
-  FEAT: 19
+  FEAT: 20
   ISS: 9
   PHASE: 0
   REQ: 0
   RISK: 5
-  REL: 2
-  TASK: 122
-  TST: 14
+  REL: 3
+  TASK: 123
+  TST: 15
   WF: 0
 
 # Current focus (set when something is actively being worked).
 focus:
   phase: ""        # Active development phase (PHASE-### note link/ID preferred)
-  feature: ""
-  task: ""
+  feature: "FEAT-0020"
+  task: "TASK-0123"
   issue: ""
-  release: ""
+  release: "REL-0003"
 
 # Canonical state for tracked items.
 items:
@@ -78,6 +78,13 @@ items:
       owner: "user:edwin"
       tasks: []
       tests: []
+    FEAT-0020:
+      file: "docs/features/tone-fill-1-2-0-release/FEAT-0020-Tone-Fill-1-2-0-Release.md"
+      title: "Tone Fill 1.2.0 is on GitHub and InkHub"
+      status: doing
+      owner: "user:edwin"
+      tasks: ["TASK-0123"]
+      tests: ["TST-0015"]
     FEAT-0018:
       file: "docs/features/tone-fill-sideways/FEAT-0018-Tone-Fill-On-A-Tablet-Held-Sideways.md"
       title: "Tone Fill works on a tablet held sideways"
@@ -211,6 +218,10 @@ items:
       tests: ["TST-0001", "TST-0012"]
       risks: ["RISK-0001", "RISK-0004", "RISK-0005"]
   tasks:
+    TASK-0123:
+      file: docs/features/tone-fill-1-2-0-release/plan/tasks/TASK-0123-Prepare-And-Publish-Tone-Fill-1-2-0.md
+      status: doing
+      parent: FEAT-0020
     TASK-0122:
       file: docs/features/tone-fill-sideways/plan/tasks/TASK-0122-A-Tiny-Fill-Is-Never-Made-Larger-On-A-Guess.md
       status: done
@@ -792,6 +803,11 @@ items:
       title: "A faster Fill, on a Supernote"
       status: active
   releases:
+    REL-0003:
+      file: "docs/releases/REL-0003-v1.2.0.md"
+      title: "Tone Fill 1.2.0"
+      status: draft
+      version: "1.2.0"
     REL-0002:
       file: "docs/releases/REL-0002-v1.1.0.md"
       title: "Tone Fill 1.1.0"
@@ -809,11 +825,11 @@ items:
 
 metrics:
   counts:
-    features_total: 19
+    features_total: 20
     features_done: 17
     phases_total: 1
     phases_done: 0
-    tasks_total: 122
+    tasks_total: 123
     tasks_done: 118
     tests_total: 1
     tests_passing: 0
@@ -821,5 +837,5 @@ metrics:
     issues_open: 0
     issues_triage: 1
     risks_open: 4
-    releases_total: 2
+    releases_total: 3
     decisions_total: 0
