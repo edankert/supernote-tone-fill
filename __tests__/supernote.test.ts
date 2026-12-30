@@ -14,7 +14,8 @@ const pageSize = {result: {width: 1404, height: 1872}, asked: [] as unknown[]};
 jest.mock('sn-plugin-lib', () => {
   const ok = (result: unknown) => Promise.resolve({success: true, result});
   return {
-    PluginManager: {hasPermission: () => Promise.resolve(1), requestPermission: () => Promise.resolve(1), closePluginView: () => Promise.resolve()},
+    NativeUIUtils: {showRattaDialog: jest.fn()},
+    PluginManager: {hasPermission: () => Promise.resolve(1), requestPermission: () => Promise.resolve(1), closePluginView: () => Promise.resolve(), showPluginView: jest.fn()},
     PluginNoteAPI: {saveCurrentNote: () => ok(true)},
     PluginCommAPI: {createElement: () => ok({type: 700}), reloadFile: () => ok(true), getCurrentFilePath: () => ok('/note/test.note'), getCurrentPageNum: () => ok(0), getLassoElements: () => ok(page.lasso), getLassoGeometries: () => ok(page.shapes)},
     PluginFileAPI: {
@@ -46,7 +47,7 @@ jest.mock('sn-plugin-lib', () => {
   };
 });
 
-import {drawTone, readCurrentPage, readLassoOutline} from '../src/supernote';
+import {askUnfinished, drawTone, readCurrentPage, readLassoOutline, showScreen} from '../src/supernote';
 
 const PAGE_SIZE = {width: 1404, height: 1872};
 /** A closed square, 300 px wide, drawn as one stroke. */
@@ -243,5 +244,33 @@ describe('The page the screen works on (TASK-0114)', () => {
     pageSize.result = size;
     expect(await readCurrentPage()).toEqual({filePath: '/note/test.note', page: 0, size});
     expect(pageSize.asked).toEqual(['/note/test.note', 0]);
+  });
+});
+
+describe('the dialog after a fill that went wrong (TASK-0120)', () => {
+  const {NativeUIUtils, PluginManager} = jest.requireMock('sn-plugin-lib');
+  const logged = () => jest.mocked(console.log).mock.calls.map(c => String(c[0]).replace(/^\S+ /, ''));
+
+  it('is the Supernote\'s own dialog: true for the word at the right, false for the one at the left', async () => {
+    for (const answer of [true, false]) {
+      NativeUIUtils.showRattaDialog.mockResolvedValueOnce(answer);
+      expect(await askUnfinished('The words.', 'Close', 'Open again')).toBe(answer);
+      expect(NativeUIUtils.showRattaDialog).toHaveBeenLastCalledWith('The words.', 'Close', 'Open again', false);
+      expect(logged()).toEqual(expect.arrayContaining(['dialog: asking: The words.', 'dialog: answered ' + answer]));
+    }
+  });
+
+  it('gives null when it cannot be shown: it throws, or answers neither true nor false', async () => {
+    NativeUIUtils.showRattaDialog.mockRejectedValueOnce(new Error('no dialog'));
+    expect(await askUnfinished('The words.', 'Close', 'Open again')).toBeNull();
+    expect(logged()).toContain('dialog: could not be shown: no dialog');
+    NativeUIUtils.showRattaDialog.mockResolvedValueOnce(undefined);
+    expect(await askUnfinished('The words.', 'Close', 'Open again')).toBeNull();
+  });
+
+  it('says whether the screen opened again', async () => {
+    PluginManager.showPluginView.mockResolvedValueOnce(true).mockResolvedValueOnce(false).mockRejectedValueOnce(new Error('no view'));
+    expect([await showScreen(), await showScreen(), await showScreen()]).toEqual([true, false, false]);
+    expect(logged()).toContain('dialog: showPluginView failed: no view');
   });
 });

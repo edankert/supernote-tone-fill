@@ -3,12 +3,14 @@
  * None of these calls can run on the Mac, so each checks the success flag the device gives and says what failed.
  */
 import {NativeModules, Vibration} from 'react-native';
-import {PluginCommAPI, PluginFileAPI, PluginManager, PluginNoteAPI} from 'sn-plugin-lib';
+import {NativeUIUtils, PluginCommAPI, PluginFileAPI, PluginManager, PluginNoteAPI} from 'sn-plugin-lib';
 import type {Point, Rect, Size} from './geometry';
 import {ELEMENT_STROKE, elementKind, freehandStroke, inkStrokes, shapeStroke, type ShapeGeometry} from './outline';
 import {
   AWAKE_RELEASED_LINE,
+  NEARBY_NOT_PUT_BACK,
   NO_LAYERS_MESSAGE,
+  userError,
   boundsOfMarks,
   boxFor,
   lassoBox,
@@ -246,6 +248,34 @@ export async function readCurrentPage(): Promise<PageInfo> {
 /** Closes the plugin's screen. The device removes the lasso itself. */
 export async function closeScreen(): Promise<void> {
   await PluginManager.closePluginView();
+}
+
+/** Opens the plugin's screen again after it was closed; false when the Supernote does not. */
+export async function showScreen(): Promise<boolean> {
+  try {
+    const shown = (await PluginManager.showPluginView()) === true;
+    logLine('dialog: showPluginView answered ' + shown);
+    return shown;
+  } catch (e) {
+    logLine('dialog: showPluginView failed: ' + messageOf(e));
+    return false;
+  }
+}
+
+/**
+ * The Supernote's own dialog over the note: true for the word at the right, false for the one at the left, null when it
+ * could not be shown. A tap beside the dialog does nothing, so the answer can come much later.
+ */
+export async function askUnfinished(text: string, close: string, openAgain: string): Promise<boolean | null> {
+  logLine('dialog: asking: ' + text);
+  try {
+    const answer: unknown = await NativeUIUtils.showRattaDialog(text, close, openAgain, false);
+    logLine('dialog: answered ' + String(answer));
+    return typeof answer === 'boolean' ? answer : null;
+  } catch (e) {
+    logLine('dialog: could not be shown: ' + messageOf(e));
+    return null;
+  }
 }
 
 /** Saves the open note, so file calls see what is on the page. Stops with a clear error when the save fails. */
@@ -1064,7 +1094,7 @@ export async function drawTone(
   opts: {layer: LayerChoice; oldTone: OldTone; region: Region; outlineLayers: number[] | null},
 ): Promise<FillReport> {
   if (!isNoteFile(page.filePath)) {
-    throw new Error('Tone Fill works in notes only.');
+    throw userError('Tone Fill works in notes only.');
   }
   // The count the steps show: the elements of every group, drawn the way this build draws marks.
   const expected = drawnGroups(groups, DRAW_AS).length;
@@ -1102,7 +1132,7 @@ async function drawToneTimed(
   await timed('fill: save note', () => saveNote());
   const layersRes = (await timed('fill: getLayers', () => PluginFileAPI.getLayers(page.filePath, page.page))) as ApiResponse<Layer[]>;
   if (isRecognitionNote(layersRes)) {
-    throw new Error(NO_LAYERS_MESSAGE);
+    throw userError(NO_LAYERS_MESSAGE);
   }
   if (!layersRes?.success || !Array.isArray(layersRes.result)) {
     throw new Error('getLayers failed: ' + describeError(layersRes));
@@ -1110,7 +1140,7 @@ async function drawToneTimed(
   let layers = layersRes.result;
   const target = resolveLayerChoice(layers, opts.layer);
   if (!target) {
-    throw new Error('There is no layer to draw on: the name is empty, or the page no longer has that layer.');
+    throw userError('There is no layer to draw on: the name is empty, or the page no longer has that layer.');
   }
 
   let removed = 0;
@@ -1166,7 +1196,7 @@ async function drawToneTimed(
     )) as ApiResponse<boolean>;
     if (!made?.success || made.result === false) {
       logLine('fill: insertLayer failed: ' + describeError(made));
-      throw new Error(layerFailedMessage(target.name));
+      throw userError(layerFailedMessage(target.name));
     }
     // The call opened the new layer, so from here every way out opens the user's layer again.
     switched = true;
@@ -1313,9 +1343,9 @@ async function drawToneTimed(
         logLine(`fill: ${elements.length} ${elements.length === 1 ? 'mark' : 'marks'} of nearby tone put back through the note's file`);
         return null;
       }
-      return 'Nearby tone could not be put back: ' + describeError(res);
+      return NEARBY_NOT_PUT_BACK + ': ' + describeError(res);
     } catch (e) {
-      return 'Nearby tone could not be put back: ' + messageOf(e);
+      return NEARBY_NOT_PUT_BACK + ': ' + messageOf(e);
     }
   };
 
@@ -1561,7 +1591,7 @@ async function drawToneTimed(
     if (!target.exists) {
       const read = await checkNewLayer(page, layers, target.layerId);
       if (read === null) {
-        throw new Error(layerNotOpenMessage(target.name));
+        throw userError(layerNotOpenMessage(target.name));
       }
       layers = read;
     }

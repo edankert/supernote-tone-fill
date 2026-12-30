@@ -41,9 +41,29 @@ const mockDevice = {
   undo: 'works',
   report: {} as Record<string, unknown>,
   closeFails: false,
+  /** The dialog and the calls round it: their order, the texts asked, and the answer, which a test can hold back. */
+  calls: [] as string[],
+  asked: [] as string[][],
+  answer: false as boolean | null,
+  holdDialog: false,
+  answerDialog: null as null | ((answer: boolean | null) => void),
+  showFails: false,
+  layersRead: 0,
+  newLayers: [] as {layerId: number; name: string}[],
+  layersFail: false,
 };
 jest.mock('../src/supernote', () => ({
+  askUnfinished: (text: string, close: string, openAgain: string) => {
+    mockDevice.calls.push('dialog');
+    mockDevice.asked.push([text, close, openAgain]);
+    return mockDevice.holdDialog ? new Promise(resolve => (mockDevice.answerDialog = resolve)) : Promise.resolve(mockDevice.answer);
+  },
+  showScreen: async () => {
+    mockDevice.calls.push('show');
+    return !mockDevice.showFails;
+  },
   closeScreen: async () => {
+    mockDevice.calls.push('close');
     mockDevice.closes++;
     if (mockDevice.closeFails) {
       throw new Error('no view');
@@ -75,13 +95,21 @@ jest.mock('../src/supernote', () => ({
     const points = mockDevice.level ? corners.slice(0, 2) : mockDevice.gap ? corners.slice(0, 3) : corners;
     return {strokes: [{points, widthPx: 4}], shapesOnly: false, layers: [mockDevice.outlineLayer], unread: 0};
   },
-  readLayers: async () => [
+  readLayers: async () => {
+    mockDevice.layersRead++;
+    mockDevice.calls.push('layers');
+    if (mockDevice.layersFail) {
+      throw new Error('getLayers failed: refused (code 1)');
+    }
+    return [
+    ...mockDevice.newLayers,
     ...(mockDevice.toneLayer ? [{layerId: 1, name: 'Tone'}] : []),
     // With the main and the background layer the five a page can hold.
     ...(mockDevice.fullPage ? [{layerId: 3, name: 'C'}, {layerId: 2, name: 'B'}, {layerId: 1, name: 'A'}] : []),
     {layerId: 0, name: 'Main Layer'},
     {layerId: -1, name: 'Background Layer'},
-  ],
+    ];
+  },
   readNativeGrid: async () => {
     throw new Error('no module');
   },
@@ -113,6 +141,15 @@ import {
   OVERVIEW_FRAME_LINE_PX,
   SAMPLE_FRAME,
   SLEEP_NOTICE,
+  FILL_FAILED_TEXT,
+  MISPLACED_TEXT,
+  NEARBY_LOST_TEXT,
+  NOT_SHOWN_TEXT,
+  OLD_TONE_LEFT_TEXT,
+  OLD_TONE_LOST_TEXT,
+  PART_DRAWN_TEXT,
+  layerFailedMessage,
+  userError,
   recallEdgeSettings,
   recallSettings,
   rememberEdgeSettings,
@@ -198,7 +235,7 @@ const bar = /^[■□]{20}$/;
 beforeEach(() => {
   testOver = false;
   helpAsked.times = 0;
-  Object.assign(mockDevice, {closes: 0, pageReads: 0, fills: 0, gap: false, level: false, large: false, toneLayer: false, outlineLayer: 0, fullPage: false, sentTo: null, log: [], holdPage: null, holdFill: false, endFill: null, undo: 'works', report: {}, closeFails: false, pageSize: {width: 1920, height: 2560}, outlineAt: null, drawn: null});
+  Object.assign(mockDevice, {closes: 0, pageReads: 0, fills: 0, gap: false, level: false, large: false, toneLayer: false, outlineLayer: 0, fullPage: false, sentTo: null, log: [], holdPage: null, holdFill: false, endFill: null, undo: 'works', report: {}, closeFails: false, calls: [], asked: [], answer: false, holdDialog: false, answerDialog: null, showFails: false, layersRead: 0, newLayers: [], layersFail: false, pageSize: {width: 1920, height: 2560}, outlineAt: null, drawn: null});
 });
 afterEach(async () => {
   testOver = true;
@@ -314,7 +351,7 @@ describe.each([
     expect([off('Cancel'), off('Fill'), byLabel('Close')]).toEqual([false, false, undefined]);
   };
 
-  it('closes after a fill that failed, logs why and says nothing on the screen (TASK-0104)', async () => {
+  it('closes after a fill that failed, logs why and shows no device error (TASK-0104, TASK-0120)', async () => {
     mockDevice.holdFill = true;
     await open(id);
     await until(costShown);
@@ -324,31 +361,168 @@ describe.each([
     expect(mockDevice.closes).toBe(1);
     expect(mockDevice.log).toContain('screen: the fill failed: The Supernote said no.');
     expect(bands().flat().join(' ')).not.toContain('The Supernote said no.');
+    expect(mockDevice.asked).toEqual([[FILL_FAILED_TEXT, 'Close', 'Open again']]);
     await reopened();
     mockDevice.holdFill = false;
     await press('Fill');
     expect([mockDevice.fills, mockDevice.closes]).toEqual([2, 2]);
   });
 
-  it.each<[string, Record<string, unknown>]>([
-    ['every mark went in as a sticker', {}],
-    ['only undo was lost', {undo: 'refused'}],
-    ['the tablet slept', {asleepMs: 406_000}],
-    ['nothing was drawn', {drawn: 0, error: 'busy'}],
-    ['the old tone is gone', {drawn: 0, removed: 3, error: 'busy'}],
-    ['a part was drawn', {requested: 9, error: 'busy'}],
-    ['the old tone stayed', {removeFailed: 'busy'}],
-    ['nearby tone is gone', {removed: 1, removeFailed: 'Nearby tone could not be put back: busy'}],
-    ['the tone is misplaced', {undo: 'lost'}],
-    ['the note was not reloaded', {undo: 'refused', reloaded: false}],
-    ['the tone\'s layer is still open', {leftOnLayer: true}],
-  ])('closes when %s (TASK-0104)', async (_why, report) => {
+  it.each<[string, Record<string, unknown>, string | null]>([
+    ['every mark went in as a sticker', {}, null],
+    ['only undo was lost', {undo: 'refused'}, null],
+    ['the tablet slept', {asleepMs: 406_000}, null],
+    ['nothing was drawn', {drawn: 0, error: 'busy'}, FILL_FAILED_TEXT],
+    ['the old tone is gone', {drawn: 0, removed: 3, error: 'busy'}, OLD_TONE_LOST_TEXT],
+    ['a part was drawn', {requested: 9, error: 'busy'}, PART_DRAWN_TEXT],
+    ['the old tone stayed', {removeFailed: 'busy'}, OLD_TONE_LEFT_TEXT],
+    ['nearby tone is gone', {removed: 1, removeFailed: 'Nearby tone could not be put back: busy'}, NEARBY_LOST_TEXT],
+    ['the tone is misplaced', {undo: 'lost'}, MISPLACED_TEXT],
+    ['the note was not reloaded', {undo: 'refused', reloaded: false}, NOT_SHOWN_TEXT],
+    ['the tone\'s layer is still open', {leftOnLayer: true}, null],
+  ])('closes when %s, and asks the dialog only for what went wrong (TASK-0104, TASK-0120)', async (_why, report, said) => {
     mockDevice.report = report;
     await open(id);
     await until(costShown);
+    mockDevice.calls = [];
     await press('Fill');
     expect(mockDevice.closes).toBe(1);
+    // The screen is closed before the dialog is asked.
+    expect(mockDevice.calls).toEqual(said === null ? ['close'] : ['close', 'dialog']);
+    expect(mockDevice.asked).toEqual(said === null ? [] : [[said, 'Close', 'Open again']]);
     await reopened();
+  });
+
+  describe('the dialog after a fill that went wrong (TASK-0120)', () => {
+    const failed = {drawn: 0, error: 'busy'};
+    /** Opens, fills with a fill that draws nothing, and settles. */
+    const fillFails = async () => {
+      mockDevice.report = failed;
+      await open(id);
+      await until(costShown);
+      mockDevice.calls = [];
+      await press('Fill');
+    };
+
+    it('"Close" does nothing more', async () => {
+      await fillFails();
+      expect(mockDevice.calls).toEqual(['close', 'dialog']);
+    });
+
+    it('"Open again" reads the layers, shows the screen with the outline and the choices as they were, and Fill draws again', async () => {
+      mockDevice.holdDialog = true;
+      mockDevice.report = failed;
+      await open(id);
+      await until(costShown);
+      const before = bands();
+      const outline = mockDevice.drawn;
+      await press('Fill');
+      const first = mockDevice.drawn!;
+      const layer = mockDevice.sentTo;
+      expect(outline).toBeNull();
+      // The failed fill had made the layer.
+      mockDevice.newLayers = [{layerId: 1, name: 'Tone'}];
+      mockDevice.calls = [];
+      act(() => mockDevice.answerDialog!(true));
+      await settle();
+      expect(mockDevice.calls).toEqual(['layers', 'show']);
+      expect([mockDevice.pageReads, title(), off('Fill')]).toEqual([1, heading, false]);
+      // The same outline and cost; the layer is there now, so the line has the time with Replace too.
+      expect(bands()).toHaveLength(1);
+      expect(bands()[0][0].startsWith(before[0][0].replace(/\.$/, ''))).toBe(true);
+      expect(layer).toEqual({kind: 'new', name: 'Tone'});
+      mockDevice.report = {};
+      await press('Fill');
+      // The layer that is there now is the one chosen, by its name.
+      expect(mockDevice.sentTo).toEqual({kind: 'existing', layerId: 1});
+      expect(mockDevice.drawn!.groups).toEqual(first.groups);
+      expect(mockDevice.fills).toBe(2);
+    });
+
+    it('an unanswered dialog blocks nothing', async () => {
+      mockDevice.holdDialog = true;
+      await fillFails();
+      expect([off('Cancel'), off('Fill')]).toEqual([false, false]);
+      mockDevice.report = {};
+      await press('Fill');
+      expect(mockDevice.fills).toBe(2);
+    });
+
+    it('layers that cannot be read again: the screen still opens, and no device error shows', async () => {
+      mockDevice.holdDialog = true;
+      await fillFails();
+      mockDevice.layersFail = true;
+      mockDevice.calls = [];
+      act(() => mockDevice.answerDialog!(true));
+      await settle();
+      expect(mockDevice.calls).toEqual(['layers', 'show']);
+      expect(mockDevice.log).toContain('dialog: the layers could not be read again: getLayers failed: refused (code 1)');
+      expect(bands().flat().join(' ')).not.toContain('getLayers');
+      expect(off('Fill')).toBe(false);
+    });
+
+    it('a screen that cannot be opened again changes nothing else', async () => {
+      mockDevice.showFails = true;
+      mockDevice.answer = true;
+      await fillFails();
+      expect(mockDevice.calls).toEqual(['close', 'dialog', 'layers', 'show']);
+      expect([mockDevice.closes, mockDevice.fills, mockDevice.asked.length]).toEqual([1, 1, 1]);
+    });
+
+    it('an answer after a new opening changes nothing of that opening', async () => {
+      mockDevice.holdDialog = true;
+      await fillFails();
+      await reopened();
+      mockDevice.calls = [];
+      act(() => mockDevice.answerDialog!(true));
+      await settle();
+      expect(mockDevice.calls).toEqual([]);
+      expect(bands()).toHaveLength(1);
+    });
+
+    it('a dialog that cannot be shown: the words are a warning at the next opening, once', async () => {
+      mockDevice.answer = null;
+      await fillFails();
+      expect(bands().flat()).not.toContain(FILL_FAILED_TEXT);
+      act(() => mockPress({id}));
+      await settle();
+      await until(() => /, about .+\.$/.test(bands()[0]?.[2] ?? ''));
+      // The warning triangle, the words, and under them what the band says anyway.
+      expect(bands()[0].slice(0, 2)).toEqual(['!', FILL_FAILED_TEXT]);
+      expect(bands()[0][2]).toMatch(/^Found /);
+      act(() => mockPress({id}));
+      await settle();
+      await until(costShown);
+      expect(bands().flat()).not.toContain(FILL_FAILED_TEXT);
+    });
+
+    it('a change of a setting takes the kept words out of the band', async () => {
+      mockDevice.answer = null;
+      await fillFails();
+      act(() => mockPress({id}));
+      await settle();
+      expect(bands().flat()).toContain(FILL_FAILED_TEXT);
+      await press('Replace');
+      expect(bands().flat()).not.toContain(FILL_FAILED_TEXT);
+    });
+
+    it('a screen that cannot be closed: the words stand in the band, and no dialog is asked', async () => {
+      mockDevice.closeFails = true;
+      await fillFails();
+      expect(bands()).toEqual([[FILL_FAILED_TEXT]]);
+      expect(mockDevice.asked).toEqual([]);
+      expect([off('Cancel'), off('Fill')]).toEqual([false, false]);
+    });
+
+    it('a sentence written for the user is said as it is', async () => {
+      mockDevice.holdFill = true;
+      await open(id);
+      await until(costShown);
+      await press('Fill');
+      act(() => mockDevice.endFill!.fail(userError(layerFailedMessage('Tone'))));
+      await settle();
+      expect(mockDevice.asked).toEqual([[layerFailedMessage('Tone'), 'Close', 'Open again']]);
+    });
   });
 
   it('stays usable when the screen cannot be closed, and logs that (TASK-0104)', async () => {

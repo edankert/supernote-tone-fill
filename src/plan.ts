@@ -2314,6 +2314,48 @@ export type FillReport = {
   asleepMs: number;
 };
 
+// ---- The dialog after a fill that went wrong (TASK-0120) --------------------------------------------------------------
+
+export const DIALOG_CLOSE = 'Close';
+export const DIALOG_OPEN_AGAIN = 'Open again';
+export const FILL_FAILED_TEXT = 'The fill failed. Nothing was drawn.';
+export const OLD_TONE_LOST_TEXT = 'The fill failed. The old tone is gone and nothing new was drawn.';
+export const PART_DRAWN_TEXT = 'Only part of the tone was drawn.';
+export const MISPLACED_TEXT = 'The tone was drawn, but it may be in the wrong place.';
+export const NEARBY_LOST_TEXT = 'The tone was drawn, but some tone next to it is gone.';
+export const OLD_TONE_LEFT_TEXT = 'The tone was drawn, but old tone may still be there.';
+export const NOT_SHOWN_TEXT = 'The tone was drawn, but the page may not show it. Close the note and open it again.';
+
+/** How `FillReport.removeFailed` begins when the lasso took nearby tone and it could not be put back. */
+export const NEARBY_NOT_PUT_BACK = 'Nearby tone could not be put back';
+
+/**
+ * What the dialog says after a fill that ended in a report: the first of these that applies, or null when the fill did
+ * what the screen promised. Lost undo, a sleeping tablet and a tone layer left open are not said.
+ */
+export function unfinishedText({requested, drawn, removed, removeFailed, undo, reloaded}: FillReport): string | null {
+  if (drawn === 0) {
+    return removed > 0 ? OLD_TONE_LOST_TEXT : FILL_FAILED_TEXT;
+  }
+  if (drawn < requested) {
+    return PART_DRAWN_TEXT;
+  }
+  if (undo === 'lost') {
+    return MISPLACED_TEXT;
+  }
+  if (removeFailed !== null) {
+    // A page that could not be read leaves it unknown whether there was old tone, so "may".
+    return removeFailed.startsWith(NEARBY_NOT_PUT_BACK) ? NEARBY_LOST_TEXT : OLD_TONE_LEFT_TEXT;
+  }
+  return reloaded ? null : NOT_SHOWN_TEXT;
+}
+
+/** What the dialog says after a fill that threw: its own sentence when written for the user (userError), never a device error. */
+export function failedText(error: unknown): string {
+  const e = error as {message: string; forUser?: boolean} | null | undefined;
+  return e?.forUser ? e.message : FILL_FAILED_TEXT;
+}
+
 // ---- The tablet's sleep during a fill ---------------------------------------------------------------------------------
 
 /**
@@ -3367,14 +3409,19 @@ export function canMakeLayer(layers: Layer[]): boolean {
 export const FULL_PAGE_LAYER_MESSAGE =
   'This page already has five layers, the most a page can hold. Delete a layer in the Layers panel to make a new one.';
 
-/** Said in the device log when the device refuses a new layer anyway. The screen closes after every fill and says nothing. */
+/** A sentence written for the user, which the dialog after a failed fill shows as it is (failedText). */
+export function userError(message: string): Error {
+  return Object.assign(new Error(message), {forUser: true});
+}
+
+/** Why a fill stopped when the device refuses a new layer anyway. */
 export function layerFailedMessage(name: string): string {
   return `Could not make the layer "${name}". Nothing was drawn. Pick a layer the page has on the Layer page.`;
 }
 
-/** Said in the device log when the new layer is made and the device does not open it, so a fill would land on the layer that is open. */
+/** Why a fill stopped when the new layer is made and the device does not open it, so a fill would land on the layer that is open. */
 export function layerNotOpenMessage(name: string): string {
-  return `The Supernote made the layer "${name}" but did not open it. Nothing was drawn. Close this screen and fill again, or pick another layer on the Layer page.`;
+  return `The Supernote made the layer "${name}" but did not open it. Nothing was drawn. Fill again, or pick another layer on the Layer page.`;
 }
 
 /** The name the "New layer" field starts with: "Tone", or "Tone 2", "Tone 3"… when the page already has that name. */
@@ -4608,6 +4655,8 @@ export type BandState = {
   notices: (string | null)[];
   /** What the next fill does that the user can't take back (undoNotice), or null. */
   warning: string | null;
+  /** What went wrong in the last fill, when the dialog could not be shown: a warning at the next opening (TASK-0120). */
+  unfinished?: string | null;
 };
 
 /** The band: its text, with the progress squares while a fill runs, the warning above it, and the text of a second band under it. */
@@ -4618,7 +4667,16 @@ export type Band = {text: string; warning?: string; squares?: string; second?: s
  * what went wrong; that the selection is being read; why nothing can be filled; what was found and what the fill costs.
  * The last two have each notice on a line of its own under them, and the warning, if any, above them (TASK-0110).
  */
-export function mainBand({running, message, found, noLayers, fill, notices, warning}: BandState): Band {
+export function mainBand({unfinished = null, ...state}: BandState): Band {
+  const band = bandOfTheScreen(state);
+  if (unfinished === null || state.running) {
+    return band;
+  }
+  return {...band, warning: [unfinished, band.warning].filter(Boolean).join('\n')};
+}
+
+/** The band without what was kept of the last fill. */
+function bandOfTheScreen({running, message, found, noLayers, fill, notices, warning}: Omit<BandState, 'unfinished'>): Band {
   if (running) {
     const band: Band = {text: running.label ?? FILLING_TITLE, squares: progressBar(running.share)};
     return running.mayFallAsleep ? {...band, second: SLEEP_NOTICE} : band;

@@ -72,6 +72,14 @@ import {
   fillProgress,
   fillSeconds,
   undoNotice,
+  unfinishedText,
+  failedText,
+  userError,
+  layerFailedMessage,
+  MISPLACED_TEXT,
+  OLD_TONE_LEFT_TEXT,
+  PART_DRAWN_TEXT,
+  type FillReport,
   unreadSentence,
   foundSentence,
   freshLayerName,
@@ -4988,5 +4996,38 @@ describe('compareStrokes (TASK-0091)', () => {
     expect(compareStrokes(twice, [item(100)])).toEqual({unchanged: 1, differ: 0, missing: 1});
     const changed = {...sent[0], penColor: 0};
     expect(compareStrokes([changed, sent[0]], [item(100)])).toEqual({unchanged: 1, differ: 0, missing: 1});
+  });
+});
+
+describe('what the dialog says after a fill that went wrong (TASK-0120)', () => {
+  const good: FillReport = {requested: 4, drawn: 4, removed: 0, removeFailed: null, reloaded: true, undo: 'works', leftOnLayer: false, layerName: 'Tone', layerCreated: false, makeMs: 0, insertMs: 0, totalMs: 0, error: null, asleepMs: 0};
+
+  it.each<[string, Partial<FillReport>, string | null]>([
+    ['drew nothing and removed nothing', {drawn: 0, error: 'x'}, 'The fill failed. Nothing was drawn.'],
+    ['drew nothing and removed old tone', {drawn: 0, removed: 3, error: 'x'}, 'The fill failed. The old tone is gone and nothing new was drawn.'],
+    ['drew fewer marks than asked', {drawn: 3, error: 'x'}, 'Only part of the tone was drawn.'],
+    ['lost undo', {undo: 'lost'}, 'The tone was drawn, but it may be in the wrong place.'],
+    ['lost nearby tone', {removed: 1, removeFailed: 'Nearby tone could not be put back: x'}, 'The tone was drawn, but some tone next to it is gone.'],
+    ['could not delete the old tone', {removeFailed: 'deleteElements failed: x'}, 'The tone was drawn, but old tone may still be there.'],
+    ['could not read the page for old tone', {removeFailed: 'getElements failed: x'}, 'The tone was drawn, but old tone may still be there.'],
+    ['was not reloaded', {undo: 'refused', reloaded: false}, 'The tone was drawn, but the page may not show it. Close the note and open it again.'],
+    ['did what the screen promised', {}, null],
+    ['only lost undo', {undo: 'refused'}, null],
+    ['slept', {asleepMs: 406_000}, null],
+    ['left the tone layer open', {leftOnLayer: true}, null],
+  ])('a fill that %s', (_what, changed, said) => {
+    expect(unfinishedText({...good, ...changed})).toBe(said);
+  });
+
+  it('says the first that applies', () => {
+    expect(unfinishedText({...good, drawn: 3, undo: 'lost', removeFailed: 'x', reloaded: false})).toBe(PART_DRAWN_TEXT);
+    expect(unfinishedText({...good, undo: 'lost', removeFailed: 'x', reloaded: false})).toBe(MISPLACED_TEXT);
+    expect(unfinishedText({...good, removeFailed: 'x', reloaded: false})).toBe(OLD_TONE_LEFT_TEXT);
+  });
+
+  it('a fill that threw: its own sentence when written for the user, else no word of the device', () => {
+    expect(failedText(userError(layerFailedMessage('Tone')))).toBe(layerFailedMessage('Tone'));
+    expect(failedText(new Error('getLayers failed: refused (code 1)'))).toBe('The fill failed. Nothing was drawn.');
+    expect(failedText(undefined)).toBe('The fill failed. Nothing was drawn.');
   });
 });

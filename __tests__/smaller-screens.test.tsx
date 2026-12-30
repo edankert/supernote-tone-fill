@@ -41,6 +41,9 @@ const mockDevice = {
   closeFails: false,
 };
 jest.mock('../src/supernote', () => ({
+  // The dialog that cannot be shown, so its words come to the band (TASK-0120).
+  askUnfinished: async () => null,
+  showScreen: async () => true,
   closeScreen: async () => {
     mockDevice.closes++;
     if (mockDevice.closeFails) {
@@ -456,6 +459,23 @@ describe.each(WINDOWS)('on $model, $width x $height', ({width, height, scale, pa
     check('during a fill');
     TestRenderer.act(() => mockDevice.endFill!.done());
     await settle();
+  });
+
+  it.each(['BUTTON_TONE_FILL', 'BUTTON_EDGE_TONE'] as const)('the longest words of a failed fill over the warning leave the list its room (%s, TASK-0120)', async button => {
+    Object.assign(mockDevice, {toneLayer: true, outlineLayer: 1, unread: 3, holdFill: true});
+    await open(buttons[button]);
+    await ready();
+    await press('Replace');
+    await press('Fill');
+    const said = plan.layerNotOpenMessage('Backgrounds of chapter two, page four, x');
+    TestRenderer.act(() => mockDevice.endFill!.fail(plan.userError(said)));
+    await settle();
+    TestRenderer.act(() => mockPress({id: buttons[button]}));
+    await settle();
+    await ready();
+    // The words of the failed fill, and under them the warning that Replace can't be undone.
+    expect(words().some(w => w.startsWith(said + '\n'))).toBe(true);
+    check('the words of the failed fill');
   });
 
   it('the Layer page of a full note page is whole', async () => {

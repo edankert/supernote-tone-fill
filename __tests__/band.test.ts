@@ -7,6 +7,7 @@ import {
   WORKING_OUT_TEXT,
   foundLine,
   mainBand,
+  FILL_FAILED_TEXT,
   progressBar,
   subBand,
   type BandState,
@@ -102,4 +103,16 @@ describe('the band of the Tone, Shading and Shadow pages', () => {
 
 it('the rows keep the margin of the shared look', () => {
   expect(ROW_MARGIN).toBe(MARGIN);
+});
+
+describe('the words of a failed fill whose dialog could not be shown (TASK-0120)', () => {
+  it('are the warning at the top, over the undo warning, also while the selection is read and over another message', () => {
+    expect(mainBand(state({unfinished: FILL_FAILED_TEXT, warning: WARNING, found: GAP})).warning).toBe(FILL_FAILED_TEXT + '\n' + WARNING);
+    expect(mainBand(state({unfinished: FILL_FAILED_TEXT, found: null}))).toEqual({text: 'Reading the selection…', warning: FILL_FAILED_TEXT});
+    expect(mainBand(state({unfinished: FILL_FAILED_TEXT, message: 'No permission.'}))).toEqual({text: 'No permission.', warning: FILL_FAILED_TEXT});
+  });
+
+  it('do not show during a fill', () => {
+    expect(mainBand(state({unfinished: FILL_FAILED_TEXT, running: {label: 'Drawing', share: 0, mayFallAsleep: false}})).warning).toBeUndefined();
+  });
 });

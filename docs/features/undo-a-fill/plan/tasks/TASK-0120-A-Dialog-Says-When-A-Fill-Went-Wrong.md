@@ -2,7 +2,7 @@
 type: "[[task]]"
 id: TASK-0120
 title: "A dialog over the note says when a fill went wrong"
-status: doing
+status: done
 phase:
 owner: agent:claude
 created: 2026-12-30
@@ -33,7 +33,7 @@ The first of these that applies. The texts go in `src/plan.ts`, worked out by on
 | Drew fewer marks than asked | Only part of the tone was drawn. |
 | Undo way `lost` | The tone was drawn, but it may be in the wrong place. |
 | Tone of a neighbouring fill could not be put back | The tone was drawn, but some tone next to it is gone. |
-| Any other `removeFailed` | The tone was drawn, but the old tone could not be removed. |
+| Any other `removeFailed` | The tone was drawn, but old tone may still be there. |
 | The note was not reloaded | The tone was drawn, but the page may not show it. Close the note and open it again. |
 
 - A fill that threw with a sentence written for the user, such as `layerFailedMessage`, shows that sentence in place of the first one. A device error or code never shows; it stays in the device log.
@@ -51,10 +51,37 @@ The first of these that applies. The texts go in `src/plan.ts`, worked out by on
 Comic Panels has this built (`tellUnfinished` in its `App.tsx`, `askUnfinished` and `showScreen` in its `src/supernote.ts`). Its "Open again" reads the page anew, which Tone Fill can't, because it needs the selection.
 
 ## Definition of Done
-- [ ] Every row of the table has a test for its text, and the endings without a dialog have a test that none is asked.
-- [ ] The screen closes before the dialog is asked, tested by the order of the calls, for Shape tone and Edge tone.
-- [ ] "Close" does nothing more. "Open again" shows the screen with the outline and the choices as they were and with the layers read again, and Fill draws again.
-- [ ] A dialog that cannot be shown, a screen that cannot be closed or opened, and an answer after a new opening each have a test.
-- [ ] The README and the help page say nothing that is no longer true.
-- [ ] `npm test`, `npx tsc --noEmit` and `npm run lint` pass.
-- [ ] On the tablet: what "Open again" does after a close is measured, or this note says that it is not.
+- [x] Every row of the table has a test for its text, and the endings without a dialog have a test that none is asked.
+- [x] The screen closes before the dialog is asked, tested by the order of the calls, for Shape tone and Edge tone.
+- [x] "Close" does nothing more. "Open again" shows the screen with the outline and the choices as they were and with the layers read again, and Fill draws again.
+- [x] A dialog that cannot be shown, a screen that cannot be closed or opened, and an answer after a new opening each have a test.
+- [x] The README and the help page say nothing that is no longer true.
+- [x] `npm test`, `npx tsc --noEmit` and `npm run lint` pass.
+- [x] On the tablet: what "Open again" does after a close is measured, or this note says that it is not. It is not measured, see "Outcome".
+
+## Outcome
+
+A fill that failed, drew only a part or left something undone now shows the Supernote's dialog over the note, after the screen has closed. The buttons are "Close" and "Open again". A fill that did what the screen promised shows no dialog.
+
+**What "Open again" does after a close is not measured on a tablet.** No fill has gone wrong on a Supernote with this code yet, and there is no easy way to make one go wrong.
+
+One row of the table changed. "The tone was drawn, but the old tone could not be removed." became "The tone was drawn, but old tone may still be there." The old sentence is not true when the page could not be read (`getElements failed`): the plugin then does not know whether there was old tone.
+
+One other sentence changed. The message for a layer that was made and did not open said "Close this screen and fill again". The screen is already closed when the dialog shows, so it now says "Fill again".
+
+These sentences written for the user are shown as they are: the layer could not be made, the layer did not open, the note has no layers, there is no layer to draw on, and Tone Fill works in notes only. `userError` in `src/plan.ts` marks them. Every other error gives "The fill failed. Nothing was drawn." A missing permission is one of those.
+
+Choices made where the note allowed two readings:
+
+- The kept words of a dialog that could not be shown are a warning above the band's usual text, also above the undo warning. A change of a setting or a new fill takes them away, like other messages about what went wrong.
+- "Open again" reads the layers first and then shows the screen, so the screen never shows the old layers. If the layers can't be read, the screen still opens with the layers it had, and only the device log says so.
+
+## Evidence
+
+- `npm test`: 25 suites passed, 1340 tests passed, 0 failed. `npx tsc --noEmit` and `npm run lint` reported nothing.
+- The texts: `__tests__/plan.test.ts`, "what the dialog says after a fill that went wrong".
+- The order of close and dialog, "Close", "Open again" and the failure cases: `__tests__/screens.test.tsx`, on both screens.
+- The dialog call and `showPluginView`: `__tests__/supernote.test.ts`.
+- The longest dialog text as a warning in the band fits in the six windows: `__tests__/smaller-screens.test.tsx`.
+- The help page has no sentence about what happens after a fill, so it did not change. The README says it in step 5.
+- Faults put in on purpose, each caught by a failing test and then removed: the dialog asked before the close; an old opening's answer applied; the layers not read again; the kept words never cleared; the dialog asked when the screen stayed open; the "old tone is gone" row dropped; the layer-did-not-open error not marked for the user; "Close" treated as "Open again".

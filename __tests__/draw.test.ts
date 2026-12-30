@@ -10,6 +10,9 @@ import {
   fillMarks,
   fillProgress,
   layerNotOpenMessage,
+  failedText,
+  unfinishedText,
+  NEARBY_LOST_TEXT,
   penWidthFor,
   type FillStage,
   type ReplaceRule,
@@ -642,7 +645,9 @@ describe('a fill on the Supernote', () => {
       note.newLayerStaysShut = true;
       note.layersStayAsTheyAre = how !== 'refused';
       note.refuse = how === 'refused' ? ['modifyLayers'] : [];
-      await expect(newLayer()).rejects.toThrow(layerNotOpenMessage('Tone'));
+      const thrown = await newLayer().catch((e: unknown) => e);
+      // A sentence for the user, so the dialog shows it as it is (TASK-0120).
+      expect(failedText(thrown)).toBe(layerNotOpenMessage('Tone'));
       expect(note.calls).not.toContain('insertSticker');
       expect(note.calls).not.toContain('insertElements');
       expect(note.page).toEqual([stroke(1, MAIN)]);
@@ -2546,6 +2551,7 @@ describe('a fill that costs undo or the old tone (TASK-0101)', () => {
     expect(inserts).toBe(2);
     expect(report.removeFailed).toBe('Nearby tone could not be put back: refused (code 1)');
     expect(endLine()).toContain('(remove failed: Nearby tone could not be put back: refused (code 1))');
+    expect(unfinishedText(report)).toBe(NEARBY_LOST_TEXT);
   });
 
   it('logs that the note was not reloaded and that the tone\'s layer is still open', async () => {

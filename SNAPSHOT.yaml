@@ -63,7 +63,7 @@ counters:
 focus:
   phase: ""        # Active development phase (PHASE-### note link/ID preferred)
   feature: "FEAT-0018"
-  task: "TASK-0120"
+  task: ""
   issue: ""
   release: ""
 
@@ -213,7 +213,7 @@ items:
   tasks:
     TASK-0120:
       file: docs/features/undo-a-fill/plan/tasks/TASK-0120-A-Dialog-Says-When-A-Fill-Went-Wrong.md
-      status: doing
+      status: done
       parent: ISS-0007
     TASK-0119:
       file: docs/features/tone-fill-sideways/plan/tasks/TASK-0119-The-Drop-Down-Opens-At-The-Chosen-Value.md
@@ -696,7 +696,7 @@ items:
     ISS-0007:
       file: "docs/issues/ISS-0007-Nothing-Is-Said-When-A-Fill-Fails.md"
       title: "When a fill fails or draws only a part, the screen closes and nothing says so"
-      status: open
+      status: fixed
       owner: "agent:claude"
       tasks: ["TASK-0120"]
     ISS-0001:
@@ -806,11 +806,11 @@ metrics:
     phases_total: 1
     phases_done: 0
     tasks_total: 120
-    tasks_done: 115
+    tasks_done: 116
     tests_total: 1
     tests_passing: 0
     tests_failing: 0
-    issues_open: 2
+    issues_open: 1
     issues_triage: 0
     risks_open: 4
     releases_total: 2

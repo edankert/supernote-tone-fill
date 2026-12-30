@@ -57,6 +57,10 @@ import {
   FILLING_TITLE,
   FILL_WORD,
   mainBand,
+  DIALOG_CLOSE,
+  DIALOG_OPEN_AGAIN,
+  failedText,
+  unfinishedText,
   subBand,
   SIZE_CHOICES,
   STYLE_CHOICES,
@@ -186,7 +190,7 @@ import {
   type WorkInputs,
   type WorkStore,
 } from './src/plan';
-import {closeScreen, drawTone, logLine, readCurrentPage, readLassoOutline, readLayers, readNativeGrid, readNativePictures, setAwakeListener, setProgressListener, type LassoOutline, type PageInfo} from './src/supernote';
+import {askUnfinished, closeScreen, drawTone, logLine, showScreen, readCurrentPage, readLassoOutline, readLayers, readNativeGrid, readNativePictures, setAwakeListener, setProgressListener, type LassoOutline, type PageInfo} from './src/supernote';
 import type {Point} from './src/geometry';
 import {type EdgePattern, type Pattern, type ToneMark} from './src/tone';
 
@@ -497,6 +501,12 @@ function App(): React.JSX.Element {
   const [newName, setNewName] = useState('');
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
+  /** The words of a failed fill whose dialog could not be shown, as the band shows them at this opening. */
+  const [unfinished, setUnfinished] = useState<string | null>(null);
+  /** The same words until the next opening takes them. */
+  const keptForNextOpening = useRef<string | null>(null);
+  /** Counts the openings as they happen, so an answer to an older opening's dialog is seen to be old. */
+  const openings = useRef(0);
   /** The fill step running now, from the device code, with the share of it done when that is known. */
   const [step, setStep] = useState<{
     stage: FillStage;
@@ -535,6 +545,7 @@ function App(): React.JSX.Element {
   const change = useCallback((patch: Partial<Omit<ToneSettings, 'preset'>>) => {
     noteTap(tapsWaiting.current, tapScope.current, Date.now());
     setMessage('');
+    setUnfinished(null);
     setSettings(prev => {
       const next = changeRows(prev, patch);
       rememberSettings(next);
@@ -546,6 +557,7 @@ function App(): React.JSX.Element {
   const pickPreset = useCallback((preset: Style) => {
     noteTap(tapsWaiting.current, tapScope.current, Date.now());
     setMessage('');
+    setUnfinished(null);
     setSettings(prev => {
       const next = applyStyle(prev, preset);
       rememberSettings(next);
@@ -557,11 +569,20 @@ function App(): React.JSX.Element {
   const changeEdge = useCallback((patch: Partial<EdgeSettings>) => {
     noteTap(tapsWaiting.current, tapScope.current, Date.now());
     setMessage('');
+    setUnfinished(null);
     setEdge(prev => {
       const next = {...prev, ...patch};
       rememberEdgeSettings(next);
       return next;
     });
+  }, []);
+
+  /** Shows the page's layers, and chooses the one of this name, else a new one of that name. */
+  const takeLayers = useCallback((found: Layer[], wanted: string) => {
+    setLayers(found);
+    const first = layerChoiceFor(found, wanted);
+    setLayerPick(first.kind === 'existing' ? first.layerId : 'new');
+    setNewName(first.kind === 'new' ? first.name : freshLayerName(found));
   }, []);
 
   useEffect(() => {
@@ -594,6 +615,9 @@ function App(): React.JSX.Element {
         setSubPage('main');
         mainPlace.current = 0;
         setMessage('');
+        openings.current++;
+        setUnfinished(keptForNextOpening.current);
+        keptForNextOpening.current = null;
         setStep(null);
         setPage(null);
         setOutline(null);
@@ -611,12 +635,7 @@ function App(): React.JSX.Element {
               setPage(p);
               setOutline(read);
               readLayers(p).then(
-                found => {
-                  setLayers(found);
-                  const first = layerChoiceFor(found, start.layerName);
-                  setLayerPick(first.kind === 'existing' ? first.layerId : 'new');
-                  setNewName(first.kind === 'new' ? first.name : freshLayerName(found));
-                },
+                found => takeLayers(found, start.layerName),
                 (e: Error) => setMessage(e.message),
               );
             },
@@ -954,6 +973,40 @@ function App(): React.JSX.Element {
     }
   };
 
+  /**
+   * The Supernote's dialog over the note after a fill that went wrong, asked once the screen is closed (TASK-0120).
+   * "Open again" reads the layers anew, as the failed fill may have made one, and then shows the screen with the outline
+   * and the choices as they were: the lasso selection is gone, so they can't be read again.
+   */
+  const tellUnfinished = useCallback(
+    async (words: string, at: PageInfo) => {
+      const askedAt = openings.current;
+      const answer = await askUnfinished(words, DIALOG_CLOSE, DIALOG_OPEN_AGAIN);
+      if (answer === null) {
+        keptForNextOpening.current = words;
+        return;
+      }
+      if (!answer || askedAt !== openings.current) {
+        return;
+      }
+      let found: Layer[] | null = null;
+      try {
+        found = await readLayers(at);
+      } catch (e) {
+        logLine('dialog: the layers could not be read again: ' + (e as Error).message);
+      }
+      if (askedAt !== openings.current) {
+        return;
+      }
+      setSubPage('main');
+      if (found) {
+        takeLayers(found, recallSettings().layerName);
+      }
+      await showScreen();
+    },
+    [takeLayers],
+  );
+
   const fill = useCallback(async () => {
     // Only marks worked out for the settings on the screen are drawn: fillNow is ready only then.
     if (filling.current || !page || fillNow.state !== 'ready' || fillNow.marks.length === 0) {
@@ -964,26 +1017,41 @@ function App(): React.JSX.Element {
     filling.current = true;
     setBusy(true);
     setMessage('');
-    // The screen closes after every fill, however it ends, and says nothing: the device log has what went wrong.
+    setUnfinished(null);
+    // The screen closes after every fill, however it ends. What went wrong is then said in a dialog over the note.
+    let words: string | null;
     try {
-      await drawTone(groups, page, {
+      const report = await drawTone(groups, page, {
         layer: layerChoice,
         oldTone: settings.oldTone,
         region,
         outlineLayers: outline ? outline.layers : null,
       });
+      words = unfinishedText(report);
     } catch (e) {
       logLine('screen: the fill failed: ' + (e as Error).message);
+      words = failedText(e);
     }
+    let closed = false;
     try {
       await closeScreen();
+      closed = true;
     } catch (e) {
       logLine('screen: could not be closed: ' + (e as Error).message);
     }
     filling.current = false;
     setBusy(false);
     setStep(null);
-  }, [page, fillNow, settings, layerChoice, outline]);
+    if (words === null) {
+      return;
+    }
+    if (closed) {
+      // Not waited for: a dialog nobody answers must block nothing.
+      tellUnfinished(words, page);
+    } else {
+      setMessage(words);
+    }
+  }, [page, fillNow, settings, layerChoice, outline, tellUnfinished]);
 
   /** Closes the screen, but never once a fill has started: `filling` is set before the word turns grey. */
   const leave = () => {
@@ -1368,6 +1436,7 @@ function App(): React.JSX.Element {
     fill: fillNow,
     notices: [unread, outline?.shapesOnly ? SHAPES_ONLY_MESSAGE : null],
     warning: emptiesUndo,
+    unfinished,
   });
   return (
     <View style={styles.container}>
