@@ -2,9 +2,12 @@
 type: "[[feature]]"
 id: FEAT-0018
 title: "Tone Fill works on a tablet held sideways"
-status: doing
+status: done
 phase:
 owner: user:edwin
+reviewed_by: "round 1: two independent-reviewer sessions; round 2: one (all claude-opus-5-6), clean context"
+review_date: "2026-12-30"
+review_verdict: "approved"
 created: 2026-12-30
 updated: "2026-12-30"
 source: ["Edwin, 2026-12-30, said in the Comic Panels session, read in REF-0009 of supernote-plugins-common: \"We need to support both orientations\" and \"Also the settings pages all need to support landscape as well. (which means that more will need to support the more below message)\""]
@@ -65,6 +68,8 @@ Round 1, 2026-12-30, on c4eb28b, two reviewers with a clean context. **Changes r
 | With note and tablet upright a fill makes the same calls with the same numbers as before | holds when the Supernote gives the sticker's size; **refuted** when it does not: a dot under about 4 pixels was made a third larger |
 
 [[TASK-0122-A-Tiny-Fill-Is-Never-Made-Larger-On-A-Guess]] mends the refuted part and adds the missing test. One reviewer could not put faults in, because a hook refused the edit while no task was in focus.
+
+Round 2, 2026-12-30, on 72851fc, one reviewer with a clean context. **Approved.** The refuted claim is fixed: over a million upright cases without the sticker's size gave the same box as before, and so did eight whole fills. The added undo test does not notice when the selection stays open after a fill on a page whose size is not known; a test beside it does. Nothing was tried on a Supernote in the review.
 
 ## Decision record
 

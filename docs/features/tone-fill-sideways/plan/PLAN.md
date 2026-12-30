@@ -1,7 +1,7 @@
 ---
 type: "[[plan]]"
 title: "Tone Fill on a tablet held sideways: delivery plan"
-status: active
+status: done
 owner: user:edwin
 created: 2026-12-30
 updated: 2026-12-30
