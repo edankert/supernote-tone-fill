@@ -213,7 +213,7 @@ items:
   tasks:
     TASK-0119:
       file: docs/features/tone-fill-sideways/plan/tasks/TASK-0119-The-Drop-Down-Opens-At-The-Chosen-Value.md
-      status: backlog
+      status: done
       parent: FEAT-0018
     TASK-0118:
       file: docs/features/tone-fill-sideways/plan/tasks/TASK-0118-Every-List-Stands-At-The-Right-Place.md
@@ -791,7 +791,7 @@ metrics:
     phases_total: 1
     phases_done: 0
     tasks_total: 119
-    tasks_done: 114
+    tasks_done: 115
     tests_total: 1
     tests_passing: 0
     tests_failing: 0

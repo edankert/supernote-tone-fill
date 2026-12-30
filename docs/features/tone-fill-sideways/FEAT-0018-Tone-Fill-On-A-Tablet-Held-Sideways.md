@@ -29,19 +29,17 @@ Out of scope: another arrangement of a page, such as the sample beside the rows.
 
 ## Acceptance
 - [x] In windows of 1365 × 1024 (Manta), 1325 × 994 (A5X) and 998 × 749 units (Nomad), every row of every page can be reached, and nothing passes the right edge or lies over something else.
-- [x] A tablet that is turned while the plugin is loaded still gets whole pages, both ways round. An open drop-down list is the exception, see below.
-- [x] A fill on a page of 2560 × 1920 and of 1872 × 1404 pixels is worked out from that page's own size.
+- [x] A tablet that is turned while the plugin is loaded still gets whole pages, both ways round.- [x] A fill on a page of 2560 × 1920 and of 1872 × 1404 pixels is worked out from that page's own size.
 - [x] Upright, no page is laid out differently than before.
 - [x] A page opened from a row starts at its top, and going back shows the page before where the user left it.
-- [ ] An open drop-down list shows the chosen value, and closes when the tablet is turned.
+- [x] An open drop-down list shows the chosen value, and closes when the tablet is turned.
 - [ ] Edwin has used Tone Fill sideways on the Manta.
 
 ## Verification
-- `npm test`, 2026-12-30: 24 suites and 1253 tests, 0 failed. The type check and the lint are clean.
+- `npm test`, 2026-12-30: 25 suites and 1289 tests, 0 failed. The type check and the lint are clean.
 - One fault was found and mended: the sample boxes were too large after a Nomad or an A5X was turned from sideways to upright. The heights left for the rows are in [[TASK-0117-Check-And-Mend-The-Pages-On-A-Tablet-Held-Sideways]].
 - Going back showed the main page at its top; it now shows it where the user left it ([[TASK-0118-Every-List-Stands-At-The-Right-Place]]).
 - The layout in the tests is an estimate. Nobody has used Tone Fill sideways on a tablet.
 
 ## Open
-- **The drop-down list.** Its two faults are mended in the shared file, in Drawing Guides, and come here with [[TASK-0119-The-Drop-Down-Opens-At-The-Chosen-Value]].
 - **The keyboard.** The Layer page has room to scroll the name box above it, but nobody knows whether a Supernote tells a plugin that its keyboard is open.

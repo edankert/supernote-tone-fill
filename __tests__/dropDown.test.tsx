@@ -183,10 +183,10 @@ describe('where the list opens', () => {
 
 describe('the file stands on its own, so any plugin can copy it unchanged', () => {
   const source = fs.readFileSync(path.join(__dirname, '..', 'src', 'DropDown.tsx'), 'utf8');
-  it('imports only react and react-native', () => {
+  it('imports only react, react-native and the geometry.ts beside it', () => {
     const imports = [...source.matchAll(/(?:\bfrom\s*|\bimport\s*|\brequire\s*\(\s*)['"]([^'"]+)['"]/g)].map(m => m[1]);
     expect(imports.length).toBeGreaterThan(0);
-    expect([...new Set(imports)].sort()).toEqual(['react', 'react-native']);
+    expect([...new Set(imports)].sort()).toEqual(['./geometry', 'react', 'react-native']);
   });
   it('names no one plugin: no guide, panel or spiral words', () => {
     expect(source.match(/guide|panel|spiral/gi)).toBeNull();
