@@ -14,6 +14,7 @@ severity: high
 component: "src/plan.ts (boxFor), src/supernote.ts"
 related: ["[[FEAT-0018-Tone-Fill-On-A-Tablet-Held-Sideways]]"]
 tests: []
+tasks: ["[[TASK-0121]]"]
 ---
 
 # Tone comes out small or in the wrong place when the note or the tablet is sideways
@@ -33,9 +34,8 @@ The published 1.1.0 has the same `boxFor`, so it should have both faults too. No
 Undo the fill, hold the tablet the same way as the note, and fill again. That helps with the first fault only.
 
 ## The repair
-Drawing Guides is writing one (its TASK-0180, `src/stickerPlace.ts`): compare the box with the known size of the marks, and ask `resizeLassoRect` for the full size in the right place. It has not run on a tablet yet, so it is not known whether the marks and the pen width grow back with the box.
-
-Nothing changes here until Edwin has seen the repair work in Drawing Guides 2.0.5. Its session then sends the proven sum. To check here when it comes:
+Drawing Guides is writing one (its TASK-0180, `src/stickerPlace.ts`): compare the box with the known size of the marks, and ask `resizeLassoRect` for the full size in the right place. 
+Its session reported on 2026-12-30 that Edwin saw the repair work on the Manta with Drawing Guides 2.0.5: the lines and the pen width grow back with the box. [[TASK-0121-Tone-Lands-Right-However-Note-And-Tablet-Are-Held]] brings it here. To check with it:
 - An earlier note in `boxFor` says that resizing the box makes the marks about 2 % smaller. The repair has to be compared with that.
 - Replace puts tone of neighbouring fills back in the same sticker, so those marks shrink and move with it.
 - Dots and lines must have the right size and distance after the repair, not only the right outline.

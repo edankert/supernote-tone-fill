@@ -34,6 +34,7 @@ Out of scope: another arrangement of a page, such as the sample beside the rows.
 - [x] Upright, no page is laid out differently than before.
 - [x] A page opened from a row starts at its top, and going back shows the page before where the user left it.
 - [x] An open drop-down list shows the chosen value, and closes when the tablet is turned.
+- [ ] A fill has its right size and place, however the note and the tablet are held ([[TASK-0121-Tone-Lands-Right-However-Note-And-Tablet-Are-Held]]).
 - [ ] Edwin has used Tone Fill sideways on the Manta. Build 1.1.1 is in `MyStyle` on the Manta since 2026-12-30, 11:44, for this.
 
 ## Verification
@@ -43,7 +44,7 @@ Out of scope: another arrangement of a page, such as the sample beside the rows.
 - The layout in the tests is an estimate. Nobody has used Tone Fill sideways on a tablet.
 
 ## Open
-- **Where the tone lands on the page.** With the tablet held the other way from the note, the tone should come out at three quarters of its size, and on a sideways note wide tone should land too far to the right: [[ISS-0008-Tone-Lands-Wrong-When-The-Note-Or-The-Tablet-Is-Sideways]]. The repair waits for a trial in Drawing Guides.
+- **Where the tone lands on the page.** With the tablet held the other way from the note, the tone should come out at three quarters of its size, and on a sideways note wide tone should land too far to the right: [[ISS-0008-Tone-Lands-Wrong-When-The-Note-Or-The-Tablet-Is-Sideways]]. [[TASK-0121-Tone-Lands-Right-However-Note-And-Tablet-Are-Held]] mends it.
 - **The keyboard.** The Layer page has room to scroll the name box above it, but nobody knows whether a Supernote tells a plugin that its keyboard is open.
 
 ## Decision record
