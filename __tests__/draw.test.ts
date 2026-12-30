@@ -2785,9 +2785,15 @@ describe('a fill lands right however the note and the tablet are held (TASK-0121
 
   it('changes nothing where the page\'s size is not known', async () => {
     set(1920, 2560, 'sideways');
-    await drawTone([group(FILLS['the middle'](note.size))], FILE, {layer: {kind: 'existing', layerId: TONE}, oldTone: 'keep', region: REGION, outlineLayers: [MAIN]});
+    const report = await drawTone([group(FILLS['the middle'](note.size))], FILE, {layer: {kind: 'existing', layerId: TONE}, oldTone: 'keep', region: REGION, outlineLayers: [MAIN]});
     const box = boundsOf(tagged());
     expect(box.right - box.left).toBeCloseTo(300);
+    expect(report).toMatchObject({undo: 'works', error: null});
+    // Placing the sticker is a step of its own, as on the tablet.
+    while (tagged().length > 0 && note.undo.length > 0) {
+      undoOnce();
+    }
+    expect(tagged()).toEqual([]);
   });
 
   describe.each(['refused', 'throws', 'never'] as const)('when getStickerSize is %s', how => {

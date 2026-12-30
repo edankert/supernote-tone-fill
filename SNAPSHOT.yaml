@@ -55,7 +55,7 @@ counters:
   REQ: 0
   RISK: 5
   REL: 2
-  TASK: 121
+  TASK: 122
   TST: 14
   WF: 0
 
@@ -83,7 +83,7 @@ items:
       title: "Tone Fill works on a tablet held sideways"
       status: doing
       owner: "user:edwin"
-      tasks: ["TASK-0117", "TASK-0118", "TASK-0119"]
+      tasks: ["TASK-0117", "TASK-0118", "TASK-0119", "TASK-0122"]
       tests: ["TST-0001"]
     FEAT-0017:
       file: "docs/features/smaller-supernotes/FEAT-0017-Tone-Fill-On-A-Nomad-And-An-A5X.md"
@@ -211,6 +211,10 @@ items:
       tests: ["TST-0001", "TST-0012"]
       risks: ["RISK-0001", "RISK-0004", "RISK-0005"]
   tasks:
+    TASK-0122:
+      file: docs/features/tone-fill-sideways/plan/tasks/TASK-0122-A-Tiny-Fill-Is-Never-Made-Larger-On-A-Guess.md
+      status: done
+      parent: FEAT-0018
     TASK-0121:
       file: docs/features/tone-fill-sideways/plan/tasks/TASK-0121-Tone-Lands-Right-However-Note-And-Tablet-Are-Held.md
       status: done
@@ -809,8 +813,8 @@ metrics:
     features_done: 16
     phases_total: 1
     phases_done: 0
-    tasks_total: 121
-    tasks_done: 117
+    tasks_total: 122
+    tasks_done: 118
     tests_total: 1
     tests_passing: 0
     tests_failing: 0

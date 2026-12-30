@@ -55,7 +55,7 @@ A fill now asks its sticker back to full size when the Supernote placed it small
 
 - Before the sticker goes in, the plugin asks `getStickerSize`. It waits at most 2 s. The larger side of the box, set against the larger side of the sticker, gives the share: 1 or 0.75.
 - Should the Supernote give the full width of a sticker on a sideways note, where the box is cut at the short side, the plugin cuts it too before it compares. Without that such a fill would come out a third too large. The Manta gave a cut width.
-- Without that answer the plugin compares with the size of the marks plus 12 pixels. If the box adds 10 to 14 pixels to the marks, this never guesses wrong. If it adds 16, marks spanning under about 16 pixels can stay small. If it adds more, the limit rises.
+- Without that answer the plugin compares with the size of the marks plus 12 pixels. It can then take a shrunken box for a whole one when the marks span under about 16 pixels; such a fill stays small. The other mistake, a tiny fill made a third too large, was found by the review and is mended in [[TASK-0122-A-Tiny-Fill-Is-Never-Made-Larger-On-A-Guess]]. If it adds more, the limit rises.
 - On a sideways note, marks that reach past the short side are written at the left edge of the sticker. Nearby pen strokes then go in as moved copies, not as the lasso held them.
 - The only new call with note and tablet both upright is `getStickerSize`. The other calls and their numbers are unchanged.
 - The Kotlin is unchanged, and no text on the screen changed.

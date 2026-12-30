@@ -2160,13 +2160,16 @@ const measuredWidth = (page: Size): number | null => (page.width > page.height ?
 
 /** What a new sticker's box adds to the marks in it, at full size, in page pixels. From 10 to 16 on the Manta. */
 const BOX_ADDS = 12;
+/** The least a whole box adds: 10 on the Manta, less 1 because the box is in whole pixels and the marks are not. */
+const BOX_ADDS_LEAST = 9;
 
 /**
  * The share of its full size a new sticker was placed at: 1, or the page's short side / long side. The Supernote shrinks a
  * sticker, marks and pen width and box, when the tablet is held the other way from the page (TASK-0121). The larger side
  * of the box is set against the larger side of the sticker (`getStickerSize`), and the nearer of the two shares is taken.
- * Without the sticker's size the marks' own size is used, the width only as far as the Supernote measures it; that can
- * guess wrong for marks that span under about 20 pixels.
+ * Without the sticker's size the marks' own size is used, the width only as far as the Supernote measures it. A box large
+ * enough for a whole sticker then counts as whole, so nothing is made larger on a guess; marks that span under about 16
+ * pixels can stay small.
  */
 export function placedShare(bounds: Rect, box: Rect, page: Size, sticker: Size | null): number {
   const shrunk = Math.min(page.width, page.height) / Math.max(page.width, page.height);
@@ -2175,7 +2178,8 @@ export function placedShare(bounds: Rect, box: Rect, page: Size, sticker: Size |
   // The box is cut at the short side of a sideways page. Should the sticker's own size not be, it is cut here.
   const full = sticker ? Math.max(Math.min(sticker.width, measured + BOX_ADDS), sticker.height) : marks + BOX_ADDS;
   const side = Math.max(box.right - box.left, box.bottom - box.top);
-  return Math.abs(side - full * shrunk) < Math.abs(side - full) ? shrunk : 1;
+  const wholeAnyway = !sticker && side >= marks + BOX_ADDS_LEAST;
+  return !wholeAnyway && Math.abs(side - full * shrunk) < Math.abs(side - full) ? shrunk : 1;
 }
 
 /**

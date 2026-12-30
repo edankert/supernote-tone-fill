@@ -10,7 +10,7 @@ updated: "2026-12-30"
 source: ["Edwin, 2026-12-30, said in the Comic Panels session, read in REF-0009 of supernote-plugins-common: \"We need to support both orientations\" and \"Also the settings pages all need to support landscape as well. (which means that more will need to support the more below message)\""]
 goal: "Someone who holds the tablet sideways can reach every setting of Tone Fill, and a fill fits their page."
 requirements: []
-tasks: ["[[TASK-0117-Check-And-Mend-The-Pages-On-A-Tablet-Held-Sideways]]", "[[TASK-0118-Every-List-Stands-At-The-Right-Place]]", "[[TASK-0119-The-Drop-Down-Opens-At-The-Chosen-Value]]"]
+tasks: ["[[TASK-0117-Check-And-Mend-The-Pages-On-A-Tablet-Held-Sideways]]", "[[TASK-0118-Every-List-Stands-At-The-Right-Place]]", "[[TASK-0119-The-Drop-Down-Opens-At-The-Chosen-Value]]", "[[TASK-0122-A-Tiny-Fill-Is-Never-Made-Larger-On-A-Guess]]"]
 tests: ["[[TST-0001-Unit-Tests]]"]
 related: ["[[FEAT-0017-Tone-Fill-On-A-Nomad-And-An-A5X]]", "[[TASK-0116-The-More-Below-Bar-Has-Bold-Text-In-The-Middle]]"]
 ---
@@ -39,13 +39,32 @@ Out of scope: another arrangement of a page, such as the sample beside the rows.
 - [x] Edwin has used Tone Fill sideways on the Manta: "done, all checked and they all work" (2026-12-30). Build 1.1.2, with the repair of [[TASK-0121-Tone-Lands-Right-However-Note-And-Tablet-Are-Held]], was used for this.
 
 ## Verification
-- `npm test`, 2026-12-30, on commit f9dac6f: 25 suites and 1425 tests, 0 failed. The type check and the lint are clean.
+- `npm test`, 2026-12-30, after [[TASK-0122-A-Tiny-Fill-Is-Never-Made-Larger-On-A-Guess]]: 25 suites and 1427 tests, 0 failed. The type check and the lint are clean.
 - One fault was found and mended: the sample boxes were too large after a Nomad or an A5X was turned from sideways to upright. The heights left for the rows are in [[TASK-0117-Check-And-Mend-The-Pages-On-A-Tablet-Held-Sideways]].
 - Going back showed the main page at its top; it now shows it where the user left it ([[TASK-0118-Every-List-Stands-At-The-Right-Place]]).
 - The layout in the tests is an estimate. Edwin went through the pages on the Manta with build 1.1.2, and all of it worked. Nobody has tried an A5X or a Nomad.
 
 ## Open
 - **One Replace on a sideways note lost its undo.** The tone was right. The cause is not known: [[ISS-0009-Replace-On-A-Sideways-Note-Once-Lost-Its-Undo]].
+
+## Review
+Round 1, 2026-12-30, on c4eb28b, two reviewers with a clean context. **Changes requested**, for one narrow fault. The commits also hold the dialog of [[TASK-0120-A-Dialog-Says-When-A-Fill-Went-Wrong]]; no claim covered it, and it was not reviewed.
+
+| Claim | Verdict |
+|---|---|
+| In the three windows held sideways every row can be reached, and nothing is cut or overlaps | holds, within the test's estimate of the layout |
+| A tablet turned while the plugin is loaded still gets whole pages, both ways round | holds: with the old size of the sample boxes 8 tests failed |
+| A fill on a page of 2560 × 1920 and of 1872 × 1404 is worked out from that page's own size | holds |
+| Upright, no page is laid out differently | holds, by reading the code |
+| A page starts at its top, and going back shows the page before where it was left | holds |
+| A drop-down list shows the chosen value and closes when the tablet is turned | holds |
+| A fill has its right size and place, however note and tablet are held | holds against the stand-in |
+| Edwin has used Tone Fill sideways on the Manta | not checked: the reviewers have only the quote in the notes |
+| TST-0001 fails when what it guards is broken | holds for the three faults a reviewer put in: the size of a shrunken sticker, marks past the short side, the sample boxes after a turn. Going back and the drop-down list were not tried |
+| Without the sticker's size, or the page's, a fill still goes on the page and undo works | holds; undo without the page's size had no test |
+| With note and tablet upright a fill makes the same calls with the same numbers as before | holds when the Supernote gives the sticker's size; **refuted** when it does not: a dot under about 4 pixels was made a third larger |
+
+[[TASK-0122-A-Tiny-Fill-Is-Never-Made-Larger-On-A-Guess]] mends the refuted part and adds the missing test. One reviewer could not put faults in, because a hook refused the edit while no task was in focus.
 
 ## Decision record
 
@@ -56,3 +75,7 @@ Out of scope: another arrangement of a page, such as the sample beside the rows.
 > [!note] Answered in the bar, asked by agent:claude — 2026-12-30 (user:edwin)
 > Shall I build Tone Fill 1.1.2 with the sideways repair and put it on your Manta?
 > → Accept — option 1: Yes, build 1.1.2 and install it (proposed)
+
+> [!note] Answered in the bar, asked by agent:claude — 2026-12-30 (user:edwin)
+> Shall I push the Tone Fill commits to GitHub once the review is done?
+> → Accept — option 1: Yes, push when the review is done (proposed)

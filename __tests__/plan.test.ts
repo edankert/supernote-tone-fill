@@ -5075,3 +5075,31 @@ describe("a sticker's size that is not cut at the short side of a sideways page 
     expect(placedShare(low, {left: 556, top: 918, right: 2003, bottom: 1002}, page, {width: 2570, height: 112})).toBe(0.75);
   });
 });
+
+describe("without the sticker's size (TASK-0122)", () => {
+  const page = {width: 1920, height: 2560};
+  /** The box the device gives for marks that span `span` pixels both ways from a fraction of a pixel, in whole pixels. */
+  const boxOf = (span: number, adds: number, share: number) => {
+    const side = Math.round((span + adds) * share);
+    return {left: 900, top: 1200, right: 900 + side, bottom: 1200 + side};
+  };
+  const marksOf = (span: number) => ({left: 500.4, top: 700.4, right: 500.4 + span, bottom: 700.4 + span});
+
+  it('never asks a whole box to grow, however small the marks are', () => {
+    for (let span = 0; span <= 60; span += 0.25) {
+      for (let adds = 10; adds <= 16; adds++) {
+        expect({span, adds, share: placedShare(marksOf(span), boxOf(span, adds, 1), page, null)}).toEqual({span, adds, share: 1});
+      }
+    }
+    // The case the review found: marks of 3.25 × 2.21 pixels in a box of 13 × 12.
+    expect(placedShare({left: 769.78, top: 1295.53, right: 773.03, bottom: 1297.74}, {left: 953, top: 1274, right: 966, bottom: 1286}, page, null)).toBe(1);
+  });
+
+  it('still sees a shrunken box for marks of 16 pixels and more', () => {
+    for (let span = 16; span <= 2560; span += span < 60 ? 0.25 : 50) {
+      for (let adds = 10; adds <= 16; adds++) {
+        expect({span, adds, share: placedShare(marksOf(span), boxOf(span, adds, 0.75), page, null)}).toEqual({span, adds, share: 0.75});
+      }
+    }
+  });
+});
