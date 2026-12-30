@@ -55,7 +55,7 @@ counters:
   REQ: 0
   RISK: 5
   REL: 2
-  TASK: 119
+  TASK: 120
   TST: 14
   WF: 0
 
@@ -63,7 +63,7 @@ counters:
 focus:
   phase: ""        # Active development phase (PHASE-### note link/ID preferred)
   feature: "FEAT-0018"
-  task: ""
+  task: "TASK-0120"
   issue: ""
   release: ""
 
@@ -211,6 +211,10 @@ items:
       tests: ["TST-0001", "TST-0012"]
       risks: ["RISK-0001", "RISK-0004", "RISK-0005"]
   tasks:
+    TASK-0120:
+      file: docs/features/undo-a-fill/plan/tasks/TASK-0120-A-Dialog-Says-When-A-Fill-Went-Wrong.md
+      status: doing
+      parent: ISS-0007
     TASK-0119:
       file: docs/features/tone-fill-sideways/plan/tasks/TASK-0119-The-Drop-Down-Opens-At-The-Chosen-Value.md
       status: done
@@ -684,6 +688,12 @@ items:
       status: done
       parent: FEAT-0001
   issues:
+    ISS-0007:
+      file: "docs/issues/ISS-0007-Nothing-Is-Said-When-A-Fill-Fails.md"
+      title: "When a fill fails or draws only a part, the screen closes and nothing says so"
+      status: open
+      owner: "agent:claude"
+      tasks: ["TASK-0120"]
     ISS-0001:
       file: "docs/issues/ISS-0001-Edge-Tone-Slow-On-A-Long-Line.md"
       title: "Edge tone shows Working out the tone for up to a minute on a long line"
@@ -790,13 +800,13 @@ metrics:
     features_done: 16
     phases_total: 1
     phases_done: 0
-    tasks_total: 119
+    tasks_total: 120
     tasks_done: 115
     tests_total: 1
     tests_passing: 0
     tests_failing: 0
-    issues_open: 0
-    issues_triage: 1
+    issues_open: 1
+    issues_triage: 0
     risks_open: 4
     releases_total: 2
     decisions_total: 0

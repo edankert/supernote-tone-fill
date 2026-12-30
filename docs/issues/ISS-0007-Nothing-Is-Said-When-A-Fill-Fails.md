@@ -2,18 +2,19 @@
 type: "[[issue]]"
 id: ISS-0007
 title: "When a fill fails or draws only a part, the screen closes and nothing says so"
-status: triage
+status: open
 phase:
 owner: unassigned
 created: 2026-12-28
-updated: 2026-12-29
+updated: "2026-12-30"
 source: ["The Comic Panels session, 2026-12-28, passing on Edwin's words: \"make sure the dialog is communicated to the other plugins too\"; the rule is in supernote-plugins-common, docs/reference/REF-0008"]
 reported_by: "agent"
-question: "Should Tone Fill show the Supernote's dialog after a fill that failed or drew only a part? On 2026-12-28 Edwin said here that the dialog is not needed."
+question: ""
 severity: low
 component: "App.tsx, src/supernote.ts"
 related: ["[[TASK-0104-The-Screen-Always-Closes-After-Fill]]", "[[ISS-0006-Handwriting-On-The-Tone-Layer-Keeps-The-Screen-Open-And-Empties-Undo]]"]
 tests: []
+tasks: ["[[TASK-0120]]"]
 ---
 
 # When a fill fails or draws only a part, the screen closes and nothing says so
@@ -30,4 +31,10 @@ The call is `PluginManager.closePluginView()` first, then `NativeUIUtils.showRat
 1. **Edwin's word for Tone Fill.** On 2026-12-28 Edwin said here: "In reality we always want to close after a fill, I don't expect we need to use that dialog." [[TASK-0104-The-Screen-Always-Closes-After-Fill]] follows that. The rule for every plugin says otherwise for a run that failed.
 2. **Whether the dialog shows right after the screen has closed: yes.** Comic Panels 0.0.47 called it 1 ms after the close on an A5 X2, 2026-12-29, and its left button answered `false` (REF-0008 in `supernote-plugins-common`). What the right button, "Open again", does after a close is not measured.
 
-Only Edwin's word is still missing, and nothing is built before it. Version 1.1.0 does not change.
+Edwin said yes on 2026-12-30 (see "Decision record"). [[TASK-0120-A-Dialog-Says-When-A-Fill-Went-Wrong]] builds it. Version 1.1.0 does not change.
+
+## Decision record
+
+> [!note] Answered in the bar, asked by agent:claude — 2026-12-30 (user:edwin)
+> Should Tone Fill show the Supernote dialog when a fill fails or draws only a part?
+> → Accept — option 1: Yes, show the dialog when a fill fails or draws only a part (proposed)
