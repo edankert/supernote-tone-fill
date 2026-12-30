@@ -34,6 +34,7 @@ Tone Fill selects the old tone, makes the new marks, and asks for the selection'
 - `fill: 424 of 424 marks on "Tone", drawn as 424 pen strokes (848 points), 159 old marks removed, … total 18135 ms, … undo refused (old tone: the selection changed)`
 - The line that gives both boxes is lost. The Supernote keeps 2 MB of this log, and one reading of the page fills a large part of it.
 - Not known either: how the tablet was held, and whether it was turned during the fill.
+- 2026-12-30, 14:27 to 14:31, build 1.2.0, with the log recorded on the Mac: four Replaces on a page of 2560 × 1920, two with the tablet held each way. All four kept their undo, in 10 to 21 s. The lasso held no neighbouring tone in any of them.
 
 ## Next Actions
-- [ ] Record the log on the Mac while a Replace runs on a sideways note, with the tablet held both ways: `adb logcat -s ReactNativeJS` into a file. The line "the selection changed before the delete" then gives both boxes.
+- [ ] Record the log on the Mac while a Replace runs on a sideways note with neighbouring tone in reach of the lasso, which the four of 14:27 did not have: `adb logcat -s ReactNativeJS` into a file. The line "the selection changed before the delete" then gives both boxes.

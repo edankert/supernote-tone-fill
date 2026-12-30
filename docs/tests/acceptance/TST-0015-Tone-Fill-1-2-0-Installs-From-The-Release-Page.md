@@ -44,4 +44,4 @@ Release v1.2.0 is published on GitHub. The Supernote is connected to the Mac by 
 5. The tone is in the outline, and the screen closed by itself.
 
 ## Evidence
-- Not run yet.
+- 2026-12-30, steps 3 to 5, Edwin: run from 14:19 to 14:31, before publishing, with the build of md5 4ffbfbef9b1a95b4e88be51ba0459fa2. The plugin list shows version 1.2.0 ("done, yes"), and seven fills went in complete. Steps 1 and 2 wait for the release page.

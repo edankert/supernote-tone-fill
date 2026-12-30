@@ -25,7 +25,7 @@ This task writes the release note, makes the build and prepares the texts and th
 ## Definition of Done
 - [x] [[REL-0003-v1.2.0]] is filled in: features, issues, what was not seen on the tablet, and the text for the release page.
 - [x] The build is made with `PLUGIN_VERSION=1.2.0 npm run build:plugin`, holds no local path and no e-mail address, and is on the tablet. Its md5 is in the release note.
-- [ ] Edwin has done the short check in the release note.
+- [x] Edwin has done the short check in the release note. Edwin, 2026-12-30: "done"; the log and a screenshot agree.
 - [ ] `docs/images/shape-tone-screen.png` shows the Shape tone screen of 1.2.0.
 - [ ] Edwin has said that it can be published, quoted here.
 - [ ] The tag and the GitHub release are up, and the downloaded file has the build's md5.
@@ -63,10 +63,10 @@ License: MIT
 The files are under `docs/images/`, in the order of [[TASK-0111-Prepare-And-Publish-Tone-Fill-1-1-0]]. Only the fourth changes: `shape-tone-screen.png`, the Shape tone screen of 1.2.0.
 
 ## Handoff
-2026-12-30, 14:02. Everything that does not need Edwin is done. Nothing of 1.2.0 is published, tagged or pushed.
+2026-12-30, 14:33. Everything that does not need Edwin is done. Nothing of 1.2.0 is published, tagged or pushed.
 
 - **Done:** the release note, the texts, build 1.2.0 (code 55) in `MyStyle` on the Manta.
-- **Next, Edwin:** the short check in [[REL-0003-v1.2.0]]. The tablet's log is recorded on the Mac meanwhile, and a picture is taken 7 s after the Shape tone screen opens.
-- **Then:** read the log, with [[ISS-0009-Replace-On-A-Sideways-Note-Once-Lost-Its-Undo]] in mind; put the picture in `docs/images/shape-tone-screen.png` once Edwin agrees to it; stop the recorder.
+- **Done too:** Edwin's short check, and the log of it is read. The recorder is stopped.
+- **Next, Edwin:** the answer to the question whether 1.2.0 may be published, with the new picture. Only then the picture goes to `docs/images/shape-tone-screen.png`.
 - **After Edwin's yes to publishing:** the steps under "Post-Release Actions" in the release note.
 - **Edwin's decisions:** 2026-12-30: "yes, prepare the release". The number 1.2.0 is the agent's proposal. Edwin has not said yes to publishing.

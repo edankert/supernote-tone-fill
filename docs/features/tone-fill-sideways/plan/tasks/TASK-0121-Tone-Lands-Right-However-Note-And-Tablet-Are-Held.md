@@ -68,6 +68,9 @@ Each fill that shrinks and grows back may move the nearby tone it takes along by
 - The new tests are in `__tests__/draw.test.ts` ("a fill lands right however the note and the tablet are held") and in `__tests__/plan.test.ts`.
 - Faults put in on purpose, each caught by the tests in the two files: the old `boxFor` (48 failed); share always 1 (42); no move to the left (22); a cut box placed by its middle (16); no width cap when comparing with the marks (4); held strokes left in a moved sticker (2); nearby copies not moved (2); unmoved marks given to Kotlin (1); sticker size ignored (5); no time limit on `getStickerSize` (5); sticker size asked after the insert (48).
 
+### On the Manta, build 1.2.0, 2026-12-30
+The log now shows the repair at work, twice, on a page of 2560 × 1920. At 14:29 the sticker's size was 1112 × 1630 and its box came back as 834 × 1223, which is 0.75. The plugin asked for 1112 × 1631. At 14:31 it was 1106 × 1670 against 829 × 1253. A screenshot after the second one shows the tone inside its outline.
+
 ### On the Manta, build 1.1.2, 2026-12-30
 Edwin tried an upright note with the tablet sideways, a sideways note with the tablet upright, and Replace with undo: "done, all checked and they all work".
 
