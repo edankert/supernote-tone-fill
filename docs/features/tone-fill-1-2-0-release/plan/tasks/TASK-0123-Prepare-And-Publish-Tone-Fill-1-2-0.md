@@ -61,3 +61,12 @@ License: MIT
 
 ## The InkHub pictures
 The files are under `docs/images/`, in the order of [[TASK-0111-Prepare-And-Publish-Tone-Fill-1-1-0]]. Only the fourth changes: `shape-tone-screen.png`, the Shape tone screen of 1.2.0.
+
+## Handoff
+2026-12-30, 14:02. Everything that does not need Edwin is done. Nothing of 1.2.0 is published, tagged or pushed.
+
+- **Done:** the release note, the texts, build 1.2.0 (code 55) in `MyStyle` on the Manta.
+- **Next, Edwin:** the short check in [[REL-0003-v1.2.0]]. The tablet's log is recorded on the Mac meanwhile, and a picture is taken 7 s after the Shape tone screen opens.
+- **Then:** read the log, with [[ISS-0009-Replace-On-A-Sideways-Note-Once-Lost-Its-Undo]] in mind; put the picture in `docs/images/shape-tone-screen.png` once Edwin agrees to it; stop the recorder.
+- **After Edwin's yes to publishing:** the steps under "Post-Release Actions" in the release note.
+- **Edwin's decisions:** 2026-12-30: "yes, prepare the release". The number 1.2.0 is the agent's proposal. Edwin has not said yes to publishing.
