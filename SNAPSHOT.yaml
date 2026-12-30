@@ -49,13 +49,13 @@ counters:
   CHG:
     last_date: 0
   DES: 0
-  FEAT: 18
+  FEAT: 19
   ISS: 7
   PHASE: 0
   REQ: 0
   RISK: 5
   REL: 2
-  TASK: 117
+  TASK: 118
   TST: 14
   WF: 0
 
@@ -63,7 +63,7 @@ counters:
 focus:
   phase: ""        # Active development phase (PHASE-### note link/ID preferred)
   feature: "FEAT-0018"
-  task: ""
+  task: "TASK-0118"
   issue: ""
   release: ""
 
@@ -71,12 +71,19 @@ focus:
 items:
   # Pruned by retention policy (ADR-0018); the notes remain the archive.
   features:
+    FEAT-0019:
+      file: "docs/features/sideways-layout/FEAT-0019-A-Sideways-Layout-With-The-Sample-Beside-The-Rows.md"
+      title: "A sideways layout with the sample beside the rows"
+      status: backlog
+      owner: "user:edwin"
+      tasks: []
+      tests: []
     FEAT-0018:
       file: "docs/features/tone-fill-sideways/FEAT-0018-Tone-Fill-On-A-Tablet-Held-Sideways.md"
       title: "Tone Fill works on a tablet held sideways"
       status: doing
       owner: "user:edwin"
-      tasks: ["TASK-0117"]
+      tasks: ["TASK-0117", "TASK-0118"]
       tests: ["TST-0001"]
     FEAT-0017:
       file: "docs/features/smaller-supernotes/FEAT-0017-Tone-Fill-On-A-Nomad-And-An-A5X.md"
@@ -204,6 +211,10 @@ items:
       tests: ["TST-0001", "TST-0012"]
       risks: ["RISK-0001", "RISK-0004", "RISK-0005"]
   tasks:
+    TASK-0118:
+      file: docs/features/tone-fill-sideways/plan/tasks/TASK-0118-Every-List-Stands-At-The-Right-Place.md
+      status: doing
+      parent: FEAT-0018
     TASK-0117:
       file: docs/features/tone-fill-sideways/plan/tasks/TASK-0117-Check-And-Mend-The-Pages-On-A-Tablet-Held-Sideways.md
       status: done
@@ -771,11 +782,11 @@ items:
 
 metrics:
   counts:
-    features_total: 18
+    features_total: 19
     features_done: 15
     phases_total: 1
     phases_done: 0
-    tasks_total: 117
+    tasks_total: 118
     tasks_done: 113
     tests_total: 1
     tests_passing: 0

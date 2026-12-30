@@ -10,7 +10,7 @@ updated: 2026-12-30
 source: ["Edwin, 2026-12-30, said in the Comic Panels session, read in REF-0009 of supernote-plugins-common: \"We need to support both orientations\" and \"Also the settings pages all need to support landscape as well. (which means that more will need to support the more below message)\""]
 goal: "Someone who holds the tablet sideways can reach every setting of Tone Fill, and a fill fits their page."
 requirements: []
-tasks: ["[[TASK-0117-Check-And-Mend-The-Pages-On-A-Tablet-Held-Sideways]]"]
+tasks: ["[[TASK-0117-Check-And-Mend-The-Pages-On-A-Tablet-Held-Sideways]]", "[[TASK-0118-Every-List-Stands-At-The-Right-Place]]"]
 tests: ["[[TST-0001-Unit-Tests]]"]
 related: ["[[FEAT-0017-Tone-Fill-On-A-Nomad-And-An-A5X]]", "[[TASK-0116-The-More-Below-Bar-Has-Bold-Text-In-The-Middle]]"]
 ---
@@ -22,14 +22,16 @@ Someone who turns the tablet on its side can use every page of Tone Fill, on a M
 
 ## Scope
 - [[TASK-0117-Check-And-Mend-The-Pages-On-A-Tablet-Held-Sideways]]: lay out every page in the three windows turned sideways, and mend what cannot be reached or used.
+- [[TASK-0118-Every-List-Stands-At-The-Right-Place]]: every page opens at its top, and going back shows the page before where it was left.
 
-Out of scope: another arrangement of a page, such as the sample beside the rows. If the check shows that a page needs one, Edwin decides.
+Out of scope: another arrangement of a page, such as the sample beside the rows. Edwin put that off to a later release on 2026-12-30 ([[FEAT-0019-A-Sideways-Layout-With-The-Sample-Beside-The-Rows]]).
 
 ## Acceptance
 - [x] In windows of 1365 × 1024 (Manta), 1325 × 994 (A5X) and 998 × 749 units (Nomad), every row of every page can be reached, and nothing passes the right edge or lies over something else.
 - [x] A tablet that is turned while the plugin is loaded still gets whole pages, both ways round. An open drop-down list is the exception, see below.
 - [x] A fill on a page of 2560 × 1920 and of 1872 × 1404 pixels is worked out from that page's own size.
 - [x] Upright, no page is laid out differently than before.
+- [ ] A page opened from a row starts at its top, and going back shows the page before where the user left it.
 - [ ] Edwin has used Tone Fill sideways on the Manta.
 
 ## Verification
@@ -38,5 +40,4 @@ Out of scope: another arrangement of a page, such as the sample beside the rows.
 - The layout in the tests is an estimate. Nobody has used Tone Fill sideways on a tablet.
 
 ## Open
-- **How the pages are arranged sideways.** Everything can be reached now, but on a Nomad only two rows show at once under the sample. The Comic Panels session is making pictures for Edwin with the sample at the left and the settings at the right. Edwin decides after seeing them.
 - **A drop-down list that is open while the tablet is turned** can be drawn outside the screen. The fault is in `src/DropDown.tsx`, a file shared with the other plugins, and is mended where that file is written first, in Drawing Guides.
