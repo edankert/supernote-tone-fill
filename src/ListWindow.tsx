@@ -56,21 +56,24 @@ export function ListWindow({children}: {children: React.ReactNode}): React.JSX.E
 
 const styles = StyleSheet.create({
   scroll: {flex: 1},
-  /** The bar at the foot of the list. Its line runs across the whole screen; the rows' own lines stop at the side margin. */
+  /**
+   * The bar at the foot of the list. Its line runs across the whole screen and is twice as thick as the rows' own lines,
+   * which stop at the side margin.
+   */
   moreBelow: {
     position: 'absolute',
     left: 0,
     right: 0,
     bottom: 0,
     height: MORE_BELOW_HEIGHT,
+    alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: MARGIN,
     backgroundColor: WHITE,
-    borderTopWidth: LINE,
+    borderTopWidth: 2 * LINE,
     borderTopColor: BLACK,
   },
   /** Empty room under the last row, as high as the bar, so at the end of the list the bar never lies over a row. */
   listEnd: {paddingBottom: MORE_BELOW_HEIGHT},
-  // "▼ More below" keeps the size it had (FEAT-0021, "Not changed").
-  moreBelowText: {fontSize: 20, color: BLACK},
+  moreBelowText: {fontSize: 20, fontWeight: '600', color: BLACK},
 });

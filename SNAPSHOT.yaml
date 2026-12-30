@@ -55,7 +55,7 @@ counters:
   REQ: 0
   RISK: 5
   REL: 2
-  TASK: 115
+  TASK: 116
   TST: 14
   WF: 0
 
@@ -173,7 +173,7 @@ items:
       title: "Drop-downs for Preset, Pattern, Angle and Reach, and a line over More below"
       status: done
       owner: "user:edwin"
-      tasks: ["TASK-0065", "TASK-0066", "TASK-0108"]
+      tasks: ["TASK-0065", "TASK-0066", "TASK-0108", "TASK-0116"]
       tests: ["TST-0001", "TST-0009"]
     FEAT-0012:
       file: "docs/features/sample-from-your-drawing/FEAT-0012-The-Sample-Shows-Part-Of-Your-Own-Drawing.md"
@@ -764,8 +764,8 @@ metrics:
     features_done: 15
     phases_total: 1
     phases_done: 0
-    tasks_total: 115
-    tasks_done: 111
+    tasks_total: 116
+    tasks_done: 112
     tests_total: 1
     tests_passing: 0
     tests_failing: 0

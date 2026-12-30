@@ -10,7 +10,7 @@ updated: 2026-12-28
 source: ["Edwin, 2026-12-19: \"Read /Users/Edwin/Dev/repos/supernote-plugins-common/docs/reference/REF-0009-Screen-Sizes-And-The-Supernote-Models.md (\"More below\") and REF-0008-Screens-Shared-By-The-Plugins.md (\"The drop-down\") in the same folder. Give the \"More below\" bar its top line, then copy src/DropDown.tsx and its test from supernote-composition-guides and use it for Preset, Pattern, Angle and Reach.\"","supernote-plugins-common REF-0009 Screen sizes and the Supernote models, \"The rule: on a smaller screen a page may scroll\" (/Users/Edwin/Dev/repos/supernote-plugins-common/docs/reference/REF-0009-Screen-Sizes-And-The-Supernote-Models.md)","supernote-plugins-common REF-0008 Screens shared by the plugins, \"The drop-down: one value from a list, picked in place\" (/Users/Edwin/Dev/repos/supernote-plugins-common/docs/reference/REF-0008-Screens-Shared-By-The-Plugins.md)"]
 goal: "Preset, Pattern, Angle and Reach each show their value in one box that opens a list, as in Edwin's other plugins, and the \"▼ More below\" bar has a black line along its top, so it no longer reads as a label lying on a row."
 requirements: []
-tasks: ["[[TASK-0065-A-Black-Line-Along-The-Top-Of-The-More-Below-Bar]]", "[[TASK-0066-Drop-Downs-For-Preset-Pattern-Angle-And-Reach]]", "[[TASK-0108-The-Findings-Of-The-Drop-Down-Review]]"]
+tasks: ["[[TASK-0065-A-Black-Line-Along-The-Top-Of-The-More-Below-Bar]]", "[[TASK-0066-Drop-Downs-For-Preset-Pattern-Angle-And-Reach]]", "[[TASK-0108-The-Findings-Of-The-Drop-Down-Review]]", "[[TASK-0116-The-More-Below-Bar-Has-Bold-Text-In-The-Middle]]"]
 release: ""
 acceptance_exception: ""
 acceptance: ""

@@ -15,7 +15,7 @@ const COPIES: {path: string; sha256: string}[] = [
   {path: 'src/Look.tsx', sha256: 'c05dad49e1c3b254ad5d63558ef0e6da9b8f881d423cae09761f9e26d0d357af'},
   {path: 'src/DropDown.tsx', sha256: 'bfd53c35332770d25b96b2a1edbc90dba303269b8d741fa3531ee8bda54d9cf5'},
   {path: 'src/geometry.ts', sha256: '0af5d79f4831abf03ba0bd9cbe7f656061cd20516e61513caa45959ec13caf0f'},
-  {path: 'src/ListWindow.tsx', sha256: '88b1a56d19e7702a131b60dbcf577aa15a3a6d0a2aa59ab3e2c0ab5b972587ce'},
+  {path: 'src/ListWindow.tsx', sha256: '48e3ed9f31940f5288df4034b93307e9d29804c2bac6f3fa42b620699de444c2'},
   {path: 'src/HelpPage.tsx', sha256: 'c9012f45c54161943bf948be594008f98c6212b100d852d73f2e8a1b2a413b65'},
   {path: '__tests__/look.test.tsx', sha256: '428234e7b3251f8c618e2ab00e296dc76ff8ccf144a5eca899a94f3100b133dc'},
   {path: '__tests__/dropDown.test.tsx', sha256: 'ce727acbf6174dad193c1be90a44934e6dcd3e2ef84a49facbdee99f23abfb0a'},

@@ -846,7 +846,8 @@ it('the "▼ More below" bar shows while part of a row is hidden, under a line a
     act(() => list().onLayout({nativeEvent: {layout: {height: 500}}}));
     act(() => list().onContentSizeChange(0, content));
     expect(moreBar()).toHaveLength(1);
-    expect(StyleSheet.flatten(moreBar()[0].props.style)).toMatchObject({left: 0, right: 0, bottom: 0, height: MORE_BELOW_HEIGHT, borderTopWidth: LINE, borderTopColor: '#000000'});
+    expect(StyleSheet.flatten(moreBar()[0].props.style)).toMatchObject({left: 0, right: 0, bottom: 0, height: MORE_BELOW_HEIGHT, alignItems: 'center', borderTopWidth: 2 * LINE, borderTopColor: '#000000'});
+    expect(StyleSheet.flatten(moreBar()[0].findByType(Text).props.style)).toMatchObject({fontSize: 20, fontWeight: '600'});
     expect(StyleSheet.flatten(list().contentContainerStyle).paddingBottom).toBe(MORE_BELOW_HEIGHT);
     for (const handler of ['onScroll', 'onScrollEndDrag', 'onMomentumScrollEnd']) {
       scroll(handler, content - 500);
