@@ -6,7 +6,7 @@ status: merged
 owner: user:edwin
 created: 2026-12-12
 updated: 2026-12-12
-source: ["Edwin, 2026-12-12: \"... Also add a menu option which uses the last picked tone and does not bring up the dialog if this is possible? ...\""]
+source: ["Chat, 2026-12-12, on a menu item that repeats the last tone"]
 commit: "12dc655fa6bc3145bcc9efee9709e710d116fbb7"
 pr: ""
 impacts: []

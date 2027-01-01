@@ -7,7 +7,7 @@ phase:
 owner: unassigned
 created: 2026-12-23
 updated: 2026-12-24
-source: ["Edwin, 2026-12-23: \"the edge fill feels slower then the shape fill, could this be the case?\"; earlier the same day: \"yes, Fill itself should be faster too\""]
+source: ["Chat, 2026-12-23, on how fast the two fills are"]
 parent: "[[FEAT-0014-Fill-Is-Much-Faster]]"
 effort: "S"
 due: ""
@@ -55,10 +55,10 @@ The nearby pen strokes the lasso hands over now go into the sticker without bein
 - **The library's own check** passes a lassoed pen stroke with its unused fields null (`__tests__/held-element.test.ts`). It takes the null fields that it names off the object it is given, which is why the sticker gets its own copy of the element and of `stroke`.
 
 ## Handoff (2026-12-23)
-Build 1.0.22 (versionCode 41) holds this and is in `MyStyle` on the tablet. Edwin ran it at 14:22; the results are in the next section. The code is finished. The task stays `doing` until [[TST-0012-Faster-Fill-On-Device]] is walked, like the other tasks of this feature. The library's Java source in `node_modules/sn-plugin-lib` does not show whether a held stroke is accepted: `convertElement2Sticker` only passes the elements on to the Supernote's own app.
+Build 1.0.22 (versionCode 41) holds this and is in `MyStyle` on the tablet. The owner ran it at 14:22; the results are in the next section. The code is finished. The task stays `doing` until [[TST-0012-Faster-Fill-On-Device]] is walked, like the other tasks of this feature. The library's Java source in `node_modules/sn-plugin-lib` does not show whether a held stroke is accepted: `convertElement2Sticker` only passes the elements on to the Supernote's own app.
 
 ## On the tablet, 1.0.22 (2026-12-23, 14:22 to 14:23)
-Edwin drew two edge fills with Replace on the big shape, and was asked to look at the nearby tone and to tap undo. Their answer: "Done, all looks good".
+The owner drew two edge fills with Replace on the big shape, then looked at the nearby tone and tapped undo. Both were right.
 
 | | 1.0.21, 13:59 | 1.0.22, 14:22 | 1.0.22, 14:23 |
 |---|---|---|---|

@@ -7,7 +7,7 @@ phase:
 owner: user:edwin
 created: 2026-12-14
 updated: "2026-12-17"
-source: ["Edwin, 2026-12-14, after trying build 0.1.13: \"I noticed that the screen (or at least the progress doesn't refresh unless you tocuh it with a finger or the stylus)\""]
+source: ["Chat, 2026-12-14, after trying build 0.1.13, on the progress that stands still"]
 parent: "[[FEAT-0001-Tone-Fill-First-Version]]"
 effort: "M"
 due: ""
@@ -21,7 +21,7 @@ tests: ["[[TST-0001-Unit-Tests]]", "[[TST-0002-Tone-Fill-On-Device]]"]
 
 While a fill runs and nobody touches the Supernote, the tablet goes to sleep and the fill stops until a touch wakes it. After this task the screen says so during a fill, the progress bar counts only the time the tablet was awake, the device log shows every sleep, and the plugin keeps the tablet awake during a fill if the plugin host offers a way to do that.
 
-Edwin's words are in `source`. He saw the progress bar stand still until he touched the screen. The device log read over USB on 2026-12-14 shows why.
+Reported 2026-12-14: the progress bar stood still until the screen was touched. The device log read over USB on 2026-12-14 shows why.
 
 ## What the device log showed
 
@@ -60,15 +60,15 @@ The full log is not kept in the repo. The numbers are also on [[RISK-0001-A-Fill
 7. Find out whether a plugin can keep the tablet awake during a fill. Look at:
    - the plugin API docs (https://docs.supernote.com/llms.txt). A quick search on 2026-12-14 found no wake lock, no "keep screen on" and nothing on sleep; `setFullAuto`, `invalidatePluginView` and `fillRegionByPoint` are in `node_modules/sn-plugin-lib/src` but not in the docs;
    - `node_modules/sn-plugin-lib` (`src/` and `android/`);
-   - the plugin host's own code, to see what its calls do. A copy of the host app from Edwin's tablet was unpacked in a local working folder and was not kept; it is not in the repository. Its text holds `newWakeLock`, `acquireWakeLockNow`, `wakeLockHashMap` and `WakeLockTag`, and `setFullAuto`. Whether any call a plugin can make reaches them is not known. `apkanalyzer` is on the Mac; the Android build tools are under `~/Library/Android/sdk/build-tools`;
+   - the plugin host's own code, to see what its calls do. A copy of the host app from the owner's tablet was unpacked in a local working folder and was not kept; it is not in the repository. Its text holds `newWakeLock`, `acquireWakeLockNow`, `wakeLockHashMap` and `WakeLockTag`, and `setFullAuto`. Whether any call a plugin can make reaches them is not known. `apkanalyzer` is on the Mac; the Android build tools are under `~/Library/Android/sdk/build-tools`;
    - the React Native modules the host already carries.
 8. A way counts only if the plugin's JavaScript can call it through `sn-plugin-lib` or a React Native module the host already has, with no new npm dependency and no new permission.
 9. If a way exists: the plugin asks for it when a fill starts and gives it back when the fill ends, also when the fill fails. One device log line says which way was used and whether the call succeeded. A failed call never fails the fill. The call lives in `src/supernote.ts`.
-10. If no way exists: nothing is built for it. The Outcome lists what was looked at and what each place showed, and holds the text of a short report for Supernote that Edwin can send if he wants: what a plugin does, what the log shows, and what the host could do (hold the tablet awake while a plugin's call runs).
+10. If no way exists: nothing is built for it. The Outcome lists what was looked at and what each place showed, and holds the text of a short report for Supernote that the owner can send: what a plugin does, what the log shows, and what the host could do (hold the tablet awake while a plugin's call runs).
 
 Files: `src/plan.ts`, `__tests__/plan.test.ts`, `src/supernote.ts`, `App.tsx`, the README where it speaks of how long a fill takes, [[TST-0002-Tone-Fill-On-Device]] (new steps).
 
-Constraints: only the coordinator builds, with `npm run build:plugin`, copies the build with `npm run install:device` and tells Edwin the version. Other plugins and artists are named only in notes under `docs/`. Never write "shape tool". No temporary scripts in the repo. `App.tsx` has no automated test: the logic goes in `src/plan.ts` with tests, and each changed path in `App.tsx` is read twice.
+Constraints: only the coordinator builds, with `npm run build:plugin`, copies the build with `npm run install:device` and tells the owner the version. Other plugins and artists are named only in notes under `docs/`. Never write "shape tool". No temporary scripts in the repo. `App.tsx` has no automated test: the logic goes in `src/plan.ts` with tests, and each changed path in `App.tsx` is read twice.
 
 ## Risk scan for this task
 - No new dependency, permission, env var or path is allowed by step 8.
@@ -128,7 +128,7 @@ About 15 tool calls went into this; no way counts under step 8, so nothing was b
 ### A report for Supernote
 Superseded in part by [[TASK-0035-A-Fill-Keeps-The-Tablet-Awake]]: the sleep comes 20 s after the last touch, not about five seconds, and the tablet has a switch for it ("No Load Shutdown").
 
-Edwin can send this if he wants:
+The owner can send this:
 
 > A plugin that writes many elements to a note stops when the tablet goes to sleep. Our plugin inserts about 1,800 straight lines into the open note with `PluginFileAPI.insertElements` and then calls `PluginCommAPI.reloadFile`. On a Supernote with nobody touching it, the tablet went to sleep about five seconds after the last pen event, with the plugin's screen still showing. The kernel log shows "Disabling non-boot CPUs" at that moment. Nothing ran while it slept, so `insertElements` took 550 s instead of about 144 s, and `reloadFile` 213 s instead of about 20 s. The whole fill took almost 13 minutes instead of about 2½. Only a touch or the pen woke the tablet.
 >
@@ -137,7 +137,7 @@ Edwin can send this if he wants:
 The battery hazard of the risk scan does not arise: nothing holds the tablet awake.
 
 ### Readings and departures
-- **The screen stays open after a fill the tablet slept through.** Step 5 asks for a result line, but a clean fill closes the screen by itself. So `closesAfterFill` now keeps it open when the tablet slept; otherwise Edwin would never see the line.
+- **The screen stays open after a fill the tablet slept through.** Step 5 asks for a result line, but a clean fill closes the screen by itself. So `closesAfterFill` now keeps it open when the tablet slept; otherwise the owner would never see the line.
 - **One clock, in `drawTone`.** The clock that finds sleeps also moves the drawing step's bar. The clock in `App.tsx` (`drawMs`) is gone.
 - **More than the note asked.** Each "insert call" line also gives the time asleep during that call, so a sleep does not spoil the measurement of step 6. A fill that throws writes a "stopped by an error" line with the time asleep. A sleep line gives seconds to one decimal.
 - **The pen near the screen.** The line during a fill says the pen keeps the fill going, as step 4 asks. That a hovering pen keeps the tablet awake is not yet seen on the device; the device's log shows only that a pen event woke it.

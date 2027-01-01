@@ -5,7 +5,7 @@ status: done
 owner: user:edwin
 created: 2026-12-19
 updated: 2026-12-28
-source: ["Edwin, 2026-12-19: \"Read /Users/Edwin/Dev/repos/supernote-plugins-common/docs/reference/REF-0009-Screen-Sizes-And-The-Supernote-Models.md (\"More below\") and REF-0008-Screens-Shared-By-The-Plugins.md (\"The drop-down\") in the same folder. Give the \"More below\" bar its top line, then copy src/DropDown.tsx and its test from supernote-composition-guides and use it for Preset, Pattern, Angle and Reach.\""]
+source: ["Chat, 2026-12-19, on the drop-down and the line over \"More below\", with REF-0008 and REF-0009 of supernote-plugins-common"]
 implements: ["[[FEAT-0011-Drop-Downs-And-A-Line-Over-More-Below]]"]
 related: ["[[TST-0009-Drop-Downs-And-The-More-Below-Bar-On-Device]]"]
 ---
@@ -15,8 +15,8 @@ related: ["[[TST-0009-Drop-Downs-And-The-More-Below-Bar-On-Device]]"]
 ## Delivery sequence
 1. [[TASK-0065-A-Black-Line-Along-The-Top-Of-The-More-Below-Bar]]: the black line along the top of the "▼ More below" bar, in `App.tsx` `styles.moreBelow`. Small and on its own, so it lands first.
 2. [[TASK-0066-Drop-Downs-For-Preset-Pattern-Angle-And-Reach]]: copy `src/DropDown.tsx` and `__tests__/dropDown.test.tsx` from Composition Guides, wrap the Tone and Shading pages in `DropDownHost`, and put `DropDown` in the Preset, Pattern, Angle and Reach rows. Rewrite the acceptance-check lines and unit test names that describe those rows as buttons.
-3. The main session builds the next version (1.0.3 or later) with both tasks in it, and Edwin walks [[TST-0009-Drop-Downs-And-The-More-Below-Bar-On-Device]] in that build's tablet sitting.
-4. Close-out: a change note (the screen changes), the independent review, and a line for Edwin to add to supernote-plugins-common REF-0008 and REF-0009, "Where it stands", saying Tone Fill has both. That repository is edited in its own session.
+3. The main session builds the next version (1.0.3 or later) with both tasks in it, and the owner walks [[TST-0009-Drop-Downs-And-The-More-Below-Bar-On-Device]] in that build's tablet sitting.
+4. Close-out: a change note (the screen changes), the independent review, and a line for the owner to add to supernote-plugins-common REF-0008 and REF-0009, "Where it stands", saying Tone Fill has both. That repository is edited in its own session.
 
 ## Dependencies
 - **Hard:** none. The two tasks touch different parts of `App.tsx` and can land in either order.

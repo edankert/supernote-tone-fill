@@ -7,7 +7,7 @@ phase:
 owner: user:edwin
 created: 2026-12-12
 updated: 2026-12-12
-source: ["Edwin, 2026-12-12: \"add a solid fill and a white shade (how does this manifest itself?) Also add a menu option which uses the last picked tone and does not bring up the dialog if this is possible? If that is what is meant by one tap? How useful would it be to enable this in pdfs? (I assume selecting the layer where the selected shape is will simply update the current layer?)\""]
+source: ["Chat, 2026-12-12, on a solid fill, a white shade and a menu item that repeats the last tone"]
 parent: "[[FEAT-0001-Tone-Fill-First-Version]]"
 effort: "M"
 due: ""
@@ -21,7 +21,7 @@ tests: ["[[TST-0001-Unit-Tests]]", "[[TST-0002-Tone-Fill-On-Device]]"]
 
 The lasso menu gets a second item, "Repeat tone". It fills the lassoed outline with the tone picked last, without showing the settings. A small page shows the tone and the progress bar while it draws, and closes by itself when the fill is done.
 
-Edwin asked for "a menu option which uses the last picked tone and does not bring up the dialog". His words are in `source`.
+Required 2026-12-12: a menu item that fills with the last tone and opens no screen, if that is possible.
 
 Files: `index.js`, `src/buttons.ts`, `App.tsx`, `src/plan.ts`, `__tests__/plan.test.ts`, `README.md`. The tone maths and the device calls do not change.
 
@@ -65,7 +65,7 @@ The cases: no closed outline (a gap), more than the 3,000-mark limit, no free la
 - [x] `npm test`, `npx tsc --noEmit` and `npx eslint src App.tsx index.js __tests__` are clean.
 - [x] The README names the second menu item; [[FEAT-0001-Tone-Fill-First-Version]] and [[TST-0002-Tone-Fill-On-Device]] (the device steps below) match.
 - [x] A change note states the new menu item and that it forgets the tone when the Supernote restarts the plugin.
-- [x] A build made with `npm run build:plugin` and copied with `npm run install:device`; Edwin is told the version. (0.1.5, versionCode 5, built and copied to MyStyle, md5 bcd5ec7b02046300a9eeacfd6f183691 on both sides; Edwin is told in the report)
+- [x] A build made with `npm run build:plugin` and copied with `npm run install:device`; the owner is told the version. (0.1.5, versionCode 5, built and copied to MyStyle, md5 bcd5ec7b02046300a9eeacfd6f183691 on both sides; the owner is told in the report)
 
 ## Steps
 - [x] `src/buttons.ts` and `index.js`: the second button.
@@ -82,7 +82,7 @@ The cases: no closed outline (a gap), more than the 3,000-mark limit, no free la
 - [[TST-0002-Tone-Fill-On-Device]], step 1 (the lasso menu now has two items) and the new steps above.
 
 ## Notes
-- My reading of "one tap": a menu item that fills without the settings. Edwin asked "If that is what is meant by one tap?"; he is answered in chat. The page with the progress bar is there because the SDK has no small dialog, not to ask anything.
+- My reading of "one tap": a menu item that fills without the settings. Whether that is what "one tap" stands for was also a question of 2026-12-12; it is answered in chat. The page with the progress bar is there because the SDK has no small dialog, not to ask anything.
 - "Last picked" is my reading as the settings the main screen would open with, so it includes the layer, Old tone, Close gaps and Inner shapes, not only the Tone and Fade.
 - Depends on [[TASK-0008-Replace-Removes-Only-Tone-The-Plugin-Drew]]: a repeated fill with Replace on the outline's own layer must not remove the outline, and with no settings shown the user has no chance to switch to Keep first.
 - Risk scan, 2026-12-12: a second menu item, no new dependency, setting outside the screen, path or permission. The fill time stays as it is ([[RISK-0001-A-Fill-May-Take-Too-Long]]); the progress page shows it.

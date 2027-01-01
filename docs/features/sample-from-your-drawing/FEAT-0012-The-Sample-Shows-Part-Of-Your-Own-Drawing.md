@@ -7,7 +7,7 @@ phase:
 owner: user:edwin
 created: 2026-12-20
 updated: 2026-12-28
-source: ["Edwin, 2026-12-20: \"Replace the made up example but I am not sure if a crop is going to work but let's try. Any chance the person could move/pan/scroll the crop to an area of interest?\"", "Edwin, 2026-12-22: \"The intention was to have a square (or close to a square) sample and an image of the full sample to guide what is visible in the view port and allow navigation, like was suggested previously (these can be shown at the top?\""]
+source: ["Chat, 2026-12-20", "Chat, 2026-12-22"]
 goal: "The Sample row shows a square piece of the user's own lassoed drawing at actual size, with their lines in black and the tone the current settings would draw. Beside it a small picture of the whole area shows, with a frame, which piece that is. A drag on either one, or a tap on the small picture, moves the piece."
 requirements: []
 tasks: ["[[TASK-0068-The-Sample-Window-And-The-Cut-In-Plan]]", "[[TASK-0069-The-Screen-Draws-The-Real-Sample-And-A-Drag-Moves-It]]", "[[TASK-0070-README-And-Tablet-Checks-Describe-The-Real-Sample]]", "[[TASK-0077-A-Square-Sample-Beside-A-Picture-Of-The-Whole-Area]]", "[[TASK-0078-Kotlin-Draws-The-Tone-In-Both-Pictures]]", "[[TASK-0084-The-Two-Preview-Boxes-Are-A-Little-Smaller]]", "[[TASK-0095-Edge-Tone-Opens-Without-The-Made-Up-Example]]", "[[TASK-0097-A-White-Patch-Behind-The-Small-Sun]]", "[[TASK-0107-The-Findings-Of-The-Review-Of-The-Sample]]"]
@@ -27,17 +27,17 @@ related: ["[[TST-0010-The-Sample-From-Your-Own-Drawing-On-Device]]", "[[TASK-002
 ## Goal
 The Sample row stops showing a made-up scene. It shows a piece of the area the user lassoed, at actual size (one page pixel is one page pixel), with the user's own lines in black and the tone the current settings would draw there. The user can drag on the sample to move that piece over the area, and a double tap puts it back in the middle.
 
-The made-up scenes stay only as a stand-in: while the area or line is still being read, and when no area or line was found. Since 2026-12-23 that holds for Shape tone only: Edwin chose that Edge tone opens with empty boxes ([[TASK-0095-Edge-Tone-Opens-Without-The-Made-Up-Example]]).
+The made-up scenes stay only as a stand-in: while the area or line is still being read, and when no area or line was found. Since 2026-12-23 that holds for Shape tone only: Edge tone opens with empty boxes, as decided ([[TASK-0095-Edge-Tone-Opens-Without-The-Made-Up-Example]]).
 
-> [!quote] As asked (Edwin, 2026-12-20)
-> Replace the made up example but I am not sure if a crop is going to work but let's try. Any chance the person could move/pan/scroll the crop to an area of interest?
+> [!note] Required — 2026-12-20
+> The real drawing takes the place of the made-up example. Whether a cut-out of it works well has to be tried. If possible, the cut-out can be moved to another part of the drawing.
 
-> [!quote] What he meant (Edwin, 2026-12-22, after trying 1.0.8)
-> The intention was to have a square (or close to a square) sample and an image of the full sample to guide what is visible in the view port and allow navigation, like was suggested previously (these can be shown at the top?
+> [!note] Made clear — 2026-12-22, after trying 1.0.8
+> Two boxes, possibly at the top: a sample that is about square, and a picture of the complete area. The picture shows which part is in view and lets it be moved, as proposed before.
 
 The strip of the first builds did not do that. [[TASK-0077-A-Square-Sample-Beside-A-Picture-Of-The-Whole-Area]] makes the sample a square and puts the picture of the whole area beside it. [[TASK-0078-Kotlin-Draws-The-Tone-In-Both-Pictures]] lets Kotlin draw the tone in both, so they stay fast.
 
-On 2026-12-20 Edwin was answering the main session's proposal of the turn before: show the real area at actual size, cropped to the sample box; for Shape tone centred on the area, for Edge tone round the middle of the line's band; marks cut from the marks the screen already works out for the count and Fill; the made-up scenes kept as the stand-in. The main session's answer to his question about moving the crop is the "Moving the piece shown" section below.
+The request of 2026-12-20 answers the proposal made just before it: show the real area at actual size, cropped to the sample box; for Shape tone centred on the area, for Edge tone round the middle of the line's band; marks cut from the marks the screen already works out for the count and Fill; the made-up scenes kept as the stand-in. The answer to the question about moving the crop is the "Moving the piece shown" section below.
 
 ## Scope
 In scope:
@@ -49,7 +49,7 @@ In scope:
 - **The tablet check** [[TST-0010-The-Sample-From-Your-Own-Drawing-On-Device]], walked in the next build's tablet sitting.
 
 Out of scope:
-- **An overview to place the window.** A small picture of the whole area with the window's frame on it, where a tap would place the window. It was noted here as an option for later. Edwin asked for it on 2026-12-22, so it is now in scope: [[TASK-0077-A-Square-Sample-Beside-A-Picture-Of-The-Whole-Area]].
+- **An overview to place the window.** A small picture of the whole area with the window's frame on it, where a tap would place the window. It was noted here as an option for later. It was asked for on 2026-12-22, so it is now in scope: [[TASK-0077-A-Square-Sample-Beside-A-Picture-Of-The-Whole-Area]].
 - **Zoom.** The sample is always at actual size.
 - **Faster band finding for Edge tone.** The band still takes about 2 seconds on a long line ([[ISS-0001-Edge-Tone-Slow-On-A-Long-Line]], [[FEAT-0010-Band-And-Area-Worked-Out-In-Native-Code]]); the sample shows the previous tone until the new one is ready.
 - **Any change to the tone maths** in `src/tone.ts`, and any new package.
@@ -82,7 +82,7 @@ Out of scope:
 - `npm test`, `npx tsc --noEmit` and `npm run lint` pass.
 
 ## Verification
-The tablet check is [[TST-0010-The-Sample-From-Your-Own-Drawing-On-Device]]. Edwin walked steps 2 to 10, 12 to 20 and 24 on 2026-12-24 with build 1.0.27, and all held as far as walked. On 2026-12-28, with build 1.0.29, the tone on the page looked the same as in the two boxes (step 23).
+The tablet check is [[TST-0010-The-Sample-From-Your-Own-Drawing-On-Device]]. The owner walked steps 2 to 10, 12 to 20 and 24 on 2026-12-24 with build 1.0.27, and all held as far as walked. On 2026-12-28, with build 1.0.29, the tone on the page looked the same as in the two boxes (step 23).
 
 - **Time:** a tap was shown after 557 to 1,486 ms on the large rectangle, with crossed lines at Size Fine and Medium. With the preset "Loose pen", which the Acceptance names, build 1.0.11 took 1,377 ms at Size Medium and 1,627 ms at Size Fine ([[TASK-0079-Kotlin-Works-Out-The-Lines-Of-Shape-Tone]]).
 - **Not walked:** step 1, what the boxes show while the area is still being read.
@@ -108,7 +108,7 @@ Not followed up:
 
 **Round 2, 2026-12-28, on 018889a: approved.** One reviewer in a clean context (`model:claude-opus-5-6`) found both refuted claims fixed. With the old drag code back in, two of the new tests failed. Six other breaks in the touch handling each made one test fail.
 
-**After the review:** Edwin dragged the large sample away and back on build 1.0.31 on 2026-12-28, and it ended where the finger lifted ([[TST-0010-The-Sample-From-Your-Own-Drawing-On-Device]]).
+**After the review:** The owner dragged the large sample away and back on build 1.0.31 on 2026-12-28, and it ended where the finger lifted ([[TST-0010-The-Sample-From-Your-Own-Drawing-On-Device]]).
 
 ## Findings
 - **Impact analysis, 2026-12-20.** The project has no requirement notes, so the check read the features and tasks that describe the sample and the work after a tap. One documented rule changes; nothing else conflicts.
@@ -129,7 +129,7 @@ Each has a default; none blocks the code.
 5. **Where Edge tone's window starts.** "The middle of the line's band" could mean the middle of the band's bounding box, which can be empty for a curved line. **Default chosen:** halfway along the longest lassoed line, by its length.
 6. **An area in several pieces.** The middle of the bounds can fall in an empty gap between them. **Default chosen:** start the window there only if it shows some of the area; else centre it on the area's cell nearest that middle.
 
-7. **How big are the two squares?** **Default chosen (2026-12-22):** 600 page pixels a side, about 5 cm on the A5 X2. Some pages then scroll under them. One constant (`SAMPLE_SIDE_PX`) changes it. **Edwin, 2026-12-23, on 1.0.10:** "I think we can make the preview + overview area a little smaller, especially since the overview section is already quite good to look at." So they become 532 page pixels, 45 mm ([[TASK-0084-The-Two-Preview-Boxes-Are-A-Little-Smaller]]).
+7. **How big are the two squares?** **Default chosen (2026-12-22):** 600 page pixels a side, about 5 cm on the A5 X2. Some pages then scroll under them. One constant (`SAMPLE_SIDE_PX`) changes it. **Decided 2026-12-23, on 1.0.10:** both boxes become somewhat smaller, since the overview is clear enough. They are now 532 page pixels, 45 mm ([[TASK-0084-The-Two-Preview-Boxes-Are-A-Little-Smaller]]).
 
 ## Links
 - Tasks: [[TASK-0068-The-Sample-Window-And-The-Cut-In-Plan]], [[TASK-0069-The-Screen-Draws-The-Real-Sample-And-A-Drag-Moves-It]], [[TASK-0070-README-And-Tablet-Checks-Describe-The-Real-Sample]], [[TASK-0077-A-Square-Sample-Beside-A-Picture-Of-The-Whole-Area]], [[TASK-0078-Kotlin-Draws-The-Tone-In-Both-Pictures]], [[TASK-0084-The-Two-Preview-Boxes-Are-A-Little-Smaller]]

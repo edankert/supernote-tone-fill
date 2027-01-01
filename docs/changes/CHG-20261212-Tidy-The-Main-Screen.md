@@ -6,7 +6,7 @@ status: merged
 owner: user:edwin
 created: 2026-12-12
 updated: 2026-12-12
-source: ["Edwin, 2026-12-12, after trying build 0.1.3: \"Can you move the \\\"found ...\\\" to the top of the screen, remove the last fill info ... Can we remove the Cancel option (x is enough) ...\"","Edwin, 2026-12-12: \"The estimate for the rendering is totally wrong for the sample :)\""]
+source: ["Chat, 2026-12-12, after trying build 0.1.3, on the main screen", "Chat, 2026-12-12, on the time shown for the sample"]
 commit: ""
 pr: ""
 impacts: []

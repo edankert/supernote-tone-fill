@@ -7,7 +7,7 @@ phase:
 owner: user:edwin
 created: 2026-12-12
 updated: 2026-12-12
-source: ["Edwin, 2026-12-12, after the first run on his Supernote: \"It all works extremely well, The only thing I think we need is to allow for top left, top right, bottom left and bottom right (diagonal) as options for the fading. Review and suggest how to include and if we should introduce other options as well (what do other tools allow?)\"","Edwin, 2026-12-12, cockpit card 90df55ba8d08: \"build the corners with the arrow pad, Fade to and round fade (I assume round fade uses light on the sides and dark in the middle (should probably be able to specify the other way around as well, dark on the sides light in the middle?)\"","Edwin, 2026-12-12: \"Can we also have mirrored fade ...\"","Edwin, 2026-12-12: \"We probably need multiple pages for this or a different layout of the tone fill settings page?\""]
+source: ["Chat, 2026-12-12, after the first run on a Supernote", "Cockpit card 90df55ba8d08, 2026-12-12, on the fades", "Chat, 2026-12-12"]
 parent: "[[FEAT-0001-Tone-Fill-First-Version]]"
 effort: "M"
 due: ""
@@ -21,7 +21,7 @@ tests: ["[[TST-0001-Unit-Tests]]"]
 
 The Fade row on the Tone fill screen opens a page of its own. There the user picks a fade toward a side or a corner, a mirrored fade or a round fade, and the density the fade ends at. Before this task a fade ran toward one of four sides and always ended at nothing.
 
-Edwin asked for this after the first run on his Supernote. His words are in `source`: the four corners first, then "Fade to" and the round fade "the other way around as well", then the mirrored fade, then a page or layout of its own.
+Required since 2026-12-12, after the first run on a Supernote: fades toward the four corners first, then "Fade to" and the round fade in both directions, then the mirrored fade, then a page or layout of its own.
 
 Files: `src/tone.ts`, `src/plan.ts`, `App.tsx`, `__tests__/tone.test.ts`, `__tests__/plan.test.ts`, `README.md`.
 
@@ -64,7 +64,7 @@ The fade is described by `Fade = {shape, direction, toward, to}` in place of the
 - [x] The Fade row opens the Fade page, and the page changes the fill. `npx tsc --noEmit` and `npx eslint src App.tsx index.js __tests__` are clean. Evidence, 2026-12-12: `npx tsc --noEmit` and `npx eslint src App.tsx index.js __tests__` both exit 0. The Fade page itself (`App.tsx`) has no automated test, so only the type checker and lint have looked at it; it has not run on a Supernote. The Fade row opening the Fade page is not yet seen on a Supernote.
 - [x] A picture of the new fades made by the code on the Mac is in `docs/images/fades.png` and has been looked at. Evidence, 2026-12-12: `docs/images/fades.png` shows fifteen fades made by the code on the Mac, and it was looked at. Dots look right in every fade. Lines in a round fade are cut off in rings and look sparser than dots; that is acceptable and is to be judged on the device.
 - [x] The README's Fade line and the Fade parts of [[FEAT-0001-Tone-Fill-First-Version]] say what the plugin now does, and [[TST-0002-Tone-Fill-On-Device]] has a step for the new fades. Evidence, 2026-12-12: the README's Fade line is rewritten with the picture, FEAT-0001 and TST-0002 (step 7 reworded, steps and expects 14 to 18 added) are updated, and so are ROADMAP.md and docs/GLOSSARY.md.
-- [x] A build made with `npm run build:plugin`; Edwin is told the version. Evidence, 2026-12-12: build 0.1.2 (versionCode 2) made with `npm run build:plugin` and copied with `npm run install:device` to `MyStyle`; md5 6d93febef12d5a44662791fcf03567cb matched on both sides. It is not installed until Edwin picks it under Settings → Apps → Plugins.
+- [x] A build made with `npm run build:plugin`; the owner is told the version. Evidence, 2026-12-12: build 0.1.2 (versionCode 2) made with `npm run build:plugin` and copied with `npm run install:device` to `MyStyle`; md5 6d93febef12d5a44662791fcf03567cb matched on both sides. It is not installed until the owner picks it under Settings → Apps → Plugins.
 
 ## Acceptance checks reopened
 - [[TST-0002-Tone-Fill-On-Device]], step 7: the Fade row no longer has five buttons; it opens the Fade page. The step is rewritten and a step for the corner, mirrored and round fades is added.

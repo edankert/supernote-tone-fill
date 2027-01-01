@@ -6,7 +6,7 @@ status: active
 owner: user:edwin
 created: 2026-12-19
 updated: 2026-12-28
-source: ["Edwin, 2026-12-19: \"Read /Users/Edwin/Dev/repos/supernote-plugins-common/docs/reference/REF-0009-Screen-Sizes-And-The-Supernote-Models.md (\"More below\") and REF-0008-Screens-Shared-By-The-Plugins.md (\"The drop-down\") in the same folder. Give the \"More below\" bar its top line, then copy src/DropDown.tsx and its test from supernote-composition-guides and use it for Preset, Pattern, Angle and Reach.\"","supernote-plugins-common REF-0009 Screen sizes and the Supernote models, \"The rule: on a smaller screen a page may scroll\" (/Users/Edwin/Dev/repos/supernote-plugins-common/docs/reference/REF-0009-Screen-Sizes-And-The-Supernote-Models.md)","supernote-plugins-common REF-0008 Screens shared by the plugins, \"The drop-down: one value from a list, picked in place\" (/Users/Edwin/Dev/repos/supernote-plugins-common/docs/reference/REF-0008-Screens-Shared-By-The-Plugins.md)"]
+source: ["Chat, 2026-12-19, on the drop-down and the line over \"More below\", with REF-0008 and REF-0009 of supernote-plugins-common", "supernote-plugins-common REF-0009 Screen sizes and the Supernote models, \"The rule: on a smaller screen a page may scroll\" (/Users/Edwin/Dev/repos/supernote-plugins-common/docs/reference/REF-0009-Screen-Sizes-And-The-Supernote-Models.md)", "supernote-plugins-common REF-0008 Screens shared by the plugins, \"The drop-down: one value from a list, picked in place\" (/Users/Edwin/Dev/repos/supernote-plugins-common/docs/reference/REF-0008-Screens-Shared-By-The-Plugins.md)"]
 scope: feature
 level: acceptance
 entrypoint: "Shape tone and Edge tone lasso buttons, then the Tone and Shading pages"
@@ -35,7 +35,7 @@ Shows on the tablet that Preset, Pattern, Angle and Reach open a list in place a
 ## Setup
 The first build with [[TASK-0065-A-Black-Line-Along-The-Top-Of-The-More-Below-Bar]] and [[TASK-0066-Drop-Downs-For-Preset-Pattern-Angle-And-Reach]] in it (1.0.3 or later) is in `MyStyle` and installed under Settings → Apps → Plugins. A note is open. On one page draw a closed outline about a third of the page wide and, away from it, an open curved line. The Supernote is on USB, so screenshots can be taken with `adb exec-out screencap -p > shot.png`.
 
-Steps 10 to 13 need a list that runs past the bottom of the screen, and on the A5 X2 most Tone Fill pages fitted before the Sample row grew to two squares ([[TASK-0077-A-Square-Sample-Beside-A-Picture-Of-The-Whole-Area]]). A page that scrolls on the A5 X2 by itself can serve. Otherwise they make the screen the Nomad's size for a while with `adb shell wm size 1404x1872`, and put it back with `adb shell wm size reset`. Run them only if Edwin agrees to that change on his tablet ([[FEAT-0011-Drop-Downs-And-A-Line-Over-More-Below]], open question 2); otherwise record them as not run.
+Steps 10 to 13 need a list that runs past the bottom of the screen, and on the A5 X2 most Tone Fill pages fitted before the Sample row grew to two squares ([[TASK-0077-A-Square-Sample-Beside-A-Picture-Of-The-Whole-Area]]). A page that scrolls on the A5 X2 by itself can serve. Otherwise they make the screen the Nomad's size for a while with `adb shell wm size 1404x1872`, and put it back with `adb shell wm size reset`. Run them only if the owner agrees to that change on the tablet ([[FEAT-0011-Drop-Downs-And-A-Line-Over-More-Below]], open question 2); otherwise record them as not run.
 
 ## Steps
 1. Lasso the outline, tap "Shape tone" and open the Tone page. Look at the Preset, Pattern and Angle rows.
@@ -47,7 +47,7 @@ Steps 10 to 13 need a list that runs past the bottom of the screen, and on the A
 7. Pick Etching from Preset. Then set Hand to Loose with its button and look at the Preset box. Tap the Preset box and look at the list.
 8. Go back and open the Shading page. Set Shading to Flat. Tap the Reach box and pick All. Then set Shading to None and tap the Reach box.
 9. Close the screen. Lasso the curved line, tap "Edge tone" and open the Tone page. Pick Etching from Preset, then tap the Pattern box and pick Strokes.
-10. Only with Edwin's agreement: run `adb shell wm size 1404x1872`. Open Edge tone's Tone page again and pick Lines from Pattern, so Angle is not greyed out. Take a screenshot while "▼ More below" shows.
+10. Only when the owner agrees: run `adb shell wm size 1404x1872`. Open Edge tone's Tone page again and pick Lines from Pattern, so Angle is not greyed out. Take a screenshot while "▼ More below" shows.
 11. Scroll the list slowly to its end and stop.
 12. Scroll back so the Angle row sits just above the bar, and tap the Angle box.
 13. Run `adb shell wm size reset` and check that the Supernote's own screens look as before.
@@ -73,7 +73,7 @@ Steps 10 to 13 need a list that runs past the bottom of the screen, and on the A
 - That the bar shows only while a row is hidden by more than 4 px: [[TST-0002-Tone-Fill-On-Device]], step 53.
 
 ## Evidence (fill after running)
-- Step 4 as written, 2026-12-28, build 1.0.29 (versionCode 48), Edwin's tablet. Asked whether the open Pattern list closed when he tapped on the sample, with nothing else changing, Edwin: "yes".
-- Steps 10 to 13 will not be run. Asked on 2026-12-28 whether the tablet may be set to the Nomad's screen size for a few minutes to check the line above "More below", Edwin: "no". The line has not been looked at on any tablet.
-- Steps 1 to 9, 2026-12-24, 13:35 to 14:13, build 1.0.27 (versionCode 46), Edwin's tablet (1920 × 2560), the one walk of [[TASK-0064-Build-1-0-1-And-Walk-Its-Tablet-Checks]], Edwin's answers with the recorded log. **Steps 1 to 9 held.** Edwin on walk step 4 (the lists, Etching and Hand Loose, Solid and Angle, Shading None and Reach): "yes, yes, yes, shading: yes". On walk step 11: "yes" four times. No screenshot was taken.
-  - Steps 10 to 13 were not run. They set the tablet to the Nomad's screen size, which needs Edwin's word first.
+- Step 4 as written, 2026-12-28, build 1.0.29 (versionCode 48), the owner's tablet. Passed: a tap on the sample closed the open Pattern list and changed nothing else.
+- Steps 10 to 13 will not be run. Decided 2026-12-28: the tablet is not set to the Nomad's screen size to check the line above "More below". The line has not been looked at on any tablet.
+- Steps 1 to 9, 2026-12-24, 13:35 to 14:13, build 1.0.27 (versionCode 46), the owner's tablet (1920 × 2560), the one walk of [[TASK-0064-Build-1-0-1-And-Walk-Its-Tablet-Checks]], the owner's answers with the recorded log. **Steps 1 to 9 held.** Walk step 4 (the lists, Etching and Hand Loose, Solid and Angle, Shading None and Reach) passed on all its questions, and so did the four of walk step 11. No screenshot was taken.
+  - Steps 10 to 13 were not run. They set the tablet to the Nomad's screen size, which needs the owner's word first.

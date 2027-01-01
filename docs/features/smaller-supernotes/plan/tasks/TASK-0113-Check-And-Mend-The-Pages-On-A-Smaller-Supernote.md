@@ -7,7 +7,7 @@ phase:
 owner: agent:claude
 created: 2026-12-29
 updated: 2026-12-29
-source: ["Edwin, 2026-12-29, 19:01, said in the Comic Panels session and passed on by it: \"Can you make sure none of the other plugins would have issues when running them on the nomad (or A5X)?\""]
+source: ["The Comic Panels session, 2026-12-29, 19:01"]
 parent: "[[FEAT-0017-Tone-Fill-On-A-Nomad-And-An-A5X]]"
 effort: "M"
 due: ""
@@ -43,7 +43,7 @@ The size of the sample boxes is worked out once, when `App.tsx` loads. Check tha
 ## Limits
 - The shared files `src/Look.tsx`, `ListWindow.tsx`, `HelpPage.tsx`, `DropDown.tsx` and `geometry.ts` are copies and are not edited here. A fault in one is reported.
 - On the A5 X2 nothing may change, except a fault that is named here.
-- The tablet is not used, and its screen size is not changed (Edwin, 2026-12-28: "no").
+- The tablet is not used, and its screen size is not changed (decided 2026-12-28).
 - The rows below the sample may scroll. Text and buttons keep their size.
 
 ## Definition of Done
@@ -76,7 +76,7 @@ Rows below the list's lower edge are reached by scrolling, on the A5 X2 too for 
 
 ## Evidence
 
-2026-12-29, the estimate against Edwin's A5 X2:
+2026-12-29, the estimate against the owner's A5 X2:
 - **Places.** In the screenshot of 1.1.0 (`docs/images/shape-tone-screen.png`) the sample row ends about 438 units from the top, under a band of one line. The band of two lines adds 26, so 464. The test puts the list at 464 (1365 less 901).
 - **Letters.** Sentences in that screenshot take about 0.37 to 0.39 of the font size for each letter, and the bold word "Medium" 0.53. The test counts 0.55, so real text takes less room than the test gives it.
 - **The keyboard.** On the A5 X2 it is about 435 units high (screenshot of 2026-12-28, in InkHub's form). If it is as high on a Nomad, 563 units stay free above it, and the name box ends at 442.

@@ -7,7 +7,7 @@ phase:
 owner: user:edwin
 created: 2026-12-14
 updated: "2026-12-17"
-source: ["Edwin, 2026-12-14, after trying build 0.1.15: \"The background fills the whole shape is this correct, it probably is for the shape fill (although it might be a nice option, shade only) but don't we need a background option for the edge fill as well?\""]
+source: ["Chat, 2026-12-14, after trying build 0.1.15, on a background for Edge tone"]
 parent: "[[FEAT-0001-Tone-Fill-First-Version]]"
 effort: "M"
 due: ""
@@ -21,7 +21,7 @@ tests: ["[[TST-0001-Unit-Tests]]", "[[TST-0002-Tone-Fill-On-Device]]"]
 
 Edge tone's Tone page gets the Background row that Shape tone has. With a colour chosen, a fill first draws that colour solid over the band (the strip along the lassoed line that Edge tone shades), then the pattern's marks over it. Edge tone had no such row: [[TASK-0034-A-Background-Colour-Under-The-Marks]] built it for Shape tone only.
 
-Edwin's words are in `source`. The use is the same as in Shape tone: white or black marks on a grey band, or light marks on a dark band.
+The use is the same as in Shape tone: white or black marks on a grey band, or light marks on a dark band.
 
 ## The behaviour
 1. **The row.** Edge tone's Tone page shows Background under Shade, with the same five squares and the same start (None). Shape tone and Edge tone share the setting, as they share Shade.
@@ -33,7 +33,7 @@ Edwin's words are in `source`. The use is the same as in Shape tone: white or bl
 7. **Replace** removes the background's marks with the rest of the old tone: they carry the same tag.
 8. **The outline's ink.** Edge tone draws beside a line, not inside a closed outline. If the rule of TASK-0034 for White (stop at the ink) has a counterpart in Edge tone, the background follows it; the Outcome says what was found.
 
-Not in this task: a choice in Shape tone to put the background under the shaded part only. Edwin called it a nice option; it waits for his answer.
+Not in this task: a choice in Shape tone that keeps the background to the shaded part. It was named as a possible extra on 2026-12-14 and waits for a decision.
 
 Files: `src/plan.ts`, `__tests__/plan.test.ts`, `App.tsx` if the row or the sample needs it, `src/tone.ts` only if the band's solid marks cannot be made with what exists, the README's lines on Background, [[TST-0002-Tone-Fill-On-Device]] (new steps), and a picture under `docs/images/` made with the real code: bands with Lines, Dots and Strokes, in Shade Black and White, over the five backgrounds, with and without the light.
 
@@ -48,7 +48,7 @@ No new dependency, permission, setting or path. A background adds marks to every
 - [x] The texts, the cost line, the sample and the Layer row follow steps 5 and 6. Evidence: the tests "names the background in the Tone row ...", "keeps a White background off the ink ..." (the Layer row) and "works the sample and the marks out again ...".
 - [x] The picture is made with the real code and looked at; what looks wrong in it is written in the Outcome. Evidence: `docs/images/edge-background.png`.
 - [x] `npm test`, `npx tsc --noEmit` and `npx eslint src App.tsx index.js __tests__` are clean. Evidence: 528 tests passed, 0 failed, 2026-12-14; tsc and eslint printed nothing.
-- [x] On the Supernote: an Edge tone fill with a grey background and white marks shows the grey band under the marks, and Replace removes both. [[TST-0002-Tone-Fill-On-Device]] has the steps. Met on 2026-12-15 on 1.0.0: [[TST-0002-Tone-Fill-On-Device]] step 49 (Edwin: "Step 49 works correctly.").
+- [x] On the Supernote: an Edge tone fill with a grey background and white marks shows the grey band under the marks, and Replace removes both. [[TST-0002-Tone-Fill-On-Device]] has the steps. Met on 2026-12-15 on 1.0.0: [[TST-0002-Tone-Fill-On-Device]] step 49 (passed).
 
 ## Outcome
 Edge tone's Tone page now has the Background row, and a fill with a colour chosen draws the band solid in that colour before the pattern's marks. Nothing has been tried on the tablet yet; the last box waits for steps 49 and 50 of [[TST-0002-Tone-Fill-On-Device]].
@@ -67,7 +67,7 @@ Edge tone's Tone page now has the Background row, and a fill with a colour chose
 
 **The picture.** `docs/images/edge-background.png` was made by a temporary script that runs the real sample code and converts its SVG with `rsvg-convert`. It shows Lines, Dots and Strokes in Shade Black and White over the five backgrounds, with the light at ↖ and at Front. What looks wrong in it:
 - The background's edge toward the light is a staircase of cells, where the pattern fades out softly. Edge tone's Solid pattern has the same steps; the background makes them more visible.
-- With the light at ↖ the pattern fades out well before the band's edge, so a wide strip of plain background lies on the lit side with no marks on it. That is what step 3 asks for, but it may not be what Edwin expects.
+- With the light at ↖ the pattern fades out well before the band's edge, so a wide strip of plain background lies on the lit side with no marks on it. That is what step 3 asks for, but it may not be what the owner expects.
 - White marks over White and Black over Black do not show. The row's text already warns about this.
 
 **Tests.** 9 new tests in "A Background row in Edge tone" in `__tests__/plan.test.ts`; `npm test` gives 528 passed, 0 failed. The fingerprint tests did not change and pass.

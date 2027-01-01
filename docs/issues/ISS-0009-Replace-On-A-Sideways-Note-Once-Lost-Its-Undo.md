@@ -7,7 +7,7 @@ phase:
 owner: agent:claude
 created: 2026-12-30
 updated: 2026-12-30
-source: ["The device log of Edwin's trial of build 1.1.2 on the Manta, 2026-12-30, 13:21:53"]
+source: ["The device log of the owner's trial of build 1.1.2 on the Manta, 2026-12-30, 13:21:53"]
 reported_by: "agent"
 question: ""
 severity: low
@@ -19,7 +19,7 @@ tests: []
 # A Replace on a sideways note could not be undone, and took 18 seconds
 
 ## Problem
-One Replace on a sideways note put the right tone on the page, but undo could not take it back, and it took 18 s. Another Replace on a page of the same size, three minutes later, took 7.6 s and could be undone. Edwin did not report it; it was found in the log.
+One Replace on a sideways note put the right tone on the page, but undo could not take it back, and it took 18 s. Another Replace on a page of the same size, three minutes later, took 7.6 s and could be undone. It was not reported; it was found in the log.
 
 ## Repro
 Not known. It happened once, on a page of 2560 × 1920, with 577 marks of tone on the page, 159 of them to be replaced.

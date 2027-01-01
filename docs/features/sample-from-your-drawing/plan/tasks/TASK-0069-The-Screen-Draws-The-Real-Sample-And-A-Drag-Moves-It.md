@@ -7,7 +7,7 @@ phase:
 owner: unassigned
 created: 2026-12-20
 updated: 2026-12-28
-source: ["Edwin, 2026-12-20: \"Replace the made up example but I am not sure if a crop is going to work but let's try. Any chance the person could move/pan/scroll the crop to an area of interest?\""]
+source: ["Chat, 2026-12-20, on replacing the made-up example with a part of the drawing"]
 parent: "[[FEAT-0012-The-Sample-Shows-Part-Of-Your-Own-Drawing]]"
 effort: "M"
 due: ""
@@ -38,7 +38,7 @@ Constraints: other plugins are named only in notes under `docs/`: never in the c
 - [x] **The window's place** is held in one state, the corner in page pixels or null. Null means the starting place (`sampleStart`). It goes back to null when `opening` changes, and on a double tap. After a settings change the corner is moved back inside the new limits with `moveSample(at, 0, 0, limits, box)`; it is not reset (open question 3 of [[FEAT-0012-The-Sample-Shows-Part-Of-Your-Own-Drawing]]).
 - [x] **The drag.** A `PanResponder` (React Native's own; no new package) on the sample's `View`. It claims the touch at the start and refuses to hand it over (`onPanResponderTerminationRequest` false), so the page's list does not scroll during the drag. The finger's movement in layout units is turned into page pixels (times `PixelRatio.get()`, the inverse of `PAGE_PX`). During the drag the movement is kept in a ref, not in state. The corner is set in state when the finger lifts, and while it moves only when `redrawDuringDrag` says so (`SAMPLE_DRAG_REDRAW_MS`, 250 ms). Never once per move event.
 - [x] **The double tap.** A touch that ends with less than about 8 layout units of movement counts as a tap; two taps that `isDoubleTap` accepts put the window back at its start. A single tap does nothing.
-- [x] **A drop-down list open over the page** still closes when the sample is tapped ([[TST-0009-Drop-Downs-And-The-More-Below-Bar-On-Device]], step 4). Check that the list's backdrop takes that tap before the sample's `PanResponder` sees it. Evidence: [[TST-0009-Drop-Downs-And-The-More-Below-Bar-On-Device]], Evidence, step 4 on 1.0.29, 2026-12-28, Edwin: "yes".
+- [x] **A drop-down list open over the page** still closes when the sample is tapped ([[TST-0009-Drop-Downs-And-The-More-Below-Bar-On-Device]], step 4). Check that the list's backdrop takes that tap before the sample's `PanResponder` sees it. Evidence: [[TST-0009-Drop-Downs-And-The-More-Below-Bar-On-Device]], Evidence, step 4 on 1.0.29, 2026-12-28, passed.
 - [x] Taps on settings still show at once ([[TASK-0028-A-Tap-Answers-At-Once]]): the extra work on the Tone, Shading and Shadow pages runs after the tap is drawn, as on the main screen.
 - [x] The device log gets one line when a drag ends, for example `sample: at 412, 830, moved 2 times`, so the tablet check can read how often the sample was drawn during a drag.
 - [x] `npm test`, `npx tsc --noEmit` and `npm run lint` pass. Record the test count here. Done, 2026-12-20: 749 tests in 11 suites pass; `npx tsc --noEmit` and `npm run lint` are clean.
@@ -46,7 +46,7 @@ Constraints: other plugins are named only in notes under `docs/`: never in the c
 ## Acceptance checks reopened
 - [[TST-0002-Tone-Fill-On-Device]], [[TST-0004-Edge-Tone-On-Device]] and [[TST-0005-Shadows-And-The-Light-On-Device]]: every line that describes the Sample row as a ball, a rectangle or a bent line. [[TASK-0070-README-And-Tablet-Checks-Describe-The-Real-Sample]] rewrites them.
 - [[TST-0009-Drop-Downs-And-The-More-Below-Bar-On-Device]] step 4: a tap on the sample with a list open.
-- [x] The sample is a bigger rectangle (Edwin, 2026-12-20, on 1.0.5: "the sample section is not big enough I think, it needs to be a rectangle probably"). Today it is the control column's width (about 780 page px) and `SAMPLE_HEIGHT_PX` = 140 page px high, a thin strip. It becomes a box as wide as the list between its 28-unit margins, under the row's name and text, and about 2.5 times as high (about 350 page px), lowered only if the tallest page of TST-0005's measurements would then no longer fit the A5 X2 without scrolling (supernote-plugins-common REF-0009). The made-up fallback scene and the crop's start, limits and drag use the new size.
+- [x] The sample is a bigger rectangle (reported 2026-12-20 on 1.0.5: the sample is too small and should probably be a rectangle). Today it is the control column's width (about 780 page px) and `SAMPLE_HEIGHT_PX` = 140 page px high, a thin strip. It becomes a box as wide as the list between its 28-unit margins, under the row's name and text, and about 2.5 times as high (about 350 page px), lowered only if the tallest page of TST-0005's measurements would then no longer fit the A5 X2 without scrolling (supernote-plugins-common REF-0009). The made-up fallback scene and the crop's start, limits and drag use the new size.
 
 ## Notes
 - If the real sample makes `ToneSample` redraw slowly (many marks in a crowded window, such as Solid), say so in the hand-over rather than thinning the marks: the sample must show what Fill draws.

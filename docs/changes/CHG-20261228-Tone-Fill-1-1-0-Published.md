@@ -6,7 +6,7 @@ status: merged
 owner: user:edwin
 created: 2026-12-28
 updated: 2026-12-28
-source: ["Edwin, 2026-12-28: \"yes, prepare the release 1.1.0 I think unless you think this is a 2.0.0 version?\""]
+source: ["Chat, 2026-12-28, on preparing 1.1.0"]
 commit: "59d8d08"
 pr: ""
 impacts: []
@@ -27,7 +27,7 @@ Anyone can download Tone Fill 1.1.0 since 2026-12-28, at https://github.com/edan
 ## What a user sees
 - **On GitHub:** the release "Tone Fill 1.1.0" with `ToneFill.snplg`.
 - **On the Supernote:** 1.1.0 installs over 1.0.0.
-- **On InkHub:** Edwin uploaded 1.1.0 on 2026-12-28, with a new description. On 2026-12-30 Edwin confirmed that the corrected description and the new picture are uploaded too.
+- **On InkHub:** The owner uploaded 1.1.0 on 2026-12-28, with a new description. The corrected description and the new picture are uploaded too, confirmed on 2026-12-30.
 
 ## Verification
 - [[TST-0014-Tone-Fill-1-1-0-Installs-From-The-Release-Page]].

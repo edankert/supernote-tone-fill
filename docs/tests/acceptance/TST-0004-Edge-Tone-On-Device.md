@@ -6,7 +6,7 @@ status: active
 owner: user:edwin
 created: 2026-12-13
 updated: 2026-12-23
-source: ["Edwin, 2026-12-13: \"I just realise that I think we need another way to shade/apply tone, this should be edge based not shape based, please review and suggest if this makes sense, should this be another option or should this be a different menu-item or should it be a different plugin?\"", "Edwin, 2026-12-13: \"Also, review and suggest if this makes sense and what it should look like.\"", "Edwin, 2026-12-13: \"There is one thing I would like to investigate, how could this work with something like clouds, can you do some examples, straight lines are not necessarily correct there? (I assume all the current fill options and the new strokes would also be available for this?)\"", "Edwin, 2026-12-13, after the suggestion and the cloud examples: \"Go for it, make it so.\""]
+source: ["Chat, 2026-12-13, on tone along edges", "Chat, 2026-12-13, on what tone along edges should look like", "Chat, 2026-12-13, on tone along clouds", "Chat, 2026-12-13, after the suggestion and the cloud examples"]
 scope: feature
 level: acceptance
 entrypoint: "Edge tone lasso button"
@@ -30,7 +30,7 @@ after: ["[[TST-0002-Tone-Fill-On-Device]]"]
 # Edge tone on a Supernote
 
 ## Purpose
-Edge tone of [[FEAT-0003-Edge-Tone]] draws on Edwin's Supernote as it does in the pictures made on the Mac: tone beside lassoed lines on the side the arrow points to, fading to paper within the chosen width, and inside a closed outline only.
+Edge tone of [[FEAT-0003-Edge-Tone]] draws on the owner's Supernote as it does in the pictures made on the Mac: tone beside lassoed lines on the side the arrow points to, fading to paper within the chosen width, and inside a closed outline only.
 
 Steps 2 to 5 and 7 check [[TASK-0019-Edge-Tone-Band-And-Its-Fade]], step 6 checks [[TASK-0020-Strokes-Pattern]], step 12 checks the sample of [[TASK-0027-Samples-That-Show-What-Will-Be-Drawn]], step 13 checks the quick taps and the timing lines of [[TASK-0028-A-Tap-Answers-At-Once]], and every step checks the screen of [[TASK-0021-Edge-Tone-Lasso-Item-And-Screen]]. The steps match the screen as that task built it.
 
@@ -90,7 +90,7 @@ Shape tone's own checks are [[TST-0002-Tone-Fill-On-Device]] and [[TST-0003-Line
 
 ## Evidence (fill after running)
 
-2026-12-17, step 7: passed (Edwin, 2026-12-17: "done, I will mark the run as passed"). The cockpit cannot record the verdict, because this test has a `command:` (ADR-0038), so it is written here and on [[FEAT-0003-Edge-Tone]]. Run by Edwin on his Supernote; times from the tablet's log (`TFTIME` lines), read with adb. The log kept only the last two fills; Crossed, Dots and Solid had rotated out of the tablet's log before it was read.
+2026-12-17, step 7: passed (2026-12-17). The cockpit cannot record the verdict, because this test has a `command:` (ADR-0038), so it is written here and on [[FEAT-0003-Edge-Tone]]. Run by the owner on the tablet; times from the tablet's log (`TFTIME` lines), read with adb. The log kept only the last two fills; Crossed, Dots and Solid had rotated out of the tablet's log before it was read.
 - Layered, cloud alone, Replace: 220 of 220 straight lines, 79 old marks removed. Total 25.9 s against an estimate of 28.2 s (11 s + 220 × 78.4 ms); making 1.5 s, inserting 18.5 s in two calls (84 ms a line), asleep 0 ms.
 - Along, cloud alone, Replace: 79 of 79 marks, drawn as bent lines (79 polygons, 821 points), 220 old marks removed. Total 14.4 s against an estimate of 17.2 s (11 s + 79 × 78.4 ms); making 1.1 s, inserting 7.1 s (90 ms a polygon), asleep 0 ms. The device took the polygons: no "refused the polygons" line, so `BENT_LINE_AS` stays `'polygons'`.
 - Both openings ran code id 1797490245311, loaded about 4 h 45 min earlier, so the tablet did not load the code again between them.

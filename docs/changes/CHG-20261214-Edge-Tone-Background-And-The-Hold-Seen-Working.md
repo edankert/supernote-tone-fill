@@ -6,7 +6,7 @@ status: merged
 owner: user:edwin
 created: 2026-12-14
 updated: 2026-12-14
-source: ["Edwin, 2026-12-14: \"The background fills the whole shape is this correct, it probably is for the shape fill (although it might be a nice option, shade only) but don't we need a background option for the edge fill as well? Btw. the fix seems to work. Can you read the logs and update the other plugins with the same fix?\""]
+source: ["Chat, 2026-12-14, after trying build 0.1.15"]
 commit: "4ace334"
 pr: ""
 impacts: []
@@ -22,7 +22,7 @@ related: ["[[TASK-0036-A-Background-Under-The-Band-Of-Edge-Tone]]", "[[TASK-0035
 # Edge tone's Tone page has a Background row, and the tablet's keep-awake was seen working
 
 ## Summary
-If you used build 0.1.15, Edge tone's Tone page in build 0.1.16 has a Background row, and a fill draws the band solid in that colour before the pattern's marks. Separately, Edwin's three fills in build 0.1.15 showed that the keep-awake works on the tablet. Nothing of build 0.1.16 has run on the Supernote: it is copied to `MyStyle` and waits to be tried. The code is in commit 4ace334 (TASK-0036); the commit field names it. The version raise (0.1.15 to 0.1.16) is committed with this note.
+If you used build 0.1.15, Edge tone's Tone page in build 0.1.16 has a Background row, and a fill draws the band solid in that colour before the pattern's marks. Separately, the owner's three fills in build 0.1.15 showed that the keep-awake works on the tablet. Nothing of build 0.1.16 has run on the Supernote: it is copied to `MyStyle` and waits to be tried. The code is in commit 4ace334 (TASK-0036); the commit field names it. The version raise (0.1.15 to 0.1.16) is committed with this note.
 
 ## What you see in 0.1.16
 - **Edge tone's Tone page** shows Background under Shade, with the same five squares as Shape tone (None, White, Light grey, Dark grey, Black), starting on None. Shape tone and Edge tone share the setting, as they share Shade.
@@ -35,16 +35,16 @@ If you used build 0.1.15, Edge tone's Tone page in build 0.1.16 has a Background
 
 Looking at the picture, two things may surprise you. The background's edge toward the light is a staircase of cells, where the pattern fades out softly. With the light at the top left, the pattern fades out well before the band's edge, so a strip of plain background lies on the lit side with no marks on it.
 
-Not built: a choice in Shape tone to put the background under the shaded part only ("shade only"). It is an open question for Edwin: see the handoff of [[TASK-0004-Run-The-First-Build-On-A-Supernote]].
+Not built: a choice in Shape tone that keeps the background to the shaded part. It is an open question for the owner: see the handoff of [[TASK-0004-Run-The-First-Build-On-A-Supernote]].
 
 ## The keep-awake of 0.1.15, seen working
-Edwin ran three fills in build 0.1.15 with the USB cable out and "No Load Shutdown" on. The device log and the power service show:
+The owner ran three fills in build 0.1.15 with the USB cable out and "No Load Shutdown" on. The device log and the power service show:
 - The vibration service's wake lock was held for each fill (117, 105 and 84 s).
 - The kernel suspended only between the fills and 20 s after the last one, never during a fill.
 - The last fill drew 1,097 lines in 83.7 s, and its last "fill:" line ends in "asleep 0 ms". That is 67.6 ms a line.
 - The first insert call, of 50 marks, took 108.2 ms a mark; the second, of 1,047 marks, took 65.6 ms a mark. So a small group of marks is not cheaper per mark, and sending marks in small groups to make the progress bar more exact would cost time.
 
-Edwin: "Btw. the fix seems to work." The same fix went into three other plugins of Edwin the same evening: perspective guides TASK-0070 (build 1.1.15 on the tablet), layer tools TASK-0007 (build 0.1.4 on the tablet) and figure guides TASK-0056 (committed, not built). None of the three has run on the tablet with it.
+Reported 2026-12-14: the tablet now stays awake during a fill. The same fix went into three other plugins of the owner the same evening: perspective guides TASK-0070 (build 1.1.15 on the tablet), layer tools TASK-0007 (build 0.1.4 on the tablet) and figure guides TASK-0056 (committed, not built). None of the three has run on the tablet with it.
 
 ## Not yet tried
 - Edge tone's background on the tablet: an Edge tone fill with a grey background and white marks, then Replace on it (steps 49 and 50 of [[TST-0002-Tone-Fill-On-Device]]). That the background's marks go in first and the pattern's marks are drawn over them is unproven ([[RISK-0002-Device-Calls-Not-Yet-Run]]).
@@ -83,5 +83,5 @@ Nothing of build 0.1.16 has run on the Supernote, so [[TASK-0036-A-Background-Un
 - snapshot: updated
 
 ## Follow-ups
-- [ ] Edwin tries build 0.1.16 from `MyStyle` (steps 49 and 50), and the coordinator reads the device log over USB afterwards.
-- [ ] Edwin answers whether Shape tone should get a "shade only" choice.
+- [ ] The owner tries build 0.1.16 from `MyStyle` (steps 49 and 50), and the coordinator reads the device log over USB afterwards.
+- [ ] It is decided whether Shape tone gets a choice that keeps the background to the shaded part.

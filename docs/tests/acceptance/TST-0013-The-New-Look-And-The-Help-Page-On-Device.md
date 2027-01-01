@@ -6,7 +6,7 @@ status: active
 owner: user:edwin
 created: 2026-12-23
 updated: 2026-12-24
-source: ["Edwin, 2026-12-23: \"Update the edge fill and shape fill pages to support the new way the fill / cancel button location, the new status location and the how to/help functionality.\""]
+source: ["Chat, 2026-12-23, on the new places of Fill and Cancel, the status and the help"]
 scope: feature
 level: acceptance
 entrypoint: "Shape tone and Edge tone lasso buttons"
@@ -58,11 +58,11 @@ The build of [[TASK-0094-The-New-Look-Runs-On-The-Tablet]] is installed. Work on
 - **Step 1, "▼ More below".** Write down whether it shows. Either is fine.
 
 ## Evidence
-2026-12-23, build 1.0.23 (versionCode 42), on the SN100C. Edwin walked it on the big shape of the test note instead of a new outline.
-- **Steps 1 to 4 and 6:** Edwin, "done", and "I like the bold row names and yes, I can see the help info no problem, looks good as well." Screenshots of both main pages and the help page show what Expect says. "▼ More below" shows on neither main page. Edge tone was used on the closed shape, not on a bent line. The "?" was opened from Shape tone; from Edge tone nobody reported it, and it is the same button and page.
-- **Step 5:** Edwin, "I pressed cancel, nothing happens." The log shows that fill finished: 1,119 of 1,119 marks, 16.0 s, undo works.
-- **Step 7:** Edwin, "it says exactly that."
+2026-12-23, build 1.0.23 (versionCode 42), on the SN100C. The owner walked it on the big shape of the test note instead of a new outline.
+- **Steps 1 to 4 and 6:** passed. The bold row names and the help page were approved, and the help can be read without trouble. Screenshots of both main pages and the help page show what Expect says. "▼ More below" shows on neither main page. Edge tone was used on the closed shape, not on a bent line. The "?" was opened from Shape tone; from Edge tone nobody reported it, and it is the same button and page.
+- **Step 5:** a tap on "Cancel" did nothing. The log shows that fill finished: 1,119 of 1,119 marks, 16.0 s, undo works.
+- **Step 7:** the text is as the step says.
 
-2026-12-24, build 1.0.26 (versionCode 45), on the SN100C. Edwin walked step 6 again, "done".
+2026-12-24, build 1.0.26 (versionCode 45), on the SN100C. Step 6 was walked again and passed.
 - **Step 6:** the log shows Edge tone opened on one open line, the "?" tapped (words after 163 ms, pictures after 637 ms), the settings changed after ‹, and the fill: 785 of 785 marks in 8.8 s, undo works. That the line is open follows from the same line giving no closed area in Shape tone.
-- **The help page on 1.0.24:** Edwin found that it "takes some time to create so the ? button doesn't look very responsive". Fixed in 1.0.26 ([[TASK-0098-The-Help-Page-Opens-At-Once]]).
+- **The help page on 1.0.24:** it took some time to appear, so the "?" button seemed slow to answer. Fixed in 1.0.26 ([[TASK-0098-The-Help-Page-Opens-At-Once]]).

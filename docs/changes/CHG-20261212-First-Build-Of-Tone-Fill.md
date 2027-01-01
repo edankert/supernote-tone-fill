@@ -6,7 +6,7 @@ status: merged
 owner: user:edwin
 created: 2026-12-12
 updated: 2026-12-12
-source: ["Edwin, 2026-12-12: \"Create the Tone Fill project and the initial plugin. (do not use any of the Palette code!)\"", "Edwin, 2026-12-12: \"Make sure to create a project icon\""]
+source: ["Chat, 2026-12-12, on starting the project", "Chat, 2026-12-12, on the project icon"]
 commit: ""
 pr: ""
 impacts: []
@@ -22,7 +22,7 @@ related: ["[[TASK-0001-New-Repo-Build-Scaffold-And-Icons]]", "[[TASK-0002-Inside
 # First build of Tone Fill: a lassoed outline is filled with lines, crossed lines or dots
 
 ## Summary
-Tone Fill exists as a plugin package, build 0.1.1, in `MyStyle` on Edwin's Supernote. Lassoing a closed outline and tapping "Tone fill" opens a screen with ten settings, and Fill draws the tone on a layer called "Tone". The code is unit-tested on the Mac; nothing has run on the Supernote yet.
+Tone Fill exists as a plugin package, build 0.1.1, in `MyStyle` on the owner's Supernote. Lassoing a closed outline and tapping "Tone fill" opens a screen with ten settings, and Fill draws the tone on a layer called "Tone". The code is unit-tested on the Mac; nothing has run on the Supernote yet.
 
 ## Impact
 - No screen changed: the plugin is new, so there is no earlier screen to compare with. Its one screen is described on [[FEAT-0001-Tone-Fill-First-Version]], "The screen".
@@ -43,5 +43,5 @@ Reading lassoed freehand lines, wide pen widths, round dots and the time a fill 
 - snapshot: updated
 
 ## Follow-ups
-- [ ] Run the build on the Supernote with Edwin ([[TASK-0004-Run-The-First-Build-On-A-Supernote]]).
+- [ ] Run the build on the Supernote with the owner ([[TASK-0004-Run-The-First-Build-On-A-Supernote]]).
 - [ ] Put the measured time per mark into `src/plan.ts`.

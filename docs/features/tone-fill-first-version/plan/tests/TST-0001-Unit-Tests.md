@@ -6,7 +6,7 @@ status: active
 owner: user:edwin
 created: 2026-12-12
 updated: 2026-12-29
-source: ["Edwin, 2026-12-12: \"Create the Tone Fill project and the initial plugin. (do not use any of the Palette code!)\""]
+source: ["Chat, 2026-12-12"]
 scope: feature
 level: unit
 entrypoint: "npm test"
@@ -98,5 +98,5 @@ Nothing here runs on a Supernote. What the device does is [[TST-0002-Tone-Fill-O
 - 2026-12-30, on the Mac, after TASK-0119 (a drop-down list opens at the chosen value, and closes when the tablet is turned): `npm test` ran 25 suites and 1289 tests, 0 failed. `npx tsc --noEmit` and `npm run lint` are clean. No Kotlin changed.
 - 2026-12-30, on the Mac, after TASK-0120 (a dialog says when a fill went wrong): `npm test` ran 25 suites and 1340 tests, 0 failed. `npx tsc --noEmit` and `npm run lint` are clean. No Kotlin changed.
 - 2026-12-30, on the Mac, after TASK-0121 (tone lands at its size and place, however the note and the tablet are held): `npm test` ran 25 suites and 1425 tests, 0 failed. `npx tsc --noEmit` and `npm run lint` are clean. No Kotlin changed.
-- 2026-12-30, on the Manta, build 1.1.2: Edwin tried fills on upright and sideways notes with the tablet held the other way, Replace with undo, going back, the Pattern list and the name box on the Layer page: "done, all checked and they all work". The unit tests are as in the line above.
+- 2026-12-30, on the Manta, build 1.1.2: the owner tried fills on upright and sideways notes with the tablet held the other way, Replace with undo, going back, the Pattern list and the name box on the Layer page. All of it worked. The unit tests are as in the line above.
 - 2026-12-30, on the Mac, after TASK-0122 (a tiny fill is never made larger on a guess): `npm test` ran 25 suites and 1427 tests, 0 failed. `npx tsc --noEmit` and `npm run lint` are clean. No Kotlin changed.

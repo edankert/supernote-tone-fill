@@ -6,7 +6,7 @@ status: draft
 owner: user:edwin
 created: 2026-12-13
 updated: 2026-12-17
-source: ["Edwin, 2026-12-12: \"Looking at this, it looks like it might be possible to become even more expressive and try to potentially fill in a whole drawing using a certain line style (moebius, rembrandt, kley, etc ...), what do you think would this be possible?\"", "Edwin, 2026-12-13, after the answer summarised under Goal: \"Go for it, make it so.\""]
+source: ["Chat, 2026-12-12", "Chat, 2026-12-13, after the answer summarised under Goal"]
 scope: feature
 level: acceptance
 entrypoint: "Shape tone lasso button"
@@ -29,7 +29,7 @@ after: ["[[TST-0002-Tone-Fill-On-Device]]"]
 # Line styles on a Supernote
 
 ## Purpose
-The line styles of [[FEAT-0002-Line-Styles]] draw on Edwin's Supernote as they do in the pictures made on the Mac: uneven lines that stay inside the outline, lines that break up toward the light, layered hatching, the Style row, and one fill of many areas.
+The line styles of [[FEAT-0002-Line-Styles]] draw on the owner's Supernote as they do in the pictures made on the Mac: uneven lines that stay inside the outline, lines that break up toward the light, layered hatching, the Style row, and one fill of many areas.
 
 Each task adjusts its own steps to what it built: steps 1 to 5 belong to [[TASK-0014-Hand-Row-And-Lines-That-Break-Up-Toward-The-Light]], 6 to 8 to [[TASK-0015-Layered-Pattern]], 9 and 10 to [[TASK-0016-Style-Row]], 11 to 13 to [[TASK-0017-Each-Enclosed-Area-Shaded-As-Its-Own-Form]].
 
@@ -85,4 +85,4 @@ If anything bent looks wrong (doubled, thicker, closed where it should be open),
 The first version's checks (patterns, fades, Replace, the lasso menu, layers) are [[TST-0002-Tone-Fill-On-Device]]. The tone maths on the Mac is [[TST-0001-Unit-Tests]].
 
 ## Evidence (fill after running)
-- 2026-12-17: no step of this note has been run by hand on the tablet, and since [[TASK-0046-Device-Checks-Cut-To-What-Only-The-Tablet-Shows]] each step is covered by a unit test instead. The independent review of [[FEAT-0002-Line-Styles]] (round 1, 2026-12-17) looked for Edwin's own words on Hand, Presets, Layered and Each and found these only, in his report after trying build 0.1.11 (2026-12-14, quoted in [[FEAT-0005-Fixes-After-Trying-Build-0-1-11]], "What Edwin said", under Edge tone): "The logic is unclear now: we have style which (apart from plain which seems to work as intended) gets unset when you select different patterns (even though the patterns seem different for these styles) I think these presets are fine as long as they are identified as such and do not get cleared when the pattern changes." They show he tapped the presets and changed the pattern on the tablet, and that Plain worked as he expected. They say nothing about Hand, Layered, Each or lines that look uneven, so steps 2 to 8 and 11 to 13 have no sight of the tablet on record.
+- 2026-12-17: no step of this note has been run by hand on the tablet, and since [[TASK-0046-Device-Checks-Cut-To-What-Only-The-Tablet-Shows]] each step is covered by a unit test instead. The independent review of [[FEAT-0002-Line-Styles]] (round 1, 2026-12-17) looked for reports on Hand, Presets, Layered and Each and found one only, made after trying build 0.1.11 (2026-12-14, in [[FEAT-0005-Fixes-After-Trying-Build-0-1-11]], "What was reported", under Edge tone). It says that a new pattern unsets every style but Plain, and that presets may stay when they are named as presets and a new pattern leaves them chosen. It shows that the presets were tapped and the pattern changed on the tablet, and that Plain worked as expected. It says nothing about Hand, Layered, Each or lines that look uneven, so steps 2 to 8 and 11 to 13 have no sight of the tablet on record.

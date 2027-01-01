@@ -7,7 +7,7 @@ phase:
 owner: unassigned
 created: 2026-12-18
 updated: 2026-12-28
-source: ["Edwin, 2026-12-18: \"for this and other supernote projects, the back button icon < is not big enough, it seems to be significantly smaller than the usual back icon, can you review and raise issues in all the different supernote plugin projects?\""]
+source: ["Chat, 2026-12-18"]
 reported_by: "user:edwin"
 question: ""
 severity: low
@@ -22,12 +22,12 @@ tests: ["[[TST-0002-Tone-Fill-On-Device]]"]
 ## Problem
 On every sub-page of Tone Fill, the back button at the top left of the black title bar is a small, thin ‹. It is much smaller than the ✕ that closes the plugin on the main screen, and smaller than the back icon on the Supernote's own screens. Anyone who opens the Tone, Shading, Shadow or Layer page sees it and has to aim at it to go back.
 
-> [!quote] As reported — 2026-12-18 (user:edwin)
-> for this and other supernote projects, the back button icon < is not big enough, it seems to be significantly smaller than the usual back icon, can you review and raise issues in all the different supernote plugin projects?
+> [!note] Reported — 2026-12-18
+> In all of these plugins the back arrow ‹ is too small, clearly smaller than the Supernote's own. Each plugin project gets an issue for it after a check.
 
 The cause is that the back button is a text character, not a drawn icon. It is ‹ (U+2039, the single angle quotation mark), shown at the same font size as ✕. A quotation mark is drawn at the height of small letters and with thin strokes, so at the same font size it comes out much smaller than ✕.
 
-The same code is in six plugins: Perspective Guides, Tone Fill, Figure Guides, Layer Tools, Comic Panels and Composition Guides. Edwin asked for an issue in each; the other plugins' issues may be named here later.
+The same code is in six plugins: Perspective Guides, Tone Fill, Figure Guides, Layer Tools, Comic Panels and Composition Guides. An issue is required in each; the other plugins' issues may be named here later.
 
 ## Where it shows
 The ‹ shows in the title bar of these four sub-pages. The main screen has ✕ instead.
@@ -68,10 +68,10 @@ After the fix, take a tablet screenshot of a sub-page (the Tone page will do) an
 
 ## Next Actions
 Since build 1.0.23 the ‹ comes from the shared title bar of [[FEAT-0015-The-Screens-Look-Like-Supernotes-Own-Plugin]]: black on white, drawn after Supernote's own, and there is no ✕ to compare it with any more. This issue closes when step 55 of TST-0002 is walked.
-- [~] Take the tablet screenshot of the Supernote's own back icon next to a Tone Fill sub-page, to fix the target size. Planned as part of [[TST-0002-Tone-Fill-On-Device]] step 55, walked in [[TASK-0064-Build-1-0-1-And-Walk-Its-Tablet-Checks]]. Not done: the sizes were never measured. Edwin on 2026-12-19: "The back arrow looks good for all additional pages, this has been fixed here."
+- [~] Take the tablet screenshot of the Supernote's own back icon next to a Tone Fill sub-page, to fix the target size. Planned as part of [[TST-0002-Tone-Fill-On-Device]] step 55, walked in [[TASK-0064-Build-1-0-1-And-Walk-Its-Tablet-Checks]]. Not done: the sizes were never measured. The arrow was seen to be right on every page on 2026-12-19.
 - [x] Plan the fix under a feature for Tone Fill's next release: [[TASK-0060-A-Back-Button-As-Big-As-Close]] under [[FEAT-0008-Tone-Fill-1-0-1]] (2026-12-18).
 - [x] Add a step for the ‹ size to [[TST-0002-Tone-Fill-On-Device]]: step 55 (2026-12-18).
 - [x] Risk scan: no trigger applies (no new dependency, setting, path, long step or exposure).
 
 ## Close-out, 2026-12-28
-Fixed on Edwin's word of 2026-12-19. The sizes were never measured.
+Fixed: the arrow was seen to be right on 2026-12-19. The sizes were never measured.

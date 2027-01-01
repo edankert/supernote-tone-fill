@@ -5,7 +5,7 @@ status: done
 owner: user:edwin
 created: 2026-12-22
 updated: 2026-12-22
-source: ["Edwin, 2026-12-22: \"Implement FEAT-0013 fully.\""]
+source: ["Chat, 2026-12-22"]
 implements: ["[[FEAT-0013-Tone-Drawn-As-Pen-Strokes]]"]
 related: ["[[RISK-0001-A-Fill-May-Take-Too-Long]]", "[[RISK-0005-A-Fill-Drawn-As-A-Sticker-Can-Take-Away-The-Wrong-Strokes]]"]
 ---

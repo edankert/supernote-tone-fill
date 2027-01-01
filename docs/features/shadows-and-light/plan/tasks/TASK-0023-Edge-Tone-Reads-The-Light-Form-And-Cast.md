@@ -7,7 +7,7 @@ phase:
 owner: user:edwin
 created: 2026-12-13
 updated: "2026-12-17"
-source: ["Edwin, 2026-12-13: \"Since all of this has to do with shadows, can you consider if we should change anything to allow for the different shadow and light types ... for both the shape fill and the edge shading\"","Edwin, 2026-12-13: \"Can you also consider core shadow?\"","Edwin, 2026-12-13: \"How would the light arrow work? How does this work with the 8 direction buttons, and would it need to be selected each time? Also how would it work with the guides ???\"","Edwin, 2026-12-13: \"But don't we already have that arrow in the settings (apart from front)? Does this replace that?\"","Edwin, 2026-12-13: \"So now we can have a light set to top left and we can outline fade like we have the light set from the front, that feels wrong\"","Edwin, 2026-12-13, after the revised suggestion: \"Go for it, make it so.\""]
+source: ["Chat, 2026-12-13, on kinds of shadow and light", "Chat, 2026-12-13, on the core shadow", "Chat, 2026-12-13, on how the light arrow works", "Chat, 2026-12-13, on the arrow already in the settings", "Chat, 2026-12-13, on a light at top left beside an Outline fade", "Chat, 2026-12-13, after the revised suggestion"]
 parent: "[[FEAT-0004-Shadows-And-The-Light]]"
 effort: "L"
 due: ""
@@ -21,11 +21,11 @@ tests: ["[[TST-0001-Unit-Tests]]", "[[TST-0005-Shadows-And-The-Light-On-Device]]
 
 Edge tone's band stops taking a Side and takes the light instead: one of the eight directions or Front. With the Form shadow it draws what it draws today, the light's arrow in place of the Side arrow and Front in place of Both. The new Cast shadow puts tone behind each lassoed line, away from the light, as far as the Width. Nothing on the screen changes in this task; unit tests and a picture show the result.
 
-Edwin's words are in `source`; the accepted design is on [[FEAT-0004-Shadows-And-The-Light]], "Edge tone". This task starts when [[TASK-0022-Shadow-Profile-Reach-Boundary-And-Core]] is done.
+The accepted design is on [[FEAT-0004-Shadows-And-The-Light]], "Edge tone". This task starts when [[TASK-0022-Shadow-Profile-Reach-Boundary-And-Core]] is done.
 
 Files: `src/tone.ts`, `__tests__/tone.test.ts`, `src/plan.ts` (only so that it still compiles; see step 3), `__tests__/plan.test.ts` (only the same), `docs/images/cast-shadow.png` (new), [[RISK-0001-A-Fill-May-Take-Too-Long]] (only as said under "Mark counts and time").
 
-Constraints (from [[FEAT-0004-Shadows-And-The-Light]]): the build is made when the coordinator closes this task out, with `npm run build:plugin` (never `./buildPlugin.sh` alone), and copied with `npm run install:device`; Edwin is told the version. Other plugins and artists are named only in notes under `docs/`: not in the code, its comments, the screen texts or the README. The Supernote's straight-line feature is "Smart Straight Line"; never write "shape tool". Polygons are unproven on the device ([[RISK-0002-Device-Calls-Not-Yet-Run]]), so everything here must also work with `BENT_LINE_AS` set to `'pieces'`. No temporary scripts in the repo: a picture is drawn by a script outside the repo that imports the real code.
+Constraints (from [[FEAT-0004-Shadows-And-The-Light]]): the build is made when the coordinator closes this task out, with `npm run build:plugin` (never `./buildPlugin.sh` alone), and copied with `npm run install:device`; the owner is told the version. Other plugins and artists are named only in notes under `docs/`: not in the code, its comments, the screen texts or the README. The Supernote's straight-line feature is "Smart Straight Line"; never write "shape tool". Polygons are unproven on the device ([[RISK-0002-Device-Calls-Not-Yet-Run]]), so everything here must also work with `BENT_LINE_AS` set to `'pieces'`. No temporary scripts in the repo: a picture is drawn by a script outside the repo that imports the real code.
 
 ## What the code does today
 All in `src/tone.ts` unless said otherwise.

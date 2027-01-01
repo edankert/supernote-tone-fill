@@ -7,7 +7,7 @@ phase:
 owner: user:edwin
 created: 2026-12-12
 updated: 2026-12-12
-source: ["Edwin, 2026-12-12, cockpit card 2ffc2c1c0eed: \"Both, the fade first: Build the fade that follows the outline now, and probe long bent lines on the Supernote for the lines along the pipe afterwards.\"", "Edwin, 2026-12-12: \"I like the lines along the pipe option as well, is this part of the current solution?\""]
+source: ["Cockpit card 2ffc2c1c0eed, 2026-12-12, on shading pipes", "Chat, 2026-12-12"]
 parent: "[[FEAT-0001-Tone-Fill-First-Version]]"
 effort: "M"
 due: ""
@@ -21,7 +21,7 @@ tests: ["[[TST-0001-Unit-Tests]]", "[[TST-0002-Tone-Fill-On-Device]]"]
 
 The Pattern row gets a fifth choice, "Along". Its lines run parallel to the walls of the area, so on a pipe they run in the direction the pipe goes and turn with every bend. Today's lines all have one angle and cannot do that.
 
-Edwin's words are in `source`. The picture he chose from is `docs/images/pipe-shading-options.png`: panels 5 and 6. This task starts when [[TASK-0012-Fades-That-Follow-The-Outline]] is done, because it uses that task's distance to the wall and its fades, and both tasks change the same files.
+Required since 2026-12-12: lines that run along the pipe, built after the fade that follows the outline. The picture behind the choice is `docs/images/pipe-shading-options.png`: panels 5 and 6. This task starts when [[TASK-0012-Fades-That-Follow-The-Outline]] is done, because it uses that task's distance to the wall and its fades, and both tasks change the same files.
 
 Files: `src/tone.ts`, `src/plan.ts`, `src/supernote.ts`, `App.tsx`, the tests, the README, [[TST-0002-Tone-Fill-On-Device]], [[RISK-0002-Device-Calls-Not-Yet-Run]].
 
@@ -73,7 +73,7 @@ The fade decides where a line is drawn, with the rule Lines use today: a piece o
 - [x] `npm test`, `npx tsc --noEmit` and `npx eslint src App.tsx index.js __tests__` are clean.
 - [x] The README describes the pattern; [[TST-0002-Tone-Fill-On-Device]] gains the device steps below; [[RISK-0002-Device-Calls-Not-Yet-Run]] lists what is unproven about polygons.
 - [x] A change note, written at close-out: [[CHG-20261212-Lines-That-Run-Along-The-Walls]].
-- [x] A build made with `npm run build:plugin` and copied with `npm run install:device`; Edwin is told the version. Build 0.1.8 (versionCode 8) is made and Edwin is told. The first copy failed because no Supernote was connected. Edwin connected it later on 2026-12-12 and the copy went through; the md5 is 52c9c1596f7db1fb8565c93f2258adbd on both sides.
+- [x] A build made with `npm run build:plugin` and copied with `npm run install:device`; the owner is told the version. Build 0.1.8 (versionCode 8) is made and the owner is told. The first copy failed because no Supernote was connected. The owner connected it later on 2026-12-12 and the copy went through; the md5 is 52c9c1596f7db1fb8565c93f2258adbd on both sides.
 
 ## Outcome
 Built and closed on 2026-12-12 as build 0.1.8 (versionCode 8). Nothing of it has run on the Supernote.

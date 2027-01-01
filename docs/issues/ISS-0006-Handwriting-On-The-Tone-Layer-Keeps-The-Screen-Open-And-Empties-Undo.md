@@ -7,7 +7,7 @@ phase:
 owner: unassigned
 created: 2026-12-24
 updated: 2026-12-28
-source: ["Edwin, 2026-12-24, on step 12 of the walk on 1.0.27: \"yes but could not undo, which is probably expected, the page stayed open (capture this situation and create an issue, a future version we might want to fix that the page stays open)\""]
+source: ["Chat, 2026-12-24, on step 12 of the walk on 1.0.27"]
 reported_by: "user:edwin"
 question: ""
 severity: low
@@ -20,9 +20,9 @@ tests: ["[[TST-0008-Undo-A-Fill-On-Device]]"]
 # With handwriting on the tone's layer inside the shape, Replace empties undo and the screen stays open
 
 ## Problem
-Edwin replaced the tone in a rectangle with a handwritten word inside it, on the layer "Tone". The word stayed and the new tone is right. But the fill could not be undone, and Tone Fill's screen did not close by itself afterwards.
+The owner replaced the tone in a rectangle with a handwritten word inside it, on the layer "Tone". The word stayed and the new tone is right. But the fill could not be undone, and Tone Fill's screen did not close by itself afterwards.
 
-Edwin expected that undo would not work. The screen staying open is what a future version might change. It is not planned for the current one.
+That undo would not work was expected. The screen staying open is what a future version might change. It is not planned for the current one.
 
 ## Repro
 1. On Main Layer draw a large rectangle and fill it, with the tone on the layer "Tone".
@@ -48,10 +48,10 @@ Deleting what the lasso holds would take the word too, so the plugin removes the
 For an outline on the tone's layer the screen says this before the fill, and can therefore close ([[TASK-0086-The-Page-Says-When-Replace-Will-Empty-Undo]]). For handwriting inside the shape it cannot say so yet: the plugin only sees the word during the fill, when it opens the tone's layer and lassos the area.
 
 ## Decision
-Edwin, 2026-12-28: "I don't want the screen to stay open in any case […] having no undo is not such a big deal either." [[TASK-0104-The-Screen-Always-Closes-After-Fill]] closes the screen after every fill. That undo is empty after such a fill stays as it is.
+Decided 2026-12-28: the screen never stays open after a fill, and a lost undo is acceptable. [[TASK-0104-The-Screen-Always-Closes-After-Fill]] closes the screen after every fill. That undo is empty after such a fill stays as it is.
 
 ## Close-out, 2026-12-28
-Fixed in 1.0.30. Edwin wrote a word on the layer "Tone" inside a filled shape and replaced the tone: 1,557 dots in, 201 lines out, 17.6 s. The word stayed, and the screen closed by itself. Undo is still empty after such a fill; that is accepted.
+Fixed in 1.0.30. Tried on the tablet: the owner put a word on the layer "Tone" inside a filled shape and replaced the tone: 1,557 dots in, 201 lines out, 17.6 s. The word stayed, and the screen closed by itself. Undo is still empty after such a fill; that is accepted.
 
 ## Ideas for a later version
 - Find out before the fill whether anything else lies on the tone's layer inside the shape, and say so then. That needs the layer opened or the page read, about 2 s or more when the screen opens.

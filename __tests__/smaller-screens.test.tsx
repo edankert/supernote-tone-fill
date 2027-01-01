@@ -496,7 +496,7 @@ describe.each(WINDOWS)('on $model, $width x $height', ({width, height, scale, pa
     const box = seen().taps.find(t => t.name === 'the name box')!.at;
     if (height === 749) {
       // On a Nomad held sideways the box ends below the middle, at 442 of 749, under the four rows of a page with two
-      // layers of the user's own. Whether that is moved is Edwin's choice (TASK-0117).
+      // layers of the user's own. Whether that is moved is still to be decided (TASK-0117).
       expect(Math.round(box.top + box.height)).toBe(442);
     } else {
       expect(box.top + box.height).toBeLessThan(height / 2);

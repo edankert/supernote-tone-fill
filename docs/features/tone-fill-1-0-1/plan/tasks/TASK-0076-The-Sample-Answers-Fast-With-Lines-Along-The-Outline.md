@@ -7,7 +7,7 @@ phase:
 owner: unassigned
 created: 2026-12-22
 updated: 2026-12-24
-source: ["Edwin, 2026-12-22: \"I have filled the rectangle, the previews were alsoe very slow. Can we do something about that?\""]
+source: ["Chat, 2026-12-22, after filling a rectangle, on slow previews"]
 parent: "[[FEAT-0008-Tone-Fill-1-0-1]]"
 effort: "S"
 due: ""
@@ -36,7 +36,7 @@ From the tablet's log of 2026-12-22, 17:26 to 17:29, a rectangle of 126,170 cell
 - [x] The marks are the same as before, number for number: compared with the old code over all patterns, hands and shadings, on several shapes.
 - [x] Once the marks of the user's own drawing are ready, the made-up sample is not worked out. When no area is found it still is, with the settings on the screen.
 - [x] `npm test`, `npx tsc --noEmit` and `npm run lint` pass.
-- [x] On the tablet: a tap with the preset "Loose pen" on the same rectangle shows its result in about 2 seconds or less (log line "tap to result", [[TST-0010-The-Sample-From-Your-Own-Drawing-On-Device]], step 12). Evidence: on 1.0.11, 2026-12-23, "Loose pen" on Edwin's rectangle showed its result in 1,377 ms (Medium) and 1,627 ms (Fine) ([[TASK-0079-Kotlin-Works-Out-The-Lines-Of-Shape-Tone]], Notes).
+- [x] On the tablet: a tap with the preset "Loose pen" on the same rectangle shows its result in about 2 seconds or less (log line "tap to result", [[TST-0010-The-Sample-From-Your-Own-Drawing-On-Device]], step 12). Evidence: on 1.0.11, 2026-12-23, "Loose pen" on the owner's rectangle showed its result in 1,377 ms (Medium) and 1,627 ms (Fine) ([[TASK-0079-Kotlin-Works-Out-The-Lines-Of-Shape-Tone]], Notes).
 
 ## Outcome
 - `tracingWork` in `src/tone.ts` goes over the area once and lists, for each line, the cells it can cross. `levelPaths` then looks at those only.
@@ -59,12 +59,12 @@ The tablet took 6 to 14 times as long as the Mac for the same work, so 1 to 2 se
 ## Handoff
 - 2026-12-22 17:45: built 1.0.9 (versionCode 28) with [[TASK-0076-The-Sample-Answers-Fast-With-Lines-Along-The-Outline]] and the measured times per mark, `COMPARE_NATIVE_WITH_JS` still on. `ToneFill.snplg` is 947,407 bytes, md5 92dae0b2e0aa5559d34fc58015e9f5a3; the same md5 is in /sdcard/MyStyle/ToneFill.snplg.
 - **Done:** the code, its tests and the build. `npm test`: 824 tests in 13 suites.
-- **Measured on 1.0.9, 2026-12-23, 06:24 to 06:25** (Edwin's own run, read from the tablet's log afterwards): working out the marks took 2,069 to 2,371 ms. "tap to result" was 2,993 and 3,237 ms for one tap, and 6,530 ms for two taps. On 1.0.8 one change took 7.6 to 14.5 s. The log does not name the settings. The fill after it drew 616 lines with 2,848 points, so the lines were bent, as with "Loose pen". The goal of about 2 seconds is not met on 1.0.9, and about 2.3 of the 3 seconds are the marks, which 1.0.10 does not make faster.
+- **Measured on 1.0.9, 2026-12-23, 06:24 to 06:25** (the owner's own run, read from the tablet's log afterwards): working out the marks took 2,069 to 2,371 ms. "tap to result" was 2,993 and 3,237 ms for one tap, and 6,530 ms for two taps. On 1.0.8 one change took 7.6 to 14.5 s. The log does not name the settings. The fill after it drew 616 lines with 2,848 points, so the lines were bent, as with "Loose pen". The goal of about 2 seconds is not met on 1.0.9, and about 2.3 of the 3 seconds are the marks, which 1.0.10 does not make faster.
 - **Measured on 1.0.10, 2026-12-23:** still 4.3 and 5.4 s for the slow taps, so the last box is not met. [[TASK-0079-Kotlin-Works-Out-The-Lines-Of-Shape-Tone]] is the step this note named for that case.
 - **Next:** check the last box with the build of [[TASK-0079-Kotlin-Works-Out-The-Lines-Of-Shape-Tone]].
-- **Blocked on:** the tablet, which only Edwin can use. The last box above needs it. At 2026-12-22 18:13 the log showed that the plugin was loaded again at 18:04:12 and no tap since. The log does not say which version was loaded, so it is not known whether 1.0.9 is installed.
-- **The recording on the Mac ended at 19:33:18,** when the tablet's cable came out. After 18:04 it holds one more load of the plugin (18:27:25) and one opening of Shape tone on the same rectangle (18:28:05, 126,170 cells) with the default settings: pattern Lines, Density 30. The marks were there after 4.3 s, and 2.1 s of that was the comparison with JavaScript. No tap, no "Loose pen" and no fill were recorded after it, so the last box is still open. The next run needs the cable in and a new recording: `adb logcat -v time | rg --line-buffered TFTIME`. Edwin was asked to tap "Loose pen", press "+" at Density three times, fill with Replace on, and make one small fill with Dots.
-- **Edwin's words:** 2026-12-22: "I have filled the rectangle, the previews were alsoe very slow. Can we do something about that?"
+- **Blocked on:** the tablet, which only the owner can use. The last box above needs it. At 2026-12-22 18:13 the log showed that the plugin was loaded again at 18:04:12 and no tap since. The log does not say which version was loaded, so it is not known whether 1.0.9 is installed.
+- **The recording on the Mac ended at 19:33:18,** when the tablet's cable came out. After 18:04 it holds one more load of the plugin (18:27:25) and one opening of Shape tone on the same rectangle (18:28:05, 126,170 cells) with the default settings: pattern Lines, Density 30. The marks were there after 4.3 s, and 2.1 s of that was the comparison with JavaScript. No tap, no "Loose pen" and no fill were recorded after it, so the last box is still open. The next run needs the cable in and a new recording: `adb logcat -v time | rg --line-buffered TFTIME`. The owner was asked to tap "Loose pen", press "+" at Density three times, fill with Replace on, and make one small fill with Dots.
+- **Reported 2026-12-22:** after a fill of a rectangle, the previews were very slow too, and something has to be done about it.
 - **Set aside:** turning off `COMPARE_NATIVE_WITH_JS`, which adds about 2 seconds to the first opening after the plugin starts. [[TST-0007-Band-And-Area-Worked-Out-Natively-On-Device]] still needs it.
 
 ## Notes

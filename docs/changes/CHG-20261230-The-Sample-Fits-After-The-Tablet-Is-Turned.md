@@ -6,7 +6,7 @@ status: merged
 owner: user:edwin
 created: 2026-12-30
 updated: 2026-12-30
-source: ["Edwin, 2026-12-30, said in the Comic Panels session, read in REF-0009 of supernote-plugins-common: \"We need to support both orientations\" and \"Also the settings pages all need to support landscape as well. (which means that more will need to support the more below message)\""]
+source: ["Comic Panels session, 2026-12-30, read in REF-0009 of supernote-plugins-common: on both orientations"]
 commit: ""
 pr: ""
 impacts: []

@@ -7,7 +7,7 @@ phase:
 owner: agent:claude
 created: 2026-12-30
 updated: 2026-12-30
-source: ["Edwin, 2026-12-30, card ddeca4ee14db on ISS-0007: \"Yes, show the dialog when a fill fails or draws only a part\""]
+source: ["Cockpit card ddeca4ee14db on ISS-0007, 2026-12-30"]
 parent: "[[ISS-0007-Nothing-Is-Said-When-A-Fill-Fails]]"
 effort: "M"
 due: ""

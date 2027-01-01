@@ -7,7 +7,7 @@ phase:
 owner: user:edwin
 created: 2026-12-12
 updated: 2026-12-12
-source: ["Edwin, 2026-12-12: \"I have another idea for a plugin, this would fill a selection with a colour or a gradient, similar to how manga used to be 'coloured'. Review and suggest.\"", "Edwin, 2026-12-12, cockpit card cd31f679e47e in supernote-perspective-guides: its own plugin in a new repo, \"Yes, probe first\", and on what to fill: \"Not sure, what do the original manga apps do, I assume they draw on a lower layer and then how do they enable this can you review this? Also I am not sure how to actually select a free hand outline ... will need to test? We should be able to use dots ... not sure how to handle gradients as you suggest, I like the lines and crossed lines as well but we probably need to be able to select the density? I think we need lots of options for this to be useful.\"", "Edwin, 2026-12-12: \"Create the Tone Fill project and the initial plugin. (do not use any of the Palette code!)\"", "Edwin, 2026-12-12: \"Make sure to create a project icon\""]
+source: ["Chat, 2026-12-12", "Cockpit card cd31f679e47e in supernote-perspective-guides, 2026-12-12, on a separate plugin and what it fills"]
 parent: "[[FEAT-0001-Tone-Fill-First-Version]]"
 effort: "L"
 due: ""
@@ -21,7 +21,7 @@ tests: ["[[TST-0001-Unit-Tests]]"]
 
 `src/tone.ts` turns the lassoed lines into the area to fill, and the area plus the chosen settings into the lines and dots to draw. It makes no device calls, so all of it is unit-tested.
 
-Only `src/tone.ts` and `__tests__/tone.test.ts` are touched. The exported names, types and constants at the head of `src/tone.ts` are fixed, because [[TASK-0003-Tone-Fill-Button-Screen-And-Drawing]] is written against them at the same time; write the bodies and add private helpers. Do not read or copy code from the Palette plugin. Helpers may be copied from Perspective Guides' `src/pixels.ts` (`../supernote-perspective-guides`), which is Edwin's own code.
+Only `src/tone.ts` and `__tests__/tone.test.ts` are touched. The exported names, types and constants at the head of `src/tone.ts` are fixed, because [[TASK-0003-Tone-Fill-Button-Screen-And-Drawing]] is written against them at the same time; write the bodies and add private helpers. Do not read or copy code from the Palette plugin. Helpers may be copied from Perspective Guides' `src/pixels.ts` (`../supernote-perspective-guides`), which is the owner's own code.
 
 ## `findInside(strokes, page, {closeGaps, inner})`
 1. Leave out strokes with fewer than 2 points. If none is left, answer `{ok: false, reason: 'nothing'}`.
@@ -79,7 +79,7 @@ Done on 2026-12-12. A picture of nine fills made by this code is `docs/images/pa
 Where the code departs from the rules above, or settles what they leave open:
 - **Dots must fit inside the outline.** Added after the first picture showed dots near the edge sticking out. A dot is tested at 8 points on a circle of 0.85 times its radius. If it does not fit, it is tried at 0.75 and then at 0.5 of its size; if neither fits, or it would be under 1.5 px, it is left out.
 - **Line ends are pulled in by half the line width.** Added after the first picture showed bold line ends poking through the outline, because the pen's round end adds half a width. A run that would be under 1 px afterwards is dropped.
-- **"Nothing is drawn in the last tenth at the light side" does not hold**, because the fade rules above reach further: diagonal lines and lines along the fade are drawn down to a fade share of 1/16, and dots at 30 % Medium down to about 0.02. The test checks instead that the light tenth holds less than a tenth of the dark tenth's ink. Edwin judges the fades on the device.
+- **"Nothing is drawn in the last tenth at the light side" does not hold**, because the fade rules above reach further: diagonal lines and lines along the fade are drawn down to a fade share of 1/16, and dots at 30 % Medium down to about 0.02. The test checks instead that the light tenth holds less than a tenth of the dark tenth's ink. The owner judges the fades on the device.
 - A cell is ink when its centre is within half the stroke width of the line, or within half a cell for a line thinner than a cell.
 - An enclosed area of fewer than 4 cells counts as part of the line, so it leaves no pin-hole in the tone.
 - 'open' is also the answer when every cell to fill is off the page.

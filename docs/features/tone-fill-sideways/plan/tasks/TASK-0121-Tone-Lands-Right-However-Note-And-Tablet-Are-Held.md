@@ -7,7 +7,7 @@ phase:
 owner: agent:claude
 created: 2026-12-30
 updated: 2026-12-30
-source: ["The Drawing Guides session, 2026-12-30: its repair in 2.0.5 works on the Manta, seen by Edwin; the facts are in supernote-plugins-common, docs/reference/REF-0004"]
+source: ["The Drawing Guides session, 2026-12-30: its repair in 2.0.5 works on the Manta, seen by the owner; the facts are in supernote-plugins-common, docs/reference/REF-0004"]
 parent: "[[ISS-0008-Tone-Lands-Wrong-When-The-Note-Or-The-Tablet-Is-Sideways]]"
 effort: "M"
 due: ""
@@ -47,11 +47,11 @@ The sums go in `src/plan.ts` beside `boxFor`. The library's calls stay in `src/s
 - [x] With note and tablet both upright, the calls and their numbers are the same as before.
 - [x] A second fill over the first, and undo, work after a fill that had to grow back.
 - [x] `npm test`, `npx tsc --noEmit` and `npm run lint` pass.
-- [x] Edwin has filled with the tablet held the other way from the note, on an upright and on a sideways note. Edwin, 2026-12-30, on build 1.1.2 on the Manta, answering a list of six things to try: "done, all checked and they all work".
+- [x] The owner has filled with the tablet held the other way from the note, on an upright and on a sideways note. The owner, 2026-12-30, on build 1.1.2 on the Manta, answering a list of six things to try: every check passed.
 
 ## Outcome
 
-A fill now asks its sticker back to full size when the Supernote placed it smaller. It was tried against the stand-in, and by Edwin on the Manta with build 1.1.2.
+A fill now asks its sticker back to full size when the Supernote placed it smaller. It was tried against the stand-in, and by the owner on the Manta with build 1.1.2.
 
 - Before the sticker goes in, the plugin asks `getStickerSize`. It waits at most 2 s. The larger side of the box, set against the larger side of the sticker, gives the share: 1 or 0.75.
 - Should the Supernote give the full width of a sticker on a sideways note, where the box is cut at the short side, the plugin cuts it too before it compares. Without that such a fill would come out a third too large. The Manta gave a cut width.
@@ -72,9 +72,9 @@ Each fill that shrinks and grows back may move the nearby tone it takes along by
 The log now shows the repair at work, twice, on a page of 2560 × 1920. At 14:29 the sticker's size was 1112 × 1630 and its box came back as 834 × 1223, which is 0.75. The plugin asked for 1112 × 1631. At 14:31 it was 1106 × 1670 against 829 × 1253. A screenshot after the second one shows the tone inside its outline.
 
 ### On the Manta, build 1.1.2, 2026-12-30
-Edwin tried an upright note with the tablet sideways, a sideways note with the tablet upright, and Replace with undo: "done, all checked and they all work".
+The owner tried an upright note with the tablet sideways, a sideways note with the tablet upright, and Replace with undo: every check passed.
 
-The Supernote's log only reached back to 13:22:00, so it does not hold the first fills. It has no line of a fill that was placed smaller and grew back; for that there is only what Edwin saw. What it does show, on a page of 2560 × 1920:
+The Supernote's log only reached back to 13:22:00, so it does not hold the first fills. It has no line of a fill that was placed smaller and grew back; for that there is only what the owner saw. What it does show, on a page of 2560 × 1920:
 
 - **Marks that all lie past the short side** (from x = 2356): the sticker was written 2366 pixels further left. It then got a box of 180 × 1514, and `getStickerSize` gave the same size. The box was put back at 2356 to 2536. 442 marks went in, 424 old ones went out, and undo worked. It took 7.6 s.
 - **One Replace at 13:21:53 lost its undo**, with "the selection changed" as the reason. All 424 marks went in and the 159 old ones went out. The cause is not known: [[ISS-0009-Replace-On-A-Sideways-Note-Once-Lost-Its-Undo]].

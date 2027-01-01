@@ -7,7 +7,7 @@ phase:
 owner: unassigned
 created: 2026-12-23
 updated: 2026-12-24
-source: ["Edwin, 2026-12-23, asked whether Fill, and not only the preview, should be faster: \"yes, Fill itself should be faster too ... can we not read the page with kotlin as well?\""]
+source: ["Chat, 2026-12-23, on whether Fill, and not only the preview, should be faster"]
 parent: "[[FEAT-0014-Fill-Is-Much-Faster]]"
 effort: "L"
 due: ""
@@ -31,7 +31,7 @@ Making 2,005 strokes takes 10.6 s today, and writing them to the sticker file 4.
 - [x] Kotlin gets the library's module from its React context and makes the strokes of fills of at most 100 marks. Larger fills go through JavaScript.
 - [x] Every call to the library runs on React's native modules thread. No `Thread` or executor of our own calls it.
 - [x] In the trial build, the first Replace after the plugin starts also times `getElements` and `getLassoElements` through Kotlin, once each, and releases what they gave. The log has "the call" and "in Kotlin" for each, beside the time the same call took through JavaScript.
-- [x] A new version is built with `npm run build:plugin` and installed, and Edwin is told its version and what to do: one small fill, undo, redo, then a Replace over it.
+- [x] A new version is built with `npm run build:plugin` and installed, and the owner is told its version and what to do: one small fill, undo, redo, then a Replace over it.
 - [x] On the tablet, the strokes made through Kotlin come back with their `tf1` tag, and the Replace finds and removes them. The log has no "treat as host identity". The whole log is searched for that text, not only the `TFTIME` lines.
 - [x] The result, and which row of the table in `plan/PLAN.md`, "What the trial decides", applies, is written in Notes. If the trial fails, step 3 is not built and the Kotlin way is taken out.
 
@@ -68,10 +68,10 @@ Steps 1 and 2 are done, and the trial passed on the tablet with 1.0.11 (2026-12-
 | 2,190 strokes, 9,149 points, through Kotlin | 4.4 s | 4.4 s | 4.0 ms |
 | 1,551 strokes, 3,102 points, through Kotlin | 2.9 s | 2.3 s | 3.4 ms |
 
-- **The sticker from Kotlin's elements lands in its place,** and its box fits the shape. How the tone looks is for Edwin to say.
+- **The sticker from Kotlin's elements lands in its place,** and its box fits the shape. How the tone looks is for the owner to say.
 - **Replace finds the strokes Kotlin made:** "finds 2190 of the 2190 marks of fill 6fh32p, made through Kotlin, by their tag".
 - **No host identity.** The whole log, saved at 10:43, has neither "treat as host identity" nor "capture pluginId".
-- **Undo and redo work.** Edwin took eight steps back and then redid all eight (note app's log, 10:44:04 to 10:44:30).
+- **Undo and redo work.** The owner took eight steps back and then redid all eight (note app's log, 10:44:04 to 10:44:30).
 - **The sticker is now almost only the Supernote's own time:** 4.1 of 4.4 s. Of the making, 1.2 s are the library, 2.0 s our Kotlin and 1.2 s the bridge.
 - **Found by this run:** with nearby tone in the lasso the sticker is written twice. [[TASK-0089-Replace-Looks-At-The-Old-Tone-First]] mends that.
 
@@ -96,7 +96,7 @@ Steps 1 and 2 are done, and the trial passed on the tablet with 1.0.11 (2026-12-
   - **`getElements`:** 3,415 ms through JavaScript, 3,188 ms for the call through Kotlin, for 3,314 items. The gain is under 1 s, so JavaScript keeps calling it.
   - **`getLassoElements`:** 1,776 ms through JavaScript, 1,331 ms for the call through Kotlin, for 1,119 items. The gain is under 1 s, so only the lookup set of [[TASK-0082-The-Lasso-Check-Reads-Through-Kotlin]] is left.
   - **`convertElement2Sticker`:** 286 ms through JavaScript, 236 ms for the call through Kotlin, for 52 strokes. Nearly all of it is the Supernote's own time.
-  - **The tag check right after the fill read the wrong item.** It got a pen stroke without a tag. The page read 8 s earlier has Edwin's outline as its last item, also a pen stroke without a tag, and the note's file was last saved before the fill. So `getLastElement` most likely reads the saved file and gave the outline. The check says nothing about the tag.
+  - **The tag check right after the fill read the wrong item.** It got a pen stroke without a tag. The page read 8 s earlier has the owner's outline as its last item, also a pen stroke without a tag, and the note's file was last saved before the fill. So `getLastElement` most likely reads the saved file and gave the outline. The check says nothing about the tag.
 - **Strokes side by side, on the tablet:** 1,642 strokes in 5,196 ms and 1,537 in 4,753 ms, about 3.1 ms each in place of 5.3 ms. For the 2,005 strokes of the fill of 35.0 s that saves about 4.4 s.
 - **Kotlin makes strokes one call at a time now,** each call a task of its own on the thread. That costs 1.4 ms a stroke in Kotlin, more than the library's 0.9 ms. Step 3 only pays when Kotlin goes on in the same task when the library has answered at once, in groups of about 100.
 - **Trial: where the code is.** `ToneFillHostLibrary.kt` holds every call from Kotlin into the library. `ToneFillPromise.kt` holds the plugin's own Promise, which takes one answer only. The module's version is 6.
@@ -119,11 +119,11 @@ Steps 1 and 2 are done, and the trial passed on the tablet with 1.0.11 (2026-12-
 
 ## Handoff
 
-**2026-12-23, 10:50. Everything in the Definition of Done is met, on the tablet too.** Edwin still has to say whether the tone looks right. After that the task stays `doing` only because [[TST-0012-Faster-Fill-On-Device]] has not been walked.
+**2026-12-23, 10:50. Everything in the Definition of Done is met, on the tablet too.** The owner still has to say whether the tone looks right. After that the task stays `doing` only because [[TST-0012-Faster-Fill-On-Device]] has not been walked.
 
 - **Never commit with this task:** the changed files under `.claude/`, `.project-os-sync`, `tools/adapters/claude-code/ADAPTER.md`, `tools/scripts/generate-adapters.py` and `tools/scripts/test-handover.sh`. They were there before.
 - **Set aside:** see [[FEAT-0014-Fill-Is-Much-Faster]], "Set aside".
-- **Edwin's words, 2026-12-23:** "yes, Fill itself should be faster too ... can we not read the page with kotlin as well?" and "Make sure to consult the common plugin docs for more information which has been gathered over the last couple of days."
+- **Required 2026-12-23:** Fill itself becomes faster too, and Kotlin reads the page as well if it can. The docs of the common plugin project are read first, since they hold what was found in the last days.
 
 ## Close-out, 2026-12-24
-[[TST-0012-Faster-Fill-On-Device]] was walked on 2026-12-24 (steps 1 to 9; step 6 on 128 lines, not about 2,000), and Edwin found the tone right on 1.0.22 ("Done, all looks good").
+[[TST-0012-Faster-Fill-On-Device]] was walked on 2026-12-24 (steps 1 to 9; step 6 on 128 lines, not about 2,000), and the tone was found right on 1.0.22.

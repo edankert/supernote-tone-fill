@@ -7,7 +7,7 @@ phase:
 owner: user:edwin
 created: 2026-12-12
 updated: 2026-12-12
-source: ["Edwin, 2026-12-12, after build 0.1.5: \"Can we make sure that we use the old functionality when the outline is drawn on a different layer than the layer where the tone is stored ... also remove anything inside the selection without the tag?\""]
+source: ["Chat, 2026-12-12, after build 0.1.5"]
 parent: "[[FEAT-0001-Tone-Fill-First-Version]]"
 effort: "S"
 due: ""
@@ -21,7 +21,7 @@ tests: ["[[TST-0001-Unit-Tests]]", "[[TST-0002-Tone-Fill-On-Device]]"]
 
 When the outline is on one layer and the tone goes on another, "Old tone: Replace" again removes every straight line on the tone layer inside the area, tagged or not. That is what builds up to 0.1.4 did. Only when the tone goes on a layer that also holds the outline does Replace keep to tagged marks, as [[TASK-0008-Replace-Removes-Only-Tone-The-Plugin-Drew]] made it.
 
-Edwin's words are in `source`.
+Required since 2026-12-12, after build 0.1.5: when the outline is on another layer than the tone, Replace works by its earlier rule and takes untagged lines inside the selection away too.
 
 Files: `src/plan.ts`, `src/supernote.ts`, `App.tsx`, `__tests__/plan.test.ts`, the README, the change note.
 
@@ -43,7 +43,7 @@ Files: `src/plan.ts`, `src/supernote.ts`, `App.tsx`, `__tests__/plan.test.ts`, t
 - As in 0.1.4: a line the user drew with Smart Straight Line on the tone layer, inside the area, is removed by Replace when the outline is on another layer. The README says to keep such lines off the tone layer.
 
 ## Reading taken
-"Remove anything inside the selection without the tag" is read as the old rule: straight lines on the tone layer inside the area. Handwriting on the tone layer stays, as it always did, and nothing on other layers is touched.
+Taking away what has no tag inside the selection is read as the old rule: straight lines on the tone layer inside the area. Handwriting on the tone layer stays, as it always did, and nothing on other layers is touched.
 
 ## Definition of Done
 - [x] `readLassoOutline` returns the outline's layers, or null when one is not known.
@@ -52,7 +52,7 @@ Files: `src/plan.ts`, `src/supernote.ts`, `App.tsx`, `__tests__/plan.test.ts`, t
 - [x] `npm test`, `npx tsc --noEmit` and `npx eslint src App.tsx index.js __tests__` are clean.
 - [x] [[TST-0002-Tone-Fill-On-Device]] gains the device step below.
 - [x] A change note states the rule for each case.
-- [x] A build made with `npm run build:plugin` and copied with `npm run install:device`; Edwin is told the version. (0.1.6, versionCode 6, md5 31cd3ee9f0d4237fa47afa7d9c6416f9 on both sides)
+- [x] A build made with `npm run build:plugin` and copied with `npm run install:device`; the owner is told the version. (0.1.6, versionCode 6, md5 31cd3ee9f0d4237fa47afa7d9c6416f9 on both sides)
 
 ## Device step for TST-0002
 Draw an outline on the Main Layer. Lasso it, open Tone fill, leave Layer on "Tone" and Old tone on Replace, and Fill. Lasso the outline again and Fill with other settings.

@@ -6,7 +6,7 @@ status: merged
 owner: user:edwin
 created: 2026-12-14
 updated: 2026-12-14
-source: ["Edwin, 2026-12-14: \"Fade shape and the direction seem to clash, not all the options are shapes and can we not handle this with different light options instead? Should the shape not come from the shape itself?\"", "Edwin, 2026-12-14: \"Why do boundary reach and core only influence form, they should also be able to influence flat? Evaluate each of them and suggest.\"", "Edwin, 2026-12-14: \"Flat with light at the front, can we not then have the shade radiant out from the middle or is this too much like the shape?\"", "Edwin, 2026-12-14, on cockpit card 776d9fb72571: \"Yes, build it (Recommended)\" and \"Rename to 'Shape tone'\"", "Edwin, 2026-12-14: \"go for it make it so with the new flat lid from the front option as well.\""]
+source: ["Chat, 2026-12-14", "Cockpit card 776d9fb72571, 2026-12-14, on the Shading row and the name \"Shape tone\""]
 commit: "0274dd7"
 pr: ""
 impacts: []
@@ -72,7 +72,7 @@ The rows are the four kinds of shading: Flat with the light at the top left (the
 - Build 0.1.13 (versionCode 13) was made with `npm run build:plugin`. It was copied to `MyStyle` on the Supernote on 2026-12-14 with `npm run install:device` (md5 a10c6974a0aa93e564d565d4d8020c0e on both sides) and replaces build 0.1.12 there.
 
 ## Not proven
-Nothing of build 0.1.13 has run on the Supernote, so [[TASK-0030-Reach-Boundary-And-Core-On-The-Straight-And-Round-Fades]], [[TASK-0031-The-Shading-Page]], [[TASK-0032-Tone-Fill-Renamed-Shape-Tone]] and [[FEAT-0005-Fixes-After-Trying-Build-0-1-11]] stay `doing`. Open on the device: whether the lasso menu says "Shape tone" (step 36 of [[TST-0002-Tone-Fill-On-Device]]); that the Shading page fits without "▼ More below" and "Front" fits its cell (step 37); how Flat looks on Edwin's drawings, Hard and Core in particular (steps 38 to 40); and that the main screen's Shading summary reads as step 41 says.
+Nothing of build 0.1.13 has run on the Supernote, so [[TASK-0030-Reach-Boundary-And-Core-On-The-Straight-And-Round-Fades]], [[TASK-0031-The-Shading-Page]], [[TASK-0032-Tone-Fill-Renamed-Shape-Tone]] and [[FEAT-0005-Fixes-After-Trying-Build-0-1-11]] stay `doing`. Open on the device: whether the lasso menu says "Shape tone" (step 36 of [[TST-0002-Tone-Fill-On-Device]]); that the Shading page fits without "▼ More below" and "Front" fits its cell (step 37); how Flat looks on the owner's drawings, Hard and Core in particular (steps 38 to 40); and that the main screen's Shading summary reads as step 41 says.
 
 ## Documentation Coverage (All Types Considered)
 - features: updated
@@ -87,5 +87,5 @@ Nothing of build 0.1.13 has run on the Supernote, so [[TASK-0030-Reach-Boundary-
 - snapshot: updated
 
 ## Follow-ups
-- [ ] Edwin tries build 0.1.13 from `MyStyle`, and the coordinator reads the device log over USB afterwards (lines starting `TFTIME`).
-- [ ] Open questions for Edwin, none blocking: (a) should Flat start at Reach All rather than Half; (b) the page and its main row are named "Shading" by the coordinator; (c) if the Supernote keeps showing "Tone fill" for button id 100, may a later build unregister it first; (d) the samples and the removal of Repeat tone from build 0.1.12 still wait for his word.
+- [ ] The owner tries build 0.1.13 from `MyStyle`, and the coordinator reads the device log over USB afterwards (lines starting `TFTIME`).
+- [ ] Open questions for the owner, none blocking: (a) should Flat start at Reach All rather than Half; (b) the page and its main row are named "Shading" by the coordinator; (c) if the Supernote keeps showing "Tone fill" for button id 100, may a later build unregister it first; (d) the samples and the removal of Repeat tone from build 0.1.12 still wait for an answer.

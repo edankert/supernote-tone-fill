@@ -7,7 +7,7 @@ phase:
 owner: user:edwin
 created: 2026-12-13
 updated: "2026-12-17"
-source: ["Edwin, 2026-12-13: \"I just realise that I think we need another way to shade/apply tone, this should be edge based not shape based, please review and suggest if this makes sense, should this be another option or should this be a different menu-item or should it be a different plugin?\"", "Edwin, 2026-12-13: \"Also, review and suggest if this makes sense and what it should look like.\"", "Edwin, 2026-12-13: \"There is one thing I would like to investigate, how could this work with something like clouds, can you do some examples, straight lines are not necessarily correct there? (I assume all the current fill options and the new strokes would also be available for this?)\"", "Edwin, 2026-12-13, after the suggestion and the cloud examples: \"Go for it, make it so.\""]
+source: ["Chat, 2026-12-13, on tone along edges", "Chat, 2026-12-13, on what tone along edges should look like", "Chat, 2026-12-13, on tone along clouds", "Chat, 2026-12-13, after the suggestion and the cloud examples"]
 parent: "[[FEAT-0003-Edge-Tone]]"
 effort: "M"
 due: ""
@@ -21,11 +21,11 @@ tests: ["[[TST-0001-Unit-Tests]]", "[[TST-0004-Edge-Tone-On-Device]]"]
 
 Edge tone gets a pattern of its own, "Strokes": short straight strokes that start at the lassoed line and run away from it on the tone side, each ending at its own length, so the tone looks drawn by hand and thins out away from the line. It is the pattern in the middle of the lower row of `docs/images/edge-tone-clouds.png`, without the fans that picture shows in inward corners.
 
-Edwin's words are in `source`; the accepted design is on [[FEAT-0003-Edge-Tone]]. This task starts when [[TASK-0019-Edge-Tone-Band-And-Its-Fade]] is done.
+The accepted design is on [[FEAT-0003-Edge-Tone]]. This task starts when [[TASK-0019-Edge-Tone-Band-And-Its-Fade]] is done.
 
 Files: `src/tone.ts`, `src/plan.ts` (the choice only), `__tests__/tone.test.ts`, `__tests__/plan.test.ts`, `docs/images/edge-strokes.png` (new), [[TST-0004-Edge-Tone-On-Device]] (step 6, adjusted to what was built).
 
-Constraints (from [[FEAT-0003-Edge-Tone]]): the build is made when the coordinator closes this task out, with `npm run build:plugin` (never `./buildPlugin.sh` alone), and copied with `npm run install:device`; Edwin is told the version. Other plugins are named only in notes under `docs/`; artist names stay out of the code, its comments, the screen texts and the README. The Supernote's straight-line feature is "Smart Straight Line"; never write "shape tool". Polygons are unproven on the device ([[RISK-0002-Device-Calls-Not-Yet-Run]]), so everything here must also work with `BENT_LINE_AS` set to `'pieces'`. A geometry line has one width from end to end.
+Constraints (from [[FEAT-0003-Edge-Tone]]): the build is made when the coordinator closes this task out, with `npm run build:plugin` (never `./buildPlugin.sh` alone), and copied with `npm run install:device`; the owner is told the version. Other plugins are named only in notes under `docs/`; artist names stay out of the code, its comments, the screen texts and the README. The Supernote's straight-line feature is "Smart Straight Line"; never write "shape tool". Polygons are unproven on the device ([[RISK-0002-Device-Calls-Not-Yet-Run]]), so everything here must also work with `BENT_LINE_AS` set to `'pieces'`. A geometry line has one width from end to end.
 
 ## The behaviour
 1. **One straight mark per stroke.** A stroke starts at the line (on the edge of the ink, or one cell under it as the band does) and runs away from the line on the tone side. It is slanted about 25° from the direction straight away from the line, every stroke turned the same way on the page.
@@ -42,11 +42,11 @@ Constraints (from [[FEAT-0003-Edge-Tone]]): the build is made when the coordinat
 On messy handwriting the line's own direction jumps from point to point, so strokes placed from the raw points would point every way. A sound way: trace the line of equal distance a few px from the lassoed line in the band (Along already traces such lines with `levelPaths`), put a station every gap along it, and take each stroke's direction from the slope of the distance field there, turned by 25°. Then walk the stroke back to the line and forward until it ends (step 3). The implementer may choose another way if the result meets this note, and says which in the Outcome.
 
 ## Assumptions
-- **Strokes only in Edge tone.** The decision says so; Tone fill's walls have no chosen side to start a stroke from. Whether Edwin also wants it in Tone fill is an open question below.
+- **Strokes only in Edge tone.** The decision says so; Tone fill's walls have no chosen side to start a stroke from. Whether Tone fill should have it too is an open question below.
 - **The slant is the same turn on the page for every stroke** (for example 25° clockwise from straight away). The implementer picks the turn that looks right in the picture and says which.
 - **Density sets the gap, not the length.** A higher density gives more strokes; the thresholds give the lengths.
 
-## Open question for Edwin (does not block)
+## Open question for the owner (does not block)
 Should Strokes also be offered in Tone fill, starting from the walls of the area? Not planned; the answer would be a task of its own.
 
 ## Definition of Done

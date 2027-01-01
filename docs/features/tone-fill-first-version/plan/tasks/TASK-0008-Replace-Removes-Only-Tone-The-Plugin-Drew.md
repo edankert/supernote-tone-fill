@@ -7,7 +7,7 @@ phase:
 owner: user:edwin
 created: 2026-12-12
 updated: 2026-12-12
-source: ["Edwin, 2026-12-12, after a fill with build 0.1.4: \"I noticed when filling on the main layer that the selected lines are replaced with the tone\""]
+source: ["Chat, 2026-12-12, after a fill with build 0.1.4, on lines lost on the main layer"]
 parent: "[[FEAT-0001-Tone-Fill-First-Version]]"
 effort: "S"
 due: ""
@@ -21,7 +21,7 @@ tests: ["[[TST-0001-Unit-Tests]]", "[[TST-0002-Tone-Fill-On-Device]]"]
 
 A fill with "Old tone: Replace" deletes the user's own outline when the tone goes on the same layer as the outline. After this task, Replace removes only marks that the plugin drew itself and tagged as tone; nothing the user drew is ever removed, on any layer.
 
-This is a defect fix. Edwin's words are in `source`.
+This is a defect fix. Reported 2026-12-12: a fill on the Main Layer put tone in place of the selected lines.
 
 Files: `src/supernote.ts`, `src/plan.ts`, `__tests__/plan.test.ts`, the change note. The tone maths in `src/tone.ts` does not change.
 
@@ -52,7 +52,7 @@ The Old tone row's text changes so it no longer promises to remove all tone insi
 - [x] `npm test`, `npx tsc --noEmit` and `npx eslint src App.tsx index.js __tests__` are clean.
 - [x] [[TST-0002-Tone-Fill-On-Device]] gains the device step below.
 - [x] A change note `docs/changes/CHG-20261212-Replace-Removes-Only-Tagged-Tone.md` (written 2026-12-12) states the fix and both known consequences: untagged tone from 0.1.4 and earlier stays, and the shapes-only fallback cannot tell tone from outline.
-- [x] A build made with `npm run build:plugin` and copied with `npm run install:device`; Edwin is told the version. (0.1.5, versionCode 5, built and copied to MyStyle, md5 bcd5ec7b02046300a9eeacfd6f183691 on both sides; Edwin is told in the report)
+- [x] A build made with `npm run build:plugin` and copied with `npm run install:device`; the owner is told the version. (0.1.5, versionCode 5, built and copied to MyStyle, md5 bcd5ec7b02046300a9eeacfd6f183691 on both sides; the owner is told in the report)
 
 ## Steps
 - [x] Add `TONE_TAG` and `isToneElement` to `src/plan.ts`; add `userData` to `PageElement` and to the lasso element type.

@@ -7,7 +7,7 @@ phase:
 owner: unassigned
 created: 2026-12-29
 updated: 2026-12-29
-source: ["Edwin, 2026-12-29, said in the Comic Panels session and passed on by it: \"use two lines in the other plugins too\""]
+source: ["Comic Panels session, 2026-12-29, passed on by it: on a band of two lines in all plugins"]
 parent: "[[FEAT-0015-The-Screens-Look-Like-Supernotes-Own-Plugin]]"
 effort: "S"
 due: ""

@@ -7,7 +7,7 @@ phase:
 owner: unassigned
 created: 2026-12-22
 updated: 2026-12-28
-source: ["Edwin, 2026-12-22: \"The intention was to have a square (or close to a square) sample and an image of the full sample to guide what is visible in the view port and allow navigation, like was suggested previously (these can be shown at the top?\""]
+source: ["Chat, 2026-12-22"]
 parent: "[[FEAT-0012-The-Sample-Shows-Part-Of-Your-Own-Drawing]]"
 effort: "M"
 due: ""
@@ -21,7 +21,7 @@ tests: ["[[TST-0010-The-Sample-From-Your-Own-Drawing-On-Device]]"]
 
 The plugin's Kotlin module draws the tone as a picture, once for the overview and once for the sample. The screen shows those two pictures in place of one screen element per mark.
 
-**Why:** the screen now draws every mark as its own `View`. For Edwin's rectangle with "Loose pen" that took 0.5 to 1.4 seconds after the marks were known (build 1.0.8, log of 2026-12-22, from "element count" to "tap to result"), and that was only a strip with about a quarter of the area. The square sample holds about three times as many marks and the overview holds all of them, up to 3,000. Drawn the old way, the preview would be slow again right after [[TASK-0076-The-Sample-Answers-Fast-With-Lines-Along-The-Outline]] made it fast.
+**Why:** the screen now draws every mark as its own `View`. For the owner's rectangle with "Loose pen" that took 0.5 to 1.4 seconds after the marks were known (build 1.0.8, log of 2026-12-22, from "element count" to "tap to result"), and that was only a strip with about a quarter of the area. The square sample holds about three times as many marks and the overview holds all of them, up to 3,000. Drawn the old way, the preview would be slow again right after [[TASK-0076-The-Sample-Answers-Fast-With-Lines-Along-The-Outline]] made it fast.
 
 A picture file shown with React Native's `Image` and a `file://` address already works inside the plugin host: Composition Guides and Comic Panels show the page that way.
 
@@ -37,7 +37,7 @@ Constraints: as on [[TASK-0077-A-Square-Sample-Beside-A-Picture-Of-The-Whole-Are
 - [x] The module's version goes up on both sides (`ToneFillNative.VERSION`, `NATIVE_VERSION`).
 - [x] What can be tested without Android is plain Kotlin with JUnit tests (`cd android && ./gradlew :app:testDebugUnitTest`). The JavaScript side has jest tests with a fake module: the pictures asked for, a stale answer, the fall-back.
 - [x] `npm test`, `npx tsc --noEmit` and `npm run lint` pass.
-- [x] On the tablet: "Loose pen" on Edwin's rectangle shows its result in about 2 seconds or less (`tap to result`), and both boxes show the same tone that Fill draws. Evidence: "Loose pen" answered in 1.4 to 1.6 s on 1.0.11 ([[TASK-0079-Kotlin-Works-Out-The-Lines-Of-Shape-Tone]], Notes). On 2026-12-28, after a fill on 1.0.29, Edwin answered "yes" to whether the page looked the same as the two boxes ([[TST-0010-The-Sample-From-Your-Own-Drawing-On-Device]], Evidence, step 23). That fill used the pattern Lines, not "Loose pen".
+- [x] On the tablet: "Loose pen" on the owner's rectangle shows its result in about 2 seconds or less (`tap to result`), and both boxes show the same tone that Fill draws. Evidence: "Loose pen" answered in 1.4 to 1.6 s on 1.0.11 ([[TASK-0079-Kotlin-Works-Out-The-Lines-Of-Shape-Tone]], Notes). On 2026-12-28, after a fill on 1.0.29, the page was confirmed to look the same as the two boxes ([[TST-0010-The-Sample-From-Your-Own-Drawing-On-Device]], Evidence, step 23). That fill used the pattern Lines, not "Loose pen".
 
 ## Outcome
 Implemented on 2026-12-22. The Kotlin module now draws the tone as a picture for each box. The tablet has not been run, so the two-second box stays open. The boxes ticked above are proven by the unit tests, the type check and the Kotlin compile, not by a picture on the screen.
@@ -64,13 +64,13 @@ A picture of 600 × 600 pixels takes about 1.4 MB while it is drawn, in the proc
 ## Handoff
 - 2026-12-23 00:00: built 1.0.10 (versionCode 29) with [[TASK-0077-A-Square-Sample-Beside-A-Picture-Of-The-Whole-Area]] and [[TASK-0078-Kotlin-Draws-The-Tone-In-Both-Pictures]], and everything in 1.0.9; `COMPARE_NATIVE_WITH_JS` still on. `ToneFill.snplg` is 957,652 bytes, md5 6956a308423bf12459af6a568c8d2853. It was copied to `MyStyle` on the tablet on 2026-12-23 at 07:23, and the md5 is the same there. The tablet calls itself "Supernote Nomad", but its screen is 1920 × 2560 pixels at 300 dpi, the size the boxes were laid out for.
 - **Done:** the code of both tasks, checked by the main session. `npm test`: 849 tests in 14 suites. JUnit: 25 tests. The package holds the class `ToneFillPicture`.
-- **Tablet run on 1.0.10, 2026-12-23, 07:39 to 07:46** (read from the log while Edwin used it): the plugin host shows the pictures; no line says "pictures unavailable". A picture was on the screen 220 to 390 ms after the frame moved, and 270 to 880 ms after a change of the lines. The box above stays open for its time: "tap to result" was 5.4 and 4.3 s for the slow taps and 2.3 to 2.5 s for four others, because working out the lines takes 1.8 to 5.4 s. [[TASK-0079-Kotlin-Works-Out-The-Lines-Of-Shape-Tone]] moves that work to Kotlin.
-- **Next:** Edwin says whether both boxes look like the tone on the page and whether they blink. The time is checked again with the build of [[TASK-0079-Kotlin-Works-Out-The-Lines-Of-Shape-Tone]].
-- **Blocked on:** Edwin's answer about the look, and [[TASK-0079-Kotlin-Works-Out-The-Lines-Of-Shape-Tone]] for the time. The last box of [[TASK-0077-A-Square-Sample-Beside-A-Picture-Of-The-Whole-Area]] needs Edwin's answer too.
+- **Tablet run on 1.0.10, 2026-12-23, 07:39 to 07:46** (read from the log while the owner used it): the plugin host shows the pictures; no line says "pictures unavailable". A picture was on the screen 220 to 390 ms after the frame moved, and 270 to 880 ms after a change of the lines. The box above stays open for its time: "tap to result" was 5.4 and 4.3 s for the slow taps and 2.3 to 2.5 s for four others, because working out the lines takes 1.8 to 5.4 s. [[TASK-0079-Kotlin-Works-Out-The-Lines-Of-Shape-Tone]] moves that work to Kotlin.
+- **Next:** a check on the tablet whether both boxes look like the tone on the page and whether they blink. The time is checked again with the build of [[TASK-0079-Kotlin-Works-Out-The-Lines-Of-Shape-Tone]].
+- **Blocked on:** that check of the look, and [[TASK-0079-Kotlin-Works-Out-The-Lines-Of-Shape-Tone]] for the time. The last box of [[TASK-0077-A-Square-Sample-Beside-A-Picture-Of-The-Whole-Area]] needs such a check too.
 - **Pages that scroll:** the log shows three lists that no longer fit, by 197, 99 and 32 layout units. It does not name the pages.
-- **Edwin's words:** 2026-12-22: "The intention was to have a square (or close to a square) sample and an image of the full sample to guide what is visible in the view port and allow navigation, like was suggested previously (these can be shown at the top?" 2026-12-23, after using 1.0.10: "I am pretty happy but we could make the preview section a little smaller if this makes it faster?"
+- **Required:** 2026-12-22: a sample that is about square, with a picture of the complete area beside it that shows the part in view and lets it be moved. 2026-12-23, after 1.0.10: the result is good, and the preview may shrink a little if that gains speed.
 - **Would smaller boxes be faster?** Hardly. The lines are worked out for the whole area, whatever the size of the boxes, and that is 1.8 to 5.4 s. Drawing the sample's picture took 95 to 226 ms in Kotlin, so boxes a little smaller save a few hundredths of a second. They would shorten the scrolling: the list that is 32 layout units too tall fits with boxes of 532 page pixels, about 45 mm.
-- **Set aside:** drawing the marks as screen elements in the square sample, because the strip already took 0.5 to 1.4 seconds for that. Making the squares small enough that no page scrolls (about 345 page pixels), because Edwin found the sample too small.
+- **Set aside:** drawing the marks as screen elements in the square sample, because the strip already took 0.5 to 1.4 seconds for that. Making the squares small enough that no page scrolls (about 345 page pixels), because the sample was reported as too small.
 
 ## Close-out, 2026-12-28
 Both halves of the last box are met.

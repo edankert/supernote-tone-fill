@@ -7,7 +7,7 @@ phase:
 owner: unassigned
 created: 2026-12-20
 updated: 2026-12-24
-source: ["Edwin, 2026-12-20: \"The fill failed can you check whY?\""]
+source: ["Chat, 2026-12-20, on a failed fill"]
 parent: "[[FEAT-0009-Undo-A-Fill-With-One-Tap]]"
 effort: "S"
 due: ""
@@ -35,10 +35,10 @@ So the sticker went in while the note was loading again after the change of laye
 ## Notes
 - Done 2026-12-20, not yet run on the tablet. `openLayerForPage` in `src/supernote.ts` opens the tone's layer, logs "layer: opened <id>, waiting 1000 ms for the note to load" and waits `LAYER_LOAD_MS`. Only the open before the lasso and the sticker uses it; the open that gives the user's layer back does not wait. `placeSticker` sends `insertSticker` again only when `placedBox` found no selection box for the first, and logs "no selection box after 10 asks, so the sticker is sent again". If the second also gets no box, the sticker is taken away or reported lost as before. A refusal of the second `insertSticker` ends as 'lost', because the first one was accepted.
 - Five stand-in tests were added to `__tests__/draw.test.ts`. `npm test`: 754 tests in 11 suites pass; `npx tsc --noEmit` and `npm run lint` are clean. The tablet check is TST-0008.
-- The 47 s for `convertElement2Sticker` (64 ms a mark) is as slow as the old way's `insertElements` (66 ms a mark on 2026-12-20 09:47). The sticker buys undo, not speed. That is for Edwin to know, not for this task.
+- The 47 s for `convertElement2Sticker` (64 ms a mark) is as slow as the old way's `insertElements` (66 ms a mark on 2026-12-20 09:47). The sticker buys undo, not speed. That is for the owner to know, not for this task.
 
 ## Handoff
-- 2026-12-20 12:40: in 1.0.6 (versionCode 25), in MyStyle on the tablet. Next: Edwin fills a new area and a Replace next to another fill, then undoes each; read `adb logcat -d -v time | rg TFTIME` right after. Look for "layer: opened", "sticker box after", "sent again" and the final "undo" words. Edwin still needs to hear that a sticker of 740 marks takes about 47 s to make, as slow as the old way.
+- 2026-12-20 12:40: in 1.0.6 (versionCode 25), in MyStyle on the tablet. Next: the owner fills a new area and a Replace next to another fill, then undoes each; read `adb logcat -d -v time | rg TFTIME` right after. Look for "layer: opened", "sticker box after", "sent again" and the final "undo" words. The owner still needs to hear that a sticker of 740 marks takes about 47 s to make, as slow as the old way.
 
 ## Close-out, 2026-12-24
 The wait after opening the layer ran on the tablet (1.3 s with the opening, [[TASK-0085-Replace-Reads-Only-What-The-Lasso-Holds]], Notes), and [[TST-0008-Undo-A-Fill-On-Device]] held on the walk on build 1.0.27, 2026-12-24. The second send of a sticker was not seen on the tablet; only the stand-in tests cover it.

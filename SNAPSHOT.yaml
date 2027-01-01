@@ -55,17 +55,17 @@ counters:
   REQ: 0
   RISK: 5
   REL: 3
-  TASK: 123
+  TASK: 124
   TST: 15
   WF: 0
 
 # Current focus (set when something is actively being worked).
 focus:
   phase: ""        # Active development phase (PHASE-### note link/ID preferred)
-  feature: "FEAT-0020"
-  task: "TASK-0123"
+  feature: ""
+  task: ""
   issue: ""
-  release: "REL-0003"
+  release: ""
 
 # Canonical state for tracked items.
 items:
@@ -81,10 +81,10 @@ items:
     FEAT-0020:
       file: "docs/features/tone-fill-1-2-0-release/FEAT-0020-Tone-Fill-1-2-0-Release.md"
       title: "Tone Fill 1.2.0 is on GitHub and InkHub"
-      status: doing
+      status: done
       owner: "user:edwin"
       tasks: ["TASK-0123"]
-      tests: ["TST-0015"]
+      tests: ["TST-0001", "TST-0015"]
     FEAT-0018:
       file: "docs/features/tone-fill-sideways/FEAT-0018-Tone-Fill-On-A-Tablet-Held-Sideways.md"
       title: "Tone Fill works on a tablet held sideways"
@@ -171,7 +171,7 @@ items:
       title: "Tone Fill 1.0.1: a faster Edge tone and Shape tone, undo for a fill, a tag on each fill, no new layer on a full page, and a full-size back button"
       status: done
       owner: "user:edwin"
-      tasks: ["TASK-0045", "TASK-0057", "TASK-0058", "TASK-0059", "TASK-0060", "TASK-0064", "TASK-0075", "TASK-0076", "TASK-0109"]
+      tasks: ["TASK-0045", "TASK-0057", "TASK-0058", "TASK-0059", "TASK-0060", "TASK-0064", "TASK-0075", "TASK-0076", "TASK-0109", "TASK-0124"]
       tests: ["TST-0001", "TST-0002", "TST-0007"]
     FEAT-0009:
       file: "docs/features/undo-a-fill/FEAT-0009-Undo-A-Fill-With-One-Tap.md"
@@ -220,7 +220,7 @@ items:
   tasks:
     TASK-0123:
       file: docs/features/tone-fill-1-2-0-release/plan/tasks/TASK-0123-Prepare-And-Publish-Tone-Fill-1-2-0.md
-      status: doing
+      status: done
       parent: FEAT-0020
     TASK-0122:
       file: docs/features/tone-fill-sideways/plan/tasks/TASK-0122-A-Tiny-Fill-Is-Never-Made-Larger-On-A-Guess.md
@@ -806,7 +806,7 @@ items:
     REL-0003:
       file: "docs/releases/REL-0003-v1.2.0.md"
       title: "Tone Fill 1.2.0"
-      status: draft
+      status: released
       version: "1.2.0"
     REL-0002:
       file: "docs/releases/REL-0002-v1.1.0.md"
@@ -826,11 +826,11 @@ items:
 metrics:
   counts:
     features_total: 20
-    features_done: 17
+    features_done: 18
     phases_total: 1
     phases_done: 0
-    tasks_total: 123
-    tasks_done: 118
+    tasks_total: 124
+    tasks_done: 120
     tests_total: 1
     tests_passing: 0
     tests_failing: 0

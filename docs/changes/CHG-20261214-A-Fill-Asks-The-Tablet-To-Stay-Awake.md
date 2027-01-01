@@ -6,7 +6,7 @@ status: merged
 owner: user:edwin
 created: 2026-12-14
 updated: 2026-12-14
-source: ["Edwin, 2026-12-14: \"I don't like that fix ... can you review this fully again and make sure there is no way around this (is there a setting I can use to stop the supernote to go to sleep after x number of secs?)\"", "Edwin, 2026-12-14: \"how would a vibration pattern work? does the device vibrate now and again, that would not be a solution.\"", "Edwin, 2026-12-14: \"we can tell people to turn this off or make them aware that this can cause the plugin to go to sleep?\""]
+source: ["Chat, 2026-12-14, on the sleep notice of build 0.1.14", "Chat, 2026-12-14, on the vibration pattern", "Chat, 2026-12-14, on telling people about the sleep setting"]
 commit: "1f2103c"
 pr: ""
 impacts: []
@@ -35,7 +35,7 @@ If you used build 0.1.14, a fill in build 0.1.15 asks the tablet to stay awake, 
 ## What is proven and what is not
 Proven, by reading the tablet's code and its log on 2026-12-14:
 - The sleep comes 20 s after the last touch, not about five as [[CHG-20261214-Sleep-Notice-And-Background]] says. The system value `persist.sys.idle-delay` is 20000, and only a touch resets the timer; a screen update does not.
-- The switch "No Load Shutdown" sets that value to 20000 (on) or 0 (off), and at 0 no sleep timer starts. Edwin found the switch in the tablet's Settings himself.
+- The switch "No Load Shutdown" sets that value to 20000 (on) or 0 (off), and at 0 no sleep timer starts. The switch is in the tablet's Settings.
 - The vibration service holds a wake lock for the length of a pattern: the power service logged "ACQ *vibrator* (partial)" and "REL *vibrator*" around a 640 ms pattern, and the tablet has no motor ("vibratorOn command failed").
 - 519 unit tests pass; `npx tsc --noEmit` and `npx eslint src App.tsx index.js __tests__` are clean.
 
@@ -72,4 +72,4 @@ Not proven:
 - snapshot: updated
 
 ## Follow-ups
-- [ ] Edwin tries build 0.1.15 as in "How to test it"; [[TASK-0035-A-Fill-Keeps-The-Tablet-Awake]] stays `doing` until then.
+- [ ] The owner tries build 0.1.15 as in "How to test it"; [[TASK-0035-A-Fill-Keeps-The-Tablet-Awake]] stays `doing` until then.

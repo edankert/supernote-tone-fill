@@ -6,7 +6,7 @@ status: open
 owner: user:edwin
 created: 2026-12-18
 updated: 2026-12-28
-source: ["Edwin, 2026-12-18: \"we have done the probe in the persepective project write up the implementation feature instead\""]
+source: ["Chat, 2026-12-18, on writing up the native feature after the probe in Perspective Guides"]
 likelihood: low
 impact: medium
 mitigation: ["[[TASK-0051-A-Small-Native-Package-In-The-Build]]", "[[TASK-0052-The-Closed-Area-Search-In-Kotlin]]", "[[TASK-0053-The-Band-Beside-The-Lines-In-Kotlin]]", "[[TASK-0054-The-Screen-Uses-The-Native-Answer-Or-Falls-Back]]", "[[TASK-0055-Run-The-Native-Band-And-Area-On-The-Tablet]]", "[[TASK-0080-Kotlin-Makes-The-Strokes-And-Writes-The-Sticker]]"]

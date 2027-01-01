@@ -7,7 +7,7 @@ phase:
 owner: user:edwin
 created: 2026-12-14
 updated: 2026-12-14
-source: ["Edwin, 2026-12-14, after trying build 0.1.11, on Edge tone: \"The logic is unclear now: we have style which (apart from plain which seems to work as intended) gets unset when you select different patterns (even though the patterns seem different for these styles) I think these presets are fine as long as they are identified as such and do not get cleared when the pattern changes.\""]
+source: ["Chat, 2026-12-14, after trying build 0.1.11, on the presets of Edge tone"]
 parent: "[[FEAT-0005-Fixes-After-Trying-Build-0-1-11]]"
 effort: "S"
 due: ""
@@ -21,11 +21,11 @@ tests: ["[[TST-0001-Unit-Tests]]", "[[TST-0003-Line-Styles-On-Device]]"]
 
 The first row of the Tone page is renamed "Preset" on both screens. A tapped preset stays shown as chosen when Pattern changes, and is cleared when Hand or "Toward the light" is changed by hand. The row's text says it is a preset and what it sets.
 
-Edwin's words are in `source`. Today a style shows as chosen only while Pattern, Hand and "Toward the light" all equal its values, so picking another pattern clears every style but Plain. He wants presets that are "identified as such and do not get cleared when the pattern changes". This is the first task of [[FEAT-0005-Fixes-After-Trying-Build-0-1-11]].
+Today a style shows as chosen only while Pattern, Hand and "Toward the light" all equal its values, so picking another pattern clears every style but Plain. Required 2026-12-14: presets are named as presets, and another pattern does not clear them. This is the first task of [[FEAT-0005-Fixes-After-Trying-Build-0-1-11]].
 
 Files: `src/plan.ts`, `__tests__/plan.test.ts`, `App.tsx`, the README ("**Style.**" under the Tone page), [[FEAT-0002-Line-Styles]] (its Scope item 3, its Acceptance line on the Style row, and any other sentence that says when a style shows as chosen), and [[TST-0003-Line-Styles-On-Device]] (step 9 and Expect 9).
 
-Constraints (from [[FEAT-0005-Fixes-After-Trying-Build-0-1-11]], "Constraints every task carries"): only the coordinator builds, with `npm run build:plugin` (never `./buildPlugin.sh` alone), at this task's close-out, copies it with `npm run install:device` and tells Edwin the version. Other plugins and artists are named only in notes under `docs/`: not in the README, the code, its comments or the screen texts. The Supernote's feature for straight lines is "Smart Straight Line"; never write "shape tool". No temporary scripts in the repo: a picture or a measurement is made by a script outside the repo that imports the real code. Every new or changed row text is within `ROW_DESCRIPTION_MAX` (85 characters) in `src/plan.ts`, with a unit test that says so.
+Constraints (from [[FEAT-0005-Fixes-After-Trying-Build-0-1-11]], "Constraints every task carries"): only the coordinator builds, with `npm run build:plugin` (never `./buildPlugin.sh` alone), at this task's close-out, copies it with `npm run install:device` and tells the owner the version. Other plugins and artists are named only in notes under `docs/`: not in the README, the code, its comments or the screen texts. The Supernote's feature for straight lines is "Smart Straight Line"; never write "shape tool". No temporary scripts in the repo: a picture or a measurement is made by a script outside the repo that imports the real code. Every new or changed row text is within `ROW_DESCRIPTION_MAX` (85 characters) in `src/plan.ts`, with a unit test that says so.
 
 ## What the code does today
 All in `src/plan.ts` unless said otherwise.

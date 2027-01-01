@@ -7,7 +7,7 @@ phase:
 owner: unassigned
 created: 2026-12-23
 updated: 2026-12-24
-source: ["Edwin, 2026-12-23: \"I agree that edge tone should no longer open the made-up ball and line in the preview.\""]
+source: ["Chat, 2026-12-23, on the made-up example when Edge tone opens"]
 parent: "[[FEAT-0012-The-Sample-Shows-Part-Of-Your-Own-Drawing]]"
 effort: "S"
 due: ""
@@ -33,7 +33,7 @@ Edge tone shows the user's own drawing in the preview about 2.5 seconds sooner. 
 - [x] On the tablet: Edge tone opens on the big shape with Along in about 3.5 s or less. Evidence: 2.6 s on 1.0.23, 2026-12-23, 15:56 (5.8 s on 1.0.22, with density 50 and more lines; now density 30 and 857 lines). Working out the lines took 0.8 s against 1.2 s, so the lower density explains only about 0.4 s of the gain.
 
 ## Notes
-- Shape tone is not changed: Edwin was asked about Edge tone only.
+- Shape tone is not changed: the question was about Edge tone only.
 
 ## Decisions where this note said nothing
 - The Sample row itself still appears only once the lasso and the layers are read, as before. "Empty boxes" covers the time from then to the first picture.

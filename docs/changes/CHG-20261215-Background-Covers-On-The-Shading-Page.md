@@ -6,7 +6,7 @@ status: merged
 owner: user:edwin
 created: 2026-12-15
 updated: 2026-12-15
-source: ["Edwin, 2026-12-14, after trying build 0.1.17: \"The covers option is not enabled on the Tone page until you enable shading so, should this not be part of the shading page instead? Also I cannot scroll down fully when covers is on that page.\"", "Edwin, 2026-12-14: \"But it should have a different title then because covers on its own doesn't mean much\""]
+source: ["Chat, 2026-12-14, after trying build 0.1.17", "Chat, 2026-12-14"]
 commit: "6916d2b"
 pr: ""
 impacts: []
@@ -35,13 +35,13 @@ If you used build 0.1.17, the row that puts Shape tone's background under the sh
 What a fill draws did not change.
 
 ## Why the lists did not scroll to their end
-Edwin could not scroll fully down with the row on the Tone page. The cause was read from the code, not proven on the tablet. The list asks for its scroll position at most every 100 ms, and React Native on Android drops a position inside that time and sends no last one when the scroll stops. After a short scroll the screen could therefore hold an old position and keep the band over the bottom of the list, hiding the lower part of the last row. The Tone page's list was only about 100 px taller than its window, so a short scroll was the usual case.
+The page could not be scrolled fully down with the row on the Tone page. The cause was read from the code, not proven on the tablet. The list asks for its scroll position at most every 100 ms, and React Native on Android drops a position inside that time and sends no last one when the scroll stops. After a short scroll the screen could therefore hold an old position and keep the band over the bottom of the list, hiding the lower part of the last row. The Tone page's list was only about 100 px taller than its window, so a short scroll was the usual case.
 
 ## What is not yet tried
 - Nothing of build 0.1.18 has run on the Supernote. [[TASK-0038-Background-Covers-On-The-Shading-Page-And-A-List-That-Scrolls-To-Its-End]] and [[FEAT-0001-Tone-Fill-First-Version]] stay `doing`.
 - Open on the tablet: the row's place, texts and greying; the main screen's summary; the Shading page scrolling to its end with "▼ More below" gone and the last row wholly in view; the "TFTIME list:" lines. These are steps 51 to 53 of [[TST-0002-Tone-Fill-On-Device]].
 - Build 0.1.17 did draw a Shape tone fill with "Shade only" on the tablet (2026-12-14, 22:28): 366 of 366 marks, 923 old marks removed, 40.9 s, "asleep 0 ms", grey only under the shaded parts, white dots on it. That is recorded as the fill part of step 51 only.
-- Open point for Edwin, not blocking: the name "Background covers" was chosen by the coordinator, and Edwin has not answered it.
+- Open point for the owner, not blocking: the name "Background covers" was chosen by the coordinator, and the question about it is still open.
 
 ## Impact
 - Shape tone's Shading page: a last row, "Background covers", that can scroll into view; the page may now scroll to reach it. The plugin has no `SUR-*` surface notes.
@@ -67,5 +67,5 @@ Edwin could not scroll fully down with the row on the Tone page. The cause was r
 - snapshot: updated
 
 ## Follow-ups
-- [ ] Edwin tries build 0.1.18 from `MyStyle`, and the coordinator reads the device log over USB afterwards (lines starting `TFTIME`).
-- [ ] Edwin answers whether "Background covers" is the right name.
+- [ ] The owner tries build 0.1.18 from `MyStyle`, and the coordinator reads the device log over USB afterwards (lines starting `TFTIME`).
+- [ ] It is decided whether "Background covers" is the right name.

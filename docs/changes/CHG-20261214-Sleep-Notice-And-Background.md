@@ -6,7 +6,7 @@ status: merged
 owner: user:edwin
 created: 2026-12-14
 updated: 2026-12-14
-source: ["Edwin, 2026-12-14, after trying build 0.1.13: \"I noticed that the screen (or at least the progress doesn't refresh unless you tocuh it with a finger or the stylus)\"", "Edwin, 2026-12-14: \"also, I think we are missing now all the fill options, we don't allow to set for different back and foreground colours, I thought this was usually a thing for manga shades where the back ground can be light grey and the foreground white or dark grey or black\"", "Edwin, 2026-12-14: \"Let's make the solid background as suggested.\""]
+source: ["Chat, 2026-12-14, after trying build 0.1.13", "Chat, 2026-12-14"]
 commit: "2a1c197"
 pr: ""
 impacts: []
@@ -25,7 +25,7 @@ related: ["[[TASK-0033-A-Fill-And-The-Sleep-Of-The-Tablet]]", "[[TASK-0034-A-Bac
 If you used build 0.1.13, a fill now tells you when the Supernote's sleep is holding it up, and the Tone page of Shape tone has a new Background row. Nothing of build 0.1.14 has run on the Supernote: it is copied to `MyStyle` and waits to be tried. It holds everything of 0.1.13 too. The code is in two commits: 34c26d5 (the sleep, TASK-0033) and 2a1c197 (the Background, TASK-0034); the commit field names the last. Two commits before them plan the work (4719636 and 56b078f).
 
 ## The fill and the tablet's sleep
-Edwin saw the progress bar stand still until he touched the screen. The device log of his fill with build 0.1.13 shows why. The tablet goes to sleep about five seconds after the last touch, with the plugin's screen still showing, and nothing runs while it sleeps. That fill drew 1,823 lines and took 12 min 53 s, of which the tablet slept for 406 s while the marks went in and for 193 s while the note reloaded. Awake, a line cost 79 ms, as before. The figures are on [[TASK-0033-A-Fill-And-The-Sleep-Of-The-Tablet]] and [[RISK-0001-A-Fill-May-Take-Too-Long]].
+The progress bar stood still until the screen was touched. The device log of that fill, with build 0.1.13, shows why. The tablet goes to sleep about five seconds after the last touch, with the plugin's screen still showing, and nothing runs while it sleeps. That fill drew 1,823 lines and took 12 min 53 s, of which the tablet slept for 406 s while the marks went in and for 193 s while the note reloaded. Awake, a line cost 79 ms, as before. The figures are on [[TASK-0033-A-Fill-And-The-Sleep-Of-The-Tablet]] and [[RISK-0001-A-Fill-May-Take-Too-Long]].
 
 What the screen says now:
 - **During a fill**, a line under the bar of squares reads: "The tablet goes to sleep when it is not touched, and the fill waits while it sleeps. Keep the pen near the screen to keep it going." It is always shown.
@@ -33,11 +33,11 @@ What the screen says now:
 - **The progress bar counts awake time only.** It no longer jumps ahead by the whole time a sleep took when the tablet wakes.
 - **The device log** has one line for each sleep ("TFTIME sleep: 298.9 s asleep during draw") and the total at the end of the fill's last line.
 
-The plugin cannot keep the tablet awake. A search of the plugin library and of the plugin host found no call that reaches the host's wake locks: `setFullAuto` does nothing in the host, and the host holds the tablet awake only while a plugin installs. So nothing was built for it, and the line says that keeping the pen near the screen keeps the fill going. That a hovering pen does so is not yet seen on the device; the log shows only that a pen event woke the tablet. TASK-0033's Outcome holds a short report for Supernote, which Edwin may send.
+The plugin cannot keep the tablet awake. A search of the plugin library and of the plugin host found no call that reaches the host's wake locks: `setFullAuto` does nothing in the host, and the host holds the tablet awake only while a plugin installs. So nothing was built for it, and the line says that keeping the pen near the screen keeps the fill going. That a hovering pen does so is not yet seen on the device; the log shows only that a pen event woke the tablet. TASK-0033's Outcome holds a short report for Supernote, which the owner may send.
 
 One more change is for later use. A fill of more than 200 marks sends its first 50 marks in an `insertElements` call of their own, and the rest in a second call, and the device log gives the time of each. If a call costs little time beside the time per mark, a later task can send marks in small groups so the progress bar shows marks really drawn.
 
-The same sleep hits other plugins of Edwin. Each has an issue at triage: perspective guides ISS-0003, figure guides ISS-0004 and layer tools ISS-0001, with the suggested fix. See the handoff of [[TASK-0004-Run-The-First-Build-On-A-Supernote]].
+The same sleep hits other plugins of the owner. Each has an issue at triage: perspective guides ISS-0003, figure guides ISS-0004 and layer tools ISS-0001, with the suggested fix. See the handoff of [[TASK-0004-Run-The-First-Build-On-A-Supernote]].
 
 ## The Background row
 The Tone page of Shape tone has a Background row under Shade: None, White, Light grey, Dark grey and Black, shown as squares like Shade's. It starts on None and is remembered with the other settings. Edge tone's Tone page does not show it.
@@ -101,5 +101,5 @@ Nothing of build 0.1.14 has run on the Supernote, so [[TASK-0033-A-Fill-And-The-
 - snapshot: updated
 
 ## Follow-ups
-- [ ] Edwin tries build 0.1.14 from `MyStyle`, and the coordinator reads the device log over USB afterwards (lines starting `TFTIME`).
-- [ ] Open questions for Edwin, none blocking: see the handoff of [[TASK-0004-Run-The-First-Build-On-A-Supernote]].
+- [ ] The owner tries build 0.1.14 from `MyStyle`, and the coordinator reads the device log over USB afterwards (lines starting `TFTIME`).
+- [ ] Open questions for the owner, none blocking: see the handoff of [[TASK-0004-Run-The-First-Build-On-A-Supernote]].

@@ -7,7 +7,7 @@ phase:
 owner: unassigned
 created: 2026-12-20
 updated: 2026-12-24
-source: ["Edwin, 2026-12-20: \"Replace the made up example but I am not sure if a crop is going to work but let's try. Any chance the person could move/pan/scroll the crop to an area of interest?\""]
+source: ["Chat, 2026-12-20"]
 parent: "[[FEAT-0012-The-Sample-Shows-Part-Of-Your-Own-Drawing]]"
 effort: "M"
 due: ""
@@ -66,8 +66,8 @@ Readings chosen:
 - The colours of the real sample come from the settings now on the screen, while its marks are the latest worked out, so for a moment after a change of Shade the old marks show in the new shade.
 
 ## Handoff
-- 2026-12-20 12:05: FEAT-0012 is built into 1.0.5 (versionCode 24) and in MyStyle on the tablet. TASK-0068 to 0070 stay `doing` until Edwin walks TST-0010. Edwin, 2026-12-20: "Replace the made up example but I am not sure if a crop is going to work but let's try." Next: read `adb logcat -d -v time | rg TFTIME` right after each TST-0010 step, especially the "sample: at x, y, moved n times" lines and the sub-pages' screen times. Set aside: a small overview of the whole area to tap a place (not built; offered if dragging feels poor).
-- 2026-12-20 13:00: 1.0.6 (versionCode 25) is in MyStyle with the bigger sample (180 page px high, as wide as the list; see TASK-0069). Edwin, 2026-12-20: "the sample section is not big enough I think, it needs to be a rectangle probably." Next: TST-0010 on 1.0.6; check that Edge tone's Tone page shows no "▼ More below" (if it has room, raise SAMPLE_HEIGHT_PX). Edwin also said the sticker way goes if it stays finicky (FEAT-0009, "Speed").
+- 2026-12-20 12:05: FEAT-0012 is built into 1.0.5 (versionCode 24) and in MyStyle on the tablet. TASK-0068 to 0070 stay `doing` until the owner walks TST-0010. Whether a cut-out of the drawing works well as a sample is being tried. Next: read `adb logcat -d -v time | rg TFTIME` right after each TST-0010 step, especially the "sample: at x, y, moved n times" lines and the sub-pages' screen times. Set aside: a small overview of the whole area to tap a place (not built; offered if dragging feels poor).
+- 2026-12-20 13:00: 1.0.6 (versionCode 25) is in MyStyle with the bigger sample (180 page px high, as wide as the list; see TASK-0069). Reported 2026-12-20: the sample is too small, and a rectangle may suit it better. Next: TST-0010 on 1.0.6; check that Edge tone's Tone page shows no "▼ More below" (if it has room, raise SAMPLE_HEIGHT_PX). Also decided: the sticker way is dropped if it stays unreliable (FEAT-0009, "Speed").
 
 ## Close-out, 2026-12-24
 The window, the drag and the double tap ran on the tablet in [[TST-0010-The-Sample-From-Your-Own-Drawing-On-Device]] on the walk on build 1.0.27, 2026-12-24. Steps 1 and 23 of that test, about the tone beside the boxes, were not asked about.

@@ -7,7 +7,7 @@ phase:
 owner: unassigned
 created: 2026-12-28
 updated: 2026-12-28
-source: ["Edwin, 2026-12-28, said in the Comic Panels session and passed on by it: \"make sure this new warning message is communicated to the other plugins and implemented there as well in the same way\""]
+source: ["Comic Panels session, 2026-12-28, passed on by it: on the new warning in all plugins"]
 parent: "[[FEAT-0015-The-Screens-Look-Like-Supernotes-Own-Plugin]]"
 effort: "S"
 due: ""
@@ -20,7 +20,7 @@ tests: ["[[TST-0001-Unit-Tests]]"]
 # The warning about undo has a triangle and bold text
 
 ## What
-A warning in the band under the title bar gets a black triangle with "!" and bold text, on the first line of the band. What was found and what the fill costs stand under it. The rule is in supernote-plugins-common, REF-0008, "A warning in the band". Edwin chose the look on 2026-12-28, on a card in Comic Panels.
+A warning in the band under the title bar gets a black triangle with "!" and bold text, on the first line of the band. What was found and what the fill costs stand under it. The rule is in supernote-plugins-common, REF-0008, "A warning in the band". The look was decided on 2026-12-28, on a card in Comic Panels.
 
 ## Which messages are warnings
 By that rule a warning says something the next fill does that the user may not expect or cannot take back. Tone Fill has one:
@@ -35,7 +35,7 @@ These stay ordinary messages:
 - [x] `src/Look.tsx` is the same file as in Perspective Guides, and `__tests__/look.test.tsx` has its new tests. The new hashes are in `__tests__/shared-files.test.ts`.
 - [x] The sentence about undo stands on the first line, with the triangle, on both screens. It goes when Old tone is set to Keep, and it does not show during a fill. A test on the real screen checks this and fails when the sentence is an ordinary message again. Evidence: "an outline on the tone layer: the warning…" on both screens in `__tests__/screens.test.tsx`; it failed when `App.tsx` did not hand the warning to the band.
 - [x] `npm test`, `npx tsc --noEmit` and `npm run lint` pass, and [[TST-0001-Unit-Tests]] has the run. Evidence: 1114 tests in 22 suites, 0 failed, on 2026-12-28.
-- [x] On the tablet, in the next build: the warning shows as chosen. Evidence: Edwin on build 1.0.32, 2026-12-28: "the warning shows as described".
+- [x] On the tablet, in the next build: the warning shows as chosen. Evidence: passed on build 1.0.32, 2026-12-28.
 
 ## Outcome
-The warning is in build 1.0.32 (versionCode 51), and Edwin saw it on the tablet on 2026-12-28: "done, the warning shows as described, close the task". Lines that could not be read and the sleep notice stay ordinary messages, because they are no warnings by the shared rule.
+The warning is in build 1.0.32 (versionCode 51), and it was seen on the tablet on 2026-12-28, as described. Lines that could not be read and the sleep notice stay ordinary messages, because they are no warnings by the shared rule.

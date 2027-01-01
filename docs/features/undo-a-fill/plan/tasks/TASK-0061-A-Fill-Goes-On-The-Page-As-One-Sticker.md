@@ -7,7 +7,7 @@ phase:
 owner: unassigned
 created: 2026-12-18
 updated: 2026-12-24
-source: ["Edwin, 2026-12-18: \"Implement FEAT-0008, 0009 0010 and all the issues. (do not implement FEAT-0006 mark as larer, not really needed at the moment we will only do if this becomes an issue)\""]
+source: ["Chat, 2026-12-18"]
 parent: "[[FEAT-0009-Undo-A-Fill-With-One-Tap]]"
 effort: "L"
 due: ""
@@ -23,7 +23,7 @@ Today a fill greys out the Supernote's undo button, also for the user's own stro
 Replace with old tone to remove is [[TASK-0062-Replace-Takes-Old-Tone-Away-With-A-Lasso]]. Until that task lands, a fill that must remove old tone takes the old way.
 
 ## How the fill goes in
-The steps were measured on an A5 X2 with supernote-event-probe; the facts are in supernote-plugins-common `docs/reference/REF-0004-Notes-Lasso-And-SDK-Behaviour.md`, "Undo". supernote-composition-guides built the same route (its TASK-0008, `src/supernote.ts` and `__tests__/draw.test.ts`); that is Edwin's own code and may be copied, without naming it in the code.
+The steps were measured on an A5 X2 with supernote-event-probe; the facts are in supernote-plugins-common `docs/reference/REF-0004-Notes-Lasso-And-SDK-Behaviour.md`, "Undo". supernote-composition-guides built the same route (its TASK-0008, `src/supernote.ts` and `__tests__/draw.test.ts`); that is the owner's own code and may be copied, without naming it in the code.
 1. Save the note and read the layers, as today. The layer comes from `resolveLayerChoice` ([[TASK-0059-No-New-Layer-On-A-Full-Page]]).
 2. Make the elements with `createElement(700)`, as `makeElements` does today, each with the tag of [[TASK-0045-A-Tag-That-Names-The-Fill-And-The-Part]]. The background group goes first, then the marks, as the insert calls send them today.
 3. Write them to one sticker file with `convertElement2Sticker`: `tone.sticker` in the plugin's own folder (`PluginManager.getPluginDirPath`). The same name is written again by each fill.
@@ -47,7 +47,7 @@ The steps were measured on an A5 X2 with supernote-event-probe; the facts are in
 - [x] `npm test`, `npx tsc --noEmit` and `npm run lint` pass.
 
 ## Notes
-- **One sticker for the whole fill.** The undo list holds 20 steps at most, and Edwin does not want each mark to be its own step: "having each stroke to be undone is definitely not what we want but having a separate button goes to far". If the tablet refuses a sticker of thousands of marks, the fill takes the old way. Splitting a large fill into a few stickers, each one undo step, is a question for Edwin only if the tablet run shows it is needed ([[FEAT-0009-Undo-A-Fill-With-One-Tap]], open question 1).
+- **One sticker for the whole fill.** The undo list holds 20 steps at most, and it was decided that a mark must not be a step of its own, and that a separate undo button is not wanted either. If the tablet refuses a sticker of thousands of marks, the fill takes the old way. Splitting a large fill into a few stickers, each one undo step, is a question for the owner only if the tablet run shows it is needed ([[FEAT-0009-Undo-A-Fill-With-One-Tap]], open question 1).
 - The user started Tone Fill from a lasso, so their selection may still be open when the fill starts. Whether `insertSticker` needs it closed first, and whether closing it is an undo step, is a tablet check ([[TST-0008-Undo-A-Fill-On-Device]]). If it must be closed, close it with `setLassoBoxState(2)` before the sticker goes in.
 - Files: `src/supernote.ts` (`drawTone`, `drawToneTimed`, `makeElements`, new sticker and layer helpers), `src/plan.ts` (`FillReport`, `closesAfterFill`, `fillMessage`, the progress steps), `App.tsx` (only if the message needs it), `__tests__/draw.test.ts` (new), `README.md`.
 - **Tablet, 2026-12-19 (build 1.0.1, A5 X2):** `convertElement2Sticker` answered `{success: true, result: false}` for 53 marks on the layer "Guides", so the fill fell back to `insertElements` and undo was refused; the device refuses a sticker whose marks name a layer other than the main one, so the sticker's marks now name layer 0 (`STICKER_LAYER`) while the old way still names the tone's layer, and the stand-in refuses such a sticker as the device does.
@@ -69,4 +69,4 @@ Readings chosen:
 - A sticker that has no selection box is taken away with `deleteLassoElements` first, as when it cannot be resized.
 
 ## Close-out, 2026-12-24
-[[TST-0008-Undo-A-Fill-On-Device]] held on the walk on build 1.0.27, 2026-12-24. Undo is one tap for the tone itself, and one tap more when the outline is on another layer, because switching layers is an undo step. Edwin accepted that on 2026-12-23.
+[[TST-0008-Undo-A-Fill-On-Device]] held on the walk on build 1.0.27, 2026-12-24. Undo is one tap for the tone itself, and one tap more when the outline is on another layer, because switching layers is an undo step. This was accepted on 2026-12-23.

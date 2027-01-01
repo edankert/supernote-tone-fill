@@ -7,7 +7,7 @@ phase:
 owner: unassigned
 created: 2026-12-23
 updated: 2026-12-24
-source: ["Edwin, 2026-12-23, asked whether Fill, and not only the preview, should be faster: \"yes, Fill itself should be faster too ... can we not read the page with kotlin as well?\"", "The trial on the tablet with 1.0.11, 2026-12-23: getElements takes 3.2 to 3.4 s for 3,314 items through Kotlin as well as through JavaScript"]
+source: ["Chat, 2026-12-23, on how fast Fill and the preview are", "The trial on the tablet with 1.0.11, 2026-12-23: getElements takes 3.2 to 3.4 s for 3,314 items through Kotlin as well as through JavaScript"]
 parent: "[[FEAT-0014-Fill-Is-Much-Faster]]"
 effort: "M"
 due: ""
@@ -41,7 +41,7 @@ A fill with Replace reads every item on the page before it does anything else, a
 - [x] The log says `replace: from the lasso, …` with the items held, tagged, to remove and nearby, or `replace: from the page, because …`.
 - [x] `npm test`, `npx tsc --noEmit` and `npm run lint` pass, and [[TST-0001-Unit-Tests]] has the run.
 - [x] **The new tone never takes the place of an old selection.** Before the sticker goes on the page, the plugin waits until the tablet no longer reports the selection it closed. When that selection does not go away, the sticker is not sent and the fill goes through the note's file. The stand-in for the tablet in the jest tests keeps reporting a closed selection for a while, as the tablet does.
-- [x] On the tablet: a Replace over a large fill, a Replace with nearby tone, a Replace with the outline on the tone's layer and a fill without old tone all give the right page, undo brings the old tone back, and the times are in Notes. Evidence: Notes, "On the tablet" for 1.0.16 to 1.0.18, has the right page and the times for a first fill, a large Replace and two Replaces with nearby tone, and Edwin saw undo bring the old tone back on 1.0.17; [[TST-0008-Undo-A-Fill-On-Device]] steps 2, 3 and 9 held on the walk on build 1.0.27, 2026-12-24. With the outline on the tone's layer the page is right and undo is emptied, which the screen says beforehand ([[TASK-0086-The-Page-Says-When-Replace-Will-Empty-Undo]]). Undo takes one tap more when the outline is on another layer.
+- [x] On the tablet: a Replace over a large fill, a Replace with nearby tone, a Replace with the outline on the tone's layer and a fill without old tone all give the right page, undo brings the old tone back, and the times are in Notes. Evidence: Notes, "On the tablet" for 1.0.16 to 1.0.18, has the right page and the times for a first fill, a large Replace and two Replaces with nearby tone, and undo was seen to bring the old tone back on 1.0.17; [[TST-0008-Undo-A-Fill-On-Device]] steps 2, 3 and 9 held on the walk on build 1.0.27, 2026-12-24. With the outline on the tone's layer the page is right and undo is emptied, which the screen says beforehand ([[TASK-0086-The-Page-Says-When-Replace-Will-Empty-Undo]]). Undo takes one tap more when the outline is on another layer.
 
 ## Notes
 - **Where the time went, 1.0.11, 2026-12-23** (Dots, 1,537 new strokes, 2,005 old ones, 3,837 items): `getElements` 5.7 s, points of 3,647 strokes 3.8 s, making 4.8 s, sticker 3.5 s, opening the layer and its wait 1.1 s, `lassoElements` 0.5 s, `getLassoElements` 1.8 s, comparing 0.6 s, delete 0.3 s, placing 2.3 s, saving 0.8 s. The whole fill took 26.4 s.
@@ -60,7 +60,7 @@ A fill with Replace reads every item on the page before it does anything else, a
 - **Tried once and put back:** taking the line that refuses an untagged pen stroke out of `lassoVerdict` made 2 tests fail (`says other for an untagged pen stroke …`, both rules). Reading the points of every pen stroke and dropping the tag test in `toneElementsToRemove` made 5 tests fail, among them `never removes an untagged pen stroke` under the rule that takes untagged lines.
 
 ### The tone in the middle of the page, 2026-12-23, 09:39
-- **What Edwin saw:** a first fill of a shape on the layer "Tone" landed in the middle of the page, still selected, and not in the shape. He asked: "Huh, what happened there?"
+- **What was seen:** a first fill of a shape on the layer "Tone" landed in the middle of the page, still selected, and not in the shape.
 - **The cause:** Replace selected the area, found only the outline, and closed that selection. The note app answers the close at once but needs up to 0.7 s to do it (closed at 38.79, ended between 39.35 and 39.51). `getLassoRect` was asked at 39.15 and still gave the outline's box (1194,1178 to 1602,1516). The plugin took that for the box of the new tone, saw it was already in its place, and did not move it. Its close came before the tone was on the page (39.90), so the tone also stayed selected, without an undo step.
 - **Since 1.0.12.** Before this task the area was selected only when there was old tone, and the delete then ended the selection. In all those fills the log says `closed the selection that was open: no`.
 - **The fix, in 1.0.16:** `clearSelection` in `src/supernote.ts` closes the selection and then asks `getLassoRect` every 0.2 s until it reports none, at most 25 times. It asks whatever the close answered. Two new jest tests cover it: the tone lands in the shape while the old selection is still reported, and no sticker is sent when that selection never goes away. Without the wait both fail (tried once, put back).
@@ -74,7 +74,7 @@ A fill with Replace reads every item on the page before it does anything else, a
 - **Not tried in this run:** a Replace with nearby tone. It ran on 1.0.18, see below.
 
 ### On the tablet, 1.0.17, 2026-12-23, 10:19
-- **A Replace with the outline on Main Layer, then undo:** 67 new lines for 93 old ones in 7.1 s, without reading the page. A Replace of the same area took 17.7 s at 09:06 (93 new for 88 old). Edwin: "undo brought the old tone back".
+- **A Replace with the outline on Main Layer, then undo:** 67 new lines for 93 old ones in 7.1 s, without reading the page. A Replace of the same area took 17.7 s at 09:06 (93 new for 88 old). Undo brought back the old tone.
 - **It took three taps on undo.** The undo list went 5, 4, 3, 2: the change back to Main Layer, the new tone, and then the old tone's removal. A fourth tap took back the opening of the layer "Tone".
 
 ### On the tablet, 1.0.18, 2026-12-23, 10:41 to 10:44
@@ -83,7 +83,7 @@ A fill with Replace reads every item on the page before it does anything else, a
 
 ### Edge tone with Replace on a filled shape, 1.0.18, 2026-12-23, 10:48
 - **853 new strokes in 19.0 s:** 1,535 items held, 724 to remove, 811 nearby, `undo works`. The 811 are the dots of the same shape outside the band. They go back in the sticker.
-- **Halfway through undo the shape looks almost empty.** Edwin saw it: "when undoing I can get to a situation where most of the old dots are gone but not all". The undo steps are the switch back to Main Layer, the sticker with the 853 new strokes and the 811 dots, and the delete of all 1,535. After the second tap only the dots outside the lasso's rectangle are left. The third tap brings the rest back. The Supernote records the delete and the sticker apart, so the steps cannot be joined. The README now says to tap undo once more.
+- **Halfway through undo the shape looks almost empty.** Reported on the tablet: partway through undo only some of the old dots are on the page. The undo steps are the switch back to Main Layer, the sticker with the 853 new strokes and the 811 dots, and the delete of all 1,535. After the second tap only the dots outside the lasso's rectangle are left. The third tap brings the rest back. The Supernote records the delete and the sticker apart, so the steps cannot be joined. The README now says to tap undo once more.
 - **An Edge tone fill with Replace on a filled shape always has nearby tone,** but it gains little from [[TASK-0089-Replace-Looks-At-The-Old-Tone-First]]. The write that goes away is the first one, with the 853 new strokes (1.6 s). The one with the 811 dots in it stays (4.0 s). So about 17.4 s is expected in place of 19.0 s.
 
 ### What only the tablet can show
@@ -102,13 +102,13 @@ Built on the Mac. The first run on the tablet, on 2026-12-23, put the tone in th
 
 **2026-12-23, 09:50. The tone in the middle of the page is mended in 1.0.16; the tablet box is open.**
 
-- **Done, Edwin, on 1.0.16:** a first fill and a second fill of a shape on the layer "Tone", and a Replace over a large fill with the outline on Main Layer. All three are right in the log.
-- **Done, Edwin, on 1.0.17:** a Replace with the outline on Main Layer, and undo brought the old tone back.
-- **Next, Edwin:** a Replace with nearby tone. The big shape on the test page is right for it: the misplaced tone of 09:39 still lies half over it.
+- **Done, the owner, on 1.0.16:** a first fill and a second fill of a shape on the layer "Tone", and a Replace over a large fill with the outline on Main Layer. All three are right in the log.
+- **Done, the owner, on 1.0.17:** a Replace with the outline on Main Layer, and undo brought the old tone back.
+- **Next, the owner:** a Replace with nearby tone. The big shape on the test page is right for it: the misplaced tone of 09:39 still lies half over it.
 - **Next, here:** read the log for `no selection is reported any more, after N asks`, the sticker box (it starts at 0,0), and `replace: from the lasso` or `replace: from the page, because`.
-- **Done on 1.0.11:** Edwin's Replace over the small fill at 08:56. All 52 strokes made through Kotlin came back with their tag, so the trial has passed ([[TASK-0080-Kotlin-Makes-The-Strokes-And-Writes-The-Sticker]]).
+- **Done on 1.0.11:** The owner's Replace over the small fill at 08:56. All 52 strokes made through Kotlin came back with their tag, so the trial has passed ([[TASK-0080-Kotlin-Makes-The-Strokes-And-Writes-The-Sticker]]).
 - **Found by that Replace:** it emptied the undo list, because the outline lay on the tone's own layer. That is [[ISS-0005-Replace-Empties-Undo-When-The-Outline-Is-On-The-Tone-Layer]]. This task does not change it: old tone together with the outline in the lasso still goes through the note's file.
-- **Waiting for Edwin:** whether the smaller boxes are big enough ([[TASK-0084-The-Two-Preview-Boxes-Are-A-Little-Smaller]]).
+- **Waiting for the owner:** whether the smaller boxes are big enough ([[TASK-0084-The-Two-Preview-Boxes-Are-A-Little-Smaller]]).
 - **Set aside:** reading the page through Kotlin, because it takes as long as through JavaScript. The rest is in [[FEAT-0014-Fill-Is-Much-Faster]], "Set aside".
 - **Never commit with this task:** the changed files under `.claude/`, `.project-os-sync`, `tools/adapters/claude-code/ADAPTER.md`, `tools/scripts/generate-adapters.py` and `tools/scripts/test-handover.sh`. They were there before.
-- **Edwin's words, 2026-12-23:** "yes, Fill itself should be faster too ... can we not read the page with kotlin as well?" And after the small Replace: "there was an issue with the latest draw, please check".
+- **Required since 2026-12-23:** Fill itself becomes faster, by reading the page with Kotlin if that works. After the small Replace a fault in the last fill was reported, to be looked into.

@@ -7,7 +7,7 @@ phase:
 owner: user:edwin
 created: 2026-12-14
 updated: "2026-12-17"
-source: ["Edwin, 2026-12-14, on Edge tone: \"I don't think the shadow options are saved between opening of the page\""]
+source: ["Chat, 2026-12-14, on the shadow options of Edge tone"]
 parent: "[[FEAT-0005-Fixes-After-Trying-Build-0-1-11]]"
 effort: "M"
 due: ""
@@ -21,11 +21,11 @@ tests: ["[[TST-0001-Unit-Tests]]", "[[TST-0002-Tone-Fill-On-Device]]", "[[TST-00
 
 Every setting of both screens is saved on every change and read back when the plugin's code loads, so the screens open as they were left even after the Supernote loads the code again. This is built only if a documented way to keep a small text exists that needs no new dependency and no new permission. If none exists, this task builds nothing beyond [[TASK-0028-A-Tap-Answers-At-Once]]'s log lines, and its Outcome says what was found.
 
-Edwin's words are in `source`. Today the settings live in the module's memory (`rememberedSettings` and `rememberedEdge` in `src/plan.ts`), so they are lost when the Supernote loads the plugin's code again. Whether that is what Edwin saw is not known; TASK-0028's "TFTIME open" lines will show it on the next device run. This task starts when [[TASK-0028-A-Tap-Answers-At-Once]] is done.
+Reported 2026-12-14: the shadow options seem to be lost when the page is opened again. Today the settings live in the module's memory (`rememberedSettings` and `rememberedEdge` in `src/plan.ts`), so they are lost when the Supernote loads the plugin's code again. Whether that is the cause of the report is not known; TASK-0028's "TFTIME open" lines will show it on the next device run. This task starts when [[TASK-0028-A-Tap-Answers-At-Once]] is done.
 
 Files: if a store is built, `src/plan.ts`, `__tests__/plan.test.ts`, `src/supernote.ts`, `index.js` or `App.tsx` where the store is read, the README (the limit lines on forgotten settings, line 130 today), [[FEAT-0004-Shadows-And-The-Light]] ("Known limits" and "Not in this feature"), [[TST-0002-Tone-Fill-On-Device]] and [[TST-0004-Edge-Tone-On-Device]], and a new `RISK-*` note for the store. If none is built, only this note's Outcome.
 
-Constraints (from [[FEAT-0005-Fixes-After-Trying-Build-0-1-11]], "Constraints every task carries"): only the coordinator builds, with `npm run build:plugin` (never `./buildPlugin.sh` alone), at this task's close-out, copies it with `npm run install:device` and tells Edwin the version. Other plugins and artists are named only in notes under `docs/`: not in the README, the code, its comments or the screen texts. The Supernote's feature for straight lines is "Smart Straight Line"; never write "shape tool". No temporary scripts in the repo: a picture or a measurement is made by a script outside the repo that imports the real code. Every new or changed row text is within `ROW_DESCRIPTION_MAX` (85 characters) in `src/plan.ts`, with a unit test that says so.
+Constraints (from [[FEAT-0005-Fixes-After-Trying-Build-0-1-11]], "Constraints every task carries"): only the coordinator builds, with `npm run build:plugin` (never `./buildPlugin.sh` alone), at this task's close-out, copies it with `npm run install:device` and tells the owner the version. Other plugins and artists are named only in notes under `docs/`: not in the README, the code, its comments or the screen texts. The Supernote's feature for straight lines is "Smart Straight Line"; never write "shape tool". No temporary scripts in the repo: a picture or a measurement is made by a script outside the repo that imports the real code. Every new or changed row text is within `ROW_DESCRIPTION_MAX` (85 characters) in `src/plan.ts`, with a unit test that says so.
 
 ## What the code does today
 - `rememberedSettings` (`ToneSettings`, the shared choices) and `rememberedEdge` (`EdgeSettings`: Shadow, Width, Strokes) are module variables in `src/plan.ts`. `recallSettings`, `rememberSettings`, `recallEdgeSettings` and `rememberEdgeSettings` read and write them. They start from `DEFAULT_SETTINGS` and `DEFAULT_EDGE_SETTINGS`.
@@ -72,10 +72,10 @@ Nothing was built. The Supernote's plugin API has no documented call that writes
 
 **Decision of step 2: no way counts.** Each way that could keep a text is a trick the brief rules out: settings kept in the names of empty folders (`makeDir` and `listFiles`); a hidden note file in the private folder whose text box or element `userData` holds the settings (`createNote`, `insertElements`, `getElements`); a picture or sticker that encodes them. So nothing is built, and the code is as [[TASK-0028-A-Tap-Answers-At-Once]] left it.
 
-**What the next device run shows.** TASK-0028's log lines tell whether the Supernote loads the plugin's code again between openings. "TFTIME load: plugin code loaded, id &lt;id&gt;" is written once per load, and each "TFTIME open: …, code id &lt;id&gt;, loaded &lt;n&gt; s ago, settings …" line carries the id of the load it runs in. If the code id changes between two openings, the code was loaded again, and that would explain Edwin's "I don't think the shadow options are saved between opening of the page". If the id stays the same and the settings in the open line still differ from what Edwin chose, the cause is in the screen, not in a reload. The docs' "Plugin Principles" page says only that the plugin's code runs again when the plugin host restarts.
+**What the next device run shows.** TASK-0028's log lines tell whether the Supernote loads the plugin's code again between openings. "TFTIME load: plugin code loaded, id &lt;id&gt;" is written once per load, and each "TFTIME open: …, code id &lt;id&gt;, loaded &lt;n&gt; s ago, settings …" line carries the id of the load it runs in. If the code id changes between two openings, the code was loaded again, and that would explain the report of 2026-12-14. If the id stays the same and the settings in the open line still differ from what was chosen, the cause is in the screen, not in a reload. The docs' "Plugin Principles" page says only that the plugin's code runs again when the plugin host restarts.
 
 **Risk scan.** Nothing is built, so there is no new storage surface, dependency, permission, configuration or path. The README's limit line and [[FEAT-0004-Shadows-And-The-Light]] ("Known limits" and "Not in this feature") keep saying the settings are lost when the code loads again; neither was changed.
 
 **Tests.** `npm test`: 473 passed before and after, 0 failed; no code changed in this task. `npx tsc --noEmit` and `npx eslint src App.tsx index.js __tests__` are clean.
 
-**What only the device can show.** Whether the code id changes between openings, from the log lines above. If it does, keeping the settings needs a storage call the Supernote's API does not offer today, or a decision by Edwin to allow one of the tricks above or a new dependency.
+**What only the device can show.** Whether the code id changes between openings, from the log lines above. If it does, keeping the settings needs a storage call the Supernote's API does not offer today, or a decision by the owner to allow one of the tricks above or a new dependency.

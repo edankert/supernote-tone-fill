@@ -5,7 +5,7 @@ status: done
 owner: user:edwin
 created: 2026-12-23
 updated: 2026-12-28
-source: ["Edwin, 2026-12-23, asked whether Fill, and not only the preview, should be faster: \"yes, Fill itself should be faster too ... can we not read the page with kotlin as well?\""]
+source: ["Chat, 2026-12-23, on how fast Fill and the preview are"]
 implements: ["[[FEAT-0014-Fill-Is-Much-Faster]]"]
 related: ["[[RISK-0001-A-Fill-May-Take-Too-Long]]", "[[RISK-0004-Native-Code-The-Plugin-Host-Must-Keep-Loading]]", "[[RISK-0005-A-Fill-Drawn-As-A-Sticker-Can-Take-Away-The-Wrong-Strokes]]"]
 ---
@@ -15,7 +15,7 @@ related: ["[[RISK-0001-A-Fill-May-Take-Too-Long]]", "[[RISK-0004-Native-Code-The
 ## Delivery sequence
 1. **Strokes** ([[TASK-0080-Kotlin-Makes-The-Strokes-And-Writes-The-Sticker]]), in three steps:
    1. JavaScript makes the strokes side by side. This is safe and quick to build, and it is the fall-back for the rest.
-   2. A trial build. Fills of at most 100 marks are made through Kotlin, and larger ones through JavaScript. Edwin makes one small fill and one Replace over it. The log shows whether the tag comes back, and how long the library calls take by themselves.
+   2. A trial build. Fills of at most 100 marks are made through Kotlin, and larger ones through JavaScript. The owner makes one small fill and one Replace over it. The log shows whether the tag comes back, and how long the library calls take by themselves.
    3. When the trial passes, every fill goes through Kotlin.
 2. **The page and the old tone's points** ([[TASK-0081-Kotlin-Reads-The-Page-And-The-Old-Tone]]).
 3. **What the lasso holds** ([[TASK-0082-The-Lasso-Check-Reads-Through-Kotlin]]).

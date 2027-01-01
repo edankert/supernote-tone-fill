@@ -6,7 +6,7 @@ status: merged
 owner: user:edwin
 created: 2026-12-12
 updated: 2026-12-12
-source: ["Edwin, 2026-12-12, cockpit card 2ffc2c1c0eed: \"Both, the fade first: Build the fade that follows the outline now, and probe long bent lines on the Supernote for the lines along the pipe afterwards.\"", "Edwin, 2026-12-12: \"I like the lines along the pipe option as well, is this part of the current solution?\""]
+source: ["Cockpit card 2ffc2c1c0eed, 2026-12-12", "Chat, 2026-12-12, on lines that run along a pipe"]
 commit: "f5595df58c88ef95498205f430dfd14b7df501ac"
 pr: ""
 impacts: []

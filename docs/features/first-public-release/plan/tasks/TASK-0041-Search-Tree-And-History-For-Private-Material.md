@@ -7,7 +7,7 @@ phase:
 owner: user:edwin
 created: 2026-12-15
 updated: 2026-12-15
-source: ["Edwin, 2026-12-15: \"let's create a 1.0.0 release and publish it on inkhub, please check the perspectiveguide plugin on how to release these plugins.\""]
+source: ["Chat, 2026-12-15"]
 parent: "[[FEAT-0007-First-Public-Release]]"
 effort: "S"
 due: ""
@@ -38,8 +38,8 @@ Anyone who clones the public repository can read every file in every commit. Thi
 
 ## Notes
 - No remote exists yet, so a rewrite changes nothing anyone else has. Do it before the first push, never after ([[RISK-0003-Private-Material-In-A-Public-Repo]]).
-- The notes name other plugins (Palette, Canvas, Perspective Guides, Figure Guides). Edwin allows that in `docs/` only; it is not private material.
-- Perspective Guides' search (its TASK-0035) found Edwin's e-mail in `tools/cockpit/pyproject.toml`, copied from the public project-os repository, and judged it harmless. The same file may be here.
+- The notes name other plugins (Palette, Canvas, Perspective Guides, Figure Guides). That is allowed in `docs/` only; it is not private material.
+- Perspective Guides' search (its TASK-0035) found the owner's e-mail in `tools/cockpit/pyproject.toml`, copied from the public project-os repository, and judged it harmless. The same file may be here.
 
 ## Outcome
 
@@ -48,7 +48,7 @@ Done on 2026-12-15 at commit 6e5a211 with a clean tree. No history rewrite was n
 - Backup: `~/Dev/backups/supernote-tone-fill-before-publish-2026-12-15.bundle` (14 MB), made with `git bundle create ~/Dev/backups/supernote-tone-fill-before-publish-2026-12-15.bundle --all`. `git bundle verify` says it records a complete history.
 - `.cockpit`: `git log --all -- .cockpit` and `git ls-files .cockpit` print nothing, and `.gitignore` line 81 holds `.cockpit/`.
 - File names in every commit: `git log --all --name-only --format= | sort -u | grep -Ei '\.(jsonl|apk|dex|env|keystore|pem|p12|key)$|\.env|\.cockpit|\.claude/settings'` found only `.claude/settings.json` (holds only the project-os hooks, no personal paths), `android/app/debug.keystore` (React Native's public debug key, passwords `android`) and `ios/.xcode.env` (React Native's standard file). No `*.jsonl`, `*.apk`, `*.dex` or `.env`. All harmless.
-- Tokens, keys and e-mail in every commit: `git log --all -p | grep -Eo 'ghp_...|sk-...|PRIVATE KEY|[Pp]assword...|<e-mail pattern>'`. No `ghp_` token and no key. The `sk-` hits are the word "risk-mitigation-planning" and similar skill names. `PRIVATE KEY` and `password` appear only in this note's own checklist and in `storePassword 'android'` of the debug keystore settings. The e-mail `edankert@gmail.com` appears once, in `tools/cockpit/pyproject.toml`, copied from the public project-os repository (harmless, as in Perspective Guides). `i@izs.me` is a package author in a lock file. The commits' e-mail addresses are Edwin's GitHub noreply address and `noreply@anthropic.com` (the co-author line).
+- Tokens, keys and e-mail in every commit: `git log --all -p | grep -Eo 'ghp_...|sk-...|PRIVATE KEY|[Pp]assword...|<e-mail pattern>'`. No `ghp_` token and no key. The `sk-` hits are the word "risk-mitigation-planning" and similar skill names. `PRIVATE KEY` and `password` appear only in this note's own checklist and in `storePassword 'android'` of the debug keystore settings. A private e-mail address (written here as `name@example.com`) appears once, in `tools/cockpit/pyproject.toml`, copied from the public project-os repository (harmless, as in Perspective Guides). `i@izs.me` is a package author in a lock file. The commits' e-mail addresses are the owner's GitHub noreply address and `noreply@anthropic.com` (the co-author line).
 - Authors: all 89 commits have author and committer `Edwin Dankert <22638418+edankert@users.noreply.github.com>`. Expected, as in the Perspective Guides repository; not rewritten.
 - Paths in every commit: `git log --all -p | grep -Eo '/(Users|private/tmp|home)/...'` found only scratchpad paths in four notes, `/Users/Edwin/Dev/repos/` paths to three sibling plugin repositories and the cockpit command in TASK-0004, and `/Users/edwin/Dev/repos/project-os` in `.project-os-sync`. None is secret. The old scratchpad names stay in earlier commits; the apk itself was never committed, only its path was written in a note. Harmless, so no rewrite.
 - The tree: `grep -rnE '/private/tmp|scratchpad|/Users/' docs src README.md SNAPSHOT.yaml CONTEXT.md CLAUDE.md package.json .gitignore .project-os-sync`. Reworded in the notes: TASK-0026 (two pictures), TASK-0030 (the script for `flat-shading.png`), TASK-0033 (the copy of the host app) and TASK-0027 ("stayed in the scratchpad") now say the picture, script or copy was a local working file and was not kept. TASK-0004 now names the sibling repositories and the cockpit command without `/Users` paths. What remains is in this note, FEAT-0007, PLAN and RISK-0003, which describe the search itself, and `.project-os-sync`, whose local path is harmless.

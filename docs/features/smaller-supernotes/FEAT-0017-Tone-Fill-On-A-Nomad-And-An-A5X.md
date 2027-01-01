@@ -11,8 +11,8 @@ reviewed_by: "round 1: two independent-reviewer sessions; round 2: one (all clau
 review_date: "2026-12-29"
 review_verdict: "approved"
 review_round: "2"
-acceptance_exception: "Only a Nomad or an A5X can show this on a tablet, and Edwin has neither. The tests lay out every page at both sizes."
-source: ["Edwin, 2026-12-29, 19:01, said in the Comic Panels session and passed on by it: \"Can you make sure none of the other plugins would have issues when running them on the nomad (or A5X)?\""]
+acceptance_exception: "Only a Nomad or an A5X can show this on a tablet, and the owner has neither. The tests lay out every page at both sizes."
+source: ["Comic Panels session, 2026-12-29, 19:01, passed on by it: on running the other plugins on a Nomad or an A5X"]
 goal: "Someone with a smaller Supernote can reach every setting of Tone Fill, and a fill fits their page."
 requirements: []
 tasks: ["[[TASK-0113-Check-And-Mend-The-Pages-On-A-Smaller-Supernote]]", "[[TASK-0114-The-Findings-Of-The-Review-Of-The-Smaller-Screens]]", "[[TASK-0115-The-Pages-Behind-A-Row-Have-A-Band-Of-One-Line]]"]
@@ -23,28 +23,28 @@ related: ["[[TASK-0112-The-Band-Has-Room-For-Two-Lines]]", "[[TST-0009-Drop-Down
 # Tone Fill works on a Nomad and an A5X
 
 ## Goal
-Someone with a Nomad or an A5X can use every page of Tone Fill. Both have a smaller screen than Edwin's A5 X2, and pages of 1404 × 1872 pixels.
+Someone with a Nomad or an A5X can use every page of Tone Fill. Both have a smaller screen than the owner's A5 X2, and pages of 1404 × 1872 pixels.
 
 ## Scope
 - [[TASK-0113-Check-And-Mend-The-Pages-On-A-Smaller-Supernote]]: go through the checklist for a smaller Supernote, and mend what is wrong.
 - [[TASK-0114-The-Findings-Of-The-Review-Of-The-Smaller-Screens]]: the tests the review found missing.
 - [[TASK-0115-The-Pages-Behind-A-Row-Have-A-Band-Of-One-Line]]: more room for the rows on the pages behind a row.
 
-Out of scope: a tablet held sideways ("There is no need to consider sideways for these pages", Edwin, 2026-12-29), and smaller text or buttons. On a smaller screen a page may scroll (Edwin, 2026-12-17).
+Out of scope: a tablet held sideways (decided 2026-12-29: these pages need no sideways form), and smaller text or buttons. On a smaller screen a page may scroll (decided 2026-12-17).
 
 ## Acceptance
 - [x] At 749 × 998 units (Nomad) and 994 × 1325 (A5X), upright, every row of every page can be reached, and nothing passes the right edge or lies over something else.
 - [x] A fill on a page of 1404 × 1872 pixels is worked out from that page's own size.
-- [x] At 1024 × 1365 units (A5 X2) no page is laid out differently than before, except for a fault that is named in the task, or a change Edwin asked for ([[TASK-0115-The-Pages-Behind-A-Row-Have-A-Band-Of-One-Line]]).
+- [x] At 1024 × 1365 units (A5 X2) no page is laid out differently than before, except for a fault that is named in the task, or a requested change ([[TASK-0115-The-Pages-Behind-A-Row-Have-A-Band-Of-One-Line]]).
 
 On an A5X a page pixel is a third larger, so the same tone comes out a third coarser there; the task has the sizes.
 
-Edwin has neither tablet, so this is checked in tests on the Mac and by reading the code. What only a real Nomad or A5X can show is listed in the task.
+The owner has neither tablet, so this is checked in tests on the Mac and by reading the code. What only a real Nomad or A5X can show is listed in the task.
 
 ## Verification
 - `npm test`, 2026-12-29: 23 suites and 1165 tests, 0 failed. The type check and the lint are clean.
-- No fault was found. The only code of the plugin that changed is the band of the pages behind a row, which Edwin asked for ([[TASK-0115-The-Pages-Behind-A-Row-Have-A-Band-Of-One-Line]]). The new test file `__tests__/smaller-screens.test.tsx` lays out every page at the three windows.
-- The layout in that test is an estimate, compared with a screenshot of Edwin's A5 X2 in [[TASK-0113-Check-And-Mend-The-Pages-On-A-Smaller-Supernote]]. Nobody has run Tone Fill on a Nomad or an A5X.
+- No fault was found. The only code of the plugin that changed is the band of the pages behind a row, which was requested ([[TASK-0115-The-Pages-Behind-A-Row-Have-A-Band-Of-One-Line]]). The new test file `__tests__/smaller-screens.test.tsx` lays out every page at the three windows.
+- The layout in that test is an estimate, compared with a screenshot of the owner's A5 X2 in [[TASK-0113-Check-And-Mend-The-Pages-On-A-Smaller-Supernote]]. Nobody has run Tone Fill on a Nomad or an A5X.
 
 ## Review
 Round 1, 2026-12-29, on c6890c3, two reviewers with a clean context. **Changes requested**, because of tests. Neither found a fault that a user would notice.
@@ -65,5 +65,5 @@ Round 2, 2026-12-29, on 884ccde, one reviewer with a clean context. **Approved.*
 ## Decision record
 
 > [!note] Answered in the bar, asked by agent:claude — 2026-12-30 (user:edwin)
-> May I commit the new rules in CLAUDE.md, with sideways added?
-> → Accept — option 1: Yes, commit both, and make the rule say upright and sideways (proposed)
+> May the new rules in CLAUDE.md be committed, with sideways added?
+> Decided: commit both, and the rule names upright and sideways.

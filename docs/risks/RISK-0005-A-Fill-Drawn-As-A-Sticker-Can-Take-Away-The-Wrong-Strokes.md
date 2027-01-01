@@ -6,7 +6,7 @@ status: open
 owner: user:edwin
 created: 2026-12-18
 updated: 2026-12-28
-source: ["Edwin, 2026-12-18: \"Implement FEAT-0008, 0009 0010 and all the issues. (do not implement FEAT-0006 mark as larer, not really needed at the moment we will only do if this becomes an issue)\""]
+source: ["Chat, 2026-12-18"]
 likelihood: medium
 impact: high
 mitigation: ["[[TASK-0062-Replace-Takes-Old-Tone-Away-With-A-Lasso]]", "[[TASK-0063-Run-Undo-Of-A-Fill-On-The-Tablet]]", "[[TASK-0082-The-Lasso-Check-Reads-Through-Kotlin]]"]

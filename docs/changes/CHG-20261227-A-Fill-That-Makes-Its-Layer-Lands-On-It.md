@@ -6,7 +6,7 @@ status: merged
 owner: user:edwin
 created: 2026-12-27
 updated: 2026-12-27
-source: ["Edwin, 2026-12-27: \"Make that change (the first way + the check) in all the other plugins including the drawing guides plugin. And document this in the common plugin project.\""]
+source: ["Chat, 2026-12-27, on bringing the change to all plugins"]
 commit: ""
 pr: ""
 impacts: []

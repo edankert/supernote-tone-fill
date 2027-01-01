@@ -7,7 +7,7 @@ phase:
 owner: unassigned
 created: 2026-12-28
 updated: 2026-12-28
-source: ["Independent review of FEAT-0009 and FEAT-0013, round 1, 2026-12-28, on 2465940", "Edwin, 2026-12-28: \"yes, start the final reviews\""]
+source: ["Independent review of FEAT-0009 and FEAT-0013, round 1, 2026-12-28, on 2465940", "Chat, 2026-12-28, on starting the final reviews"]
 parent: "[[FEAT-0013-Tone-Drawn-As-Pen-Strokes]]"
 effort: "S"
 due: ""

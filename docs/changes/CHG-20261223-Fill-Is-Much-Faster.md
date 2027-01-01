@@ -6,7 +6,7 @@ status: merged
 owner: user:edwin
 created: 2026-12-28
 updated: 2026-12-28
-source: ["Edwin, 2026-12-23: \"yes, Fill itself should be faster too ... can we not read the page with kotlin as well?\""]
+source: ["Chat, 2026-12-23, on the speed of Fill"]
 commit: "8818f8a"
 pr: ""
 impacts: []
@@ -25,7 +25,7 @@ related: ["[[TASK-0080-Kotlin-Makes-The-Strokes-And-Writes-The-Sticker]]", "[[TA
 A large fill with Replace takes about 20 seconds, where it took 35. The work was spread over builds 1.0.11 to 1.0.31. This note was written afterwards, when the feature closed.
 
 ## What a user sees
-- **Fill and Replace finish sooner.** The first goal was 15 seconds. It was not met, and Edwin said on 2026-12-24: "Replace is fast enough".
+- **Fill and Replace finish sooner.** The first goal was 15 seconds. It was not met, and the speed of Replace was accepted as it is on 2026-12-24.
 - **The tone looks the same**, handwriting stays, and undo still works.
 
 ## What changed inside

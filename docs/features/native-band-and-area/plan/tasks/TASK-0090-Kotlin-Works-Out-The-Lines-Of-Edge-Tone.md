@@ -7,7 +7,7 @@ phase:
 owner: unassigned
 created: 2026-12-23
 updated: 2026-12-28
-source: ["Edwin, 2026-12-23: \"Done ... It took very long to read the original page for edge tone, note along was selected as the fill pattern ...\""]
+source: ["Chat, 2026-12-23, on the time Edge tone takes to read the page, with the pattern Along"]
 parent: "[[FEAT-0010-Band-And-Area-Worked-Out-In-Native-Code]]"
 effort: "L"
 due: ""
@@ -19,7 +19,7 @@ tests: ["[[TST-0001-Unit-Tests]]", "[[TST-0007-Band-And-Area-Worked-Out-Natively
 
 # Kotlin works out the lines of Edge tone
 
-Edge tone took 25.5 s to open on Edwin's big shape with the pattern Along. About 16.4 s of that was the comparison with the JavaScript, which [[TASK-0055-Run-The-Native-Band-And-Area-On-The-Tablet]] switches off. About 9 s remain, and the lines are the largest part. JavaScript still works them out for Edge tone. Shape tone's lines come from the plugin's Kotlin module since [[TASK-0079-Kotlin-Works-Out-The-Lines-Of-Shape-Tone]]. After this task Edge tone's do too, and they stay the same lines.
+Edge tone took 25.5 s to open on the owner's big shape with the pattern Along. About 16.4 s of that was the comparison with the JavaScript, which [[TASK-0055-Run-The-Native-Band-And-Area-On-The-Tablet]] switches off. About 9 s remain, and the lines are the largest part. JavaScript still works them out for Edge tone. Shape tone's lines come from the plugin's Kotlin module since [[TASK-0079-Kotlin-Works-Out-The-Lines-Of-Shape-Tone]]. After this task Edge tone's do too, and they stay the same lines.
 
 **Measured on the tablet, 1.0.19, 2026-12-23, 12:51:59 to 12:52:25** (one outline of 2,568 points, 22,879 cells in the band):
 
@@ -68,14 +68,14 @@ The plugin's Kotlin module now works out Edge tone's lines, and the background's
 
 **Last-bit risk:** a run exactly 4 px long is kept or dropped by the last bit of the arithmetic. The fixture found one with Layered at density 70: Node and the Mac's Java differ in the last bit of `pow(0.3, 1/3)`, and one side drew 367 lines, the other 368. `StrictMath.pow` did not change it, so Kotlin uses `kotlin.math.pow`, as `ToneFillLines.kt` does. The fixture's case now uses density 60. On the tablet both sides may use the same Android maths library, but only the comparison on the tablet can show it. `hypot`, `cos`, `sin` and `atan2` could differ in the same way at such a tie.
 
-**Times on the Mac** (a made-up shape of 601 points, not Edwin's): JavaScript under Hermes took 28 to 109 ms for the lines, median of 3, and 1 to 2 ms to unpack Kotlin's answer, median of 5. Kotlin on the Mac's Java took 3 to 6 ms (best of 15, first run 10 to 52 ms) for the band's share, the lines and the packing. These say nothing about the tablet's times, only that unpacking the lines costs little next to working them out.
+**Times on the Mac** (a made-up shape of 601 points, not the owner's): JavaScript under Hermes took 28 to 109 ms for the lines, median of 3, and 1 to 2 ms to unpack Kotlin's answer, median of 5. Kotlin on the Mac's Java took 3 to 6 ms (best of 15, first run 10 to 52 ms) for the band's share, the lines and the packing. These say nothing about the tablet's times, only that unpacking the lines costs little next to working them out.
 
 **Only the tablet can show:** the opening time of about 5 s, that version 9 loads, that the lines equal the JavaScript's there, and how the pictures look.
 
 ## Notes
 - **On the tablet, 1.0.20, 2026-12-23, 13:14 to 13:16** (the comparison off, the lines still in JavaScript): Edge tone opened on the big shape in 6.3 s with the pattern Lines, of which 0.9 s for the lines. With Along the lines took 2.8 s (Size Medium), 3.2 s (Fine) and 4.0 s (Fine, Density 40) after a tap. With a new band they took 7.9 s and 7.3 s. These are the numbers to compare 1.0.21 with.
 - The feature left the lines out on purpose, and named them as the follow-up when they turned out to be the next slow step. They now are.
-- **Edwin, 2026-12-23, still on 1.0.20:** "the edge fill feels slower then the shape fill, could this be the case?" and "Also in the preview it feels slower". The log agrees. With Along, Edge tone took 3.3 to 4.6 s from a tap to the result, and Shape tone 1.1 s. The lines were the difference: JavaScript worked out Edge tone's, Kotlin Shape tone's.
+- **Reported 2026-12-23, still on 1.0.20:** Edge tone seems slower than Shape tone, both in the fill and in the preview. The log agrees. With Along, Edge tone took 3.3 to 4.6 s from a tap to the result, and Shape tone 1.1 s. The lines were the difference: JavaScript worked out Edge tone's, Kotlin Shape tone's.
 
 ## On the tablet, 1.0.21 (2026-12-23, 13:58 to 13:59)
 - **Kotlin worked out all lines of Edge tone;** no fall-back in the log. Edge tone opened on the big shape in 4.0 s with the pattern Lines, against 6.3 s on 1.0.20.
@@ -89,7 +89,7 @@ Build 1.0.21 (versionCode 40) is in `MyStyle` on the tablet and pushed. It ran t
 ## Opening with Along, on 1.0.22 (2026-12-23, 14:22:52)
 - **Edge tone opened in 5.8 s** on the big shape with Along, Fine, Density 50 and Core, right after a fill. The goal was about 5 s or less, so the last box stays open. The lines took 1.2 s of it and the band 1.0 s, both in Kotlin.
 - **The made-up example is now the largest part.** The screen works it out in JavaScript before it reads the selection, and shows it until the user's own drawing is ready. It took about 2.5 s here (its band 1.6 s, its lines 0.9 s), and the reading of the selection waited for it. On the first opening of the day, with the pattern Lines, it took 1.1 s.
-- **A way out, not decided:** leave the example out on opening, and leave the two boxes empty until the drawing is ready. Opening should then take about 3.3 s here. [[FEAT-0012-The-Sample-Shows-Part-Of-Your-Own-Drawing]] says the example shows meanwhile, so this is Edwin's choice. Edwin chose it the same day; [[TASK-0095-Edge-Tone-Opens-Without-The-Made-Up-Example]] does it.
+- **A way out, not decided:** leave the example out on opening, and leave the two boxes empty until the drawing is ready. Opening should then take about 3.3 s here. [[FEAT-0012-The-Sample-Shows-Part-Of-Your-Own-Drawing]] says the example shows meanwhile, so this was open. Decided the same day: that way is taken; [[TASK-0095-Edge-Tone-Opens-Without-The-Made-Up-Example]] does it.
 
 ## Close-out, 2026-12-28
 All boxes are met. Edge tone's Kotlin lines were compared with JavaScript on the Mac only; the tablet comparison was off from 1.0.20.

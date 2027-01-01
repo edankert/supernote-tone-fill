@@ -7,7 +7,7 @@ phase:
 owner: unassigned
 created: 2026-12-17
 updated: 2026-12-24
-source: ["Edwin, 2026-12-17, about the same fault in Perspective Guides (its ISS-0009): \"this needs to be highlighted as an issue and we should not allow to create more than allowed\"", "Edwin, 2026-12-17: \"make sure the layer issue is raised for all the supernote plugins using this layer capability\""]
+source: ["Chat, 2026-12-17, about the same fault in Perspective Guides (its ISS-0009)", "Chat, 2026-12-17"]
 reported_by: "user:edwin"
 question: ""
 severity: medium
@@ -24,12 +24,12 @@ On a page that already has five layers, Tone Fill still offers to put the tone o
 
 Anyone who fills on a full page can hit this without opening the Layer page. When the page has no layer named "Tone", the Layer row starts on a new layer called "Tone". So the first Fill on a full page tries to make a sixth layer.
 
-> [!quote] As reported — 2026-12-17 (user:edwin)
-> this needs to be highlighted as an issue and we should not allow to create more than allowed
+> [!note] Reported — 2026-12-17
+> This is a fault to record. The plugin must not let anyone make more layers than the page can hold.
 >
-> make sure the layer issue is raised for all the supernote plugins using this layer capability
+> Every Supernote plugin that makes layers gets an issue for it.
 
-Edwin's first sentence was about the same fault in Perspective Guides. His second sentence asks for it to be raised in every plugin that makes layers, which is why this issue exists. The five-layer limit and the error it causes are recorded once, in the shared plugin notes: `../supernote-plugins-common/docs/reference/REF-0002-Layers.md`, section "The layers of a note page".
+The report was first about the same fault in Perspective Guides. Its second part is why this issue exists. The five-layer limit and the error it causes are recorded once, in the shared plugin notes: `../supernote-plugins-common/docs/reference/REF-0002-Layers.md`, section "The layers of a note page".
 
 This issue is not verified on the device for Tone Fill. It is filed from reading the code. The device evidence comes from Perspective Guides: `../supernote-perspective-guides/docs/issues/ISS-0009-New-Layer-Offered-When-The-Page-Has-No-Room.md`.
 

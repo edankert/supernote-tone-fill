@@ -6,7 +6,7 @@ status: merged
 owner: user:edwin
 created: 2026-12-12
 updated: 2026-12-12
-source: ["Edwin, 2026-12-12, after the first run on his Supernote: \"It all works extremely well, The only thing I think we need is to allow for top left, top right, bottom left and bottom right (diagonal) as options for the fading.\""]
+source: ["Chat, 2026-12-12, after the first run on a Supernote"]
 commit: ""
 pr: ""
 impacts: []

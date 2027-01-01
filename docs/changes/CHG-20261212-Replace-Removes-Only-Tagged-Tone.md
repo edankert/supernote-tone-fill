@@ -6,7 +6,7 @@ status: merged
 owner: user:edwin
 created: 2026-12-12
 updated: 2026-12-12
-source: ["Edwin, 2026-12-12, after a fill with build 0.1.4: \"I noticed when filling on the main layer that the selected lines are replaced with the tone\""]
+source: ["Chat, 2026-12-12, after a fill with build 0.1.4"]
 commit: "38e87997e7b38692683066ee087d97b4ad43b985"
 pr: ""
 impacts: []

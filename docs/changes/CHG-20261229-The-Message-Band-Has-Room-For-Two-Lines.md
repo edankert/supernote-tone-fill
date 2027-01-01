@@ -6,7 +6,7 @@ status: merged
 owner: user:edwin
 created: 2026-12-29
 updated: 2026-12-29
-source: ["Edwin, 2026-12-29, passed on by the Comic Panels session: \"use two lines in the other plugins too\""]
+source: ["The Comic Panels session, 2026-12-29"]
 commit: ""
 pr: ""
 impacts: []
@@ -26,7 +26,7 @@ On the two main pages, Shape tone and Edge tone, the white band under the title 
 
 ## What a user sees
 - An empty band and a band with one line have the same height as one with two lines.
-- The Tone, Shading and Shadow pages keep a band of one line, so their rows have the room. Edwin asked for this on 2026-12-29, after trying the band of two lines in another plugin.
+- The Tone, Shading and Shadow pages keep a band of one line, so their rows have the room. Required since 2026-12-29, after a trial of the band of two lines in another plugin.
 - A longer message still makes the band higher, so nothing is cut off.
 - The rows under the band on the main pages have 26 less in height; they scroll.
 
@@ -35,4 +35,4 @@ On the two main pages, Shape tone and Edge tone, the white band under the title 
 - Not seen on the tablet yet.
 
 ## Impact
-`src/Look.tsx` is a copy shared with Edwin's other plugins, and was copied again for this.
+`src/Look.tsx` is a copy shared with the owner's other plugins, and was copied again for this.

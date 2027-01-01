@@ -6,7 +6,7 @@ status: merged
 owner: user:edwin
 created: 2026-12-23
 updated: 2026-12-24
-source: ["Edwin, 2026-12-23: \"Update the edge fill and shape fill pages to support the new way the fill / cancel button location, the new status location and the how to/help functionality.\"", "Edwin, 2026-12-23: \"I agree that edge tone should no longer open the made-up ball and line in the preview.\""]
+source: ["Chat, 2026-12-23"]
 commit: "0d02c0d"
 pr: ""
 impacts: []
@@ -35,7 +35,7 @@ Shape tone and Edge tone have the same title bar as Supernote's own Sticker plug
 
 ## Verification
 - `npx jest`: 22 suites, 1044 passed; `npx tsc --noEmit` and `npm run lint` clean ([[TST-0001-Unit-Tests]]).
-- On the tablet, 2026-12-23: both main pages, the help page and two fills ([[TASK-0094-The-New-Look-Runs-On-The-Tablet]]). Edwin walked [[TST-0013-The-New-Look-And-The-Help-Page-On-Device]]: all steps but step 6 on 1.0.23, and step 6 on 1.0.26 on 2026-12-24. Pass.
+- On the tablet, 2026-12-23: both main pages, the help page and two fills ([[TASK-0094-The-New-Look-Runs-On-The-Tablet]]). The owner walked [[TST-0013-The-New-Look-And-The-Help-Page-On-Device]]: all steps but step 6 on 1.0.23, and step 6 on 1.0.26 on 2026-12-24. Pass.
 - After the changes of 1.0.26: 22 suites, 1051 tests, 0 failed.
 
 ## Impact

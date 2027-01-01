@@ -6,12 +6,12 @@ status: active
 owner: user:edwin
 created: 2026-12-30
 updated: 2026-12-30
-source: ["Edwin, 2026-12-30: \"yes, prepare the release\""]
+source: ["Chat, 2026-12-30, on preparing the release"]
 scope: feature
 level: acceptance
 entrypoint: "GitHub release page, then Settings → Apps → Plugins"
 command: ""
-last_verified: ""
+last_verified: "2026-12-30"
 covers: ["[[FEAT-0020-Tone-Fill-1-2-0-Release]]"]
 issues: []
 tasks: ["[[TASK-0123-Prepare-And-Publish-Tone-Fill-1-2-0]]"]
@@ -44,4 +44,5 @@ Release v1.2.0 is published on GitHub. The Supernote is connected to the Mac by 
 5. The tone is in the outline, and the screen closed by itself.
 
 ## Evidence
-- 2026-12-30, steps 3 to 5, Edwin: run from 14:19 to 14:31, before publishing, with the build of md5 4ffbfbef9b1a95b4e88be51ba0459fa2. The plugin list shows version 1.2.0 ("done, yes"), and seven fills went in complete. Steps 1 and 2 wait for the release page.
+- 2026-12-30, 14:42, steps 1 and 2, the agent: the file downloaded from https://github.com/edankert/supernote-tone-fill/releases/tag/v1.2.0 has md5 4ffbfbef9b1a95b4e88be51ba0459fa2 and is the same, byte for byte, as the build. The file in `MyStyle` on the Manta has that md5 too, so it was not copied again.
+- 2026-12-30, steps 3 to 5, the owner: run from 14:19 to 14:31, before publishing, with the build of md5 4ffbfbef9b1a95b4e88be51ba0459fa2. The plugin list shows version 1.2.0 (passed), and seven fills went in complete.

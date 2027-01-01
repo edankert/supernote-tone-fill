@@ -6,7 +6,7 @@ status: merged
 owner: user:edwin
 created: 2026-12-30
 updated: 2026-12-30
-source: ["Edwin, 2026-12-30, passed on by the Comic Panels session: \"can we update all plugins to use this new More below option?\""]
+source: ["The Comic Panels session, 2026-12-30"]
 commit: ""
 pr: ""
 impacts: []
@@ -33,4 +33,4 @@ The bar "▼ More below" now has bold text in its middle, under a line twice as 
 - Not seen on the tablet yet.
 
 ## Impact
-Edwin's other plugins copy `src/ListWindow.tsx` from this repo.
+The owner's other plugins copy `src/ListWindow.tsx` from this repo.

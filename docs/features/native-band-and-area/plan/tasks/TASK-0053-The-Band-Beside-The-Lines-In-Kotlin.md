@@ -7,7 +7,7 @@ phase:
 owner: unassigned
 created: 2026-12-18
 updated: 2026-12-18
-source: ["Edwin, 2026-12-18: \"we have done the probe in the persepective project write up the implementation feature instead\""]
+source: ["Chat, 2026-12-18, on writing up the native feature after the probe in Perspective Guides"]
 parent: "[[FEAT-0010-Band-And-Area-Worked-Out-In-Native-Code]]"
 effort: "L"
 due: ""

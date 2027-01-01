@@ -7,7 +7,7 @@ phase:
 owner: user:edwin
 created: 2026-12-23
 updated: 2026-12-23
-source: ["Edwin, 2026-12-23, asked whether Fill, and not only the preview, should be faster: \"yes, Fill itself should be faster too ... can we not read the page with kotlin as well?\"", "Edwin, 2026-12-23, handwritten on the test page: \"The only thing outstanding is making more of the shape visible on the page and allowing scrolling. But this needs to be made significantly faster.\""]
+source: ["Chat, 2026-12-23, on how fast Fill and the preview are", "Handwritten on the test page, 2026-12-23"]
 goal: "A fill with Replace that took 35 seconds is on the page in about 20 seconds, looks the same, never removes handwriting, and can still be undone."
 requirements: []
 tasks: ["[[TASK-0080-Kotlin-Makes-The-Strokes-And-Writes-The-Sticker]]", "[[TASK-0081-Kotlin-Reads-The-Page-And-The-Old-Tone]]", "[[TASK-0082-The-Lasso-Check-Reads-Through-Kotlin]]", "[[TASK-0083-Time-The-Faster-Fill-On-The-Tablet]]", "[[TASK-0085-Replace-Reads-Only-What-The-Lasso-Holds]]", "[[TASK-0088-Refilling-A-Shape-On-The-Tone-Layer-Is-Faster]]", "[[TASK-0089-Replace-Looks-At-The-Old-Tone-First]]", "[[TASK-0091-Nearby-Tone-Goes-Back-Without-Being-Copied]]", "[[TASK-0099-A-New-Shape-Fills-Without-Reading-The-Page]]", "[[TASK-0105-The-Findings-Of-The-Faster-Fill-Review]]"]
@@ -25,12 +25,12 @@ related: ["[[FEAT-0009-Undo-A-Fill-With-One-Tap]]", "[[FEAT-0010-Band-And-Area-W
 # Fill is much faster: Kotlin makes the strokes, and Replace no longer reads the page
 
 ## Goal
-A fill that takes 35 seconds today should be on the page in about 15 seconds or less. That number was an estimate, and it was not met: such a fill takes about 20 seconds, which Edwin found fast enough on 2026-12-24. The tone looks the same, handwriting stays, and undo still takes the fill away. Today the plugin's JavaScript makes thousands of small calls to the Supernote during a fill. The plugin's own Kotlin code will make those calls instead.
+A fill that takes 35 seconds today should be on the page in about 15 seconds or less. That number was an estimate, and it was not met: such a fill takes about 20 seconds, which was accepted as fast enough on 2026-12-24. The tone looks the same, handwriting stays, and undo still takes the fill away. Today the plugin's JavaScript makes thousands of small calls to the Supernote during a fill. The plugin's own Kotlin code will make those calls instead.
 
-> [!quote] As requested (Edwin, 2026-12-23)
-> yes, Fill itself should be faster too ... can we not read the page with kotlin as well?
+> [!note] Required — 2026-12-23
+> Fill has to become faster as well, not only the preview. Kotlin may be able to read the page too.
 
-He was asked whether Fill, and not only the preview, should be faster. On the test page he wrote the same day: "The only thing outstanding is making more of the shape visible on the page and allowing scrolling. But this needs to be made significantly faster." This feature covers the speed of Fill. The speed of the preview is [[TASK-0079-Kotlin-Works-Out-The-Lines-Of-Shape-Tone]], and what the preview shows is [[FEAT-0012-The-Sample-Shows-Part-Of-Your-Own-Drawing]]. Edwin said later that day that the movable frame of 1.0.10 "covers exactly that, the text was for a previous version".
+A remark written on the test page the same day names what was left: show a larger part of the shape, let it scroll, and make that much faster. This feature covers the speed of Fill. The speed of the preview is [[TASK-0079-Kotlin-Works-Out-The-Lines-Of-Shape-Tone]], and what the preview shows is [[FEAT-0012-The-Sample-Shows-Part-Of-Your-Own-Drawing]]. Later that day it was confirmed that the movable frame of 1.0.10 meets this; the remark was about an earlier version.
 
 ## Where the time goes
 One fill on build 1.0.10, 2026-12-23 07:47: Dots with Replace, 2,005 new strokes, 2,713 old ones removed, 4,022 items on the page. More fills are in [[TASK-0074-Build-Time-And-Look-At-Pen-Stroke-Tone-On-The-Tablet]], Handoff. The last column is a guess that the tablet has to confirm.
@@ -85,7 +85,7 @@ Rules for every task:
 - **The check of the lasso.** `lassoElements` also takes items that lie only partly in its rectangle (REF-0004, "The lasso"), while a lasso drawn by hand takes a pen stroke only when it lies wholly inside (REF-0015, "What is different"). So the check cannot be loosened.
 
 ## Acceptance
-- On the Supernote, a large fill with Replace takes about 20 s in place of 35 s. The first goal was 15 s. It was not met, the measured split is in [[TASK-0083-Time-The-Faster-Fill-On-The-Tablet]], and Edwin said on 2026-12-24: "Replace is fast enough".
+- On the Supernote, a large fill with Replace takes about 20 s in place of 35 s. The first goal was 15 s. It was not met, the measured split is in [[TASK-0083-Time-The-Faster-Fill-On-The-Tablet]], and the speed of Replace was accepted on 2026-12-24.
 - The strokes have the same points, order, tags, colours, widths and layers as with JavaScript alone.
 - Strokes made through Kotlin come back with their `tf1` tag, and the next fill with Replace finds and removes them.
 - Replace never removes handwriting.
@@ -115,7 +115,7 @@ The device check is [[TST-0012-Faster-Fill-On-Device]], walked on 1.0.27 on 2026
 - **Reading the note file in Kotlin.** It is not known where a tag sits in the file, and Replace cannot do without the tag (REF-0017, "Does a stroke's record hold its tag and the plugin's id? Not settled", which also describes the test that would settle it). The format is private too, and a firmware update may change it. Look at it again only when the note app's own share turns out to be most of the time of `getElements`.
 - **Writing the note file ourselves.** A mistake there can damage a note.
 - **Writing the sticker file ourselves.** It has not been tried, and what is missing is in REF-0004, "The sticker file".
-- **`batchUpdatePageElements` in place of the sticker.** It wrote 400 strokes in 1.71 s against 6.54 s for the sticker way (REF-0016, "Two ways to write the rebuilt strokes"), and exactly in place. But it switches undo off, and undo is what [[FEAT-0009-Undo-A-Fill-With-One-Tap]] is for. Only Edwin can reopen this.
+- **`batchUpdatePageElements` in place of the sticker.** It wrote 400 strokes in 1.71 s against 6.54 s for the sticker way (REF-0016, "Two ways to write the rebuilt strokes"), and exactly in place. But it switches undo off, and undo is what [[FEAT-0009-Undo-A-Fill-With-One-Tap]] is for. Only the owner can reopen this.
 - **The box in `recognizeResult` in place of the old strokes' points.** The Supernote does not correct that box when a stroke moves ([[TASK-0074-Build-Time-And-Look-At-Pen-Stroke-Tone-On-The-Tablet]]).
 - **Leaving out `pressures` and `flagDraw`.** That would save two of the four calls. Whether a pen without pressure needs them is not known (REF-0015, "Not known"). It may be tried only as a separate test on a scratch page, looked at and read back. The plan does not count on it.
 
@@ -123,14 +123,14 @@ The device check is [[TST-0012-Faster-Fill-On-Device]], walked on 1.0.27 on 2026
 - **Terms.** "Fill itself" is everything between the tap on Fill and the tone on the page. "Read the page" is `getElements` with the points of the old tone.
 - **Observable and verifiable.** [[TST-0012-Faster-Fill-On-Device]] measures the seconds and checks undo and handwriting.
 - **Bounded.** The look, the rules of Replace and the preview do not change.
-- **Reading chosen.** "Significantly faster" is read as about 15 s for the measured fill. Edwin did not name a number.
+- **Reading chosen.** The request for much more speed is read as about 15 s for the measured fill. No number was named.
 - **Sibling search.** No issue about the time of a fill (searched `docs/issues/` for "fill", "slow", "Kotlin"). ISS-0001 and ISS-0002 are about the screen. The time of a fill is [[RISK-0001-A-Fill-May-Take-Too-Long]].
 
 ## Impact (2026-12-23)
 Checked: [[FEAT-0009-Undo-A-Fill-With-One-Tap]], [[FEAT-0010-Band-And-Area-Worked-Out-In-Native-Code]], [[FEAT-0012-The-Sample-Shows-Part-Of-Your-Own-Drawing]], [[FEAT-0013-Tone-Drawn-As-Pen-Strokes]], [[TASK-0062-Replace-Takes-Old-Tone-Away-With-A-Lasso]], [[TASK-0067-Neighbouring-Tone-Caught-By-The-Lasso-Goes-Back-In-The-Sticker]], [[TASK-0079-Kotlin-Works-Out-The-Lines-Of-Shape-Tone]], the three risks below, `docs/ARCHITECTURE.md` and `CLAUDE.md`. The project has no `REQ-*` or `ADR-*` notes and no active phase. No conflict needs a decision before the work starts. Four points of contact:
 - **[[TASK-0079-Kotlin-Works-Out-The-Lines-Of-Shape-Tone]] changes the same files** (`src/supernote.ts`, `ToneFillGridModule.kt`, the module's version). It lands first.
 - **[[FEAT-0010-Band-And-Area-Worked-Out-In-Native-Code]] says that native code cannot speed up a fill.** That was true for shapes, where the Supernote's writing took nearly all the time. With pen strokes about half the time is calls and reading.
-- **"Every device call lives in `src/supernote.ts`"** (`CLAUDE.md`, `docs/ARCHITECTURE.md`). Kotlin will now make device calls too. They all go in one Kotlin file, and only `src/supernote.ts` starts them. [[TASK-0080-Kotlin-Makes-The-Strokes-And-Writes-The-Sticker]] updates `docs/ARCHITECTURE.md`. The sentence in `CLAUDE.md` is Edwin's to change.
+- **"Every device call lives in `src/supernote.ts`"** (`CLAUDE.md`, `docs/ARCHITECTURE.md`). Kotlin will now make device calls too. They all go in one Kotlin file, and only `src/supernote.ts` starts them. [[TASK-0080-Kotlin-Makes-The-Strokes-And-Writes-The-Sticker]] updates `docs/ARCHITECTURE.md`. The sentence in `CLAUDE.md` is the owner's to change.
 - **Undo and Replace are touched,** so [[TST-0008-Undo-A-Fill-On-Device]] and [[TST-0011-Tone-Drawn-As-Pen-Strokes-On-Device]] have to be walked on a build with this feature.
 
 ## Risks

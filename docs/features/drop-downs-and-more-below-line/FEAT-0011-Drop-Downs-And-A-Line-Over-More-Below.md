@@ -7,8 +7,8 @@ phase:
 owner: user:edwin
 created: 2026-12-19
 updated: 2026-12-28
-source: ["Edwin, 2026-12-19: \"Read /Users/Edwin/Dev/repos/supernote-plugins-common/docs/reference/REF-0009-Screen-Sizes-And-The-Supernote-Models.md (\"More below\") and REF-0008-Screens-Shared-By-The-Plugins.md (\"The drop-down\") in the same folder. Give the \"More below\" bar its top line, then copy src/DropDown.tsx and its test from supernote-composition-guides and use it for Preset, Pattern, Angle and Reach.\"","supernote-plugins-common REF-0009 Screen sizes and the Supernote models, \"The rule: on a smaller screen a page may scroll\" (/Users/Edwin/Dev/repos/supernote-plugins-common/docs/reference/REF-0009-Screen-Sizes-And-The-Supernote-Models.md)","supernote-plugins-common REF-0008 Screens shared by the plugins, \"The drop-down: one value from a list, picked in place\" (/Users/Edwin/Dev/repos/supernote-plugins-common/docs/reference/REF-0008-Screens-Shared-By-The-Plugins.md)"]
-goal: "Preset, Pattern, Angle and Reach each show their value in one box that opens a list, as in Edwin's other plugins, and the \"▼ More below\" bar has a black line along its top, so it no longer reads as a label lying on a row."
+source: ["Chat, 2026-12-19", "supernote-plugins-common REF-0009 Screen sizes and the Supernote models, \"The rule: on a smaller screen a page may scroll\" (/Users/Edwin/Dev/repos/supernote-plugins-common/docs/reference/REF-0009-Screen-Sizes-And-The-Supernote-Models.md)", "supernote-plugins-common REF-0008 Screens shared by the plugins, \"The drop-down: one value from a list, picked in place\" (/Users/Edwin/Dev/repos/supernote-plugins-common/docs/reference/REF-0008-Screens-Shared-By-The-Plugins.md)"]
+goal: "Preset, Pattern, Angle and Reach each show their value in one box that opens a list, as in the owner's other plugins, and the \"▼ More below\" bar has a black line along its top, so it no longer reads as a label lying on a row."
 requirements: []
 tasks: ["[[TASK-0065-A-Black-Line-Along-The-Top-Of-The-More-Below-Bar]]", "[[TASK-0066-Drop-Downs-For-Preset-Pattern-Angle-And-Reach]]", "[[TASK-0108-The-Findings-Of-The-Drop-Down-Review]]", "[[TASK-0116-The-More-Below-Bar-Has-Bold-Text-In-The-Middle]]"]
 release: ""
@@ -27,10 +27,10 @@ related: ["[[TST-0009-Drop-Downs-And-The-More-Below-Bar-On-Device]]", "[[TASK-00
 ## Goal
 Four rows of Tone Fill's pages stop being rows of buttons and become drop-downs: a box that shows the chosen value with ▾, and a tap opens the list of choices. They are Preset, Pattern and Angle on the Tone page and Reach on the Shading page. Separately, the "▼ More below" bar at the foot of a long list gets a black line along its top, across the whole screen.
 
-Both changes bring Tone Fill in line with two rules Edwin set for all his plugins on 2026-12-19. They are written down in another repository, supernote-plugins-common: REF-0009 "Screen sizes and the Supernote models" holds the bar rule, and REF-0008 "Screens shared by the plugins" holds the drop-down rule. The paths are in `source`.
+Both changes bring Tone Fill in line with two rules set for all of these plugins on 2026-12-19. They are written down in another repository, supernote-plugins-common: REF-0009 "Screen sizes and the Supernote models" holds the bar rule, and REF-0008 "Screens shared by the plugins" holds the drop-down rule. The paths are in `source`.
 
-> [!quote] As asked (Edwin, 2026-12-19)
-> Read /Users/Edwin/Dev/repos/supernote-plugins-common/docs/reference/REF-0009-Screen-Sizes-And-The-Supernote-Models.md ("More below") and REF-0008-Screens-Shared-By-The-Plugins.md ("The drop-down") in the same folder. Give the "More below" bar its top line, then copy src/DropDown.tsx and its test from supernote-composition-guides and use it for Preset, Pattern, Angle and Reach.
+> [!note] Required — 2026-12-19
+> Follow the two rules in supernote-plugins-common: "More below" in REF-0009 and "The drop-down" in REF-0008. First the "More below" bar gets a line at its top. Then `src/DropDown.tsx` and its test come over from supernote-composition-guides, for Preset, Pattern, Angle and Reach.
 
 ## Scope
 In scope:
@@ -60,7 +60,7 @@ Out of scope:
 The tablet check is [[TST-0009-Drop-Downs-And-The-More-Below-Bar-On-Device]].
 
 - **The drop-downs:** steps 1 to 9 held on 2026-12-24 with build 1.0.27, and step 4 as written on 2026-12-28 with build 1.0.29.
-- **The line over "▼ More below" was not looked at on a tablet** (steps 10 to 13). No page of Tone Fill is known to run past the bottom of the A5 X2, and on 2026-12-28 Edwin said "no" to setting the tablet to the Nomad's screen size for it. The line is drawn by `src/ListWindow.tsx`, the file the other plugins use too.
+- **The line over "▼ More below" was not looked at on a tablet** (steps 10 to 13). No page of Tone Fill is known to run past the bottom of the A5 X2, and on 2026-12-28 it was decided not to set the tablet to the Nomad's screen size for it. The line is drawn by `src/ListWindow.tsx`, the file the other plugins use too.
 
 The full run of 2026-12-28 is the last line of [[TST-0001-Unit-Tests]]: 22 suites and 1106 tests, 0 failed, with `npx tsc --noEmit` and `npm run lint` clean.
 
@@ -71,7 +71,7 @@ The full run of 2026-12-28 is the last line of [[TST-0001-Unit-Tests]]: 22 suite
 | --- | --- | --- |
 | [[TST-0001-Unit-Tests]] fails when the four rows are wired wrongly | refuted: with picks doing nothing or setting the wrong thing, and greyed rows taking taps, every behaviour test passed | Tests on the real pages, [[TASK-0108-The-Findings-Of-The-Drop-Down-Review]] |
 | The same for the "▼ More below" bar | holds only because the shared file's hash changes; no test looked at the bar | Tests in the same task |
-| The line over "▼ More below", and a list that opens upward | hold in the code and in a test that opened the real pages; not seen on a tablet | Edwin said "no" to the smaller screen size |
+| The line over "▼ More below", and a list that opens upward | hold in the code and in a test that opened the real pages; not seen on a tablet | the smaller screen size was declined, 2026-12-28 |
 | Every other criterion and scope line | holds | |
 
 Not followed up, all in the files shared with the other plugins:
@@ -89,7 +89,7 @@ Not followed up, all in the files shared with the other plugins:
 
 ## Open questions
 1. **What the Preset box says when no preset is chosen.** The shared drop-down shows an empty box when its value is not one of its choices. Default chosen: the empty box, with no tick in the open list. It matches the row of buttons, which showed no button black. A word such as "Own" in the box would need a change to `src/DropDown.tsx` in Composition Guides first (a text for "nothing chosen"), then the copy here.
-2. **How to see the bar and a list opening upward on Edwin's tablet.** On the A5 X2 every Tone Fill page fits the screen ([[TST-0005-Shadows-And-The-Light-On-Device]], step 16), so "▼ More below" never shows, and no drop-down sits low enough to open upward. Default chosen: [[TST-0009-Drop-Downs-And-The-More-Below-Bar-On-Device]] makes those steps optional. They shrink the tablet's screen to the Nomad's size over USB with `adb shell wm size 1404x1872`, and put it back with `adb shell wm size reset`. They run only if Edwin agrees to that change on his tablet. **Edwin, 2026-12-28:** "no".
+2. **How to see the bar and a list opening upward on the owner's tablet.** On the A5 X2 every Tone Fill page fits the screen ([[TST-0005-Shadows-And-The-Light-On-Device]], step 16), so "▼ More below" never shows, and no drop-down sits low enough to open upward. Default chosen: [[TST-0009-Drop-Downs-And-The-More-Below-Bar-On-Device]] makes those steps optional. They shrink the tablet's screen to the Nomad's size over USB with `adb shell wm size 1404x1872`, and put it back with `adb shell wm size reset`. They run only if that change on the owner's tablet is agreed. **Decided 2026-12-28:** the change is not made.
 
 ## Links
 - Tasks: [[TASK-0065-A-Black-Line-Along-The-Top-Of-The-More-Below-Bar]], [[TASK-0066-Drop-Downs-For-Preset-Pattern-Angle-And-Reach]]

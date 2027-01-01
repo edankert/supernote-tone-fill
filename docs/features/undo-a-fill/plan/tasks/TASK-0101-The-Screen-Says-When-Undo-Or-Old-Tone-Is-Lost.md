@@ -7,7 +7,7 @@ phase:
 owner: unassigned
 created: 2026-12-28
 updated: 2026-12-28
-source: ["Independent review of FEAT-0009 and FEAT-0013, round 1, 2026-12-28, on 2465940", "Edwin, 2026-12-28: \"yes, start the final reviews\""]
+source: ["Independent review of FEAT-0009 and FEAT-0013, round 1, 2026-12-28, on 2465940", "Chat, 2026-12-28, on starting the final reviews"]
 parent: "[[FEAT-0009-Undo-A-Fill-With-One-Tap]]"
 effort: "S"
 due: ""
@@ -28,7 +28,7 @@ When the Supernote refuses a step of a fill, the screen can close as if all went
 4. **Nearby tone went with the old tone and cannot be put back.** The implementer noticed this one. The message says "Could not remove the old tone, so the new tone was added to it.", though the old tone was removed and it is the nearby tone that is gone.
 
 ## Decided afterwards
-Edwin, 2026-12-28, on hearing of these cases: "I don't want the screen to stay open in any case […] having no undo is not such a big deal either." So [[TASK-0104-The-Screen-Always-Closes-After-Fill]] replaces what this task says about the screen staying open and about the sentence on undo. What stays from this task: the second try at closing the selection, the report instead of a throw once old tone is gone, and the undo steps in the stand-in. The reasons for lost old tone and nearby tone go to the device log only.
+Decided 2026-12-28, for all these cases: the screen never stays open, and a fill without undo is acceptable. So [[TASK-0104-The-Screen-Always-Closes-After-Fill]] replaces what this task says about the screen staying open and about the sentence on undo. What stays from this task: the second try at closing the selection, the report instead of a throw once old tone is gone, and the undo steps in the stand-in. The reasons for lost old tone and nearby tone go to the device log only.
 
 ## The change
 1. After placing, closing the selection is tried once more after `LASSO_WAIT_MS`. When it is refused again, the fill reports a new undo way, `unsure`: the marks are on the page and in their place. It is handled as `works` is everywhere else (save, layer back, no reload), but the screen stays open and adds "Undo may not take this fill away."

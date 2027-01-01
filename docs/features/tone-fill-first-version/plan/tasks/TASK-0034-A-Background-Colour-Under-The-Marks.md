@@ -7,7 +7,7 @@ phase:
 owner: user:edwin
 created: 2026-12-14
 updated: "2026-12-17"
-source: ["Edwin, 2026-12-14, after trying build 0.1.13: \"I think we are missing now all the fill options, we don't allow to set for different back and foreground colours, I thought this was usually a thing for manga shades where the back ground can be light grey and the foreground white or dark grey or black ... using dots or stripes and the stripes can have different directions? Or is it only dots? Review and suggest if this would be useful / needed to make sure this solution can work for all the intended use-cases.\"", "Edwin, 2026-12-14, on the suggestion: \"Let's make the solid background as suggested.\""]
+source: ["Chat, 2026-12-14, after trying build 0.1.13, on separate background and foreground colours", "Chat, 2026-12-14, on the suggested solid background"]
 parent: "[[FEAT-0001-Tone-Fill-First-Version]]"
 effort: "M"
 due: ""
@@ -21,7 +21,7 @@ tests: ["[[TST-0001-Unit-Tests]]", "[[TST-0002-Tone-Fill-On-Device]]"]
 
 The Tone page of Shape tone gets a new row, Background: None, White, Light grey, Dark grey or Black. With a colour chosen, a fill first covers the area with that colour and then draws the pattern's marks on top, in one fill. Today that takes two fills: Solid in the background colour, then the pattern with "Old tone: Keep".
 
-Edwin's words are in `source`. The suggestion he accepted is in the handoff of [[TASK-0004-Run-The-First-Build-On-A-Supernote]] ("Background colour under the marks"). It depends on [[TASK-0033-A-Fill-And-The-Sleep-Of-The-Tablet]] only because both change `drawTone` and `App.tsx`; this task starts when that one is committed.
+The accepted suggestion is in the handoff of [[TASK-0004-Run-The-First-Build-On-A-Supernote]] ("Background colour under the marks"). It depends on [[TASK-0033-A-Fill-And-The-Sleep-Of-The-Tablet]] only because both change `drawTone` and `App.tsx`; this task starts when that one is committed.
 
 What it is for:
 - Light marks on a dark area: white dots on black for a night sky or snow, white lines for rain or the shine on dark hair.
@@ -48,7 +48,7 @@ What it is for:
 
 Files: `src/plan.ts`, `__tests__/plan.test.ts`, `src/tone.ts` and `__tests__/tone.test.ts` only if the Solid marks need a new entry point, `src/supernote.ts`, `App.tsx`, the README (the Tone page's rows), [[FEAT-0001-Tone-Fill-First-Version]] (the table of rows), [[TST-0002-Tone-Fill-On-Device]] (new steps), and one picture made with the real code, `docs/images/background-under-marks.png`: dots, lines and crossed lines in Black and in White over each background colour, with and without Form shading, each panel with its count of marks.
 
-Constraints: only the coordinator builds, with `npm run build:plugin`, copies the build with `npm run install:device` and tells Edwin the version. Other plugins and artists are named only in notes under `docs/`. Never write "shape tool". No temporary scripts in the repo. Every new or changed row text is within `ROW_DESCRIPTION_MAX` (85 characters), with a unit test that says so. `App.tsx` has no automated test: the logic goes in `src/plan.ts` with tests, and each changed path in `App.tsx` is read twice. The Tone page must still fit or scroll as it does today; the Outcome gives the figures.
+Constraints: only the coordinator builds, with `npm run build:plugin`, copies the build with `npm run install:device` and tells the owner the version. Other plugins and artists are named only in notes under `docs/`. Never write "shape tool". No temporary scripts in the repo. Every new or changed row text is within `ROW_DESCRIPTION_MAX` (85 characters), with a unit test that says so. `App.tsx` has no automated test: the logic goes in `src/plan.ts` with tests, and each changed path in `App.tsx` is read twice. The Tone page must still fit or scroll as it does today; the Outcome gives the figures.
 
 ## Not in this task
 - A background for Edge tone.
@@ -71,7 +71,7 @@ Constraints: only the coordinator builds, with `npm run build:plugin`, copies th
 - [x] Without a background every mark is as before: the fingerprint tests pass untouched (step 10). Evidence: no fingerprint test was changed and all pass; test "without a background sends the same marks in the same order and colour as before".
 - [x] The picture `docs/images/background-under-marks.png` is made with the real code. Evidence: made by a temporary script outside the repo that calls `fillMarks`, `fillGroups` and `drawnGroups`.
 - [x] `npm test`, `npx tsc --noEmit` and `npx eslint src App.tsx index.js __tests__` are clean. Evidence: see the Outcome.
-- [x] On the Supernote: white dots on a Black background and black lines on a Light grey background look as on the sample, the marks lie over the background, and Replace removes both. [[TST-0002-Tone-Fill-On-Device]] has the steps. Evidence: [[TST-0002-Tone-Fill-On-Device]] steps 49 and 51, 2026-12-15. Step 49 (Edge tone, Edwin: "Step 49 works correctly"): white dots over a Dark grey background, then black dots over Light grey, and the second fill with Replace removed the first fill's grey and dots. Step 51 (Shape tone, Edwin: "That is all correct"): black dots over a Light grey background. The colours differ a little from the ones named here (Dark grey instead of Black, dots instead of lines), and the code path is the same for every colour pair.
+- [x] On the Supernote: white dots on a Black background and black lines on a Light grey background look as on the sample, the marks lie over the background, and Replace removes both. [[TST-0002-Tone-Fill-On-Device]] has the steps. Evidence: [[TST-0002-Tone-Fill-On-Device]] steps 49 and 51, 2026-12-15. Step 49 (Edge tone, passed): white dots over a Dark grey background, then black dots over Light grey, and the second fill with Replace removed the first fill's grey and dots. Step 51 (Shape tone, passed): black dots over a Light grey background. The colours differ a little from the ones named here (Dark grey instead of Black, dots instead of lines), and the code path is the same for every colour pair.
 
 ## Outcome
 

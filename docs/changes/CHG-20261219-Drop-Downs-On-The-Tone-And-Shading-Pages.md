@@ -6,7 +6,7 @@ status: merged
 owner: user:edwin
 created: 2026-12-28
 updated: 2026-12-28
-source: ["Edwin, 2026-12-19: \"Give the \"More below\" bar its top line, then copy src/DropDown.tsx and its test from supernote-composition-guides and use it for Preset, Pattern, Angle and Reach.\""]
+source: ["Chat, 2026-12-19, on the drop-down and the line over \"More below\""]
 commit: "b8fb15f"
 pr: ""
 impacts: []
@@ -32,8 +32,8 @@ Since build 1.0.3 (2026-12-19) these four rows show one box with the chosen valu
 
 ## Verification
 - [[TST-0001-Unit-Tests]], with tests that pick from each list on the real pages since 2026-12-28.
-- Steps 1 to 9 of [[TST-0009-Drop-Downs-And-The-More-Below-Bar-On-Device]] on 1.0.27, 2026-12-24. The line over "▼ More below" was not seen on a tablet; Edwin said "no" to the smaller screen size for it.
+- Steps 1 to 9 of [[TST-0009-Drop-Downs-And-The-More-Below-Bar-On-Device]] on 1.0.27, 2026-12-24. The line over "▼ More below" was not seen on a tablet; the smaller screen size that would show it was declined.
 - Two review rounds, on the feature note. Approved on 2026-12-28.
 
 ## Impact
-`src/DropDown.tsx` is a copy shared with Edwin's other plugins. `__tests__/shared-files.test.ts` fails when it changes here.
+`src/DropDown.tsx` is a copy shared with the owner's other plugins. `__tests__/shared-files.test.ts` fails when it changes here.

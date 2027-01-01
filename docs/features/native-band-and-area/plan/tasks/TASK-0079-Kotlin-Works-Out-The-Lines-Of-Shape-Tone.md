@@ -7,7 +7,7 @@ phase:
 owner: unassigned
 created: 2026-12-23
 updated: 2026-12-28
-source: ["Edwin, 2026-12-22: \"I have filled the rectangle, the previews were alsoe very slow. Can we do something about that?\""]
+source: ["Chat, 2026-12-22, after filling a rectangle, on slow previews"]
 parent: "[[FEAT-0010-Band-And-Area-Worked-Out-In-Native-Code]]"
 effort: "L"
 due: ""
@@ -21,7 +21,7 @@ tests: ["[[TST-0001-Unit-Tests]]", "[[TST-0010-The-Sample-From-Your-Own-Drawing-
 
 With the preset "Loose pen" the sample still follows a tap only after 4 to 5 seconds. Nearly all of that time goes to working out the lines in JavaScript. After this task the plugin's Kotlin module works them out, as it already does for the closed area, and the lines stay the same.
 
-**Measured on the tablet, build 1.0.10, 2026-12-23** (Edwin's run, read from the log):
+**Measured on the tablet, build 1.0.10, 2026-12-23** (the owner's run, read from the log):
 
 | What | Working out the lines | Tap to result |
 |---|---|---|
@@ -53,7 +53,7 @@ Constraints:
 - [x] The module's version goes up on both sides (`ToneFillNative.VERSION`, `NATIVE_VERSION`).
 - [x] Changing one rule in Kotlin makes a JUnit test fail. This is tried once, restored, and written in Notes.
 - [x] `npm test`, `npx tsc --noEmit`, `npm run lint` and `cd android && sh ./gradlew :app:testDebugUnitTest` pass, and [[TST-0001-Unit-Tests]] has the run.
-- [x] On the tablet: "Loose pen" on Edwin's rectangle shows its result in about 2 seconds or less ("tap to result"), and the comparison says that no line differs.
+- [x] On the tablet: "Loose pen" on the owner's rectangle shows its result in about 2 seconds or less ("tap to result"), and the comparison says that no line differs.
 
 ## Notes
 - **On the tablet, 1.0.11, 2026-12-23:** "Loose pen" showed its result in 1,377 ms with Size Medium and 1,627 ms with Size Fine ("tap to result"), in place of 4 to 5 s. Going back to a setting already tried took 513 ms, and Dots 0.6 to 1.1 s. The one comparison after the start had 247 lines on both sides and none differed. It ran on the plain Lines pattern, so the lines of "Loose pen" themselves are compared on the Mac only.
@@ -87,11 +87,11 @@ The module works out the lines of Shape tone and of its background, and the scre
 
 ## Handoff
 
-**2026-12-23, 08:48. Every box is ticked. It stays open for the walk of [[TST-0010-The-Sample-From-Your-Own-Drawing-On-Device]], which covers it.** Edwin used 1.0.11 on the tablet, and "Loose pen" answered in 1.4 to 1.6 s. The numbers are in Notes.
+**2026-12-23, 08:48. Every box is ticked. It stays open for the walk of [[TST-0010-The-Sample-From-Your-Own-Drawing-On-Device]], which covers it.** The owner used 1.0.11 on the tablet, and "Loose pen" answered in 1.4 to 1.6 s. The numbers are in Notes.
 
-- **After this task:** Fill itself becomes faster, planned in [[FEAT-0014-Fill-Is-Much-Faster]] (commit c3debcf). Edwin, 2026-12-23: "yes, Fill itself should be faster too ... can we not read the page with kotlin as well?" It starts after this task, because both change `src/supernote.ts` and `ToneFillGridModule.kt`. Steps 1 and 2 of [[TASK-0080-Kotlin-Makes-The-Strokes-And-Writes-The-Sticker]] should go into the same build as this task, 1.0.11, so that Edwin needs one tablet session.
-- **Answered by Edwin, 2026-12-23:** the picture of the whole area with its movable frame (1.0.10) is what he meant by "making more of the shape visible on the page and allowing scrolling": "the picture with the movable frame covers exactly that, the text was for a previous version". He also wants both boxes a little smaller: [[TASK-0084-The-Two-Preview-Boxes-Are-A-Little-Smaller]], for the same build.
-- **Set aside:** smaller preview boxes to win time. Edwin asked for them only "if this makes it faster", and they would win hardly anything, because the lines are worked out for the whole area.
+- **After this task:** Fill itself becomes faster, planned in [[FEAT-0014-Fill-Is-Much-Faster]] (commit c3debcf). Required 2026-12-23: Fill itself becomes faster too, and Kotlin reads the page if it can. It starts after this task, because both change `src/supernote.ts` and `ToneFillGridModule.kt`. Steps 1 and 2 of [[TASK-0080-Kotlin-Makes-The-Strokes-And-Writes-The-Sticker]] should go into the same build as this task, 1.0.11, so that the owner needs one tablet session.
+- **Made clear 2026-12-23:** the picture of the whole area with its movable frame (1.0.10) is what the request for a larger visible part of the shape with scrolling meant; that request was written for an earlier version. Both boxes also become a little smaller: [[TASK-0084-The-Two-Preview-Boxes-Are-A-Little-Smaller]], for the same build.
+- **Set aside:** smaller preview boxes to win time. They were wanted only as a way to win speed, and they would win hardly anything, because the lines are worked out for the whole area.
 
 ## Close-out, 2026-12-28
 All boxes are met. The lines of "Loose pen" were compared with JavaScript on the Mac only; the tablet comparison ran on the plain Lines pattern.

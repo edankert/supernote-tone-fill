@@ -7,7 +7,7 @@ phase:
 owner: agent
 created: 2026-12-17
 updated: 2026-12-17
-source: ["Edwin, 2026-12-17: \"I am quite confident we tested all the different scenarios, how come we have now over 90 steps to validate, do they test the same scenarios but with different styles? Can you check to see which ones are duplicates? Also, why do I need to do these tests, can you check which ones can be automated?\"", "Edwin, 2026-12-17, on the proposal to give the four checks the unit tests' command and a list of hand steps: \"yes, go ahead with the rewrite\""]
+source: ["Chat, 2026-12-17, on the number of steps checked by hand", "Chat, 2026-12-17, on the proposal to give the four checks the unit tests' command and a list of hand steps"]
 parent: "[[FEAT-0001-Tone-Fill-First-Version]]"
 effort: "M"
 due: ""
@@ -19,7 +19,7 @@ tests: ["[[TST-0001-Unit-Tests]]"]
 
 # The device checks keep only the steps the tablet alone can show
 
-The four device checks, TST-0002 to TST-0005, have 95 steps between them. Read against the unit tests on 2026-12-17, 29 steps repeat another step with only another pattern, angle or light, 2 test Repeat tone, which is gone, and 45 check maths or screen texts a unit test already checks. Only 18 need the tablet, and Edwin has already confirmed 10 of them. After this task each check runs the unit tests as its `command:` and lists in `hand_steps` only the steps a person must do on the tablet, as `tools/instructions/TESTING.md` ("Unit test replacement", "When to remove") allows. No step is deleted.
+The four device checks, TST-0002 to TST-0005, have 95 steps between them. Read against the unit tests on 2026-12-17, 29 steps repeat another step with only another pattern, angle or light, 2 test Repeat tone, which is gone, and 45 check maths or screen texts a unit test already checks. Only 18 need the tablet, and 10 of them have already passed there. After this task each check runs the unit tests as its `command:` and lists in `hand_steps` only the steps a person must do on the tablet, as `tools/instructions/TESTING.md` ("Unit test replacement", "When to remove") allows. No step is deleted.
 
 ## Definition of Done
 - [x] Each of TST-0002 to TST-0005 has the `command:` that runs the unit tests (as TST-0001 does) and a `hand_steps` list holding only its device steps, in the form `TESTING.md` gives.

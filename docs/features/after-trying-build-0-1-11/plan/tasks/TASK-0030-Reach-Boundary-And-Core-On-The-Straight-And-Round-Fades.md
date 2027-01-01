@@ -7,7 +7,7 @@ phase:
 owner: user:edwin
 created: 2026-12-14
 updated: 2026-12-17
-source: ["Edwin, 2026-12-14, on the suggested Shading row: \"Why do boundary reach and core only influence form, they should also be able to influence flat? Evaluate each of them and suggest.\"", "Edwin, 2026-12-14: \"Flat with light at the front, can we not then have the shade radiant out from the middle or is this too much like the shape?\""]
+source: ["Chat, 2026-12-14, on the suggested Shading row", "Chat, 2026-12-14"]
 parent: "[[FEAT-0005-Fixes-After-Trying-Build-0-1-11]]"
 effort: "M"
 due: ""
@@ -21,7 +21,7 @@ tests: ["[[TST-0001-Unit-Tests]]"]
 
 The straight fade and the round fade in `src/tone.ts` take the shadow's profile (Reach, Boundary and Core) as the Lit and Outline fades already do. Nothing on the screen changes in this task. It is the tone maths that [[TASK-0031-The-Shading-Page]] needs, so that "Flat" shading can have a Reach, a hard edge and a core shadow like "Form".
 
-Why: Edwin asked why Boundary, Reach and Core would act on Form only, and said they should also act on Flat. He also asked for Flat with the light at Front to shade outward from the middle. Both words are in `source`. Flat with a side light will be the straight fade, and Flat with the light at Front the round fade ([[TASK-0031-The-Shading-Page]], "What each choice draws"). So both fades need the profile. The decision is recorded on [[FEAT-0005-Fixes-After-Trying-Build-0-1-11]], "Decided: the Shading page and the name Shape tone".
+Why: Required since 2026-12-14: Boundary, Reach and Core act on Flat as well as on Form, and Flat with the light at Front shades outward from the middle. Flat with a side light will be the straight fade, and Flat with the light at Front the round fade ([[TASK-0031-The-Shading-Page]], "What each choice draws"). So both fades need the profile. The decision is recorded on [[FEAT-0005-Fixes-After-Trying-Build-0-1-11]], "Decided: the Shading page and the name Shape tone".
 
 Terms used here:
 - **Profile**: the `ShadowProfile` in `src/tone.ts`, made of Reach, Boundary and Core.
@@ -30,7 +30,7 @@ Terms used here:
 
 Files: `src/tone.ts`, `__tests__/tone.test.ts`, `docs/images/flat-shading.png` (new).
 
-Constraints (from [[FEAT-0005-Fixes-After-Trying-Build-0-1-11]], "Constraints every task carries"): only the coordinator builds, with `npm run build:plugin` (never `./buildPlugin.sh` alone), at this task's close-out, copies the build with `npm run install:device` and tells Edwin the version. Other plugins and artists are named only in notes under `docs/`: not in the README, the code, its comments or the screen texts. The Supernote's feature for straight lines is "Smart Straight Line"; never write "shape tool". No temporary scripts in the repo: a picture or a measurement is made by a script outside the repo that imports the real code.
+Constraints (from [[FEAT-0005-Fixes-After-Trying-Build-0-1-11]], "Constraints every task carries"): only the coordinator builds, with `npm run build:plugin` (never `./buildPlugin.sh` alone), at this task's close-out, copies the build with `npm run install:device` and tells the owner the version. Other plugins and artists are named only in notes under `docs/`: not in the README, the code, its comments or the screen texts. The Supernote's feature for straight lines is "Smart Straight Line"; never write "shape tool". No temporary scripts in the repo: a picture or a measurement is made by a script outside the repo that imports the real code.
 
 ## What the code does today
 - `Fade.profile` is read only by `wallField`, which makes the Outline and Lit fades. Its helper `profiled` gives the field `hard` and `flatShares` (from `flatSharesOf`) when the profile is not plain (`isPlainProfile`).
@@ -107,7 +107,7 @@ What looks wrong in the picture:
 - **Flat with Front on the L-shaped pipe does not follow the pipe.** The round fade measures from the middle of the pipe's bounding box, not from the pipe's middle line. So the two arm ends and the outer corner are dark, and the inner side of the bend is light. With Hard, a white elliptical bite cuts into the bend (row "Flat, light Front", Hard, pipe columns).
 - **Flat with Front on the rectangle, Soft, reads as four dark corners.** The middle of each side lies at s ≈ 0.29, so at Reach Half its share is only 0.42. The corners, at s = 0, are darkest. Hard hides this, because every point under s = r gets the full tone.
 - **On the ball, Flat with Front and Form with Front look nearly the same.** On a circle the round fade and the Outline maths measure almost the same thing. They differ only on the rectangle and the pipe.
-- **Flat with ↖ on the pipe tones only the outer part of the upright arm.** The level arm lies wholly on the lit side, because the straight fade runs over the whole bounding box. That is the rule, but Edwin may read it as a missing shadow.
+- **Flat with ↖ on the pipe tones only the outer part of the upright arm.** The level arm lies wholly on the lit side, because the straight fade runs over the whole bounding box. That is the rule, but the owner may read it as a missing shadow.
 - **The round fade with Lines and Soft with Core has ragged band edges.** Each line ends at its own threshold round the ring, as the Lit and Outline fades do (TASK-0022's pictures).
 - **Core on the straight fade with lines across it looks right.** There are no doubled or crowded lines at the split. This was checked at 2.5 times the size for Soft and Hard with Core (row "Flat, light ↖", Soft + Core, rectangle Lines).
 

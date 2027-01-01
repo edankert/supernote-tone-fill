@@ -7,7 +7,7 @@ phase:
 owner: unassigned
 created: 2026-12-24
 updated: 2026-12-24
-source: ["Edwin, 2026-12-24, on 1.0.24: \"have the help screen up (note it takes some time to create so the ? button doesn't look very responsive)\""]
+source: ["Chat, 2026-12-24, on 1.0.24, on the time the help page takes to open"]
 parent: "[[FEAT-0015-The-Screens-Look-Like-Supernotes-Own-Plugin]]"
 effort: "S"
 due: ""

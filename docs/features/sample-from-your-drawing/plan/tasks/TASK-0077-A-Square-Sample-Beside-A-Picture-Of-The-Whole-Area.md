@@ -7,7 +7,7 @@ phase:
 owner: unassigned
 created: 2026-12-22
 updated: 2026-12-24
-source: ["Edwin, 2026-12-22: \"The intention was to have a square (or close to a square) sample and an image of the full sample to guide what is visible in the view port and allow navigation, like was suggested previously (these can be shown at the top?\""]
+source: ["Chat, 2026-12-22"]
 parent: "[[FEAT-0012-The-Sample-Shows-Part-Of-Your-Own-Drawing]]"
 effort: "M"
 due: ""
@@ -21,7 +21,7 @@ tests: ["[[TST-0010-The-Sample-From-Your-Own-Drawing-On-Device]]"]
 
 The Sample row shows two square boxes side by side. The left one, the *overview*, is a small picture of the whole area (Shape tone) or of all the lines with their tone (Edge tone). A frame on it marks the part that the right one, the sample, shows at actual size. A tap or a drag on the overview moves the frame, and the sample follows.
 
-Until now the sample was a strip of 1807 × 180 page pixels. It was kept that low so that no page would scroll. The overview was written down on [[FEAT-0012-The-Sample-Shows-Part-Of-Your-Own-Drawing]] as an option for later, so Edwin never got it. This task replaces the strip and builds the overview.
+Until now the sample was a strip of 1807 × 180 page pixels. It was kept that low so that no page would scroll. The overview was written down on [[FEAT-0012-The-Sample-Shows-Part-Of-Your-Own-Drawing]] as an option for later, so the owner never got it. This task replaces the strip and builds the overview.
 
 Constraints: other plugins are named only in notes under `docs/`, never in the code, its comments, the README or the screen texts. Never write "shape tool". No new package. Only the main session builds and commits.
 
@@ -45,7 +45,7 @@ Constraints: other plugins are named only in notes under `docs/`, never in the c
 - [x] On the tablet: the steps of [[TST-0010-The-Sample-From-Your-Own-Drawing-On-Device]] for the overview. Evidence: [[TST-0010-The-Sample-From-Your-Own-Drawing-On-Device]], Evidence, the walk on build 1.0.27, 2026-12-24: steps 13 to 20 held, and the drags on the overview logged "moved 1 time" to "moved 17 times" (step 21).
 
 ## Decided, with the reason
-- **600 page pixels a side, though some pages will then scroll.** The row grows from about 216 to about 356 layout units. The Tone page of Edge tone was already full, so about one or two of its rows go under "▼ More below". The two boxes stay in sight while the rows scroll. Edwin said on 2026-12-20 that the sample is not big enough, so its size comes first. One constant changes it.
+- **600 page pixels a side, though some pages will then scroll.** The row grows from about 216 to about 356 layout units. The Tone page of Edge tone was already full, so about one or two of its rows go under "▼ More below". The two boxes stay in sight while the rows scroll. The sample was reported as too small on 2026-12-20, so its size comes first. One constant changes it.
 - **The overview is left of the sample,** so the eye goes from the whole to the part. The name and text stay at the far left, as on every other row.
 - **The tone in the overview comes with [[TASK-0078-Kotlin-Draws-The-Tone-In-Both-Pictures]].** After this task alone the overview shows only the user's lines and the frame. No build is made between the two.
 

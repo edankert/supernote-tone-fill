@@ -7,7 +7,7 @@ phase:
 owner: unassigned
 created: 2026-12-17
 updated: 2026-12-24
-source: ["Edwin, 2026-12-17, during TST-0002 step 35: \"Close gaps and Inner shapes, choices turned black lateish\""]
+source: ["Chat, 2026-12-17, during TST-0002 step 35"]
 reported_by: "user:Edwin"
 question: ""
 severity: medium
@@ -22,8 +22,8 @@ tests: ["[[TST-0002-Tone-Fill-On-Device]]", "[[TST-0007-Band-And-Area-Worked-Out
 ## Problem
 On Shape tone's main screen, a tap on Close gaps or Inner shapes turns black only after 1.6 to 2.7 seconds on an outline a third of the page wide. Every tap on those two rows finds the closed area again, and that search is one long piece of work, so the screen does not redraw until it ends. Anyone who taps those rows sees it; several taps in a row pile up.
 
-> [!quote] As reported — 2026-12-17 (user:Edwin)
-> Close gaps and Inner shapes, choices turned black lateish
+> [!note] Reported — 2026-12-17
+> A tapped choice of "Close gaps" or "Inner shapes" turns black only after a delay.
 
 ## Repro
 1. Draw a closed freehand outline about a third of the page wide, lasso it and tap "Shape tone".
@@ -37,7 +37,7 @@ Each tapped choice turns black at once, before anything else on the screen chang
 Each tap finds the closed area again (`screen: area`), 1.6 to 2.7 s for an outline of 872 points, and the choice turns black only after that. Going back to a choice already tried (Off after Small) works the area out again, because the screen keeps only the latest area. Six taps in a row took 9.7 s to their result. The Tone and Shading pages are not affected: their taps took 192 to 417 ms.
 
 ## Evidence
-- [[TST-0002-Tone-Fill-On-Device]] Evidence, step 35, 2026-12-17, build 1.0.0 (versionCode 19), Edwin's A5 X2: 13 area searches between 14:31:18 and 14:31:48, each 1.6 to 2.7 s.
+- [[TST-0002-Tone-Fill-On-Device]] Evidence, step 35, 2026-12-17, build 1.0.0 (versionCode 19), the owner's A5 X2: 13 area searches between 14:31:18 and 14:31:48, each 1.6 to 2.7 s.
 - The same fault on Edge tone, slower, is [[ISS-0001-Edge-Tone-Slow-On-A-Long-Line]]. Its fixes (1) and (4) cover this issue too: work the area out in slices that give the screen a turn, and keep earlier areas by their settings.
 
 ## Next Actions

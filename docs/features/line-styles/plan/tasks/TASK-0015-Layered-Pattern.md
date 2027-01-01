@@ -7,7 +7,7 @@ phase:
 owner: user:edwin
 created: 2026-12-13
 updated: 2026-12-13
-source: ["Edwin, 2026-12-12: \"Looking at this, it looks like it might be possible to become even more expressive and try to potentially fill in a whole drawing using a certain line style (moebius, rembrandt, kley, etc ...), what do you think would this be possible?\"", "Edwin, 2026-12-13, after the answer summarised under Goal: \"Go for it, make it so.\""]
+source: ["Chat, 2026-12-12", "Chat, 2026-12-13, after the answer summarised under Goal"]
 parent: "[[FEAT-0002-Line-Styles]]"
 effort: "M"
 due: ""
@@ -21,11 +21,11 @@ tests: ["[[TST-0001-Unit-Tests]]", "[[TST-0003-Line-Styles-On-Device]]"]
 
 The Pattern row gets a sixth choice, "Layered". It is crossed hatching built up in layers: the lightest tone has one set of lines at the chosen angle, and darker tone adds a second set that crosses it, then a third and a fourth at other angles. Tone gets lighter by losing whole directions of lines, not by thinning each set.
 
-Edwin's words are in `source`; the approved answer is on [[FEAT-0002-Line-Styles]]. This task starts when [[TASK-0014-Hand-Row-And-Lines-That-Break-Up-Toward-The-Light]] is done, because both change the same files and Layered uses its Hand and "Toward the light".
+The request and the approved answer are on [[FEAT-0002-Line-Styles]]. This task starts when [[TASK-0014-Hand-Row-And-Lines-That-Break-Up-Toward-The-Light]] is done, because both change the same files and Layered uses its Hand and "Toward the light".
 
 Files: `src/tone.ts`, `src/plan.ts`, `App.tsx`, `src/supernote.ts` (only if needed), the tests, the README, [[TST-0003-Line-Styles-On-Device]], [[FEAT-0001-Tone-Fill-First-Version]] (its Pattern list).
 
-Constraints (from [[FEAT-0002-Line-Styles]]): the build is made when the coordinator closes this task out, with `npm run build:plugin` (never `./buildPlugin.sh` alone), and copied with `npm run install:device`; Edwin is told the version. Other plugins are named only in notes under `docs/`; the Supernote's straight-line feature is "Smart Straight Line". Artist names stay out of the code, its comments, the screen texts and the README. Nothing of build 0.1.8 has run on the Supernote, and polygons are unproven there ([[RISK-0002-Device-Calls-Not-Yet-Run]]), so everything here must also work with `BENT_LINE_AS` set to `'pieces'`. A geometry line has one width from end to end; nothing here makes lines swell or taper.
+Constraints (from [[FEAT-0002-Line-Styles]]): the build is made when the coordinator closes this task out, with `npm run build:plugin` (never `./buildPlugin.sh` alone), and copied with `npm run install:device`; the owner is told the version. Other plugins are named only in notes under `docs/`; the Supernote's straight-line feature is "Smart Straight Line". Artist names stay out of the code, its comments, the screen texts and the README. Nothing of build 0.1.8 has run on the Supernote, and polygons are unproven there ([[RISK-0002-Device-Calls-Not-Yet-Run]]), so everything here must also work with `BENT_LINE_AS` set to `'pieces'`. A geometry line has one width from end to end; nothing here makes lines swell or taper.
 
 ## The design
 - **Layers.** Up to four sets of straight lines. Set 1 is at the chosen angle. Set 2 crosses it. Sets 3 and 4 lie at other angles. The implementer chooses the angles (for example the chosen angle, +90°, +45°, −45°) and shows them in the picture.
@@ -51,7 +51,7 @@ Constraints (from [[FEAT-0002-Line-Styles]]): the build is made when the coordin
 - [x] The README describes the pattern. [[TST-0003-Line-Styles-On-Device]] steps 6 to 8 match what was built. FEAT-0001's Pattern list names Layered with a link to this task.
 - [x] [[RISK-0001-A-Fill-May-Take-Too-Long]] gives the number of marks of Layered at 90 % against Crossed at 90 % on the same area.
 - [x] A change note, written at close-out: [[CHG-20261213-Line-Styles-Hand-Style-Layered-And-Each]].
-- [x] A build made with `npm run build:plugin` at close-out and copied with `npm run install:device`; Edwin is told the version. Build 0.1.9 (versionCode 9) was made with `npm run build:plugin` on 2026-12-13 and holds this task. The copy with `npm run install:device` failed ("adb: error: failed to get feature set: no devices/emulators found"), so 0.1.9 is not on the Supernote; Edwin is told the version, 0.1.9.
+- [x] A build made with `npm run build:plugin` at close-out and copied with `npm run install:device`; the owner is told the version. Build 0.1.9 (versionCode 9) was made with `npm run build:plugin` on 2026-12-13 and holds this task. The copy with `npm run install:device` failed ("adb: error: failed to get feature set: no devices/emulators found"), so 0.1.9 is not on the Supernote; the owner is told the version, 0.1.9.
 
 ## Outcome
 2026-12-13, implementer. Pattern has a sixth choice, Layered, and the six choices sit in two rows of three as before, so the Tone page is no taller. Nothing has run on the Supernote yet.

@@ -24,6 +24,8 @@ export interface StrokeSpec {
   /** Four numbers per outline; as many as there are outlines unless given. */
   hierarchy?: number;
   original?: number;
+  /** How large the stroke is against what was first drawn; 1 unless given. */
+  scale?: number;
   cutBy?: number[];
   /** Bytes after the last field. */
   rest?: number;
@@ -119,7 +121,7 @@ export function strokeBytes(s: StrokeSpec): number[] {
     [-1, -1, -1, -1].forEach(v => w.int(v));
   }
   w.int(s.original ?? -1);
-  w.double(1);
+  w.double(s.scale ?? 1);
   w.zeros(5);
   w.int((s.cutBy ?? []).length);
   (s.cutBy ?? []).forEach(v => w.int(v));

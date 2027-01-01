@@ -7,7 +7,7 @@ phase:
 owner: agent:claude
 created: 2026-12-30
 updated: 2026-12-30
-source: ["Edwin, 2026-12-30, 10:13, said in the Comic Panels session about a drawing and passed on by it: \"this more below option is better than what we used so far can we update all plugins to use this new More below option?\""]
+source: ["Comic Panels session, 2026-12-30, 10:13, about a drawing, passed on by it: on the \"More below\" bar for all plugins"]
 parent: "[[FEAT-0011-Drop-Downs-And-A-Line-Over-More-Below]]"
 effort: "S"
 due: ""

@@ -6,7 +6,7 @@ status: merged
 owner: user:edwin
 created: 2026-12-28
 updated: 2026-12-28
-source: ["Edwin, 2026-12-20: \"Replace the made up example but I am not sure if a crop is going to work but let's try. Any chance the person could move/pan/scroll the crop to an area of interest?\""]
+source: ["Chat, 2026-12-20, on replacing the made-up example with a part of the drawing"]
 commit: "0ecd54b"
 pr: ""
 impacts: []

@@ -7,7 +7,7 @@ phase:
 owner: user:edwin
 created: 2026-12-15
 updated: 2026-12-15
-source: ["Edwin, 2026-12-15: \"let's create a 1.0.0 release and publish it on inkhub, please check the perspectiveguide plugin on how to release these plugins.\""]
+source: ["Chat, 2026-12-15, on publishing 1.0.0"]
 parent: "[[FEAT-0007-First-Public-Release]]"
 effort: "XS"
 due: ""

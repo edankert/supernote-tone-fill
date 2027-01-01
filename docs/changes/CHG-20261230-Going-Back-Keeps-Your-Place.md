@@ -6,7 +6,7 @@ status: merged
 owner: user:edwin
 created: 2026-12-30
 updated: 2026-12-30
-source: ["Edwin, 2026-12-30, said in the Comic Panels session and passed on by it: \"Let's not change the screen layout (for the other plugins) if we don't really have to for now but create a separate feature in the different plugins to look at that for later releases. (but can you make sure the scrolling works correctly ... scrolls to the right location for all the pages, not just the plugin main pages.\""]
+source: ["Comic Panels session, 2026-12-30, passed on by it: on the screen layout and on scrolling"]
 commit: ""
 pr: ""
 impacts: []
@@ -34,4 +34,4 @@ Someone who scrolls down the main page, opens a page from a row and goes back fi
 - Not seen on the tablet yet.
 
 ## Impact
-Edwin's other plugins copy `src/ListWindow.tsx` from this repo. `src/KeyboardRoom.tsx` is a new copy from Comic Panels.
+The owner's other plugins copy `src/ListWindow.tsx` from this repo. `src/KeyboardRoom.tsx` is a new copy from Comic Panels.

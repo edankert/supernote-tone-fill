@@ -6,7 +6,7 @@ status: merged
 owner: user:edwin
 created: 2026-12-12
 updated: 2026-12-12
-source: ["Edwin, 2026-12-12: \"add a solid fill and a white shade (how does this manifest itself?) ...\""]
+source: ["Chat, 2026-12-12"]
 commit: "5fe1251fedeae2044f06e91a9e226a525e90a8bc"
 pr: ""
 impacts: []

@@ -7,7 +7,7 @@ phase:
 owner: unassigned
 created: 2026-12-23
 updated: 2026-12-28
-source: ["Edwin, 2026-12-23, asked whether Fill, and not only the preview, should be faster: \"yes, Fill itself should be faster too ... can we not read the page with kotlin as well?\""]
+source: ["Chat, 2026-12-23, on how fast Fill and the preview are"]
 parent: "[[FEAT-0014-Fill-Is-Much-Faster]]"
 effort: "M"
 due: ""
@@ -40,4 +40,4 @@ Before Replace deletes old tone, the plugin reads what the lasso holds and compa
 - The waits stay as they are: 1 s after opening the layer, and the second try when no box comes for the sticker ([[FEAT-0014-Fill-Is-Much-Faster]], "What stays as it is").
 
 ## Cancelled, 2026-12-28
-Edwin finds Replace fast enough ("Replace is fast enough", 2026-12-24), so the question of the goal in [[FEAT-0014-Fill-Is-Much-Faster]] is answered and no more time is spent on reading the old tone through Kotlin.
+The speed of Replace was accepted on 2026-12-24, so the question of the goal in [[FEAT-0014-Fill-Is-Much-Faster]] is answered and no more time is spent on reading the old tone through Kotlin.

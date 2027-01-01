@@ -7,7 +7,7 @@ phase:
 owner: unassigned
 created: 2026-12-23
 updated: 2026-12-23
-source: ["Edwin, 2026-12-23: \"I do think people accidentally or not might write on the tone layer and we need to be able to handle this. We tag the tone lines on purpose, so why would this cause an issue now?\"", "Edwin, 2026-12-23: \"Don't worry about the undo functionality, you are doing everything right there, work on the actual reason we see this issue.\""]
+source: ["Chat, 2026-12-23, on drawing on the tone's layer", "Chat, 2026-12-23, on undo and the cause of this issue"]
 parent: "[[FEAT-0009-Undo-A-Fill-With-One-Tap]]"
 effort: "M"
 due: ""
@@ -18,7 +18,7 @@ tests: ["[[TST-0001-Unit-Tests]]", "[[TST-0008-Undo-A-Fill-On-Device]]"]
 ---
 # Small lassos take the tone and leave your lines
 
-**Cancelled on 2026-12-23. The page tells the user instead** ([[TASK-0086-The-Page-Says-When-Replace-Will-Empty-Undo]]). Edwin: "they should see that message when they open the fill page they can rectify this or otherwise they will know that when they draw that they cannot undo, so draw can simply exit normally." The measurement of step 1 was in 1.0.13 and is taken out again in 1.0.14.
+**Cancelled on 2026-12-23. The page tells the user instead** ([[TASK-0086-The-Page-Says-When-Replace-Will-Empty-Undo]]). Decided 2026-12-23: whoever opens the fill page sees the message and can put it right, or else knows that this fill cannot be undone. So the screen closes after the fill as usual. The measurement of step 1 was in 1.0.13 and is taken out again in 1.0.14.
 
 Replace was to keep undo working when the user's own lines are on the same layer as the tone. Today it empties the undo list there ([[ISS-0005-Replace-Empties-Undo-When-The-Outline-Is-On-The-Tone-Layer]]).
 
@@ -33,7 +33,7 @@ Replace was to keep undo working when the user's own lines are on the same layer
 - [ ] When Replace finds old tone together with something that is not Tone Fill's, it selects four rectangles one after the other: the largest one inside the area, a narrow upright strip, a narrow level strip, and the upper part of the whole lasso. It only reads what each holds and closes the selection. Nothing is deleted or changed.
 - [ ] The log has one line for each: how many items it holds, how many are old tone, how many are not Tone Fill's, and how many old marks would be expected by line, by points and by box.
 - [ ] Whatever goes wrong in the measuring changes nothing in the fill. A jest test shows it.
-- [ ] A version is built and installed, Edwin makes one Replace with the outline on the tone's layer, and the answer is in Notes.
+- [ ] A version is built and installed, the owner makes one Replace with the outline on the tone's layer, and the answer is in Notes.
 
 ### Step 2: built on the answer
 - [ ] Before anything is deleted, the rectangles are worked out so that together they take every old mark, and none of them takes anything of the user's. When that cannot be done, nothing is deleted with the lasso and the fill goes through the note's file, as now.
@@ -44,6 +44,6 @@ Replace was to keep undo working when the user's own lines are on the same layer
 - [ ] [[RISK-0005-A-Fill-Drawn-As-A-Sticker-Can-Take-Away-The-Wrong-Strokes]] says what is new.
 
 ## Notes
-- **Set aside: deleting the user's lines with the tone and drawing copies of them.** The user's own strokes would be gone, and a stroke they partly erased can vanish when it is copied (REF-0004). It would need Edwin's word.
+- **Set aside: deleting the user's lines with the tone and drawing copies of them.** The user's own strokes would be gone, and a stroke they partly erased can vanish when it is copied (REF-0004). It would need the owner's word.
 - **Set aside: `deletePageElements` and `batchUpdatePageElements`.** They delete exactly the tagged lines, but both empty the undo list (supernote-event-probe TST-0007 and TST-0008).
-- **Left as it is:** opening the tone's layer and the user's layer again, each of which seems to be a step in the undo list. Edwin: "you are doing everything right there".
+- **Left as it is:** opening the tone's layer and the user's layer again, each of which seems to be a step in the undo list. Decided 2026-12-23: this part is right.

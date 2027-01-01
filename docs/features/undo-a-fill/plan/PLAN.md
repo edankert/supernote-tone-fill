@@ -5,7 +5,7 @@ status: done
 owner: user:edwin
 created: 2026-12-18
 updated: 2026-12-18
-source: ["Edwin, 2026-12-18: \"Implement FEAT-0008, 0009 0010 and all the issues. (do not implement FEAT-0006 mark as larer, not really needed at the moment we will only do if this becomes an issue)\""]
+source: ["Chat, 2026-12-18"]
 implements: ["[[FEAT-0009-Undo-A-Fill-With-One-Tap]]"]
 related: ["[[FEAT-0008-Tone-Fill-1-0-1]]", "[[RISK-0005-A-Fill-Drawn-As-A-Sticker-Can-Take-Away-The-Wrong-Strokes]]", "[[TST-0008-Undo-A-Fill-On-Device]]"]
 ---

@@ -45,7 +45,7 @@
       "date": "2026-12-24",
       "method": "manual",
       "by": "user:edwin",
-      "reason": "Steps 1 to 11 held on 1.0.27, except that undo and redo take one tap more when the outline is on another layer than the tone. Edwin accepted these steps on 2026-12-23."
+      "reason": "Steps 1 to 11 held on 1.0.27, except that undo and redo take one tap more when the outline is on another layer than the tone. Accepted on 2026-12-23."
     },
     {
       "check": "TST-0009",
@@ -77,7 +77,7 @@
       "date": "2026-12-24",
       "method": "manual",
       "by": "user:edwin",
-      "reason": "Held on 1.0.27, and Edwin finds Replace fast enough. Step 6 ran with 128 lines, not about 2,000."
+      "reason": "Held on 1.0.27, and the speed of Replace was accepted. Step 6 ran with 128 lines, not about 2,000."
     },
     {
       "check": "TST-0002",
@@ -85,7 +85,7 @@
       "date": "2026-12-28",
       "method": "manual",
       "by": "user:edwin",
-      "reason": "Steps 54, 57 and 58 held on 1.0.27. Step 56 was not run: Edwin accepted on 2026-12-28 that Replace over tone from 1.0.0 stays untested on the tablet."
+      "reason": "Steps 54, 57 and 58 held on 1.0.27. Step 56 was not run: accepted on 2026-12-28 that Replace over tone from 1.0.0 stays untested on the tablet."
     },
     {
       "check": "TST-0007",
@@ -93,7 +93,7 @@
       "date": "2026-12-28",
       "method": "manual",
       "by": "user:edwin",
-      "reason": "Steps 2 to 7 held on 1.0.27. Edwin accepted 711 ms for the first area; on 1.0.29 it took 642 ms, then 155 ms. The host's load lines were not recorded, and the comparison with the JavaScript is not in the build."
+      "reason": "Steps 2 to 7 held on 1.0.27. The 711 ms for the first area were accepted; on 1.0.29 it took 642 ms, then 155 ms. The host's load lines were not recorded, and the comparison with the JavaScript is not in the build."
     },
     {
       "check": "TST-0009",
@@ -101,7 +101,7 @@
       "date": "2026-12-28",
       "method": "manual",
       "by": "user:edwin",
-      "reason": "Steps 1 to 9 held, step 4 with the tap on the sample on 1.0.29. Steps 10 to 13 were not run: Edwin does not want the screen size changed."
+      "reason": "Steps 1 to 9 held, step 4 with the tap on the sample on 1.0.29. Steps 10 to 13 were not run: the screen size of the tablet is not to be changed."
     },
     {
       "check": "TST-0010",
@@ -117,7 +117,7 @@
       "date": "2026-12-28",
       "method": "manual",
       "by": "user:edwin",
-      "reason": "Held on 1.0.27 as far as walked. The comparison with tone from 1.0.6 or earlier in steps 2 and 6 was not run: Edwin accepted on 2026-12-28 that it stays untested."
+      "reason": "Held on 1.0.27 as far as walked. The comparison with tone from 1.0.6 or earlier in steps 2 and 6 was not run: accepted on 2026-12-28 that it stays untested."
     },
     {
       "check": "TST-0002",
@@ -125,7 +125,7 @@
       "date": "2026-12-28",
       "method": "manual",
       "by": "user:edwin",
-      "reason": "Steps 54, 57 and 58 held on 1.0.27, and step 56 on 1.0.29 for a fill with a background and Replace over it. The part of step 56 with tone from 1.0.0 was not run: Edwin accepted on 2026-12-28 that it stays untested."
+      "reason": "Steps 54, 57 and 58 held on 1.0.27, and step 56 on 1.0.29 for a fill with a background and Replace over it. The part of step 56 with tone from 1.0.0 was not run: accepted on 2026-12-28 that it stays untested."
     },
     {
       "check": "TST-0004",
@@ -133,7 +133,7 @@
       "date": "2026-12-28",
       "method": "manual",
       "by": "user:edwin",
-      "reason": "Release exception for 1.1.0, accepted by Edwin. Step 7, five patterns in turn, last passed on 1.0.0 on 2026-12-17. On 1.1.0 one Edge tone fill was drawn, with Crossed."
+      "reason": "Release exception for 1.1.0, accepted by the owner. Step 7, five patterns in turn, last passed on 1.0.0 on 2026-12-17. On 1.1.0 one Edge tone fill was drawn, with Crossed."
     },
     {
       "check": "TST-0005",
@@ -141,7 +141,7 @@
       "date": "2026-12-28",
       "method": "manual",
       "by": "user:edwin",
-      "reason": "Release exception for 1.1.0, accepted by Edwin. Step 16, the bottom of three pages, last passed on 1.0.0 on 2026-12-17."
+      "reason": "Release exception for 1.1.0, accepted by the owner. Step 16, the bottom of three pages, last passed on 1.0.0 on 2026-12-17."
     },
     {
       "check": "TST-0014",
@@ -149,7 +149,15 @@
       "date": "2026-12-28",
       "method": "manual",
       "by": "user:edwin",
-      "reason": "Edwin installed 1.1.0 and filled an outline before publishing. The file downloaded from the release page has the same md5."
+      "reason": "The owner installed 1.1.0 and filled an outline before publishing. The file downloaded from the release page has the same md5."
+    },
+    {
+      "check": "TST-0015",
+      "result": "pass",
+      "date": "2026-12-30",
+      "method": "manual",
+      "by": "user:edwin",
+      "reason": "The owner installed 1.2.0 and filled outlines before publishing. The file downloaded from the release page has the same md5."
     }
   ]
 }

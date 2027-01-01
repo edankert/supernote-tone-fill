@@ -7,7 +7,7 @@ phase:
 owner: unassigned
 created: 2026-12-23
 updated: 2026-12-24
-source: ["Edwin, 2026-12-23: \"yes, Fill itself should be faster too ... can we not read the page with kotlin as well?\"", "The tablet's log of 1.0.18, 2026-12-23, 10:41 to 10:43"]
+source: ["Chat, 2026-12-23", "The tablet's log of 1.0.18, 2026-12-23, 10:41 to 10:43"]
 parent: "[[FEAT-0014-Fill-Is-Much-Faster]]"
 effort: "M"
 due: ""
@@ -43,7 +43,7 @@ A fill without Replace, or on a new layer, keeps its order.
 - [x] The progress bar never goes back, and the step names on the screen fit the new order.
 - [x] The code that writes the sticker a second time is gone.
 - [x] `npm test`, `npx tsc --noEmit` and `npm run lint` pass, and [[TST-0001-Unit-Tests]] has the run.
-- [x] On the tablet: a large Replace with nearby tone, with its time in Notes, the nearby tone still there, and undo bringing the old tone back. Evidence: 20.3 s and 25.9 s on 1.0.19 (Notes), with the nearby tone still there; on 1.0.22 Edwin was asked to look at the nearby tone and to tap undo and answered "Done, all looks good" ([[TASK-0091-Nearby-Tone-Goes-Back-Without-Being-Copied]], "On the tablet"); [[TST-0008-Undo-A-Fill-On-Device]] step 9 held on the walk on build 1.0.27, 2026-12-24.
+- [x] On the tablet: a large Replace with nearby tone, with its time in Notes, the nearby tone still there, and undo bringing the old tone back. Evidence: 20.3 s and 25.9 s on 1.0.19 (Notes), with the nearby tone still there; on 1.0.22 the nearby tone and undo were checked, and both were right ([[TASK-0091-Nearby-Tone-Goes-Back-Without-Being-Copied]], "On the tablet"); [[TST-0008-Undo-A-Fill-On-Device]] step 9 held on the walk on build 1.0.27, 2026-12-24.
 
 ## Notes
 - **What it should save (estimate):** the fill of 26.0 s would take about 21.6 s, and the one of 20.2 s about 17.8 s.
@@ -75,16 +75,16 @@ A Replace now looks at the old tone first and writes the sticker file once. When
 - **The sticker is written once** in both fills, and both say `undo works`.
 - **The selection's box works:** no line says `gave no box`, `is gone` or `changed`, after 9.9 s and 13.5 s of work with the selection open.
 - **The nearby tone is still there:** the screenshot of 12:54 shows the misplaced lines beside the shape, and the lines of Along outside the edge band.
-- **The log does not show whether undo was tried** after the first fill. That is for Edwin to say.
+- **The log does not show whether undo was tried** after the first fill. That is for the owner to say.
 - **Copies of nearby tone are slow:** 1,318 of them took 3.3 s before the sticker was written, because JavaScript makes them (2.5 ms each). Kotlin makes a stroke for the sticker in about 1.8 ms, over fewer calls. A possible next step, not planned yet.
 - **A large edge fill on a shape with fine Along lines is slow by its size:** the sticker holds 2,475 strokes, so its writing took 7.4 s.
 
 ### Handoff
 **2026-12-23, 11:05. The code is finished and 1.0.19 (versionCode 38) is on the tablet, not yet tried.** Only the tablet box of the Definition of Done is open.
-- **Next:** Edwin installs 1.0.19 and does a large Replace, or an Edge tone with Replace on a filled shape. Then read the log: one `convertElement2Sticker` for the fill, `undo works`, and the total. Compare with 26.0 s (2,190 strokes), 20.2 s (1,551 strokes) and 19.0 s (853 strokes of Edge tone) on 1.0.18.
+- **Next:** The owner installs 1.0.19 and does a large Replace, or an Edge tone with Replace on a filled shape. Then read the log: one `convertElement2Sticker` for the fill, `undo works`, and the total. Compare with 26.0 s (2,190 strokes), 20.2 s (1,551 strokes) and 19.0 s (853 strokes of Edge tone) on 1.0.18.
 - **A sign that the selection's box is not usable:** the log says `the selection gave no box`, `the selection is gone` or `the selection changed`, and undo is emptied. On 1.0.18 the device did report a selection made by `lassoElements` (10:45:43, still there on the first two asks after it was closed), so a box is expected.
-- **Decided by Edwin:** Replace in Edge tone keeps clearing only the band ("okay I am happy with that answer").
-- **Still to hear from Edwin:** whether the tone looks right, and whether the two preview boxes are big enough ([[TASK-0084-The-Two-Preview-Boxes-Are-A-Little-Smaller]]).
+- **Decided:** Replace in Edge tone keeps clearing only the band.
+- **Still to hear from the owner:** whether the tone looks right, and whether the two preview boxes are big enough ([[TASK-0084-The-Two-Preview-Boxes-Are-A-Little-Smaller]]).
 - **Never commit with this task:** FEAT-0015 and its lines in `SNAPSHOT.yaml`, which another session filed, and the changed files under `.claude/` and `tools/`.
 
 ### What only the tablet can show

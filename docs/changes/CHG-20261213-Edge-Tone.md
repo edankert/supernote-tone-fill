@@ -6,7 +6,7 @@ status: merged
 owner: user:edwin
 created: 2026-12-13
 updated: 2026-12-13
-source: ["Edwin, 2026-12-13: \"I just realise that I think we need another way to shade/apply tone, this should be edge based not shape based, please review and suggest if this makes sense, should this be another option or should this be a different menu-item or should it be a different plugin?\"", "Edwin, 2026-12-13: \"Go for it, make it so.\""]
+source: ["Chat, 2026-12-13, on tone along edges", "Chat, 2026-12-13, after the suggestion for tone along edges"]
 commit: "1001e83"
 pr: ""
 impacts: []
@@ -67,5 +67,5 @@ Nothing of Edge tone has run on the Supernote. Open on the device: whether the t
 - snapshot: updated
 
 ## Follow-ups
-- [ ] Edwin installs 0.1.10 and runs steps 29 to 34 of [[TST-0002-Tone-Fill-On-Device]], then [[TST-0003-Line-Styles-On-Device]] and [[TST-0004-Edge-Tone-On-Device]].
-- [ ] Open questions for Edwin, none blocking: should Replace clear old tone on both sides of a line after the Side changes; should Strokes also be offered in Tone fill; is Both the right default Side.
+- [ ] The owner installs 0.1.10 and runs steps 29 to 34 of [[TST-0002-Tone-Fill-On-Device]], then [[TST-0003-Line-Styles-On-Device]] and [[TST-0004-Edge-Tone-On-Device]].
+- [ ] Open questions for the owner, none blocking: should Replace clear old tone on both sides of a line after the Side changes; should Strokes also be offered in Tone fill; is Both the right default Side.

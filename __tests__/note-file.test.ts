@@ -29,7 +29,7 @@ describe('readNotePage', () => {
     const page = await readNotePage(reader(noteBytes([null, [original, eraser, piece]])), 1);
     expect(page.bad).toEqual([]);
     const [o, e, p] = page.strokes;
-    expect(o).toMatchObject({num: 4, penType: 10, color: 0, width: 400, hidden: true, code: 0, original: -1, cutBy: [], eraserDid: [], contours: [], hierarchy: [], rest: 62});
+    expect(o).toMatchObject({num: 4, penType: 10, color: 0, width: 400, hidden: true, code: 0, original: -1, scale: 1, cutBy: [], eraserDid: [], contours: [], hierarchy: [], rest: 62});
     expect(o.points.map(q => pixelPoint(q, o, PAGE))).toEqual(original.points);
     expect([o.pressures, o.angles, o.flags]).toEqual([original.pressures, original.angles, original.flags]);
     expect(e).toMatchObject({num: 5, penType: 16, color: 255, width: 1900, hidden: false, code: 602, eraserDid: [-4, 6], rest: 92});
@@ -62,10 +62,22 @@ describe('readNotePage', () => {
     expect(page.bad[0].head).toHaveLength(520);
   });
 
-  it('refuses a record whose check value is not 1.0', () => {
-    const bytes = strokeBytes({num: 1, rest: 0});
-    bytes[bytes.length - 12] += 1;
-    expect(() => parseStroke(Uint8Array.from(bytes))).toThrow('1.0');
+  it('reads a stroke drawn while the page was shown larger, and one the user resized, as they are on the page', async () => {
+    for (const scale of [0.75, 1.000299043062201, 1.6333333333333333]) {
+      const page = await readNotePage(reader(noteBytes([[{...original, scale}, {...piece, scale}]])), 0);
+      expect(page.bad).toEqual([]);
+      expect(page.strokes.map(s => s.scale)).toEqual([scale, scale]);
+      expect(page.strokes[0]).toMatchObject({num: 4, width: 400, original: -1, cutBy: [], rest: 62});
+      expect(page.strokes[0].points.map(q => pixelPoint(q, page.strokes[0], PAGE))).toEqual(original.points);
+      expect(page.strokes[1]).toMatchObject({num: 6, original: 4, cutBy: [5], contours: piece.contours});
+    }
+  });
+
+  it('refuses a record with a number that cannot be a size where the size stands', () => {
+    // 5e-324 is what the bytes of a small whole number give when the reading is out of step.
+    for (const scale of [0, -1, 5e-324, 1e9, NaN, Infinity]) {
+      expect(() => parseStroke(Uint8Array.from(strokeBytes({num: 1, scale})))).toThrow('no size against what was first drawn');
+    }
   });
 });
 

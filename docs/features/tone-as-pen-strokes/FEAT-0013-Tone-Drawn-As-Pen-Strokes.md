@@ -7,7 +7,7 @@ phase:
 owner: user:edwin
 created: 2026-12-22
 updated: 2026-12-28
-source: ["Edwin, 2026-12-22, in supernote-event-probe: \"Update the common plugin info and create the separate notes in each of the projects.\"", "The pen stroke test of supernote-event-probe, Event Probe 0.0.33 on an A5 X2, 2026-12-22 (its number is under Findings)", "Edwin, 2026-12-22: \"Implement FEAT-0013 fully.\""]
+source: ["Chat in supernote-event-probe, 2026-12-22", "The pen stroke test of supernote-event-probe, Event Probe 0.0.33 on an A5 X2, 2026-12-22 (its number is under Findings)", "Chat, 2026-12-22"]
 goal: "After Fill, the tone is on the page in about half the time it takes today, and it looks the same."
 requirements: []
 tasks: ["[[TASK-0072-Replace-Finds-Tone-Drawn-As-Pen-Strokes]]", "[[TASK-0073-Every-Mark-Is-Drawn-As-A-Pen-Stroke]]", "[[TASK-0074-Build-Time-And-Look-At-Pen-Stroke-Tone-On-The-Tablet]]", "[[TASK-0102-A-Test-For-A-Fill-Refused-Halfway]]"]
@@ -24,7 +24,7 @@ related: ["[[RISK-0001-A-Fill-May-Take-Too-Long]]", "[[RISK-0005-A-Fill-Drawn-As
 
 # Tone is drawn as pen strokes, so a fill takes about half the time
 
-Before this feature every mark of a tone was a straight line or a polygon, and the Supernote took about 65 ms to write each one. Now the marks are pen strokes, which it writes in about 20 ms. Filed on 2026-12-22, and started the same day when Edwin asked for it to be implemented fully.
+Before this feature every mark of a tone was a straight line or a polygon, and the Supernote took about 65 ms to write each one. Now the marks are pen strokes, which it writes in about 20 ms. Filed on 2026-12-22, and started the same day when the go came to build all of it.
 
 ## Scope
 In scope:
@@ -39,7 +39,7 @@ Out of scope:
 
 ## Acceptance
 - A fill of several hundred marks is on the page in about half the time the straight-line way took (740 marks: 47.5 s for the sticker alone on 1.0.5).
-- Lines, dots, bent lines and the background look the same as before, also after the note is closed and opened again. They looked right on the tablet; laying them beside tone from 1.0.6 or earlier was not done, which Edwin accepted on 2026-12-28.
+- Lines, dots, bent lines and the background look the same as before, also after the note is closed and opened again. They looked right on the tablet; laying them beside tone from 1.0.6 or earlier was not done, which was accepted on 2026-12-28.
 - One undo takes the fill away, as before. When the outline is on another layer than the tone, a tap that only takes back the change of layer comes first ([[FEAT-0009-Undo-A-Fill-With-One-Tap]]).
 - "Old tone: Replace" removes both kinds of tone. It never removes handwriting, also not on a separate tone layer.
 - When the Supernote refuses pen strokes, the fill is still drawn, as straight lines and polygons.
@@ -58,7 +58,7 @@ The way back to straight lines and polygons, for when the Supernote refuses pen 
 | The tests notice when a fill refused halfway is drawn twice | refuted: without the guard 300 marks went in for 250, and all tests passed | [[TASK-0102-A-Test-For-A-Fill-Refused-Halfway]] |
 | One undo takes the fill away | refuted when the outline is on another layer | Acceptance reworded |
 | [[TST-0011-Tone-Drawn-As-Pen-Strokes-On-Device]] fails when undo is broken | refuted: its Expect asked for fewer taps than a correct build needs | Expect corrected |
-| Same look as tone from 1.0.6 or earlier, side by side | not checked | Accepted as untested by Edwin on 2026-12-28 |
+| Same look as tone from 1.0.6 or earlier, side by side | not checked | Accepted as untested on 2026-12-28 |
 | Replace finds both kinds of tone and never removes handwriting | holds; tone from 1.0.6 not tried on the tablet | |
 | Every other criterion and scope line | holds | |
 
@@ -69,9 +69,9 @@ Three of the four reviewers across this feature and FEAT-0009 saw `screens.test.
 ## Findings
 - **The measurement** (supernote-event-probe TST-0018, Event Probe 0.0.33, A5 X2, 2026-12-22)**.** 100 lines of 1,720 px took 9.9 s to make and put in a sticker as straight lines (`createElement(700)`), and 3.8 s as pen strokes with 2 points (`createElement(0)`). With `insertElements` the writing took 8.1 s against 2.0 s. It is one run on one page, with lines longer than most of ours (supernote-plugins-common REF-0015).
 - **Making costs more, writing much less.** A pen stroke takes 10 to 19 ms to make against 2 ms, and about 20 ms to write against 81 to 97 ms.
-- **They look the same**, also after the note is closed and opened again (Edwin, 2026-12-22).
-- **The lasso picks them differently.** A straight line is selected when the lasso touches it, a pen stroke only when it lies wholly inside. Edwin: "different and maybe better".
-- **Nothing is lost for changing a line by hand.** The ends of a straight line a plugin drew cannot be moved one by one either (Edwin, 2026-12-22).
+- **They look the same**, also after the note is closed and opened again (reported 2026-12-22).
+- **The lasso picks them differently.** A straight line is selected when the lasso touches it, a pen stroke only when it lies wholly inside. The new way was judged to be possibly the better one.
+- **Nothing is lost for changing a line by hand.** The ends of a straight line a plugin drew cannot be moved one by one either (reported 2026-12-22).
 - **Tags stay.** All 200 pen strokes of the test were found again by their tag.
 - **What it would save here.** The sticker of 740 marks took 47.5 s ([[FEAT-0009-Undo-A-Fill-With-One-Tap]]). At 20 ms a mark it takes about 15 s. Making the marks takes 7 to 14 s instead of about 3 s. So about 22 to 29 s in all against 50 s. Tone marks are shorter than the lines of the test, which may make it faster; this is an estimate until it is timed.
 - **Bent lines get simpler.** Today an open bent line is a polygon that goes there and back (`BENT_LINE_AS`, `src/plan.ts:1636`). A pen stroke can hold the bend as it is.
@@ -89,12 +89,12 @@ Three of the four reviewers across this feature and FEAT-0009 saw `screens.test.
 
 ## Open questions
 None blocks the code. The tablet run answers the first three.
-1. **Do dots look round as pen strokes?** Only lines were tested. The default filed on 2026-12-22 kept dots and the background as they are, because this note took them for polygons. They are straight lines, so **the default is now: every mark becomes a pen stroke**, and the tablet run looks at dots first. If they look wrong, dots go back to straight lines in [[TASK-0073-Every-Mark-Is-Drawn-As-A-Pen-Stroke]]'s one place that picks the kind. **Answered 2026-12-28:** dots looked right on the tablet (walk steps 2, 5 and 12 of 2026-12-24, Edwin: "yes").
-2. **How does a curve look?** Answered on 2026-12-22: it looks right, so bent lines stay pen strokes. Edwin judged the first fill on the tablet (build 1.0.8, a rectangle, 1,707 strokes with 3,763 points, so with bent lines in it). The bent pipe in step 4 of [[TST-0011-Tone-Drawn-As-Pen-Strokes-On-Device]] was walked on 1.0.27 on 2026-12-24, and Edwin answered "yes".
+1. **Do dots look round as pen strokes?** Only lines were tested. The default filed on 2026-12-22 kept dots and the background as they are, because this note took them for polygons. They are straight lines, so **the default is now: every mark becomes a pen stroke**, and the tablet run looks at dots first. If they look wrong, dots go back to straight lines in [[TASK-0073-Every-Mark-Is-Drawn-As-A-Pen-Stroke]]'s one place that picks the kind. **Answered 2026-12-28:** dots looked right on the tablet (walk steps 2, 5 and 12 of 2026-12-24).
+2. **How does a curve look?** Answered on 2026-12-22: it looks right, so bent lines stay pen strokes. This is about the first fill on the tablet (build 1.0.8, a rectangle, 1,707 strokes with 3,763 points, so with bent lines in it). The bent pipe in step 4 of [[TST-0011-Tone-Drawn-As-Pen-Strokes-On-Device]] was walked on 1.0.27 on 2026-12-24, and it passed.
 3. **How long does reading back take?** The points of each pen stroke are calls of their own. Replace reads them only for strokes with Tone Fill's tag on the tone's layer, several at a time, and logs the time. **Answered 2026-12-28:** reading the points takes 1.0 to 1.1 ms a stroke.
 4. **What does Replace do with tone the user partly erased?** The pieces have no points (supernote-plugins-common REF-0016), and whether they keep the tag is not known. Default: a piece without points is left alone, so Replace may leave it on the page. The tablet run records what happens. **Answered in part, 2026-12-28:** after rubbing, the lasso held 1,156 strokes, all with their tag and points, and all were removed. Whether a piece without points can stay is still not known.
 
-The question "When?" is answered: Edwin asked for it on 2026-12-22, before the tablet test of 1.0.6. So the next tablet sitting runs the checks that wait for 1.0.6 on the new build.
+The question "When?" is answered: it was required on 2026-12-22, before the tablet test of 1.0.6. So the next tablet sitting runs the checks that wait for 1.0.6 on the new build.
 
 ## Links
 - Plan: `plan/PLAN.md`
@@ -104,5 +104,5 @@ The question "When?" is answered: Edwin asked for it on 2026-12-22, before the t
 ## Decision record
 
 > [!note] Answered in the bar, asked by agent:claude — 2026-12-22 (user:edwin)
-> How does the tone in your filled rectangle look, especially where the lines turn at the corners?
-> → Accept — option 1: It looks right
+> Does the tone in the filled rectangle look right, at the corners above all?
+> Decided: it looks right.

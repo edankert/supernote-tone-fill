@@ -6,7 +6,7 @@ status: merged
 owner: user:edwin
 created: 2026-12-28
 updated: 2026-12-28
-source: ["Edwin, 2026-12-28, passed on by the Comic Panels session: \"make sure this new warning message is communicated to the other plugins and implemented there as well in the same way\""]
+source: ["The Comic Panels session, 2026-12-28"]
 commit: "ef3fbcd"
 pr: ""
 impacts: []
@@ -31,7 +31,7 @@ Since build 1.0.32 the warning "Your outline is on the tone layer. Replacing the
 
 ## Verification
 - [[TST-0001-Unit-Tests]]: 1114 tests, 0 failed.
-- Edwin on the tablet, build 1.0.32: "the warning shows as described".
+- On the tablet, build 1.0.32: the warning shows as this note describes it.
 
 ## Impact
-`src/Look.tsx` is a copy shared with Edwin's other plugins, and was copied again for this.
+`src/Look.tsx` is a copy shared with the owner's other plugins, and was copied again for this.

@@ -7,7 +7,7 @@ phase:
 owner: unassigned
 created: 2026-12-18
 updated: 2026-12-24
-source: ["Edwin, 2026-12-18: \"Implement FEAT-0008, 0009 0010 and all the issues. (do not implement FEAT-0006 mark as larer, not really needed at the moment we will only do if this becomes an issue)\""]
+source: ["Chat, 2026-12-18, on building FEAT-0008, FEAT-0009 and FEAT-0010, and not FEAT-0006"]
 parent: "[[FEAT-0009-Undo-A-Fill-With-One-Tap]]"
 effort: "M"
 due: ""
@@ -58,4 +58,4 @@ Readings chosen:
 - **When the old tone is gone by lasso and the sticker is then refused,** the fill is drawn the old way over the removed tone; the old tone is not put back.
 
 ## Close-out, 2026-12-24
-[[TST-0008-Undo-A-Fill-On-Device]] steps 2 and 3 held on the walk on build 1.0.27, 2026-12-24: undo brings the old tone back. A switch of layer adds one tap, which Edwin accepted on 2026-12-23.
+[[TST-0008-Undo-A-Fill-On-Device]] steps 2 and 3 held on the walk on build 1.0.27, 2026-12-24: undo brings the old tone back. A switch of layer adds one tap, which was accepted on 2026-12-23.

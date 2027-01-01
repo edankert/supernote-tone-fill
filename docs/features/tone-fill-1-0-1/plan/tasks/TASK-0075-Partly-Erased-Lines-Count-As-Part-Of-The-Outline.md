@@ -7,7 +7,7 @@ phase:
 owner: unassigned
 created: 2026-12-22
 updated: 2026-12-22
-source: ["Edwin, 2026-12-22: \"It tells me the outline I selected has gaps but it hasn't got gaps, did you somehow implemented the 4px rule or something? The > 4px rule should only apply to comic panels ...\""]
+source: ["Chat, 2026-12-22"]
 parent: "[[FEAT-0008-Tone-Fill-1-0-1]]"
 effort: "S"
 due: ""
@@ -18,7 +18,7 @@ tests: ["[[TST-0002-Tone-Fill-On-Device]]"]
 ---
 # A line that was partly erased counts as part of the outline
 
-Shape tone said "the outline has a gap" about a closed rectangle, because two of its four edges were lines Edwin had partly erased. Tone Fill left those lines out without a word. After this task a partly erased line counts as it looks on the page, and the screen says so when a selected line cannot be read.
+Shape tone said "the outline has a gap" about a closed rectangle, because two of its four edges were lines the owner had partly erased. Tone Fill left those lines out without a word. After this task a partly erased line counts as it looks on the page, and the screen says so when a selected line cannot be read.
 
 ## Cause
 - The Supernote gives a partly erased pen stroke back with no points. All it has is `contoursSrc`, the outline of its ink (supernote-plugins-common REF-0016, "Strokes the user partly erased").
@@ -36,7 +36,7 @@ Evidence, from the tablet's log and the open note (`EventProbe-20261222-141125-c
 - [x] A pen stroke without points is read from the outline of its ink: its middle line at the pen's width. The calculation is `estimate` in the shared file `src/erased.ts`.
 - [x] A closed loop with a part rubbed off, whose ink has a hole in it, is read as a loop and not as a line through its middle.
 - [x] A selected line that still cannot be read is counted, and the screen says how many were left out. The log says of each one why.
-- [x] Unit tests with the real outlines of strokes 124 and 126: Edwin's rectangle closes in both states of the table.
+- [x] Unit tests with the real outlines of strokes 124 and 126: the owner's rectangle closes in both states of the table.
 - [x] `npm test`, `npx tsc --noEmit` and `npm run lint` pass.
 - [x] On the tablet: the same rectangle gives "Found 1 closed area" ([[TST-0002-Tone-Fill-On-Device]], step 58).
 
@@ -47,8 +47,8 @@ Evidence, from the tablet's log and the open note (`EventProbe-20261222-141125-c
 - Checked on the Mac against all 513 partly erased strokes of the test note, by a script that is not kept. 512 gave a middle line and one, with a hole, was read from its edges. The line's own width missed a corner of the ink by 3.6 px at most, at an end that was cut flat. One stroke took about 5 ms on the Mac; the time on the tablet is not measured yet.
 
 ## Handoff
-- 2026-12-22 17:26:52, build 1.0.8 on the tablet: Edwin lassoed the rectangle again. The log says "5 outline lines, 166 points, on layers 0; 1 partly erased, 0 left out, read in 77 ms", an area of 126,170 cells was found, and the fill was drawn in it. The rest of step 58 of [[TST-0002-Tone-Fill-On-Device]], the rubbed corners and the missing piece, is not walked yet.
-- 2026-12-22 17:10: built 1.0.8 (versionCode 27) with [[TASK-0075-Partly-Erased-Lines-Count-As-Part-Of-The-Outline]], `COMPARE_NATIVE_WITH_JS` still on. `ToneFill.snplg` is 947,220 bytes, md5 031d153526b04e303b15cba7052eb22f; the same md5 is in /sdcard/MyStyle/ToneFill.snplg. Next: Edwin installs it and walks step 58 of [[TST-0002-Tone-Fill-On-Device]], or lassoes the rectangle that failed. The log line "outline lines" then shows how many lines were partly erased, how many were left out and how long the reading took.
+- 2026-12-22 17:26:52, build 1.0.8 on the tablet: the owner lassoed the rectangle again. The log says "5 outline lines, 166 points, on layers 0; 1 partly erased, 0 left out, read in 77 ms", an area of 126,170 cells was found, and the fill was drawn in it. The rest of step 58 of [[TST-0002-Tone-Fill-On-Device]], the rubbed corners and the missing piece, is not walked yet.
+- 2026-12-22 17:10: built 1.0.8 (versionCode 27) with [[TASK-0075-Partly-Erased-Lines-Count-As-Part-Of-The-Outline]], `COMPARE_NATIVE_WITH_JS` still on. `ToneFill.snplg` is 947,220 bytes, md5 031d153526b04e303b15cba7052eb22f; the same md5 is in /sdcard/MyStyle/ToneFill.snplg. Next: the owner installs it and walks step 58 of [[TST-0002-Tone-Fill-On-Device]], or lassoes the rectangle that failed. The log line "outline lines" then shows how many lines were partly erased, how many were left out and how long the reading took.
 
 ## Notes
 - The shared files are copied byte for byte and never edited here (supernote-plugins-common REF-0017): `src/erased.ts`, `src/note-file.ts` (it gives `erased.ts` its types), their two tests and `testing/noteBytes.ts`. They were not committed yet in supernote-plugins-common when they were copied (2026-12-22), so compare them again with `cmp` before a release.

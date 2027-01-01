@@ -6,7 +6,7 @@ status: merged
 owner: user:edwin
 created: 2026-12-30
 updated: 2026-12-30
-source: ["Edwin, 2026-12-30, card ddeca4ee14db on ISS-0007: \"Yes, show the dialog when a fill fails or draws only a part\""]
+source: ["Cockpit card ddeca4ee14db on ISS-0007, 2026-12-30"]
 commit: ""
 pr: ""
 impacts: []

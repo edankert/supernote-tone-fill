@@ -7,7 +7,7 @@ phase:
 owner: user:edwin
 created: 2026-12-13
 updated: 2026-12-13
-source: ["Edwin, 2026-12-12: \"Looking at this, it looks like it might be possible to become even more expressive and try to potentially fill in a whole drawing using a certain line style (moebius, rembrandt, kley, etc ...), what do you think would this be possible?\"", "Edwin, 2026-12-13, after the answer summarised under Goal: \"Go for it, make it so.\""]
+source: ["Chat, 2026-12-12, on filling a whole drawing in a line style", "Chat, 2026-12-13, after the answer summarised under Goal"]
 parent: "[[FEAT-0002-Line-Styles]]"
 effort: "S"
 due: ""
@@ -21,11 +21,11 @@ tests: ["[[TST-0001-Unit-Tests]]", "[[TST-0003-Line-Styles-On-Device]]"]
 
 A new row, "Style", offers four line styles: Plain, Clean lines, Etching and Loose pen. A tap on one sets Pattern, Hand and "Toward the light" at once. The row holds no setting of its own: it shows which style the current settings match, or none.
 
-Edwin's words are in `source`; the approved answer is on [[FEAT-0002-Line-Styles]]. This task starts when [[TASK-0015-Layered-Pattern]] is done, because Etching uses the Layered pattern.
+The approved answer is on [[FEAT-0002-Line-Styles]]. This task starts when [[TASK-0015-Layered-Pattern]] is done, because Etching uses the Layered pattern.
 
 Files: `src/plan.ts`, `App.tsx`, `__tests__/plan.test.ts`, the README, [[TST-0003-Line-Styles-On-Device]], [[FEAT-0001-Tone-Fill-First-Version]] (its screen tables).
 
-Constraints (from [[FEAT-0002-Line-Styles]]): the build is made when the coordinator closes this task out, with `npm run build:plugin` (never `./buildPlugin.sh` alone), and copied with `npm run install:device`; Edwin is told the version. Other plugins are named only in notes under `docs/`; the Supernote's straight-line feature is "Smart Straight Line". Artist names stay out of the code, its comments, the screen texts and the README. Nothing of build 0.1.8 has run on the Supernote, and polygons are unproven there ([[RISK-0002-Device-Calls-Not-Yet-Run]]), so everything here must also work with `BENT_LINE_AS` set to `'pieces'`. A geometry line has one width from end to end; nothing here makes lines swell or taper.
+Constraints (from [[FEAT-0002-Line-Styles]]): the build is made when the coordinator closes this task out, with `npm run build:plugin` (never `./buildPlugin.sh` alone), and copied with `npm run install:device`; the owner is told the version. Other plugins are named only in notes under `docs/`; the Supernote's straight-line feature is "Smart Straight Line". Artist names stay out of the code, its comments, the screen texts and the README. Nothing of build 0.1.8 has run on the Supernote, and polygons are unproven there ([[RISK-0002-Device-Calls-Not-Yet-Run]]), so everything here must also work with `BENT_LINE_AS` set to `'pieces'`. A geometry line has one width from end to end; nothing here makes lines swell or taper.
 
 ## The design
 
@@ -43,7 +43,7 @@ Constraints (from [[FEAT-0002-Line-Styles]]): the build is made when the coordin
 - **Names.** Artist names never appear in the code, its comments, the screen texts or the README. What each style is modelled on is in the table on [[FEAT-0002-Line-Styles]], and only there.
 
 ## Assumptions
-- **The coordinator's assumption: Edwin did not object** to naming the styles by what they do. So the screen says "Clean lines", "Etching" and "Loose pen", and artist names stay in notes under `docs/`.
+- **The coordinator's assumption: there is no objection** to naming the styles by what they do. So the screen says "Clean lines", "Etching" and "Loose pen", and artist names stay in notes under `docs/`.
 - **A style that matches the settings is shown as chosen.** A setting changed after a tap (say Hand back to Even) makes the match go away; no style is "kept".
 
 ## Definition of Done
@@ -54,7 +54,7 @@ Constraints (from [[FEAT-0002-Line-Styles]]): the build is made when the coordin
 - [x] `npm test`, `npx tsc --noEmit` and `npx eslint src App.tsx index.js __tests__` are clean.
 - [x] The README describes the row by what each style does. [[TST-0003-Line-Styles-On-Device]] steps 9 and 10 match what was built. FEAT-0001's screen tables show the row with a link to this task.
 - [x] A change note, written at close-out: [[CHG-20261213-Line-Styles-Hand-Style-Layered-And-Each]].
-- [x] A build made with `npm run build:plugin` at close-out and copied with `npm run install:device`; Edwin is told the version. Build 0.1.9 (versionCode 9) was made with `npm run build:plugin` on 2026-12-13 and holds this task. The copy with `npm run install:device` failed ("adb: error: failed to get feature set: no devices/emulators found"), so 0.1.9 is not on the Supernote; Edwin is told the version, 0.1.9.
+- [x] A build made with `npm run build:plugin` at close-out and copied with `npm run install:device`; the owner is told the version. Build 0.1.9 (versionCode 9) was made with `npm run build:plugin` on 2026-12-13 and holds this task. The copy with `npm run install:device` failed ("adb: error: failed to get feature set: no devices/emulators found"), so 0.1.9 is not on the Supernote; the owner is told the version, 0.1.9.
 
 ## Outcome
 2026-12-13, implementer. The Tone page has a Style row at the top, under the Sample: Plain, Clean lines, Etching and Loose pen, four buttons side by side. Nothing has run on the Supernote yet.

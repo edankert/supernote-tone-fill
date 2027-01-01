@@ -6,7 +6,7 @@ status: merged
 owner: user:edwin
 created: 2026-12-28
 updated: 2026-12-28
-source: ["Edwin, 2026-12-28: \"In reality we always want to close after a fill, I don't expect we need to use that dialog.\""]
+source: ["Chat, 2026-12-28"]
 commit: "5725529"
 pr: ""
 impacts: []

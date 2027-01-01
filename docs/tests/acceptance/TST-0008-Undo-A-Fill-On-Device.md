@@ -6,7 +6,7 @@ status: active
 owner: user:edwin
 created: 2026-12-18
 updated: 2026-12-28
-source: ["Edwin, 2026-12-18: \"Implement FEAT-0008, 0009 0010 and all the issues. (do not implement FEAT-0006 mark as larer, not really needed at the moment we will only do if this becomes an issue)\""]
+source: ["Chat, 2026-12-18"]
 scope: feature
 level: acceptance
 entrypoint: "Shape tone and Edge tone lasso buttons, then the Supernote's undo and redo"
@@ -84,29 +84,29 @@ Each is recorded in the Evidence from the steps above and the log; none blocks t
 - The order of the calls and the fallback: the stand-in tests of [[TASK-0061-A-Fill-Goes-On-The-Page-As-One-Sticker]] and [[TASK-0062-Replace-Takes-Old-Tone-Away-With-A-Lasso]] check them on the Mac.
 
 ## Evidence (fill after running)
-- The look of the warning in step 8, 2026-12-28, build 1.0.32 (versionCode 51), Edwin's tablet. Asked to look for bold text behind a triangle with "!", above what was found, and gone with Old tone on Keep, Edwin: "the warning shows as described". No fill was asked for.
+- The look of the warning in step 8, 2026-12-28, build 1.0.32 (versionCode 51), the owner's tablet. Passed: the text is bold behind a triangle with "!", stands above what was found, and goes with Old tone on Keep. No fill was asked for.
 - "What only the tablet can show", answered 2026-12-28 from the walk of 2026-12-24 (build 1.0.27) and step 13 (1.0.29):
   - `modifyLayers`: opening "Tone" and going back does not leave undo alone. The switch of layer is an undo step of its own (step 1).
   - `insertLayer`: it left undo working, and the new empty layer stayed after the tone was undone (step 13).
   - The user's own lasso: the question does not arise. All 14 fills that went in as a sticker logged "closed the selection that was open: no, No lasso action has been performed", so no selection was open when a fill started. The other 2 of the 16 fills went by way of the note's file and have no such line.
   - Polygons in a sticker: the question does not arise any more. Tone is drawn as pen strokes since 1.0.7, and 18 strokes with 1,203 points kept their bends (step 6). A sticker of polygons was never seen on the tablet.
   - The largest sticker: 2,787 strokes went in, none was refused. The whole fill took 17.1 and 18.9 s, of which "insert" was 10.9 s, about 4 ms a stroke. `insertElements` took 66 ms a mark for straight lines on 2026-12-20.
-  - Order and pen colours: the white dots lay over the black background (step 7, Edwin: "yes").
+  - Order and pen colours: the white dots lay over the black background (step 7, passed).
   - Tags: a Replace after undo and redo found all 182 marks of the fill by their tag (steps 1 to 3).
   - `getLassoElements` hands over `numInPage` and `userData` ([[TASK-0085-Replace-Reads-Only-What-The-Lasso-Holds]], Notes).
   - How often the lasso catches something else: in the walk, one Replace held 36 nearby marks of Tone Fill's, which went back in the sticker, and two fills went by way of the note's file because the old tone lay among marks that were not Tone Fill's. The walk set those cases up on purpose, so it says nothing about how often they happen in ordinary drawing, except that tone shapes side by side put nearby tone in the lasso ([[TASK-0089-Replace-Looks-At-The-Old-Tone-First]], Notes).
-  - The page's edge: the tone of an outline that touches the edge landed in the right place (step 10, Edwin: "yes").
-- Steps 1 to 11, 2026-12-24, 13:35 to 14:13, build 1.0.27 (versionCode 46), Edwin's tablet (1920 × 2560), the one walk of [[TASK-0064-Build-1-0-1-And-Walk-Its-Tablet-Checks]], Edwin's answers with the recorded log. **Held, except that undo takes one tap more than Expect says when the outline is on another layer than the tone.**
-  - Step 1 (walk 1): Edwin: "works but undo and redo need 2 steps, since there is also a layer switch in the undo and redo". So Expect 1, "the first undo takes the whole fill away", does not hold: the first tap takes back the switch of layer. This answers "whether `modifyLayers` leaves the undo list alone": it does not. 182 lines, 5.7 s.
-  - Step 3 (walk 2): Edwin: "works as above and there is also an empty shape inbetween". After the new tone is undone the shape is empty; the next tap brings the old tone back. 1,006 dots over 182 lines, 9.2 s, "undo works".
+  - The page's edge: the tone of an outline that touches the edge landed in the right place (step 10, passed).
+- Steps 1 to 11, 2026-12-24, 13:35 to 14:13, build 1.0.27 (versionCode 46), the owner's tablet (1920 × 2560), the one walk of [[TASK-0064-Build-1-0-1-And-Walk-Its-Tablet-Checks]], the owner's answers with the recorded log. **Held, except that undo takes one tap more than Expect says when the outline is on another layer than the tone.**
+  - Step 1 (walk 1): it works, but undo and redo take two taps each, because the switch of layer is one of them. So Expect 1, "the first undo takes the whole fill away", does not hold: the first tap takes back the switch of layer. This answers "whether `modifyLayers` leaves the undo list alone": it does not. 182 lines, 5.7 s.
+  - Step 3 (walk 2): it works like step 1, with one more state between. After the new tone is undone the shape is empty; the next tap brings the old tone back. 1,006 dots over 182 lines, 9.2 s, "undo works".
   - Steps 4 and 5 (walk 12): 2,787 lines went in as one sticker, twice: 17.1 s on "Main Layer" and 18.9 s on a new "Tone", "undo works".
-  - Step 6 (walk 6): "yes". 18 strokes with 1,203 points, so the bends were kept.
-  - Step 7 (walk 5): "yes, 2 undos". 958 marks, 9.8 s.
-  - Step 8 (walk 9): "yes". The first fill logged "undo works", the second "undo refused (old tone: it lies among marks that are not Tone Fill's own)", as Expect 8 has it.
-  - Step 9 (walk 8): "yes". 156 new, 19 old removed, 36 nearby strokes put back, "undo works".
-  - Step 10 (walk 7): "yes". 41 marks, 8.2 s.
-  - Step 11 (walk 11): "yes". 2,141 marks, 12.2 s, "undo works".
-  - Edwin on these undo steps, 2026-12-23: "Don't worry about the undo functionality, you are doing everything right there". They stay, and the README says how many taps it takes.
+  - Step 6 (walk 6): passed. 18 strokes with 1,203 points, so the bends were kept.
+  - Step 7 (walk 5): passed, with two undo taps. 958 marks, 9.8 s.
+  - Step 8 (walk 9): passed. The first fill logged "undo works", the second "undo refused (old tone: it lies among marks that are not Tone Fill's own)", as Expect 8 has it.
+  - Step 9 (walk 8): passed. 156 new, 19 old removed, 36 nearby strokes put back, "undo works".
+  - Step 10 (walk 7): passed. 41 marks, 8.2 s.
+  - Step 11 (walk 11): passed. 2,141 marks, 12.2 s, "undo works".
+  - Decided on these undo steps, 2026-12-23: they are right as they are. They stay, and the README says how many taps it takes.
   - Found besides: a word on the tone's layer inside the shape empties undo and leaves the screen open ([[ISS-0006-Handwriting-On-The-Tone-Layer-Keeps-The-Screen-Open-And-Empties-Undo]]). With nothing on the tone's layer in the area the plugin read the whole page ([[TASK-0099-A-New-Shape-Fills-Without-Reading-The-Page]]).
-- Step 13, 2026-12-27, 10:21, build 1.0.29 (versionCode 48), A5 X2, with the recorded log. **Held.** The 126 lines are on the new layer "Tone" (`setLassoDate: noteLayer LAYER1`), and Main Layer was the open one afterwards. First undo tap: only the open layer changed, to "Tone". Second tap: the tone went, and the empty layer stayed. Two redo taps brought both back. Edwin, 2026-12-27: "drawing guides is okay, tone fill works, figure guides works as well."
+- Step 13, 2026-12-27, 10:21, build 1.0.29 (versionCode 48), A5 X2, with the recorded log. **Held.** The 126 lines are on the new layer "Tone" (`setLassoDate: noteLayer LAYER1`), and Main Layer was the open one afterwards. First undo tap: only the open layer changed, to "Tone". Second tap: the tone went, and the empty layer stayed. Two redo taps brought both back. The same change worked in Drawing Guides and Figure Guides that day.
 - Beside the steps, 2026-12-28, 12:30 to 12:32, build 1.0.30 (versionCode 49), A5 X2, with the recorded log and a screenshot: a word by hand on "Tone" inside the shape, then Replace ([[ISS-0006-Handwriting-On-The-Tone-Layer-Keeps-The-Screen-Open-And-Empties-Undo]], [[TASK-0104-The-Screen-Always-Closes-After-Fill]]). The first fill, 201 lines on a new layer, took 8.1 s, "undo works". The Replace, 1,557 dots over 201 lines, went by way of the note's file in 17.6 s, "undo refused". The word stayed, no old line is left, and the screen closed by itself after both.

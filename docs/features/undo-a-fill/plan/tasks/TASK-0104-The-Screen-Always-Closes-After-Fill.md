@@ -7,7 +7,7 @@ phase:
 owner: unassigned
 created: 2026-12-28
 updated: 2026-12-28
-source: ["Edwin, 2026-12-28: \"I don't want the screen to stay open in any case, this looks extremely strange, either close with a warning that needs to be okayed ... or just close because there is nothing that can be done to fix this on the screen where you are and you don't know what it looks like, having no undo is not such a big deal either. The outline on the tone layer should be identified when bringing up the screen that is when the user can go back and change it!\"", "Edwin, 2026-12-28: \"In reality we always want to close after a fill, I don't expect we need to use that dialog.\""]
+source: ["Chat, 2026-12-28"]
 parent: "[[FEAT-0009-Undo-A-Fill-With-One-Tap]]"
 effort: "S"
 due: ""
@@ -18,16 +18,16 @@ tests: ["[[TST-0001-Unit-Tests]]", "[[TST-0008-Undo-A-Fill-On-Device]]"]
 ---
 # The screen always closes after Fill
 
-After Fill the plugin's screen always closes, so the user sees their page. Until now it stayed open after some fills, with a sentence about what happened. Edwin finds that strange: nothing on that screen can mend it, and it hides the page.
+After Fill the plugin's screen always closes, so the user sees their page. Until now it stayed open after some fills, with a sentence about what happened. That was reported as strange: nothing on that screen can mend it, and it hides the page.
 
-Edwin's words are in `source`. The warning about an outline on the tone's layer stays where it is: on the screen when it opens, before Fill ([[TASK-0086-The-Page-Says-When-Replace-Will-Empty-Undo]]).
+Decided 2026-12-28: the screen closes after every fill. An undo that is lost matters less than that. The warning about an outline on the tone's layer stays where it is: on the screen when it opens, before Fill ([[TASK-0086-The-Page-Says-When-Replace-Will-Empty-Undo]]).
 
 ## The rule
 1. **The screen closes after every fill,** also when the fill fails or draws only a part.
 2. **Nothing is said after a fill,** neither on the screen nor in a dialog. What went wrong goes to the device log, with its reason.
 3. What stops a fill before "Fill" is pressed stays on the screen as it is now.
 
-A first version of this note had a box with "OK" for a fill that went wrong. Edwin, 2026-12-28: "In reality we always want to close after a fill, I don't expect we need to use that dialog."
+A first version of this note had a box with "OK" for a fill that went wrong. Decided 2026-12-28: the screen closes each time, and the box is left out as not needed.
 
 ## What changes in the code
 - `App.tsx`: closes the screen when the fill ends, however it ends. The word "Close" in place of "Cancel" goes.
@@ -43,7 +43,7 @@ A first version of this note had a box with "OK" for a fill that went wrong. Edw
 - [x] On the tablet: the screen closes after a fill with handwriting on the tone's layer inside the shape (ISS-0006). Evidence: 1.0.30, 2026-12-28, 12:32. The log says "undo refused" at 12:32:24.311 and the close at 12:32:24.315, and the screenshot of 12:32:58 shows the page with the word and the new dots.
 
 ## Outcome
-The screen now closes after every fill, also after one that throws, and says nothing. Edwin tried it on 1.0.30 on 2026-12-28.
+The screen now closes after every fill, also after one that throws, and says nothing. The owner tried it on 1.0.30 on 2026-12-28.
 
 - `App.tsx` waits for the close, then frees the Fill button. A close that fails is logged.
 - What went wrong is in the device log: the last "fill:" line of a fill, the "stopped by an error" line, or the line "screen: the fill failed".

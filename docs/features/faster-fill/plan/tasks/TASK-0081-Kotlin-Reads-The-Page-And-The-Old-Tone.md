@@ -7,7 +7,7 @@ phase:
 owner: unassigned
 created: 2026-12-23
 updated: 2026-12-28
-source: ["Edwin, 2026-12-23, asked whether Fill, and not only the preview, should be faster: \"yes, Fill itself should be faster too ... can we not read the page with kotlin as well?\""]
+source: ["Chat, 2026-12-23, on whether Fill, and not only the preview, should be faster"]
 parent: "[[FEAT-0014-Fill-Is-Much-Faster]]"
 effort: "M"
 due: ""
@@ -46,4 +46,4 @@ Before a Replace, the plugin reads the whole page and then the points of every s
 - **An idea to try, not tested:** put the strokes the lasso handed over straight into the sticker, with their layer set to 0, instead of making copies. That could save the 3.9 s of copying. Making the copies in Kotlin would save only about 1 s, at 2.1 ms a stroke. A trial must show that the sticker accepts them, that their tags, pens and points stay the same, and that undo still works.
 
 ## Cancelled, 2026-12-28
-Edwin finds Replace fast enough ("Replace is fast enough", 2026-12-24), so the question of the goal in [[FEAT-0014-Fill-Is-Much-Faster]] is answered and no more time is spent on reading the old tone through Kotlin.
+The speed of Replace was accepted on 2026-12-24, so the question of the goal in [[FEAT-0014-Fill-Is-Much-Faster]] is answered and no more time is spent on reading the old tone through Kotlin.

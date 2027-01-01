@@ -7,7 +7,7 @@ phase:
 owner: user:edwin
 created: 2026-12-13
 updated: 2026-12-13
-source: ["Edwin, 2026-12-12: \"Looking at this, it looks like it might be possible to become even more expressive and try to potentially fill in a whole drawing using a certain line style (moebius, rembrandt, kley, etc ...), what do you think would this be possible?\"", "Edwin, 2026-12-13, after the answer summarised under Goal: \"Go for it, make it so.\""]
+source: ["Chat, 2026-12-12, on filling a whole drawing in a line style", "Chat, 2026-12-13, after the answer summarised under Goal"]
 parent: "[[FEAT-0002-Line-Styles]]"
 effort: "L"
 due: ""
@@ -21,11 +21,11 @@ tests: ["[[TST-0001-Unit-Tests]]", "[[TST-0003-Line-Styles-On-Device]]"]
 
 The Tone page gets two new rows. "Hand" makes the lines and dots slightly uneven, as if drawn by hand: Even (today's exact lines, the default), Steady and Loose. "Toward the light" decides how a line ends where a fade makes the tone too light for it: Stops (as today) or Breaks up (the line turns into dashes, then dots, before it ends).
 
-Edwin's words are in `source`; the approved answer is on [[FEAT-0002-Line-Styles]]. This is the first of its four tasks.
+The approved answer is on [[FEAT-0002-Line-Styles]]. This is the first of its four tasks.
 
 Files: `src/tone.ts`, `src/plan.ts`, `App.tsx`, `src/supernote.ts`, `__tests__/tone.test.ts`, `__tests__/plan.test.ts`, the README, [[TST-0003-Line-Styles-On-Device]], [[FEAT-0001-Tone-Fill-First-Version]] (its Tone page table).
 
-Constraints (from [[FEAT-0002-Line-Styles]]): the build is made when the coordinator closes this task out, with `npm run build:plugin` (never `./buildPlugin.sh` alone), and copied with `npm run install:device`; Edwin is told the version. Other plugins are named only in notes under `docs/`; the Supernote's straight-line feature is "Smart Straight Line". Artist names stay out of the code, its comments, the screen texts and the README. Nothing of build 0.1.8 has run on the Supernote, and polygons are unproven there ([[RISK-0002-Device-Calls-Not-Yet-Run]]), so everything here must also work with `BENT_LINE_AS` set to `'pieces'`. A geometry line has one width from end to end; nothing here makes lines swell or taper.
+Constraints (from [[FEAT-0002-Line-Styles]]): the build is made when the coordinator closes this task out, with `npm run build:plugin` (never `./buildPlugin.sh` alone), and copied with `npm run install:device`; the owner is told the version. Other plugins are named only in notes under `docs/`; the Supernote's straight-line feature is "Smart Straight Line". Artist names stay out of the code, its comments, the screen texts and the README. Nothing of build 0.1.8 has run on the Supernote, and polygons are unproven there ([[RISK-0002-Device-Calls-Not-Yet-Run]]), so everything here must also work with `BENT_LINE_AS` set to `'pieces'`. A geometry line has one width from end to end; nothing here makes lines swell or taper.
 
 ## The design
 
@@ -40,7 +40,7 @@ Constraints (from [[FEAT-0002-Line-Styles]]): the build is made when the coordin
 - **No stroke leaves the area.** Every stroke is cut to the area after it is moved, turned or bowed, so nothing overshoots the outline and "Old tone: Replace" still finds it.
 - **The unevenness is seeded.** A small random-number generator with a seed (a start value that fixes the sequence) gives the same numbers every time. The seed is taken from the area. So the sample, the count on the screen and the fill agree, a second fill of the same area gives the same marks, and the tests are stable.
 - **A bowed stroke is a bent line.** It is drawn as the Along pattern draws bent lines: one polygon or straight pieces, by `BENT_LINE_AS` in `src/plan.ts`, with the fallback to pieces already in `src/supernote.ts`. The count and the time on the screen follow the elements really drawn (`drawnElements`). Dropped while building: a bow small enough to stay clear of the next line could not be seen, so Loose strokes of Lines and Crossed are straight. Only Along's strokes are bent lines. See the Outcome.
-- The amounts (how far off, how short, how long a stroke, how much it bows) are the implementer's to choose. They are shown in the picture and listed in the Outcome; Edwin tunes them on the device.
+- The amounts (how far off, how short, how long a stroke, how much it bows) are the implementer's to choose. They are shown in the picture and listed in the Outcome; the owner tunes them on the device.
 
 ### Toward the light
 - Two choices: Stops (today) and Breaks up.
@@ -71,7 +71,7 @@ Constraints (from [[FEAT-0002-Line-Styles]]): the build is made when the coordin
 - [x] The README describes the two rows. [[TST-0003-Line-Styles-On-Device]] steps 1 to 5 match what was built. FEAT-0001's Tone page table lists the two rows with a link to this task.
 - [x] [[RISK-0001-A-Fill-May-Take-Too-Long]] says Loose draws more elements than Even, with the factor measured in the picture. [[RISK-0002-Device-Calls-Not-Yet-Run]] says bowed strokes are polygons too.
 - [x] A change note, written at close-out: [[CHG-20261213-Line-Styles-Hand-Style-Layered-And-Each]].
-- [x] A build made with `npm run build:plugin` at close-out and copied with `npm run install:device`; Edwin is told the version. Build 0.1.9 (versionCode 9) was made with `npm run build:plugin` on 2026-12-13 and holds this task. The copy with `npm run install:device` failed ("adb: error: failed to get feature set: no devices/emulators found"), so 0.1.9 is not on the Supernote; Edwin is told the version, 0.1.9.
+- [x] A build made with `npm run build:plugin` at close-out and copied with `npm run install:device`; the owner is told the version. Build 0.1.9 (versionCode 9) was made with `npm run build:plugin` on 2026-12-13 and holds this task. The copy with `npm run install:device` failed ("adb: error: failed to get feature set: no devices/emulators found"), so 0.1.9 is not on the Supernote; the owner is told the version, 0.1.9.
 
 ## Outcome
 Built 2026-12-13, not yet on the device. Even with Stops draws mark for mark what build 0.1.8 drew: a unit test compares fingerprints of six outlines, five patterns and six fades recorded from 0.1.8's code before the change.

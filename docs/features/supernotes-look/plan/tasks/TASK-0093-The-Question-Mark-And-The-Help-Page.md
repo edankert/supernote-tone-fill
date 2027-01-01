@@ -7,7 +7,7 @@ phase:
 owner: unassigned
 created: 2026-12-23
 updated: 2026-12-23
-source: ["Edwin, 2026-12-23: \"Update the edge fill and shape fill pages to support the new way the fill / cancel button location, the new status location and the how to/help functionality.\""]
+source: ["Chat, 2026-12-23"]
 parent: "[[FEAT-0015-The-Screens-Look-Like-Supernotes-Own-Plugin]]"
 effort: "M"
 due: ""
@@ -19,7 +19,7 @@ tests: ["[[TST-0001-Unit-Tests]]", "[[TST-0013-The-New-Look-And-The-Help-Page-On
 
 # A question mark under Fill opens a page that shows how to use the plugin
 
-A round "?" stands at the right end of the message band on Shape tone and Edge tone, under "Fill". It opens "Tone Fill Help": short topics with numbered steps and small pictures. The place and the form are the same in every plugin (REF-0008 in supernote-plugins-common; Edwin, card aff6f16b367d).
+A round "?" stands at the right end of the message band on Shape tone and Edge tone, under "Fill". It opens "Tone Fill Help": short topics with numbered steps and small pictures. The place and the form are the same in every plugin (REF-0008 in supernote-plugins-common; decided on card aff6f16b367d).
 
 ## Definition of Done
 - [x] `src/HelpPage.tsx` is a byte copy of the shared file and is in the test that holds the hashes. Evidence: `shared-files.test.ts`.

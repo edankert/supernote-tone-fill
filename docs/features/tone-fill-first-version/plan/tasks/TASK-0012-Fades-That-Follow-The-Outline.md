@@ -7,7 +7,7 @@ phase:
 owner: user:edwin
 created: 2026-12-12
 updated: 2026-12-12
-source: ["Edwin, 2026-12-12: \"When I would draw some pipes, I would like to shade the pipes into the direction the pipe goes, how can we do this, is this a common option for other tools?\"", "Edwin, 2026-12-12, cockpit card 2ffc2c1c0eed: \"Both, the fade first: Build the fade that follows the outline now, and probe long bent lines on the Supernote for the lines along the pipe afterwards.\"", "Edwin, 2026-12-12, while this note was written: \"Are there other shapes we should enable similarly?\""]
+source: ["Chat, 2026-12-12", "Cockpit card 2ffc2c1c0eed, 2026-12-12, on shading pipes", "Chat, 2026-12-12, while this note was written"]
 parent: "[[FEAT-0001-Tone-Fill-First-Version]]"
 effort: "M"
 due: ""
@@ -21,7 +21,7 @@ tests: ["[[TST-0001-Unit-Tests]]", "[[TST-0002-Tone-Fill-On-Device]]"]
 
 The Fade page gets two new shapes, "Outline" and "Lit". Both make the tone darker or lighter by how far a point is from the walls of the area, so the shading turns with a bent pipe and needs no direction along the pipe. Today's fades run straight or round across the whole area and cannot follow a bend.
 
-Edwin's words are in `source`. The picture he chose from is `docs/images/pipe-shading-options.png`: Outline is its panel 2, Lit its panel 4. The lines along the pipe (panels 5 and 6) are not this task; they wait for a probe of long bent lines on the Supernote, which gets its own task afterwards.
+Required since 2026-12-12: a pipe can be shaded along the way it runs. Decided the same day: the fade that follows the outline is built first, and the lines along the pipe after a probe. The picture behind the choice is `docs/images/pipe-shading-options.png`: Outline is its panel 2, Lit its panel 4. The lines along the pipe (panels 5 and 6) are not this task; they wait for a probe of long bent lines on the Supernote, which gets its own task afterwards.
 
 Files: `src/tone.ts`, `src/plan.ts`, `App.tsx`, `__tests__/tone.test.ts`, `__tests__/plan.test.ts`, the README, [[TST-0002-Tone-Fill-On-Device]]. No device call changes.
 
@@ -60,7 +60,7 @@ The "Fades toward" row does not apply.
 - The sample shows the new fades on its rectangle like any other fade.
 
 ## Other shapes this serves
-Edwin asked which other shapes should get this. The two fades are not made for pipes only; they follow any outline: a ball or any rounded blob, a ring (an outline with an inner shape set to Skip), a cone, bottle, funnel or branch that gets narrower (this is what the local half-width is for), ropes and cables, limbs, hair strands and ribbons. Flat faces of a box are served by Straight, one face at a time.
+It was also asked which other shapes should get this. The two fades are not made for pipes only; they follow any outline: a ball or any rounded blob, a ring (an outline with an inner shape set to Skip), a cone, bottle, funnel or branch that gets narrower (this is what the local half-width is for), ropes and cables, limbs, hair strands and ribbons. Flat faces of a box are served by Straight, one face at a time.
 
 ## Definition of Done
 - [x] `fadeField` handles `'outline'` and `'lit'` as designed, with `d` and `w` kept per region.
@@ -72,7 +72,7 @@ Edwin asked which other shapes should get this. The two fades are not made for p
 - [x] `npm test`, `npx tsc --noEmit` and `npx eslint src App.tsx index.js __tests__` are clean.
 - [x] The README describes the two shapes and the closed-end limit; [[TST-0002-Tone-Fill-On-Device]] gains the device steps below.
 - [x] A change note, written at close-out: [[CHG-20261212-Fades-That-Follow-The-Outline]].
-- [x] A build made with `npm run build:plugin` and copied with `npm run install:device`; Edwin is told the version. Build 0.1.7 (versionCode 7) is made and Edwin is told. The copy failed on 2026-12-12 because no Supernote was connected ("no devices/emulators found"); it is in the handoff of [[TASK-0004-Run-The-First-Build-On-A-Supernote]].
+- [x] A build made with `npm run build:plugin` and copied with `npm run install:device`; the owner is told the version. Build 0.1.7 (versionCode 7) is made and the owner is told. The copy failed on 2026-12-12 because no Supernote was connected ("no devices/emulators found"); it is in the handoff of [[TASK-0004-Run-The-First-Build-On-A-Supernote]].
 
 ## Device steps for TST-0002
 1. Draw a bent pipe. Fill it with dots, Fade shape Outline, Fades toward Middle, Fade to 0 %.

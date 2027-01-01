@@ -7,7 +7,7 @@ phase:
 owner: unassigned
 created: 2026-12-28
 updated: 2026-12-28
-source: ["Edwin, 2026-12-28: \"yes, reword the source line and start the reviews\""]
+source: ["Chat, 2026-12-28"]
 parent: "[[FEAT-0008-Tone-Fill-1-0-1]]"
 effort: "S"
 due: ""

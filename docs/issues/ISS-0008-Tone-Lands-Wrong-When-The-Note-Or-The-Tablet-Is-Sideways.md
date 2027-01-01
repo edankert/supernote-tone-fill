@@ -7,7 +7,7 @@ phase:
 owner: agent:claude
 created: 2026-12-30
 updated: 2026-12-30
-source: ["The Drawing Guides session, 2026-12-30, on what Edwin saw with Drawing Guides 2.0.1 and 2.0.4 on the Manta; the facts are in supernote-plugins-common, docs/reference/REF-0004"]
+source: ["The Drawing Guides session, 2026-12-30, on what the owner saw with Drawing Guides 2.0.1 and 2.0.4 on the Manta; the facts are in supernote-plugins-common, docs/reference/REF-0004"]
 reported_by: "agent"
 question: ""
 severity: high
@@ -35,10 +35,10 @@ Undo the fill, hold the tablet the same way as the note, and fill again. That he
 
 ## The repair
 Drawing Guides is writing one (its TASK-0180, `src/stickerPlace.ts`): compare the box with the known size of the marks, and ask `resizeLassoRect` for the full size in the right place. 
-Its session reported on 2026-12-30 that Edwin saw the repair work on the Manta with Drawing Guides 2.0.5: the lines and the pen width grow back with the box. [[TASK-0121-Tone-Lands-Right-However-Note-And-Tablet-Are-Held]] brings it here. To check with it:
+Its session reported on 2026-12-30 that the owner saw the repair work on the Manta with Drawing Guides 2.0.5: the lines and the pen width grow back with the box. [[TASK-0121-Tone-Lands-Right-However-Note-And-Tablet-Are-Held]] brings it here. To check with it:
 - An earlier note in `boxFor` says that resizing the box makes the marks about 2 % smaller. The repair has to be compared with that.
 - Replace puts tone of neighbouring fills back in the same sticker, so those marks shrink and move with it.
 - Dots and lines must have the right size and distance after the repair, not only the right outline.
 
 ## Fixed
-[[TASK-0121-Tone-Lands-Right-However-Note-And-Tablet-Are-Held]] repairs both faults, in build 1.1.2. Edwin tried it on the Manta on 2026-12-30: "done, all checked and they all work". The published 1.1.0 still has both faults.
+[[TASK-0121-Tone-Lands-Right-However-Note-And-Tablet-Are-Held]] repairs both faults, in build 1.1.2. The owner tried it on the Manta on 2026-12-30: every check passed. The published 1.1.0 still has both faults.

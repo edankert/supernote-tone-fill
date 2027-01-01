@@ -7,7 +7,7 @@ phase:
 owner: agent:claude
 created: 2026-12-30
 updated: 2026-12-30
-source: ["Edwin, 2026-12-30, said in the Comic Panels session, read in REF-0009 of supernote-plugins-common: \"We need to support both orientations\" and \"Also the settings pages all need to support landscape as well. (which means that more will need to support the more below message)\""]
+source: ["Comic Panels session, 2026-12-30, read in REF-0009 of supernote-plugins-common: on both orientations"]
 parent: "[[FEAT-0018-Tone-Fill-On-A-Tablet-Held-Sideways]]"
 effort: "M"
 due: ""
@@ -31,7 +31,7 @@ Lay out every page of Tone Fill in the windows of the three tablets turned sidew
 - [x] A test loads the app in one direction and lays it out in the other, both ways round.
 - [x] Tests show that a fill on a page of 2560 × 1920 and of 1872 × 1404 pixels is worked out from that size.
 - [x] The height that is left for the rows is written here for every page and every window, with how many rows show at once.
-- [x] What was wrong is mended with the smallest change, or is named here as a choice for Edwin.
+- [x] What was wrong is mended with the smallest change, or is named here as a choice for the owner.
 - [x] Upright, the pages are laid out as before.
 - [x] `npm test`, `npx tsc --noEmit` and `npm run lint` pass.
 
@@ -64,7 +64,7 @@ Each cell is the height of the list in units, then the rows that show whole when
 | Main page during a fill | 259: 1/6 | 408: 3/6 | 487: 3/6 | 482: 3/6 | 713: 5/6 | 802: 6/6 |
 | Layer of a full note page | 677: 6/6 | 922: 6/6 | 952: 6/6 | 926: 6/6 | 1253: 6/6 | 1293: 6/6 |
 
-### Choices for Edwin
+### Choices for the owner
 
 1. **The sample on a Nomad sideways leaves little room.** The Sample row does not scroll and takes 246 of 749 units. Two rows show whole on the main page and on the pages behind its rows, and one while a warning or a running fill shows. Everything is reached by scrolling. The choices: (a) leave it; (b) on a low window, put the Sample row inside the scrolling list, which gives the list 246 units more but lets the sample scroll away while a setting is changed; (c) smaller boxes sideways, which no longer show the tone in the same piece as upright; (d) the sample beside the rows, a new arrangement of the page. Advice: (a), and look again after trying the Manta sideways, where 4 of 6 and 6 of 9 rows show.
 2. **The name box of a new layer on a Nomad sideways.** With two layers of the user's own, the box ends at 442 of 749 units, so a keyboard may cover it. With one layer of one's own it ends above the middle. What the tablet's keyboard does to the plugin's window is not known. The choices: (a) leave it until it is seen on a tablet; (b) put the name box above the list of layers, which changes the page upright too. Advice: (a).

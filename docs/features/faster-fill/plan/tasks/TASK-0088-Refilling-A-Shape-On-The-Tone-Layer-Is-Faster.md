@@ -7,7 +7,7 @@ phase:
 owner: unassigned
 created: 2026-12-23
 updated: 2026-12-24
-source: ["Edwin's second fill on 1.0.16, 2026-12-23, 09:55: 20.4 s for 52 lines, of which about 11 s went into reading the page and selecting the area again", "Edwin, 2026-12-23: \"yes, Fill itself should be faster too ... can we not read the page with kotlin as well?\"", "Edwin, 2026-12-23, on a shape on the same layer as the tone: \"there might be times when this is a legitimate solution, in that case you create shade shapes to fill in\""]
+source: ["The owner's second fill on 1.0.16, 2026-12-23, 09:55: 20.4 s for 52 lines, of which about 11 s went into reading the page and selecting the area again", "Chat, 2026-12-23, on the speed of Fill", "Chat, 2026-12-23, on a shape on the same layer as the tone"]
 parent: "[[FEAT-0014-Fill-Is-Much-Faster]]"
 effort: "S"
 due: ""

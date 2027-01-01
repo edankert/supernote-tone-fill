@@ -7,7 +7,7 @@ phase:
 owner: unassigned
 created: 2026-12-23
 updated: 2026-12-24
-source: ["Edwin, 2026-12-23: \"I do think people accidentally or not might write on the tone layer and we need to be able to handle this.\"", "Edwin, 2026-12-23: \"Otherwise just tell me the reason, we can inform the user when they bring up the tone page and do not need to do it when they press draw and then we confuse them by keeping the page visible\"", "Edwin, 2026-12-23: \"The cause as described makes sense, so whenever the user puts an outline on the tone layer, and selects this to be filled, they should see that message when they open the fill page they can rectify this or otherwise they will know that when they draw that they cannot undo, so draw can simply exit normally.\"", "Edwin, 2026-12-23: \"Note: there might be times when this is a legitimate solution, in that case you create shade shapes to fill in (shapes sized to a certain area or shadow etc .. similar to what was done in manga a couple of decades ago).\"", "Edwin, 2026-12-23, on the sentence of 1.0.14: \"That is a ridiculous text. Just tell the user their outline is on the tone layer and the say that this action cannot be undone. (but in better wording)\""]
+source: ["Chat, 2026-12-23", "Chat, 2026-12-23, on the sentence of 1.0.14"]
 parent: "[[FEAT-0009-Undo-A-Fill-With-One-Tap]]"
 effort: "S"
 due: ""
@@ -30,12 +30,12 @@ When the outline is on the layer the tone goes on, Replace empties the Supernote
 
 ## Notes
 - **How it is built:** `undoNotice` and `closesAfterFill` in `src/plan.ts`; `App.tsx` shows the sentence at the top of the main page. The sentence is worked out again whenever Old tone or the layer changes.
-- **Edwin's words cover the case that is announced.** An undo loss that could not be foreseen, for example a refused sticker, still keeps the page open. That is an assumption.
-- **This is the answer to [[ISS-0005-Replace-Empties-Undo-When-The-Outline-Is-On-The-Tone-Layer]],** by Edwin's decision. The small lassos of [[TASK-0087-Small-Lassos-Take-The-Tone-And-Leave-Your-Lines]] are not built.
-- **Drawing on the tone's layer is a normal way to work.** Edwin draws shade shapes there: shapes the size of an area or a shadow, made to be filled. So the sentence stops nothing. The first fill of such a shape can be undone, because there is no old tone to take away. Only filling it again with Replace empties undo.
-- **On the tablet, 1.0.16, 2026-12-23, 09:55:** Edwin filled a shape on the layer "Tone" a second time, which emptied undo. The plugin closed its page 40 ms after the fill ended. Edwin, asked whether the sentence was at the top of the page: "The message shows."
+- **What was decided covers the case that is announced.** Decided 2026-12-23: the page says it when it opens, and after Fill it closes as usual. An undo loss that could not be foreseen, for example a refused sticker, still keeps the page open. That is an assumption.
+- **This is the answer to [[ISS-0005-Replace-Empties-Undo-When-The-Outline-Is-On-The-Tone-Layer]],** as decided on 2026-12-23. The small lassos of [[TASK-0087-Small-Lassos-Take-The-Tone-And-Leave-Your-Lines]] are not built.
+- **Drawing on the tone's layer is a normal way to work.** The owner draws shade shapes there: shapes the size of an area or a shadow, made to be filled. So the sentence stops nothing. The first fill of such a shape can be undone, because there is no old tone to take away. Only filling it again with Replace empties undo.
+- **On the tablet, 1.0.16, 2026-12-23, 09:55:** The owner filled a shape on the layer "Tone" a second time, which emptied undo. The plugin closed its page 40 ms after the fill ended. The sentence was seen at the top of the page.
 - **With Old tone on Keep there is no sentence,** because undo works then.
-- **Builds:** 1.0.13 showed the sentence only when the selection already held old tone. From 1.0.14 it shows whenever the outline is on that layer. 1.0.15 has the short sentence Edwin asked for. It says "Replacing the tone" and not "this fill", because the first fill of a shape can be undone.
+- **Builds:** 1.0.13 showed the sentence only when the selection already held old tone. From 1.0.14 it shows whenever the outline is on that layer. 1.0.15 has the short sentence, as required since 2026-12-23. It says "Replacing the tone" and not "this fill", because the first fill of a shape can be undone.
 
 ## Handoff
 

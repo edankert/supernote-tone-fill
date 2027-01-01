@@ -7,7 +7,7 @@ phase:
 owner: user:edwin
 created: 2026-12-12
 updated: 2026-12-12
-source: ["Edwin, 2026-12-12: \"add a solid fill and a white shade (how does this manifest itself?) Also add a menu option which uses the last picked tone and does not bring up the dialog if this is possible? If that is what is meant by one tap? How useful would it be to enable this in pdfs? (I assume selecting the layer where the selected shape is will simply update the current layer?)\""]
+source: ["Chat, 2026-12-12"]
 parent: "[[FEAT-0001-Tone-Fill-First-Version]]"
 effort: "M"
 due: ""
@@ -21,7 +21,7 @@ tests: ["[[TST-0001-Unit-Tests]]", "[[TST-0002-Tone-Fill-On-Device]]"]
 
 The Tone page gets a fourth pattern, "Solid", which covers the area evenly in the chosen shade, and a fourth shade, "White". White ink covers what is under it, so solid white blanks out an area, and white lines or dots cut a light pattern into a dark one.
 
-Edwin asked for both in the first sentence of `source` ("add a solid fill and a white shade"). His other questions in that message (PDFs, what white looks like, the layer) are answered in chat; PDFs stay out of scope.
+Both are required since 2026-12-12. The other questions of that day (PDFs, what white looks like, the layer) are answered in chat; PDFs stay out of scope.
 
 Files: `src/tone.ts`, `src/plan.ts`, `App.tsx`, `__tests__/tone.test.ts`, `__tests__/plan.test.ts`, `README.md`. The device calls in `src/supernote.ts` do not change, apart from passing the new option to `findInside` if that call lives there.
 
@@ -50,7 +50,7 @@ The Pattern row's text changes to "Lines, crossed lines, dots as in manga tone, 
 - Its square on the screen is white with a border, so it can be seen on the white screen. Four shade buttons may wrap to a second line.
 
 ### What white does
-This is for the note and the README; it is what Edwin asked ("how does this manifest itself?").
+This is for the note and the README; it answers the question what white looks like on the page.
 - White ink is opaque. It covers what was drawn before it on the same layer, and everything on layers below.
 - On empty paper it shows nothing.
 - Solid white blanks out an area, for example to clear a patch of tone.
@@ -83,7 +83,7 @@ The found area depends on the shade now, so the screen works it out again when t
 - [x] `npm test`, `npx tsc --noEmit` and `npx eslint src App.tsx index.js __tests__` are clean.
 - [x] The README, [[FEAT-0001-Tone-Fill-First-Version]] where it describes the patterns and shades, and [[TST-0002-Tone-Fill-On-Device]] (the device steps below) say what the screen now offers.
 - [x] A change note states Solid, White, what white does, and the unfilled sharp tip.
-- [x] A build made with `npm run build:plugin` and copied with `npm run install:device`; Edwin is told the version. (0.1.5, versionCode 5, built and copied to MyStyle, md5 bcd5ec7b02046300a9eeacfd6f183691 on both sides; Edwin is told in the report)
+- [x] A build made with `npm run build:plugin` and copied with `npm run install:device`; the owner is told the version. (0.1.5, versionCode 5, built and copied to MyStyle, md5 bcd5ec7b02046300a9eeacfd6f183691 on both sides; the owner is told in the report)
 
 ## Steps
 - [x] `src/tone.ts`: the solid pattern in `toneMarks`; `underInk` in `findInside`.
@@ -112,7 +112,7 @@ Built on 2026-12-12; not yet run on a Supernote, so no build was made (the build
 - **Not done here.** The change note, and the build with `npm run build:plugin` and `npm run install:device`; both are for close-out. How the screen looks, and whether pen colour 254 draws opaque white, are checked on the device by [[TST-0002-Tone-Fill-On-Device]] steps 21 to 24.
 
 ## Notes
-- My reading of "white shade": the fourth pen shade, used for any pattern, not only Solid. Edwin's sentence names a solid fill and a white shade as two things.
+- My reading of "white shade": the fourth pen shade, used for any pattern, not only Solid. The request names a solid fill and a white shade as two things.
 - Old tone with White: white marks carry the tag from [[TASK-0008-Replace-Removes-Only-Tone-The-Plugin-Drew]] like any other mark, so Replace removes them too.
 - Risk scan, 2026-12-12: one unproven device fact (pen colour 254 draws opaque white), recorded on [[RISK-0002-Device-Calls-Not-Yet-Run]]. Solid fills are many lines, so they add time; the cost line shows it before the fill ([[RISK-0001-A-Fill-May-Take-Too-Long]]). No new dependency, setting, path or permission.
 - Impact analysis: the feature has no `REQ-*` notes. [[FEAT-0001-Tone-Fill-First-Version]] set "solid grey as one long line" aside; Solid as overlapping lines is a different way, and the feature note now points here.

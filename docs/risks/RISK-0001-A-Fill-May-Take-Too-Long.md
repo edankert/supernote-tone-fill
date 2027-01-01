@@ -6,7 +6,7 @@ status: open
 owner: user:edwin
 created: 2026-12-12
 updated: 2026-12-23
-source: ["Edwin, 2026-12-12, cockpit card cd31f679e47e in supernote-perspective-guides: its own plugin in a new repo, \"Yes, probe first\", and on what to fill: \"Not sure, what do the original manga apps do, I assume they draw on a lower layer and then how do they enable this can you review this? Also I am not sure how to actually select a free hand outline ... will need to test? We should be able to use dots ... not sure how to handle gradients as you suggest, I like the lines and crossed lines as well but we probably need to be able to select the density? I think we need lots of options for this to be useful.\"", "Edwin, 2026-12-12: \"Create the Tone Fill project and the initial plugin. (do not use any of the Palette code!)\""]
+source: ["Cockpit card cd31f679e47e in supernote-perspective-guides, 2026-12-12, on a plugin of its own and on what to fill", "Chat, 2026-12-12, on starting the project"]
 likelihood: high
 impact: medium
 mitigation: ["[[TASK-0003-Tone-Fill-Button-Screen-And-Drawing]]", "[[TASK-0004-Run-The-First-Build-On-A-Supernote]]", "[[TASK-0010-Repeat-Tone-Menu-Item]]", "[[TASK-0028-A-Tap-Answers-At-Once]]", "[[TASK-0080-Kotlin-Makes-The-Strokes-And-Writes-The-Sticker]]", "[[TASK-0081-Kotlin-Reads-The-Page-And-The-Old-Tone]]", "[[TASK-0082-The-Lasso-Check-Reads-Through-Kotlin]]"]
@@ -16,7 +16,7 @@ related: ["[[FEAT-0014-Fill-Is-Much-Faster]]", "[[FEAT-0001-Tone-Fill-First-Vers
 # A fill may take too long, above all with dots
 
 ## Description
-Every line and every dot of tone is one element on the page, and the Supernote takes time for each. Perspective Guides measured about 63 ms to make one element, and 48 lines took 4.2 s in one batch. An area a third of the page wide holds about 45 medium lines at 30 %, so roughly 5 to 8 s. The same area in medium dots holds about 350 dots, so close to a minute, and fine dots almost three times that. Edwin asked for dots ("We should be able to use dots"), so slow dots would make the pattern he asked for hard to use. Many elements also make the page heavier for the Supernote to open and redraw; how much is not known.
+Every line and every dot of tone is one element on the page, and the Supernote takes time for each. Perspective Guides measured about 63 ms to make one element, and 48 lines took 4.2 s in one batch. An area a third of the page wide holds about 45 medium lines at 30 %, so roughly 5 to 8 s. The same area in medium dots holds about 350 dots, so close to a minute, and fine dots almost three times that. Dots were required on 2026-12-12, so slow dots would make a required pattern hard to use. Many elements also make the page heavier for the Supernote to open and redraw; how much is not known.
 
 ## Mitigation
 - Planned: the plugin's Kotlin makes the strokes and reads the page, so a fill of 35 s should take about 15 s ([[FEAT-0014-Fill-Is-Much-Faster]], an estimate).
@@ -35,7 +35,7 @@ Every line and every dot of tone is one element on the page, and the Supernote t
 - If dots are too slow, look for a cheaper dot: one element that draws several dots, or a picture of the tone inserted as an image. Neither is known to work; each would be its own task.
 
 ## Measured
-The newest figures, for pen strokes on builds 1.0.19 to 1.0.26, are in [[TASK-0083-Time-The-Faster-Fill-On-The-Tablet]], Notes: 785 strokes in 8.8 s without old tone, 2,190 in 20.3 s with Replace. On 1.0.27 (2026-12-24) 2,787 strokes without old tone took 17.1 and 18.9 s, and Edwin finds Replace fast enough. What follows is older and about shapes.
+The newest figures, for pen strokes on builds 1.0.19 to 1.0.26, are in [[TASK-0083-Time-The-Faster-Fill-On-The-Tablet]], Notes: 785 strokes in 8.8 s without old tone, 2,190 in 20.3 s with Replace. On 1.0.27 (2026-12-24) 2,787 strokes without old tone took 17.1 and 18.9 s, and the speed of Replace was accepted. What follows is older and about shapes.
 
 Three fills are timed so far. The first, read from the Supernote's log on 2026-12-12 (fill at 17:38): 800 marks with "Old tone: Replace".
 
@@ -74,7 +74,7 @@ A third fill, build 0.1.11, device log 2026-12-14 09:25, read over USB by the co
 | Reloading the note (`reloadFile`) | 987 ms |
 | The whole fill | 36,182 ms |
 
-The Replace line read: rule all, the page has 5,931 elements, 841 tagged tone-fill, 181 removed. Inserting took 23 of the 36 seconds. Inserting a mark took 72.7 ms here against 62 and 64 ms in the two fills of 2026-12-12, and reading the page took 7.3 s against 1.6 and 1.7 s. This page held far more elements, so the time to read the page, and probably the time per inserted mark, grow with what is already on the page. That rests on three fills. The cost line's estimate (3 s plus 0.066 s a mark) said about 24 s for this fill, 12 s short. Edwin also found changing an option on the screen slow; the screen's own timing lines were no longer in the log, so how long a tap took is not measured.
+The Replace line read: rule all, the page has 5,931 elements, 841 tagged tone-fill, 181 removed. Inserting took 23 of the 36 seconds. Inserting a mark took 72.7 ms here against 62 and 64 ms in the two fills of 2026-12-12, and reading the page took 7.3 s against 1.6 and 1.7 s. This page held far more elements, so the time to read the page, and probably the time per inserted mark, grow with what is already on the page. That rests on three fills. The cost line's estimate (3 s plus 0.066 s a mark) said about 24 s for this fill, 12 s short. Changing an option on the screen was also reported as slow; the screen's own timing lines were no longer in the log, so how long a tap took is not measured.
 
 The cost line now takes its figures from this third fill alone ([[TASK-0028-A-Tap-Answers-At-Once]]): 5.7 ms to make a mark and 72.7 ms to insert it, so 0.0784 s a mark, plus 11 s for every fill (7.3 s reading the page, 2.9 s removing old marks, 1.0 s reloading the note). For this fill it says 35.8 s against the 36.2 s measured. These figures rest on one fill, on a page of 5,931 elements. The fills of 2026-12-12, on smaller pages, took 2.9 s for the same fixed steps and 62 to 64 ms a mark, so on a page with little on it the cost line now says too much: about 9 s too much for 50 marks. Reading the page and removing old marks grow with what is on the page.
 

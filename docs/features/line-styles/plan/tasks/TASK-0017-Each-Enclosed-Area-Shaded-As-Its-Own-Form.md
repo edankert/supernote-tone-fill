@@ -7,7 +7,7 @@ phase:
 owner: user:edwin
 created: 2026-12-13
 updated: 2026-12-13
-source: ["Edwin, 2026-12-12: \"Looking at this, it looks like it might be possible to become even more expressive and try to potentially fill in a whole drawing using a certain line style (moebius, rembrandt, kley, etc ...), what do you think would this be possible?\"", "Edwin, 2026-12-13, after the answer summarised under Goal: \"Go for it, make it so.\""]
+source: ["Chat, 2026-12-12, on filling a whole drawing in a line style", "Chat, 2026-12-13, after the answer summarised under Goal"]
 parent: "[[FEAT-0002-Line-Styles]]"
 effort: "L"
 due: ""
@@ -21,11 +21,11 @@ tests: ["[[TST-0001-Unit-Tests]]", "[[TST-0003-Line-Styles-On-Device]]"]
 
 The "Inner shapes" row gets a third choice, "Each". With it, one fill shades every enclosed area inside the lasso, and every line of the drawing is a wall. Outline, Lit and Along then shade each area as its own form, with the one Direction of the Fade page as the one light for all of them. This is how a whole drawing of many areas gets shaded in one fill.
 
-Edwin's words are in `source`; the approved answer is on [[FEAT-0002-Line-Styles]]. This task starts when [[TASK-0016-Style-Row]] is done, because all four tasks change the same files.
+The approved answer is on [[FEAT-0002-Line-Styles]]. This task starts when [[TASK-0016-Style-Row]] is done, because all four tasks change the same files.
 
 Files: `src/tone.ts`, `src/plan.ts`, `App.tsx`, `src/supernote.ts` (only if needed), the tests, the README, [[TST-0003-Line-Styles-On-Device]], [[FEAT-0001-Tone-Fill-First-Version]] (its Inner shapes row), [[RISK-0001-A-Fill-May-Take-Too-Long]].
 
-Constraints (from [[FEAT-0002-Line-Styles]]): the build is made when the coordinator closes this task out, with `npm run build:plugin` (never `./buildPlugin.sh` alone), and copied with `npm run install:device`; Edwin is told the version. Other plugins are named only in notes under `docs/`; the Supernote's straight-line feature is "Smart Straight Line". Artist names stay out of the code, its comments, the screen texts and the README. Nothing of build 0.1.8 has run on the Supernote, and polygons are unproven there ([[RISK-0002-Device-Calls-Not-Yet-Run]]), so everything here must also work with `BENT_LINE_AS` set to `'pieces'`. A geometry line has one width from end to end; nothing here makes lines swell or taper.
+Constraints (from [[FEAT-0002-Line-Styles]]): the build is made when the coordinator closes this task out, with `npm run build:plugin` (never `./buildPlugin.sh` alone), and copied with `npm run install:device`; the owner is told the version. Other plugins are named only in notes under `docs/`; the Supernote's straight-line feature is "Smart Straight Line". Artist names stay out of the code, its comments, the screen texts and the README. Nothing of build 0.1.8 has run on the Supernote, and polygons are unproven there ([[RISK-0002-Device-Calls-Not-Yet-Run]]), so everything here must also work with `BENT_LINE_AS` set to `'pieces'`. A geometry line has one width from end to end; nothing here makes lines swell or taper.
 
 ## What the code does today
 - `findInside` in `src/tone.ts` returns one region for everything inside the lassoed outline. The region counts its separate areas (`areas`) but keeps no walls between them.
@@ -43,7 +43,7 @@ Constraints (from [[FEAT-0002-Line-Styles]]): the build is made when the coordin
 - The "Found ..." line names the number of areas, as it does today.
 
 ## Assumptions
-- **A loose line inside an area is a wall too** (a fold in a sleeve). Edwin's design says every line of the drawing is a wall. So with Each the tone stops on both sides of such a line, and the fades and Along treat it as a wall, though it encloses nothing. With Fill it stays as today: the tone runs under it.
+- **A loose line inside an area is a wall too** (a fold in a sleeve). The accepted design says every line of the drawing is a wall. So with Each the tone stops on both sides of such a line, and the fades and Along treat it as a wall, though it encloses nothing. With Fill it stays as today: the tone runs under it.
 - **Each fills every level.** An eye inside a face and a pupil inside the eye are each an area of their own and are each filled. Leaving some empty is what Skip is for.
 - **The tone reaches one cell under every wall,** as it does under the outline today, so no paper shows between an area's tone and its lines. White tone stops at the edge of the ink, as today.
 
@@ -58,7 +58,7 @@ Constraints (from [[FEAT-0002-Line-Styles]]): the build is made when the coordin
 - [x] The README describes Each and says the plugin does not decide which areas are in shadow. [[TST-0003-Line-Styles-On-Device]] steps 11 to 13 match what was built. FEAT-0001's Inner shapes row lists Each with a link to this task.
 - [x] [[RISK-0001-A-Fill-May-Take-Too-Long]] says a whole drawing can pass 3000 marks, that the screen then refuses, and what the picture's drawing counts.
 - [x] A change note, written at close-out: [[CHG-20261213-Line-Styles-Hand-Style-Layered-And-Each]].
-- [x] A build made with `npm run build:plugin` at close-out and copied with `npm run install:device`; Edwin is told the version. Build 0.1.9 (versionCode 9) was made with `npm run build:plugin` on 2026-12-13 and holds this task. The copy with `npm run install:device` failed ("adb: error: failed to get feature set: no devices/emulators found"), so 0.1.9 is not on the Supernote; Edwin is told the version, 0.1.9.
+- [x] A build made with `npm run build:plugin` at close-out and copied with `npm run install:device`; the owner is told the version. Build 0.1.9 (versionCode 9) was made with `npm run build:plugin` on 2026-12-13 and holds this task. The copy with `npm run install:device` failed ("adb: error: failed to get feature set: no devices/emulators found"), so 0.1.9 is not on the Supernote; the owner is told the version, 0.1.9.
 
 ## Outcome
 Built 2026-12-13; status left at doing for the close-out.
@@ -81,4 +81,4 @@ Close-out, 2026-12-13: the status stays `doing`. The task links [[TST-0003-Line-
 
 ## Notes
 - Risk scan, 2026-12-13: no new dependency, setting, path, permission or device call. A runtime increase: a whole drawing gives large fills, on [[RISK-0001-A-Fill-May-Take-Too-Long]]. Finding many areas adds work when the screen opens; it is measured in the Outcome.
-- Impact analysis, 2026-12-13: no `REQ-*` or `ADR-*` notes. The Inner shapes row of [[FEAT-0001-Tone-Fill-First-Version]] gains a choice; Fill and Skip keep their behaviour. The 3000-mark limit stays; changing it is Edwin's decision, not this task's.
+- Impact analysis, 2026-12-13: no `REQ-*` or `ADR-*` notes. The Inner shapes row of [[FEAT-0001-Tone-Fill-First-Version]] gains a choice; Fill and Skip keep their behaviour. The 3000-mark limit stays; changing it is the owner's decision, not this task's.

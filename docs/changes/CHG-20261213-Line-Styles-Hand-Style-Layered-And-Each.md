@@ -6,7 +6,7 @@ status: merged
 owner: user:edwin
 created: 2026-12-13
 updated: 2026-12-13
-source: ["Edwin, 2026-12-12: \"Looking at this, it looks like it might be possible to become even more expressive and try to potentially fill in a whole drawing using a certain line style (moebius, rembrandt, kley, etc ...), what do you think would this be possible?\"", "Edwin, 2026-12-13: \"Go for it, make it so.\""]
+source: ["Chat, 2026-12-12", "Chat, 2026-12-13"]
 commit: "c8b0fad8305446b22d5be82f53cb48e97690eed1"
 pr: ""
 impacts: []
@@ -43,7 +43,7 @@ Pictures made with the real code: `docs/images/hand-and-light.png`, `docs/images
 - **Layered.** At the same ink, Steady's shifted lines bunch in pairs, so Etching looks a little lighter and more open than Even. With Hand Loose at 90 % the lines of a set are 4.6 px apart and Loose can shift one by up to 0.35 of that, so neighbours nearly touch and the dark part can read as a tangle. With an Outline fade the zones of a ball look eight-sided; see [[CHG-20261213-Outline-Fade-Spots-Beside-Slanted-Walls]].
 - **Style.** The row's place on the Tone page is by sum of sizes: about 1,286 of 1,365 layout units. "Clean lines" and "Loose pen" may wrap to two lines inside their buttons. This is not measured on the device.
 - **Each.** The tone reaches one cell under the line between two areas, but not under a loose line inside one area (a fold): there it stops at the edge of the line, and a sliver of paper up to about 3 px wide can show beside the fold. With Lit, the side of a fold that faces away from the light gets the dark wall tone and the other side the light one, so a fold looks like a wall. Some large dots next to a shared wall sit half over the line, as with Fill. Along's innermost loops in small areas can be small rectangles with uneven gaps. The plugin does not decide which areas are in shadow. A drawing of many areas draws more marks with Each than with Fill (a 600 × 600 px square cut into nine draws 3285 fine dots at 60 % and is refused above 3000).
-- The limit of 3000 marks is unchanged; changing it is Edwin's decision.
+- The limit of 3000 marks is unchanged; changing it is the owner's decision.
 
 ## Verification
 - After all five tasks (TASK-0014 to TASK-0018): `npm test` 4 suites, 343 tests, 0 failed; `npx tsc --noEmit` exit 0; `npx eslint src App.tsx index.js __tests__` exit 0, no output. The count after TASK-0014 was 303, after TASK-0015 317 and then 326, after TASK-0016 325 (before the second TASK-0015 commit), after TASK-0017 339. Recorded on [[TST-0001-Unit-Tests]].

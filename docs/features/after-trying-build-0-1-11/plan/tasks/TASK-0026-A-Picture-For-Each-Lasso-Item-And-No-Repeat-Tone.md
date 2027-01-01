@@ -7,7 +7,7 @@ phase:
 owner: user:edwin
 created: 2026-12-14
 updated: "2026-12-17"
-source: ["Edwin, 2026-12-14, on Edge tone: \"it needs its own distinct icon\"", "Edwin, 2026-12-14, on Tone fill (his \"Shape Tone\"): \"distinct icon\"", "Edwin, 2026-12-14: \"Repeat icon also needs to be different (what does it repeat, edge or shape or both??) ... probably needs to be removed.\""]
+source: ["Chat, 2026-12-14, on Edge tone", "Chat, 2026-12-14, on Tone fill", "Chat, 2026-12-14"]
 parent: "[[FEAT-0005-Fixes-After-Trying-Build-0-1-11]]"
 effort: "M"
 due: ""
@@ -21,11 +21,11 @@ tests: ["[[TST-0001-Unit-Tests]]", "[[TST-0002-Tone-Fill-On-Device]]", "[[TST-00
 
 In the lasso menu, "Tone fill" and "Edge tone" each get a picture of their own, so they can be told apart at a glance. "Repeat tone" is removed, with its page and the code only it uses.
 
-Edwin's words are in `source`. Today `index.js` registers all three lasso items with the same picture, `assets/icon.png`. On Repeat tone he asked "what does it repeat, edge or shape or both??" and wrote "probably needs to be removed". Removing it is the coordinator's decision (assumption): it repeats whichever screen was used last, and nothing in the menu says which. This task starts when [[TASK-0025-Presets-Stay-Chosen-When-The-Pattern-Changes]] is done.
+Reported 2026-12-14: the lasso items need distinct pictures. Today `index.js` registers all three lasso items with the same picture, `assets/icon.png`. The report also says that Repeat tone does not show what it repeats, and that it can probably go. Removing it is the coordinator's decision (assumption): it repeats whichever screen was used last, and nothing in the menu says which. This task starts when [[TASK-0025-Presets-Stay-Chosen-When-The-Pattern-Changes]] is done.
 
 Files: `assets/` (new pictures and their SVG sources), `index.js`, `src/buttons.ts`, `src/plan.ts`, `__tests__/plan.test.ts`, `App.tsx`, the README, [[FEAT-0001-Tone-Fill-First-Version]], [[FEAT-0003-Edge-Tone]], [[FEAT-0004-Shadows-And-The-Light]], [[RISK-0001-A-Fill-May-Take-Too-Long]] (its mitigation line on Repeat tone), and the device tests [[TST-0002-Tone-Fill-On-Device]], [[TST-0003-Line-Styles-On-Device]], [[TST-0004-Edge-Tone-On-Device]] and [[TST-0005-Shadows-And-The-Light-On-Device]].
 
-Constraints (from [[FEAT-0005-Fixes-After-Trying-Build-0-1-11]], "Constraints every task carries"): only the coordinator builds, with `npm run build:plugin` (never `./buildPlugin.sh` alone), at this task's close-out, copies it with `npm run install:device` and tells Edwin the version. Other plugins and artists are named only in notes under `docs/`: not in the README, the code, its comments or the screen texts. The Supernote's feature for straight lines is "Smart Straight Line"; never write "shape tool". No temporary scripts in the repo: a picture or a measurement is made by a script outside the repo that imports the real code. Every new or changed row text is within `ROW_DESCRIPTION_MAX` (85 characters) in `src/plan.ts`, with a unit test that says so.
+Constraints (from [[FEAT-0005-Fixes-After-Trying-Build-0-1-11]], "Constraints every task carries"): only the coordinator builds, with `npm run build:plugin` (never `./buildPlugin.sh` alone), at this task's close-out, copies it with `npm run install:device` and tells the owner the version. Other plugins and artists are named only in notes under `docs/`: not in the README, the code, its comments or the screen texts. The Supernote's feature for straight lines is "Smart Straight Line"; never write "shape tool". No temporary scripts in the repo: a picture or a measurement is made by a script outside the repo that imports the real code. Every new or changed row text is within `ROW_DESCRIPTION_MAX` (85 characters) in `src/plan.ts`, with a unit test that says so.
 
 ## What the code does today
 - `assets/icon.svg` is a 48 × 48 drawing: a closed outline filled with tone lines, black on transparent, with 3-unit round strokes. `assets/icon.png`, `icon@2x.png` and `icon@3x.png` are RGBA PNGs of 48, 96 and 144 px. `PluginConfig.json` names `assets/icon@3x.png` as the plugin's own icon (`iconPath`).

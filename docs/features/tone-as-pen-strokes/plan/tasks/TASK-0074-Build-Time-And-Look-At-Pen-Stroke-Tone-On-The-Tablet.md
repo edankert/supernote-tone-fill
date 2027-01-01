@@ -7,7 +7,7 @@ phase:
 owner: unassigned
 created: 2026-12-22
 updated: 2026-12-28
-source: ["Edwin, 2026-12-22: \"Implement FEAT-0013 fully.\""]
+source: ["Chat, 2026-12-22"]
 parent: "[[FEAT-0013-Tone-Drawn-As-Pen-Strokes]]"
 effort: "S"
 due: ""
@@ -19,12 +19,12 @@ tests: ["[[TST-0011-Tone-Drawn-As-Pen-Strokes-On-Device]]"]
 
 # Build it, and time and look at pen-stroke tone on the tablet
 
-The README describes the new tone, the build goes to the tablet, and Edwin walks [[TST-0011-Tone-Drawn-As-Pen-Strokes-On-Device]]. The run gives the real seconds per mark and shows whether dots and bends look right.
+The README describes the new tone, the build goes to the tablet, and the owner walks [[TST-0011-Tone-Drawn-As-Pen-Strokes-On-Device]]. The run gives the real seconds per mark and shows whether dots and bends look right.
 
 ## Definition of Done
 - [x] The README says how tone is drawn now, what Replace removes, and that the Supernote's lasso takes a tone mark only when the whole mark is inside it.
-- [x] A new version is built with `npm run build:plugin` and copied to `MyStyle` with `npm run install:device`; Edwin is told its version.
-- [~] Edwin walks [[TST-0011-Tone-Drawn-As-Pen-Strokes-On-Device]]. The log is read over USB right after each fill, because the tablet keeps only the last minute or two: `adb logcat -d -v time | rg TFTIME`. Walked on 1.0.27, steps 1 to 5 and 7 to 9, with the log recorded. The comparison with tone from 1.0.6 or earlier (steps 2 and 6) was accepted as untested: Edwin on 2026-12-28, "just accept".
+- [x] A new version is built with `npm run build:plugin` and copied to `MyStyle` with `npm run install:device`; the owner is told its version.
+- [~] The owner walks [[TST-0011-Tone-Drawn-As-Pen-Strokes-On-Device]]. The log is read over USB right after each fill, because the tablet keeps only the last minute or two: `adb logcat -d -v time | rg TFTIME`. Walked on 1.0.27, steps 1 to 5 and 7 to 9, with the log recorded. The comparison with tone from 1.0.6 or earlier (steps 2 and 6) was accepted as untested on 2026-12-28.
 - [x] The measured times per mark replace the ones from the test, in `src/plan.ts` and in [[RISK-0001-A-Fill-May-Take-Too-Long]].
 - [x] The first three open questions of [[FEAT-0013-Tone-Drawn-As-Pen-Strokes]] are answered from the run. If dots or bends look wrong, that kind goes back to its old way. Evidence: [[FEAT-0013-Tone-Drawn-As-Pen-Strokes]], "Open questions", answers dated 2026-12-28 for 1 and 3 and of 2026-12-22 for 2.
 - [x] What the run taught is drafted for supernote-plugins-common REF-0015, "Not known". Evidence: the times are in [[TASK-0083-Time-The-Faster-Fill-On-The-Tablet]], "Draft for REF-0015", copied there on 2026-12-24. The line for "Not known" is below.
@@ -38,10 +38,10 @@ The README describes the new tone, the build goes to the tablet, and Edwin walks
 - What the log says for the times: "made 740 pen strokes (1480 points) in … ms, … ms per element", "wrote … to the sticker in … ms, … ms per element" and "placed … marks in … ms". A line "the device refused pen strokes (…); trying shapes" means the fill was drawn the old way.
 
 ## Handoff
-- 2026-12-22, 17:45: Edwin made the first fill with pen strokes on 1.0.8 (times under Notes) and found the sample slow; that is [[TASK-0076-The-Sample-Answers-Fast-With-Lines-Along-The-Outline]], built as 1.0.9. The rest of [[TST-0011-Tone-Drawn-As-Pen-Strokes-On-Device]] is not walked yet. Next: Edwin walks it on 1.0.10 ([[TASK-0078-Kotlin-Draws-The-Tone-In-Both-Pictures]]), with the log read right after each fill. A Replace is timed for `FILL_FIXED_SECONDS`. After that come the change note, the independent review and the close-out of [[FEAT-0013-Tone-Drawn-As-Pen-Strokes]].
+- 2026-12-22, 17:45: the owner made the first fill with pen strokes on 1.0.8 (times under Notes) and found the sample slow; that is [[TASK-0076-The-Sample-Answers-Fast-With-Lines-Along-The-Outline]], built as 1.0.9. The rest of [[TST-0011-Tone-Drawn-As-Pen-Strokes-On-Device]] is not walked yet. Next: the owner walks it on 1.0.10 ([[TASK-0078-Kotlin-Draws-The-Tone-In-Both-Pictures]]), with the log read right after each fill. A Replace is timed for `FILL_FIXED_SECONDS`. After that come the change note, the independent review and the close-out of [[FEAT-0013-Tone-Drawn-As-Pen-Strokes]].
 - **Done:** commits dbfb998 (Replace), 232ff18 (Fill), 38b8f6a (build 1.0.7 and README), d95f121 (partly erased lines, TASK-0075) and 4866322 (build 1.0.8), pushed, CI green. `npm test`: 822 passed in 13 suites.
-- **Blocked on:** the tablet run, which only Edwin can do. The three open boxes above all need it.
-- **Edwin's words:** 2026-12-22: "Implement FEAT-0013 fully." Later that day, about 1.0.7: "It tells me the outline I selected has gaps but it hasn't got gaps, did you somehow implemented the 4px rule or something? The > 4px rule should only apply to comic panels ..." About how the tone of the first fill looks, above all where the lines turn at the corners, he chose "It looks right" (card on [[FEAT-0013-Tone-Drawn-As-Pen-Strokes]], 2026-12-22).
+- **Blocked on:** the tablet run, which only the owner can do. The three open boxes above all need it.
+- **Required and reported:** 2026-12-22: all of FEAT-0013 is to be built. Later that day, about 1.0.7: the screen reports gaps in an outline that has none, and the rule for lines over 4 px is meant for comic panels only. The tone of the first fill looks right, at the corners too (card on [[FEAT-0013-Tone-Drawn-As-Pen-Strokes]], 2026-12-22).
 - **Set aside, with the reason:**
   - Keeping dots and the background as they were: they are straight lines in the code, not polygons, so they take the same route. Dots go back only if they look wrong in step 3.
   - Rounding the points to the nearest pixel: the Supernote cuts both kinds to whole pixels already, so rounding would move the tone from where it lies today.
@@ -49,8 +49,8 @@ The README describes the new tone, the build goes to the tablet, and Edwin walks
   - Asking the size of a new stroke's lists before filling them: a new list is always empty, and it would cost three more device calls a mark.
   - Removing the pieces the eraser left by their outline: whether they keep the tag is not known. Step 8 shows what happens to them. Since 1.0.8 a piece that lost its tag also counts as a line of the drawing when it is lassoed, so look at that in step 8 too.
   - Reading a partly erased line's own points from the note file: the outline of its ink is enough to close an area, and reading the file takes seconds on a big note.
-- 2026-12-23, 06:25, build 1.0.9, Edwin's own fill, read from the tablet's log afterwards: 616 pen strokes (2,848 points) on a new layer "Tone" in 11,539 ms. Making the strokes took 5,269 ms and putting them on the page 4,224 ms. No old tone was removed, so Replace is still not timed. The log says "undo works".
-- 2026-12-23, build 1.0.10, two more fills by Edwin. 07:44:25, with Replace: 1,119 strokes (4,786 points) in 17,143 ms, and 616 old strokes were taken away with the lasso; the making took 6,511 ms. 07:45:51: 2,713 strokes (5,790 points) in 29,083 ms, nothing to replace; the making took 14,308 ms. Both say "undo works". 07:47:57, Dots with Replace on the rectangle: 2,005 strokes in 35,030 ms, with 2,713 old strokes taken away. Reading the page took 5,647 ms, reading the old strokes 3,830 ms, the making 10,612 ms and selecting the old tone about 4,100 ms. A screenshot of the page at 07:48 shows round dots and no old lines left between them. The first two fills are the big curved outline and the rectangle. The screen's estimate is too high: with `FILL_FIXED_SECONDS` 11 it gives about 23 and 39 seconds for them, and about 17 for the fill of 616 that took 11.5.
+- 2026-12-23, 06:25, build 1.0.9, the owner's own fill, read from the tablet's log afterwards: 616 pen strokes (2,848 points) on a new layer "Tone" in 11,539 ms. Making the strokes took 5,269 ms and putting them on the page 4,224 ms. No old tone was removed, so Replace is still not timed. The log says "undo works".
+- 2026-12-23, build 1.0.10, two more fills by the owner. 07:44:25, with Replace: 1,119 strokes (4,786 points) in 17,143 ms, and 616 old strokes were taken away with the lasso; the making took 6,511 ms. 07:45:51: 2,713 strokes (5,790 points) in 29,083 ms, nothing to replace; the making took 14,308 ms. Both say "undo works". 07:47:57, Dots with Replace on the rectangle: 2,005 strokes in 35,030 ms, with 2,713 old strokes taken away. Reading the page took 5,647 ms, reading the old strokes 3,830 ms, the making 10,612 ms and selecting the old tone about 4,100 ms. A screenshot of the page at 07:48 shows round dots and no old lines left between them. The first two fills are the big curved outline and the rectangle. The screen's estimate is too high: with `FILL_FIXED_SECONDS` 11 it gives about 23 and 39 seconds for them, and about 17 for the fill of 616 that took 11.5.
 
 ## Draft for REF-0015, "Not known"
 - After rubbing through tone, the lasso held 1,156 pen strokes, all with their tag and points, and all were removed (supernote-tone-fill, 1.0.27). Whether a piece without points can stay is still not known.

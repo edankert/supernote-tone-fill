@@ -7,7 +7,7 @@ phase:
 owner: user:edwin
 created: 2026-12-30
 updated: 2026-12-30
-source: ["Edwin, 2026-12-30, said in the Comic Panels session and passed on by it: \"Let's not change the screen layout (for the other plugins) if we don't really have to for now but create a separate feature in the different plugins to look at that for later releases. (but can you make sure the scrolling works correctly ... scrolls to the right location for all the pages, not just the plugin main pages.\""]
+source: ["Comic Panels session, 2026-12-30, passed on by it: on the screen layout and on scrolling"]
 goal: "Someone who holds the tablet sideways sees the sample and more of the settings at once."
 requirements: []
 tasks: []
@@ -21,7 +21,7 @@ related: ["[[FEAT-0018-Tone-Fill-On-A-Tablet-Held-Sideways]]"]
 On a tablet held sideways the sample stands beside the settings, not above them. Today it stands above them, and on a Nomad only two of the six rows of Shape tone show at once.
 
 ## Findings
-For a later release; nothing is built. Edwin decided on 2026-12-30 to keep today's layout for now. Everything can be reached with it ([[FEAT-0018-Tone-Fill-On-A-Tablet-Held-Sideways]]).
+For a later release; nothing is built. Decided 2026-12-30: today's layout stays for now. Everything can be reached with it ([[FEAT-0018-Tone-Fill-On-A-Tablet-Held-Sideways]]).
 
 ### The sketches
 The Comic Panels session made them on 2026-12-30, on the Mac, with an example drawing. Nothing was tried on a tablet.
@@ -38,5 +38,5 @@ The Comic Panels session made them on 2026-12-30, on the Mac, with an example dr
 - "Left: your whole area. Right: the framed part" becomes "Top" and "Bottom".
 
 ## Open questions
-- Is it A, B or another arrangement? Edwin has not chosen.
+- Is it A, B or another arrangement? This is not decided yet.
 - In which release?

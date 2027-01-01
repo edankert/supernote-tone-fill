@@ -6,7 +6,7 @@ status: merged
 owner: user:edwin
 created: 2026-12-13
 updated: 2026-12-13
-source: ["Edwin, 2026-12-13: \"Since all of this has to do with shadows, can you consider if we should change anything to allow for the different shadow and light types ... for both the shape fill and the edge shading\"", "Edwin, 2026-12-13: \"Can you also consider core shadow?\"", "Edwin, 2026-12-13: \"So now we can have a light set to top left and we can outline fade like we have the light set from the front, that feels wrong\"", "Edwin, 2026-12-13: \"Go for it, make it so.\""]
+source: ["Chat, 2026-12-13"]
 commit: "bb5fd0c"
 pr: ""
 impacts: []
@@ -84,7 +84,7 @@ Rows: Cast with Soft, Cast with Hard, and Form (blue) drawn together with Cast (
 ## Verification
 - `npm test`: 4 suites, 451 tests, 0 failed (398 before the feature; 420 after TASK-0022, 435 after TASK-0023, 451 after TASK-0024). `npx tsc --noEmit` and `npx eslint src App.tsx index.js __tests__` exit 0. Recorded on [[TST-0001-Unit-Tests]]. The fingerprint tests of build 0.1.8's marks pass untouched.
 - Time to find a Cast band on the Mac: at most 1.25 times Form's, 58 ms for a 600 x 600 px box with eight wavy lines at Wide. The Supernote is not measured.
-- Build 0.1.11 (versionCode 11) was made with `npm run build:plugin` and copied to `MyStyle` on the Supernote (md5 2c63d46b5c501b63ddd2467c27ddaba5 on both sides). It replaces build 0.1.10 there, which Edwin never installed or tried.
+- Build 0.1.11 (versionCode 11) was made with `npm run build:plugin` and copied to `MyStyle` on the Supernote (md5 2c63d46b5c501b63ddd2467c27ddaba5 on both sides). It replaces build 0.1.10 there, which the owner never installed or tried.
 
 ## Not proven
 Nothing of this build has run on the Supernote. Open on the device: that Front fits its pad cell; that the Shape row's three-plus-two layout and the Reach row's four buttons are not cut off; that the Fade page (about 1,256 of 1,365 layout units), the Shadow page and the main screens fit without scrolling; that the light set on one screen shows on the other; and how long a Cast band takes on a large drawing. The checks are [[TST-0005-Shadows-And-The-Light-On-Device]], not run.
@@ -102,5 +102,5 @@ Nothing of this build has run on the Supernote. Open on the device: that Front f
 - snapshot: updated
 
 ## Follow-ups
-- [ ] Edwin installs 0.1.11 from `MyStyle` and runs [[TST-0005-Shadows-And-The-Light-On-Device]], after the steps of [[TST-0002-Tone-Fill-On-Device]], [[TST-0003-Line-Styles-On-Device]] and [[TST-0004-Edge-Tone-On-Device]] that are still open.
-- [ ] Open questions for Edwin, none blocking: (a) "make it so" was read as the whole set, including Hard or Soft, Reach, Core and the cast shadow; (b) the defaults are the coordinator's: light top left, Reach Half, Boundary Soft, Core off, Shadow Form; (c) should Replace leave the other shadow kind's tone alone; (d) should the Repeat tone page show the light for fades other than Lit.
+- [ ] The owner installs 0.1.11 from `MyStyle` and runs [[TST-0005-Shadows-And-The-Light-On-Device]], after the steps of [[TST-0002-Tone-Fill-On-Device]], [[TST-0003-Line-Styles-On-Device]] and [[TST-0004-Edge-Tone-On-Device]] that are still open.
+- [ ] Open questions for the owner, none blocking: (a) the go-ahead of 2026-12-13 was read as covering the whole set, including Hard or Soft, Reach, Core and the cast shadow; (b) the defaults are the coordinator's: light top left, Reach Half, Boundary Soft, Core off, Shadow Form; (c) should Replace leave the other shadow kind's tone alone; (d) should the Repeat tone page show the light for fades other than Lit.

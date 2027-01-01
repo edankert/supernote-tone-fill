@@ -7,7 +7,7 @@ phase:
 owner: unassigned
 created: 2026-12-18
 updated: 2026-12-28
-source: ["Edwin, 2026-12-18: \"we have done the probe in the persepective project write up the implementation feature instead\""]
+source: ["Chat, 2026-12-18, on writing up the native feature after the probe in Perspective Guides"]
 parent: "[[FEAT-0010-Band-And-Area-Worked-Out-In-Native-Code]]"
 effort: "S"
 due: ""
@@ -30,10 +30,10 @@ Compared on 2026-12-18 with supernote-perspective-guides (its `buildPlugin.sh`, 
 
 ## Definition of Done
 - [x] `android/app/src/main/java/com/tonefill/` holds a module class (extends `ReactContextBaseJavaModule`) named with Tone Fill's own name, for example `ToneFillGrid`, and its `ReactPackage`. `MainApplication.kt` adds the package in `getPackages()`, in the `add(…Package())` form that `buildPlugin.sh` reads. For now the module has one method that answers with its version, so the wrapper of [[TASK-0054-The-Screen-Uses-The-Native-Answer-Or-Falls-Back]] can tell an old module from a new one.
-- [x] `android/app/build.gradle` has `slimNpk` for `com/tonefill`, and `buildPlugin.sh` has `verify_npk_has_native_package` for `Lcom/tonefill/<Package>;` and exits 1 when gradle fails. The code may be copied from supernote-perspective-guides, which is Edwin's own.
+- [x] `android/app/build.gradle` has `slimNpk` for `com/tonefill`, and `buildPlugin.sh` has `verify_npk_has_native_package` for `Lcom/tonefill/<Package>;` and exits 1 when gradle fails. The code may be copied from supernote-perspective-guides, which is the owner's own.
 - [x] Every class the new `classes.dex` refers to, outside `java.`, `android.`, `dalvik.` and `com.tonefill`, exists in the host's dex files (`/system_ext/app/PluginHost/PluginHost.apk`, as Perspective Guides' TASK-0103 checked). The list and the result are written in Notes.
 - [x] JUnit runs: `cd android && ./gradlew :app:testDebugUnitTest` runs at least one test of the module's plain Kotlin code. The command is written into [[TST-0001-Unit-Tests]] with its count.
-- [~] `npm run build:plugin` succeeds. The `.snplg` holds `app.npk`, and its `PluginConfig.json` has `"nativeCodePackage": "/app.npk"` and the package under `reactPackages`. The sizes of `app.npk` and the `.snplg`, and the build time with and without gradle, are written in Notes. Edwin is told the new version. `npm run build:plugin` succeeded for every version up to 1.0.29, the sizes are in the Notes below, and Edwin was told the versions. Cut: the build time without gradle can no longer be measured, because the build stops when the native package is missing.
+- [~] `npm run build:plugin` succeeds. The `.snplg` holds `app.npk`, and its `PluginConfig.json` has `"nativeCodePackage": "/app.npk"` and the package under `reactPackages`. The sizes of `app.npk` and the `.snplg`, and the build time with and without gradle, are written in Notes. The owner is told the new version. `npm run build:plugin` succeeded for every version up to 1.0.29, the sizes are in the Notes below, and the owner was told the versions. Cut: the build time without gradle can no longer be measured, because the build stops when the native package is missing.
 - [x] `docs/ARCHITECTURE.md` says what `android/` now holds, and names the Kotlin files.
 - [x] `npm test`, `npx tsc --noEmit` and `npm run lint` pass. Evidence: On 2026-12-24 at 8d4fe9c, `npm test` ran 22 suites and 1056 tests with 0 failed, and `npx tsc --noEmit` and `npm run lint` were clean.
 
@@ -52,7 +52,7 @@ Done on 2026-12-18, without running `npm run build:plugin` (the main session bui
 - **Gradle run by hand** (`cd android && ./gradlew :app:buildCustomApkDebug`, the task `buildPlugin.sh` runs): succeeded in 8 s with warm caches. The custom APK is 0.64 MB (675,766 bytes; the whole APK is 113.46 MB), holding `AndroidManifest.xml`, `classes.dex` (7,968 bytes), `res/` and `resources.arsc`. The first run in this tree took 14 s for the unit tests, with the dependencies already cached on the Mac.
 - **Classes the dex refers to, outside `java.`, `android.`, `dalvik.` and `com.tonefill`:** 20, all found in the two dex files of the host's `PluginHost.apk` (a copy read on the Mac, checked with `dexdump`): `com.facebook.react.bridge.{Promise, ReactApplicationContext, ReactContextBaseJavaModule}`, `com.facebook.react.defaults.{DefaultNewArchitectureEntryPoint, DefaultReactActivityDelegate, DefaultReactHost, DefaultReactNativeHost}`, `com.facebook.react.{PackageList, ReactActivity, ReactActivityDelegate, ReactApplication, ReactHost, ReactNativeHost, ReactPackage}`, `com.facebook.react.runtime.JSRuntimeFactory`, `com.facebook.react.soloader.OpenSourceMergedSoMapping`, `com.facebook.soloader.{ExternalSoMapping, SoLoader}`, `kotlin.collections.CollectionsKt`, `kotlin.jvm.internal.Intrinsics`. None missing.
 - **JUnit:** `cd android && ./gradlew :app:testDebugUnitTest` ran 2 tests, 0 failed (`ToneFillNativeTest`). The command and count are in TST-0001.
-- **Still to do by the main session:** run `npm run build:plugin`; check the `.snplg` holds `app.npk` and that its `PluginConfig.json` has `"nativeCodePackage": "/app.npk"` and `com.tonefill.ToneFillGridPackage` under `reactPackages`; write the sizes and the build time with and without gradle into Notes; tell Edwin the new version. Waiting for the tablet: nothing in this task; the module is first called on the device by TASK-0054 and TASK-0055.
+- **Still to do by the main session:** run `npm run build:plugin`; check the `.snplg` holds `app.npk` and that its `PluginConfig.json` has `"nativeCodePackage": "/app.npk"` and `com.tonefill.ToneFillGridPackage` under `reactPackages`; write the sizes and the build time with and without gradle into Notes; tell the owner the new version. Waiting for the tablet: nothing in this task; the module is first called on the device by TASK-0054 and TASK-0055.
 - `npm run lint` reports 34 errors, all in `tools/cockpit/.../static/*.js` (not this task); `npx eslint src App.tsx index.js __tests__`, the command TST-0001 records, is clean.
 
 ## Close-out, 2026-12-28

@@ -47,6 +47,11 @@ export interface NoteStroke {
   hierarchy: number[][];
   /** The number of the original this stroke is a piece of, or -1. */
   original: number;
+  /**
+   * How large the stroke is against what was first drawn: 1, 0.75 for one drawn while the tablet was held the other way
+   * than the note, another number after the user resized it. Its points, outlines and width are already at that size.
+   */
+  scale: number;
   /** The numbers of the eraser strokes that cut this piece. */
   cutBy: number[];
   /** How many bytes of the record come after the last field read. */
@@ -70,6 +75,8 @@ export interface NotePage {
 export const HEAD_BYTES = 260;
 /** Nothing in a note is bigger than this, so a larger length means the reading is out of step. */
 const MAX_BLOCK = 64 * 1024 * 1024;
+/** A stroke's scale outside these means the reading is out of step too. Seen on notes of a Manta: 0.75 to 1.64. */
+const [MIN_SCALE, MAX_SCALE] = [0.001, 1000];
 
 const BASE64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
 
@@ -192,8 +199,9 @@ export function parseStroke(bytes: Uint8Array): NoteStroke {
   const contours = c.list(c.count(4), () => c.list(c.count(8), () => ({x: c.float(), y: c.float()})));
   const hierarchy = c.list(c.count(16), () => c.list(4, () => c.int()));
   const original = c.int();
-  if (c.double() !== 1) {
-    throw new Error('the check value 1.0 is not where it is expected, at byte ' + (c.at - 8));
+  const scale = c.double();
+  if (!(scale >= MIN_SCALE && scale <= MAX_SCALE)) {
+    throw new Error('no size against what was first drawn (1.0) where it is expected, at byte ' + (c.at - 8));
   }
   c.skip(5);
   const cutBy = c.list(c.count(4), () => c.int());
@@ -215,6 +223,7 @@ export function parseStroke(bytes: Uint8Array): NoteStroke {
     contours,
     hierarchy,
     original,
+    scale,
     cutBy,
     rest: bytes.length - c.at,
   };

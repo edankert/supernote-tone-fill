@@ -7,7 +7,7 @@ phase:
 owner: user:edwin
 created: 2026-12-14
 updated: "2026-12-17"
-source: ["Edwin, 2026-12-14, after trying build 0.1.15: \"The background fills the whole shape is this correct, it probably is for the shape fill (although it might be a nice option, shade only)\"", "Edwin, 2026-12-14, cockpit card c1ac91cdd45f, on the question whether Shape tone should get a choice to put the Background under the shaded part only, with a hard edge where the shade ends: \"Accept — option 1: Yes, add it (Recommended)\""]
+source: ["Chat, 2026-12-14, after trying build 0.1.15", "Cockpit card c1ac91cdd45f, 2026-12-14, on a Background under the shaded part only"]
 parent: "[[FEAT-0001-Tone-Fill-First-Version]]"
 effort: "M"
 due: ""
@@ -21,7 +21,7 @@ tests: ["[[TST-0001-Unit-Tests]]", "[[TST-0002-Tone-Fill-On-Device]]"]
 
 Shape tone's Tone page gets a row "Covers" under Background, with two choices: "Whole shape" and "Shade only". With "Shade only" the background's colour is drawn only where the Shading page puts the shade, and it ends in a hard edge where the shade ends. The lit part of the shape keeps the paper. Until now the background always covered the whole lassoed shape ([[TASK-0034-A-Background-Colour-Under-The-Marks]]).
 
-Edwin's words and his answer on the cockpit card are in `source`. The use: a shadow drawn as one cut piece of grey with marks on it, beside the existing use of a grey base under the whole shape.
+Reported 2026-12-14: the background fills the complete shape, which may be right, but covering the shade only would be a useful choice. Decided the same day on cockpit card c1ac91cdd45f: that choice is added. The use: a shadow drawn as one cut piece of grey with marks on it, beside the existing use of a grey base under the whole shape.
 
 ## The behaviour
 1. **The row.** "Covers", directly under Background on Shape tone's Tone page, with two choices in words: "Whole shape" and "Shade only". It starts on "Whole shape", so nothing changes for a fill until the row is changed. It is remembered with the other settings. A preset neither sets nor clears it. Edge tone does not show it: there the background already covers only the band.
@@ -45,7 +45,7 @@ No new dependency, permission, setting or path. The Tone page gets one more row 
 - [x] Step 7 holds, with tests for the cost line and the main screen's Tone row. Evidence: the last three tests of "A Covers row"; the fingerprint tests pass untouched.
 - [x] The picture is made with the real code and looked at; what looks wrong in it is written in the Outcome.
 - [x] `npm test`, `npx tsc --noEmit` and `npx eslint src App.tsx index.js __tests__` are clean. Evidence: `npx jest --runInBand` 538 passed, 0 failed, exit 0; tsc exit 0; eslint exit 0 (2026-12-14).
-- [x] On the Supernote: a Shape tone fill with Shading Flat, a grey background and "Shade only" shows grey only under the shade, with a clean edge. [[TST-0002-Tone-Fill-On-Device]] has the steps. Met on 2026-12-15 on 1.0.0: [[TST-0002-Tone-Fill-On-Device]] step 51 (Edwin: "That is all correct ...", with the size Fine refused as designed); an earlier fill of 2026-12-14 is in the same Evidence.
+- [x] On the Supernote: a Shape tone fill with Shading Flat, a grey background and "Shade only" shows grey only under the shade, with a clean edge. [[TST-0002-Tone-Fill-On-Device]] has the steps. Met on 2026-12-15 on 1.0.0: [[TST-0002-Tone-Fill-On-Device]] step 51 (passed, with the size Fine refused as designed); an earlier fill of 2026-12-14 is in the same Evidence.
 
 ## Outcome
 

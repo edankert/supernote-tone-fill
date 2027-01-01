@@ -7,7 +7,7 @@ phase:
 owner: user:edwin
 created: 2026-12-13
 updated: "2026-12-17"
-source: ["Edwin, 2026-12-13: \"I just realise that I think we need another way to shade/apply tone, this should be edge based not shape based, please review and suggest if this makes sense, should this be another option or should this be a different menu-item or should it be a different plugin?\"", "Edwin, 2026-12-13: \"Also, review and suggest if this makes sense and what it should look like.\"", "Edwin, 2026-12-13: \"There is one thing I would like to investigate, how could this work with something like clouds, can you do some examples, straight lines are not necessarily correct there? (I assume all the current fill options and the new strokes would also be available for this?)\"", "Edwin, 2026-12-13, after the suggestion and the cloud examples: \"Go for it, make it so.\""]
+source: ["Chat, 2026-12-13", "Chat, 2026-12-13, after the suggestion and the cloud examples"]
 parent: "[[FEAT-0003-Edge-Tone]]"
 effort: "L"
 due: ""
@@ -21,11 +21,11 @@ tests: ["[[TST-0001-Unit-Tests]]", "[[TST-0004-Edge-Tone-On-Device]]"]
 
 The tone maths learns to put tone in a band beside lassoed lines, on the side of each line that an arrow points to, fading to paper away from the line. The six patterns of Tone fill (Lines, Crossed, Dots, Solid, Along, Layered) draw in that band. Nothing on the screen changes in this task; unit tests and a picture show the result.
 
-Edwin's words are in `source`; the accepted design is on [[FEAT-0003-Edge-Tone]]. This is the first of its three tasks.
+Required since 2026-12-13: a way to put tone along an edge instead of inside a shape, which also works for curved outlines such as clouds. The accepted design is on [[FEAT-0003-Edge-Tone]]. This is the first of its three tasks.
 
 Files: `src/tone.ts`, `__tests__/tone.test.ts`, `docs/images/edge-tone-band.png` (new), [[RISK-0001-A-Fill-May-Take-Too-Long]], [[TST-0004-Edge-Tone-On-Device]] (steps 2 to 5 and 7, adjusted to what was built).
 
-Constraints (from [[FEAT-0003-Edge-Tone]]): the build is made when the coordinator closes this task out, with `npm run build:plugin` (never `./buildPlugin.sh` alone), and copied with `npm run install:device`; Edwin is told the version. Other plugins are named only in notes under `docs/`; artist names stay out of the code, its comments, the screen texts and the README. The Supernote's straight-line feature is "Smart Straight Line"; never write "shape tool". Polygons are unproven on the device ([[RISK-0002-Device-Calls-Not-Yet-Run]]), so everything here must also work with `BENT_LINE_AS` set to `'pieces'`. A geometry line has one width from end to end.
+Constraints (from [[FEAT-0003-Edge-Tone]]): the build is made when the coordinator closes this task out, with `npm run build:plugin` (never `./buildPlugin.sh` alone), and copied with `npm run install:device`; the owner is told the version. Other plugins are named only in notes under `docs/`; artist names stay out of the code, its comments, the screen texts and the README. The Supernote's straight-line feature is "Smart Straight Line"; never write "shape tool". Polygons are unproven on the device ([[RISK-0002-Device-Calls-Not-Yet-Run]]), so everything here must also work with `BENT_LINE_AS` set to `'pieces'`. A geometry line has one width from end to end.
 
 ## What the code does today
 - `findInside` in `src/tone.ts` draws the lines onto a grid of 2 px cells (`TONE_CELL`) and returns the enclosed cells as a `Region`, or `{ok: false, reason: 'open'}` when nothing is enclosed. Close gaps widens the lines first (`CLOSE_GAP_CELLS`).

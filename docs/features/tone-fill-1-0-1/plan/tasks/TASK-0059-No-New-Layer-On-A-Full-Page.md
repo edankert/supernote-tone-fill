@@ -7,7 +7,7 @@ phase:
 owner: unassigned
 created: 2026-12-18
 updated: 2026-12-24
-source: ["Edwin, 2026-12-18: \"Implement FEAT-0008, 0009 0010 and all the issues. (do not implement FEAT-0006 mark as larer, not really needed at the moment we will only do if this becomes an issue)\""]
+source: ["Chat, 2026-12-18, on building FEAT-0008, FEAT-0009 and FEAT-0010, and not FEAT-0006"]
 parent: "[[FEAT-0008-Tone-Fill-1-0-1]]"
 effort: "S"
 due: ""
@@ -34,7 +34,7 @@ A note page holds at most five layers: the Background Layer (id −1), Main Laye
 
 ## Notes
 - Assumption: the issue allows hiding "+ New layer" or greying it out. This task greys it out with a sentence, because that tells the user why.
-- The same fix is built in Edwin's own Figure Guides (`freeLayerId`, `canMakeLayer`, `resolveLayerChoice` in its `src/plan.ts`) and Perspective Guides (its TASK-0095). Their code may be copied. The code and its comments must not name another plugin (`CLAUDE.md`).
+- The same fix is built in the owner's own Figure Guides (`freeLayerId`, `canMakeLayer`, `resolveLayerChoice` in its `src/plan.ts`) and Perspective Guides (its TASK-0095). Their code may be copied. The code and its comments must not name another plugin (`CLAUDE.md`).
 - **Before [[TASK-0061-A-Fill-Goes-On-The-Page-As-One-Sticker]].** The fill by sticker also makes the layer through `resolveLayerChoice`, so this rule must be in place first.
 - Files: `src/plan.ts` (`resolveLayerChoice` about line 2210, `layerChoiceFor`, new `freeLayerId` and texts), `App.tsx` (the start pick about line 553, the Layer page about line 1055), `src/supernote.ts` (the `insertLayer` error about line 581), `__tests__/plan.test.ts`.
 - Line numbers are from commit 95a4273.

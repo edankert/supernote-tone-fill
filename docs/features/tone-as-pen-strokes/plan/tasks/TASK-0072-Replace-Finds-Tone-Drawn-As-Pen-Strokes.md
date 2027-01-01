@@ -7,7 +7,7 @@ phase:
 owner: unassigned
 created: 2026-12-22
 updated: 2026-12-22
-source: ["Edwin, 2026-12-22: \"Implement FEAT-0013 fully.\""]
+source: ["Chat, 2026-12-22, on building FEAT-0013"]
 parent: "[[FEAT-0013-Tone-Drawn-As-Pen-Strokes]]"
 effort: "M"
 due: ""

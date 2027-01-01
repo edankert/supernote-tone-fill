@@ -6,7 +6,7 @@ status: merged
 owner: user:edwin
 created: 2026-12-12
 updated: 2026-12-12
-source: ["Edwin, 2026-12-12, after trying build 0.1.2: \"There is a couple of issues with the tones fill screen, it is still too big (so I would suggest we also create a separate screen/dialog to set the Tone (Pattern/Angle/Density/Size/Shade).\"","Edwin, 2026-12-12: \"I like the idea of a drawn sample, this sounds more user friendly can you implement this first for me to evaluate?\""]
+source: ["Chat, 2026-12-12, after trying build 0.1.2", "Chat, 2026-12-12"]
 commit: ""
 pr: ""
 impacts: []

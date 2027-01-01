@@ -7,7 +7,7 @@ phase:
 owner: unassigned
 created: 2026-12-23
 updated: 2026-12-24
-source: ["Edwin, 2026-12-23, asked whether Fill, and not only the preview, should be faster: \"yes, Fill itself should be faster too ... can we not read the page with kotlin as well?\""]
+source: ["Chat, 2026-12-23, on whether Fill, and not only the preview, should be faster"]
 parent: "[[FEAT-0014-Fill-Is-Much-Faster]]"
 effort: "S"
 due: ""
@@ -19,13 +19,13 @@ tests: ["[[TST-0012-Faster-Fill-On-Device]]", "[[TST-0008-Undo-A-Fill-On-Device]
 
 # Time the faster Fill on the tablet and correct the seconds on the screen
 
-Edwin's fills on the new build show whether Fill is fast enough. The goal is about 15 s or less for a fill that took 35 s: Dots with Replace, about 2,000 new strokes, about 2,700 old ones and about 4,000 items on the page. That number is an estimate. The run also gives the figures for the seconds the screen shows before a fill, which are too high today.
+The owner's fills on the new build show whether Fill is fast enough. The goal is about 15 s or less for a fill that took 35 s: Dots with Replace, about 2,000 new strokes, about 2,700 old ones and about 4,000 items on the page. That number is an estimate. The run also gives the figures for the seconds the screen shows before a fill, which are too high today.
 
 ## Definition of Done
-- [x] A new version is built with `npm run build:plugin` and installed with `npm run install:device`, without the extra timing of the trial. Edwin is told its version. Evidence: 1.0.27 (versionCode 46), md5 `40f1730fd781f22723489430e2a35f55`.
-- [x] Edwin walks [[TST-0012-Faster-Fill-On-Device]]. Evidence: 2026-12-24 on 1.0.27, verdict partial in the ledger, because step 6 ran with fewer lines than it asks for. The log is read right after each fill (`adb logcat -d -v time | rg TFTIME`), because the tablet keeps only the last minute or two.
+- [x] A new version is built with `npm run build:plugin` and installed with `npm run install:device`, without the extra timing of the trial. The owner is told its version. Evidence: 1.0.27 (versionCode 46), md5 `40f1730fd781f22723489430e2a35f55`.
+- [x] The owner walks [[TST-0012-Faster-Fill-On-Device]]. Evidence: 2026-12-24 on 1.0.27, verdict partial in the ledger, because step 6 ran with fewer lines than it asks for. The log is read right after each fill (`adb logcat -d -v time | rg TFTIME`), because the tablet keeps only the last minute or two.
 - [x] At least three fills are timed: a small one, a large one without old tone, and a large one with Replace. Evidence: seven in Notes, and on 1.0.27 a small one (182 strokes, 5.7 s) and a large one without old tone (2,787 strokes, 17.1 and 18.9 s). Each step's time, with the call and Kotlin apart, is in [[RISK-0001-A-Fill-May-Take-Too-Long]], "Measured", beside the times of build 1.0.10.
-- [x] The goal is met. If it is not, the note says which step holds the time and whether the library call or the plugin takes it, and the question goes to Edwin. Evidence: not met, see Notes for the steps; Edwin on 2026-12-24: "Replace is fast enough".
+- [x] The goal is met. If it is not, the note says which step holds the time and whether the library call or the plugin takes it, and the question goes to the owner. Evidence: not met, see Notes for the steps; the speed of Replace was accepted on 2026-12-24.
 - [x] `FILL_FIXED_SECONDS` and the seconds per mark for pen strokes (`MARK_SECONDS.stroke`) come from these fills. The figures for shapes stay. When a Replace costs at least 3 s more than a fill without old tone, the screen counts the two apart. For the timed fills, the screen's figure is at most a quarter off.
 - [x] The parts of the progress bar (`STAGE_SHARES`) follow the measured times. Today reading and removing the old tone gets a twentieth of the bar and took about a quarter of the time.
 - [x] The tablet is still held awake long enough for the slowest fall-back (`holdMs`, which uses the same figures). A test covers it.
@@ -49,7 +49,7 @@ Edwin's fills on the new build show whether Fill is fast enough. The goal is abo
 | 2,190 | 1,680, 18 | 20.3 s | 22 s | 34 s |
 
 - **Where the time goes** (1,330 strokes over 2,723 old ones, 19.6 s): opening the layer 1.4 s, selecting the old tone 0.9 s, reading the selection 3.7 s, reading its points 2.8 s, comparing 0.7 s, making the strokes 2.6 s, writing the sticker 3.0 s, deleting 0.4 s, placing 2.6 s, saving 0.9 s.
-- **The goal of 15 s for about 2,000 strokes with Replace is not met:** 2,190 strokes took 20.3 s. Reading the points in Kotlin ([[TASK-0081-Kotlin-Reads-The-Page-And-The-Old-Tone]]) would save about 2 s. Most of the rest is in the Supernote's own calls: selecting, reading the selection, reading the points, the sticker (2.9 of its 3.0 s) and placing. Of the 2.6 s of making, the library's calls take 0.6 s; the rest is our Kotlin and the passing of data. Edwin is asked whether that is good enough.
+- **The goal of 15 s for about 2,000 strokes with Replace is not met:** 2,190 strokes took 20.3 s. Reading the points in Kotlin ([[TASK-0081-Kotlin-Reads-The-Page-And-The-Old-Tone]]) would save about 2 s. Most of the rest is in the Supernote's own calls: selecting, reading the selection, reading the points, the sticker (2.9 of its 3.0 s) and placing. Of the 2.6 s of making, the library's calls take 0.6 s; the rest is our Kotlin and the passing of data. The owner is asked whether that is good enough.
 - `FILL_FIXED_SECONDS` is 11 and comes from shapes on a page of 5,931 items. The screen said about 39 s for a fill that took 29.1 s ([[TASK-0074-Build-Time-And-Look-At-Pen-Stroke-Tone-On-The-Tablet]], Handoff).
 - A fill without Replace does not read the page at all, so its fixed part is only saving, the layer and placing the sticker.
 - [[TST-0008-Undo-A-Fill-On-Device]] and [[TST-0011-Tone-Drawn-As-Pen-Strokes-On-Device]] can be walked in the same sitting. Both are still open, and this feature touches what they check.

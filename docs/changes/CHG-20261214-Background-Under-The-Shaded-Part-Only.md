@@ -6,7 +6,7 @@ status: merged
 owner: user:edwin
 created: 2026-12-14
 updated: 2026-12-14
-source: ["Edwin, 2026-12-14: \"The background fills the whole shape is this correct, it probably is for the shape fill (although it might be a nice option, shade only)\"", "Edwin, 2026-12-14, cockpit card c1ac91cdd45f: \"Accept — option 1: Yes, add it (Recommended)\""]
+source: ["Chat, 2026-12-14", "Cockpit card c1ac91cdd45f, 2026-12-14, on a Background under the shaded part only"]
 commit: "f0e7187"
 pr: ""
 impacts: []
@@ -41,7 +41,7 @@ Made on the Mac by the plugin's own code, not on the Supernote. Rows: Flat and F
 - Enlarged, the edge shows small scallops from the lines' round ends, 3 px apart. At true size they do not show.
 
 ## Not yet tried
-Everything on the tablet: steps 51 and 52 of [[TST-0002-Tone-Fill-On-Device]] (Shape tone, Shading Flat, a grey background, Covers "Shade only"). Steps 49 and 50 of build 0.1.16 (Edge tone's background) are still untried too. With Soft and Core on, the background reaches 1.25 times the Reach, because that is where the shade ends; this departs from the task's step 4. Edwin is told about the dots and the lumpy edge; none of it blocks.
+Everything on the tablet: steps 51 and 52 of [[TST-0002-Tone-Fill-On-Device]] (Shape tone, Shading Flat, a grey background, Covers "Shade only"). Steps 49 and 50 of build 0.1.16 (Edge tone's background) are still untried too. With Soft and Core on, the background reaches 1.25 times the Reach, because that is where the shade ends; this departs from the task's step 4. The owner is told about the dots and the lumpy edge; none of it blocks.
 
 ## Impact
 - Shape tone's Tone page: one more row, Covers, under Background. The page already scrolls. The plugin has no `SUR-*` surface notes.
@@ -68,5 +68,5 @@ Nothing of build 0.1.17 has run on the Supernote, so [[TASK-0037-A-Background-Un
 - snapshot: updated
 
 ## Follow-ups
-- [ ] Edwin tries build 0.1.17 from `MyStyle` (steps 51 and 52, and 49 and 50 of 0.1.16).
-- [ ] Open points for Edwin, none blocking: see the handoff of [[TASK-0004-Run-The-First-Build-On-A-Supernote]].
+- [ ] The owner tries build 0.1.17 from `MyStyle` (steps 51 and 52, and 49 and 50 of 0.1.16).
+- [ ] Open points for the owner, none blocking: see the handoff of [[TASK-0004-Run-The-First-Build-On-A-Supernote]].

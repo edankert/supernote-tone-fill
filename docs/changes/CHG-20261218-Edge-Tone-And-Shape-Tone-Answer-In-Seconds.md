@@ -6,7 +6,7 @@ status: merged
 owner: user:edwin
 created: 2026-12-28
 updated: 2026-12-28
-source: ["Edwin, 2026-12-18: \"Implement FEAT-0008, 0009 0010 and all the issues.\""]
+source: ["Chat, 2026-12-18, on building FEAT-0008, FEAT-0009 and FEAT-0010"]
 commit: "e7a3847"
 pr: ""
 impacts: []
@@ -26,7 +26,7 @@ Edge tone finds the strip beside a page-long line in about 2 seconds, where it t
 
 ## What a user sees
 - **Edge tone** on a line of 2,005 points: 1.7 to 2.5 s.
-- **Shape tone**, a tap on Close gaps or Inner shapes: under half a second to find the area. The first one after the plugin loads takes about 0.7 s, which Edwin accepted.
+- **Shape tone**, a tap on Close gaps or Inner shapes: under half a second to find the area. The first one after the plugin loads takes about 0.7 s, which was accepted.
 - **Taps work meanwhile.** "Cancel" closes the screen at once.
 
 ## What changed inside

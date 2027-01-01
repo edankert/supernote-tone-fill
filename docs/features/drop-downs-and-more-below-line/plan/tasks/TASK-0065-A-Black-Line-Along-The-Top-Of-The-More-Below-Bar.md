@@ -7,7 +7,7 @@ phase:
 owner: unassigned
 created: 2026-12-19
 updated: 2026-12-28
-source: ["Edwin, 2026-12-19: \"Read /Users/Edwin/Dev/repos/supernote-plugins-common/docs/reference/REF-0009-Screen-Sizes-And-The-Supernote-Models.md (\"More below\") and REF-0008-Screens-Shared-By-The-Plugins.md (\"The drop-down\") in the same folder. Give the \"More below\" bar its top line, then copy src/DropDown.tsx and its test from supernote-composition-guides and use it for Preset, Pattern, Angle and Reach.\"","supernote-plugins-common REF-0009 Screen sizes and the Supernote models, \"The rule: on a smaller screen a page may scroll\" (/Users/Edwin/Dev/repos/supernote-plugins-common/docs/reference/REF-0009-Screen-Sizes-And-The-Supernote-Models.md)"]
+source: ["Chat, 2026-12-19", "supernote-plugins-common REF-0009 Screen sizes and the Supernote models, \"The rule: on a smaller screen a page may scroll\" (/Users/Edwin/Dev/repos/supernote-plugins-common/docs/reference/REF-0009-Screen-Sizes-And-The-Supernote-Models.md)"]
 parent: "[[FEAT-0011-Drop-Downs-And-A-Line-Over-More-Below]]"
 effort: "XS"
 due: ""
@@ -19,9 +19,9 @@ tests: ["[[TST-0009-Drop-Downs-And-The-More-Below-Bar-On-Device]]", "[[TST-0001-
 
 # A black line along the top of the "▼ More below" bar
 
-The white bar that says "▼ More below" at the foot of a long list gets a black line 2 px thick along its top edge, running across the whole screen. Without it the bar reads as a label lying on a row: Edwin saw a bar cut a row's description in half in another plugin and asked for the fix in all of them.
+The white bar that says "▼ More below" at the foot of a long list gets a black line 2 px thick along its top edge, running across the whole screen. Without it the bar reads as a label lying on a row: in another plugin a bar was seen to cut a row's description in half, and the fix is required in all of them.
 
-The rule is supernote-plugins-common REF-0009, "The rule: on a smaller screen a page may scroll" (path in `source`). Edwin, 2026-12-19: "The More below text obscures the info on the page, this needs to be fixed across all the plugins." The rule says:
+The rule is supernote-plugins-common REF-0009, "The rule: on a smaller screen a page may scroll" (path in `source`). Reported 2026-12-19: the bar hides part of the page. Every plugin needs the fix. The rule says:
 - The text sits in a bar 40 px high at the foot of the list, white, with a black line 2 px thick along its top that runs across the whole screen.
 - The rows' own lines stop 28 px from each side, so the bar's line reads as the edge of the list.
 - The list has 40 px of empty room under its last row. At the end of the list the bar goes and leaves that room bare.
@@ -42,8 +42,8 @@ Tone Fill has all of this since [[TASK-0038-Background-Covers-On-The-Shading-Pag
 - **Done, 2026-12-19.** `styles.moreBelow` has `borderTopWidth: 2` and `borderTopColor: '#000000'`; the height, `left: 0` and `right: 0` are unchanged. The two comments say "bar". `npm test` 726 passed (with TASK-0066's changes), `npx tsc --noEmit` clean, `npm run lint` clean. The tablet check TST-0009 decides `done`.
 
 ## Handoff
-- 2026-12-19 14:40: the line is built and pushed (b8fb15f, CI green), so the code boxes are ticked. The task stays `doing` until the tablet shows the line in TST-0009 (steps 10–13), on the next build. Next: after Edwin's 1.0.2 checks, build 1.0.3 with FEAT-0011 and the native comparison off, then walk TST-0009. Edwin has not yet said whether steps 10–13 may shrink the tablet's screen with `adb shell wm size 1404x1872` (and `wm size reset` after); until then they are recorded as not run. Set aside: nothing.
-- 2026-12-19 16:47: Edwin said "build 1.0.3 now". 1.0.3 (versionCode 22) carries this line and is in MyStyle on the tablet (md5 07355b13e1c7b99929f09e1375e39f52). Next: Edwin walks TST-0009 on 1.0.3; steps 10–13 still wait for his yes to `adb shell wm size 1404x1872`.
+- 2026-12-19 14:40: the line is built and pushed (b8fb15f, CI green), so the code boxes are ticked. The task stays `doing` until the tablet shows the line in TST-0009 (steps 10–13), on the next build. Next: after the owner's 1.0.2 checks, build 1.0.3 with FEAT-0011 and the native comparison off, then walk TST-0009. It is still open whether steps 10–13 may shrink the tablet's screen with `adb shell wm size 1404x1872` (and `wm size reset` after); until then they are recorded as not run. Set aside: nothing.
+- 2026-12-19 16:47: the go was given to build 1.0.3. 1.0.3 (versionCode 22) carries this line and is in MyStyle on the tablet (md5 07355b13e1c7b99929f09e1375e39f52). Next: the owner walks TST-0009 on 1.0.3; steps 10–13 still wait for a yes to `adb shell wm size 1404x1872`.
 
 ## Close-out, 2026-12-28
-The line has not been checked on the tablet, because Edwin does not want the screen size changed (2026-12-28, "no"), and [[TST-0009-Drop-Downs-And-The-More-Below-Bar-On-Device]] steps 10 to 13 will not be run. No unit test covers the line: it is one style. The unit tests cover only when the bar shows, which is while a row is hidden by more than 4 px (`showsMoreBelow`).
+The line has not been checked on the tablet, because it was decided on 2026-12-28 not to change the screen size, and [[TST-0009-Drop-Downs-And-The-More-Below-Bar-On-Device]] steps 10 to 13 will not be run. No unit test covers the line: it is one style. The unit tests cover only when the bar shows, which is while a row is hidden by more than 4 px (`showsMoreBelow`).
